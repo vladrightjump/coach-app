@@ -185,18 +185,6 @@ export function useHasPlan(ws: string, enabled: boolean) {
   });
 }
 
-/** The time someone saved before in a part with the same name. */
-export function useLastTime(me: string, part: Part) {
-  return useQuery({
-    queryKey: ['last-time', me, part.id],
-    enabled: part.score === 'time',
-    queryFn: async () =>
-      (must(
-        await supabase.from('part_logs').select('seconds, day, workout_parts!inner(name)').eq('workspace_id', part.workspace_id).eq('user_id', me).lt('day', part.day).not('seconds', 'is', null).eq('workout_parts.name', part.name).order('day', { ascending: false }).limit(1),
-      ) as unknown as { seconds: number }[])[0]?.seconds ?? null,
-  });
-}
-
 /** Results of tests that are one workout, the latest first. */
 export function useWholeTests(ws: string, user: string) {
   return useQuery({

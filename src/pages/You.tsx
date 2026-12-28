@@ -21,6 +21,7 @@ import { BodySheet } from './Best.tsx';
 import { BestLifts } from './Results.tsx';
 import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { useMember } from './Shell.tsx';
+import { UsualScores } from './UsualScore.tsx';
 
 const WHY_NOT: Record<Exclude<Allowed, 'on'>, string> = {
   impossible: 'Put the app on your home screen and open it from there. Then switch this on.',
@@ -115,6 +116,7 @@ function UsualRule() {
     <div className="usual-rule" style={{ marginBottom: 28 }}>
       <h2 className="sub">Plans</h2>
       <SettingRow name="When clients see plans" value={rules.data ? modeName(ruleNow(rules.data, everyone)) : ''} onOpen={() => setOpen(true)} />
+      <UsualScores me={me} />
       {open && <PublishSheet to={everyone} onClose={() => setOpen(false)} />}
     </div>
   );

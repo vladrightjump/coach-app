@@ -11,6 +11,7 @@ import { loosen, spread, type Loose } from '../lib/spread.ts';
 import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
 import { useBody } from '../lib/social.ts';
+import { usualScore } from '../lib/scores.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
@@ -114,7 +115,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   function add(kind: SectionKind, as = (draft: PartDraft) => draft) {
     const key = newId();
     const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
-    setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', format: null, items: [], own_day: isOwn }) }]);
+    setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: usualScore({ user_id: who, kind }, me.settings, null), format: null, items: [], own_day: isOwn }) }]);
     return key;
   }
   function addReady(ready: Ready) {

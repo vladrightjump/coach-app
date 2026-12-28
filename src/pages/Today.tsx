@@ -8,6 +8,7 @@ import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { resultOf } from '../lib/result.ts';
+import { asksOf, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
@@ -83,8 +84,8 @@ export function Today() {
   const said = feedback.data?.find((f) => f.day === day);
   const running = mine.find((p) => p.id === session);
 
-  const finish = (p: Part, result: Result = NOTHING) => {
-    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...result, done_at: new Date().toISOString() } });
+  const finish = (p: Part) => {
+    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...NOTHING, done_at: new Date().toISOString() } });
     setPicked(null);
   };
   const undo = (p: Part, l: PartLog) => {
@@ -158,7 +159,7 @@ export function Today() {
             const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
             const result = says(p);
-            const needsSession = logged.length > 0 || p.score !== 'done';
+            const needsSession = logged.length > 0 || asksOf(p).length > 0;
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
@@ -194,7 +195,7 @@ export function Today() {
                       {p.note && <p className="steps">{p.note}</p>}
                       <div className="inline">
                         {needsSession
-                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : p.score === 'rounds' ? 'Save your rounds' : 'Save your time'}</button>
+                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
                         {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
@@ -214,7 +215,7 @@ export function Today() {
       <InstallCard />
       {running && (
         <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
-          onFinish={(r) => finish(running, r)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => setSession(null)} />
+          onDone={() => setPicked(null)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => setSession(null)} />
       )}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}

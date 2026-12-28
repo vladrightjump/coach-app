@@ -185,9 +185,9 @@ test('the settings of a section are short, with a page for the score', async ({ 
   await expect(sheet).toHaveCount(0);
   // It stays when a number of the format changes, and goes back to the usual one with another format.
   await page.getByRole('region', { name: 'Row' }).getByRole('textbox', { name: 'Cap, min' }).fill('12');
-  // Sets are logged one by one, so there is no score to choose.
+  // Sets are logged one by one, and nothing is asked for all of it.
   await page.getByRole('button', { name: 'More for Squats' }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /^Score/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Score Only that it is done' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect.poll(() => state.workout_parts.find((p) => p.id === 'p1')).toMatchObject({ score: 'rounds', format: { type: 'for_time', cap: 12 } });

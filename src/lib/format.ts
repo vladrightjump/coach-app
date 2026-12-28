@@ -52,6 +52,8 @@ export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   score: usualOf(format),
   // Less or more belongs to the score it was chosen for.
   ...(p.better && p.score !== usualOf(format) ? { better: null } : {}),
+  // It can't be asked twice.
+  ...(p.also ? { also: p.also.filter((k) => k !== usualOf(format)) } : {}),
   minutes: (format && minutesOf(format)) ?? p.minutes,
 });
 
