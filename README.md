@@ -40,3 +40,4 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - Invite links work once, for 14 days. Only a hash of the link is stored.
 - YouTube asks apps to refresh titles within 30 days, so the app checks older ones when a coach opens the library.
 - The starter exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.
+- The Google button shows once Google is switched on in Supabase (Authentication, Sign In / Providers). Anyone can sign in with Google, but only an invite gives access to a group.

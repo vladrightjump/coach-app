@@ -6,7 +6,7 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; offline: boolean } & Record<Results, Row[]>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; offline: boolean; google: boolean; sent: URL[] } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -18,6 +18,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   const state: State = {
     member,
     offline: false,
+    google: false,
+    sent: [],
     joined: [],
     workout_parts: [],
     part_logs: [],
@@ -58,6 +60,14 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (body.password === 'wrong-password') return json(route, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
       const payload = Buffer.from(JSON.stringify({ sub: USER.id, exp: 4102444800 })).toString('base64url');
       return json(route, { access_token: `e30.${payload}.sig`, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: USER });
+    }
+    if (path === '/auth/v1/settings') return json(route, { external: { google: state.google } });
+    if (path === '/auth/v1/authorize') {
+      // Google asks who it is, then Supabase sends the person back signed in.
+      state.sent.push(url);
+      const payload = Buffer.from(JSON.stringify({ sub: USER.id, exp: 4102444800 })).toString('base64url');
+      const back = `${url.searchParams.get('redirect_to')}#access_token=e30.${payload}.sig&refresh_token=r&token_type=bearer&expires_in=360000&expires_at=4102444800`;
+      return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>` });
     }
     if (path.startsWith('/auth/v1/')) return json(route, method === 'GET' ? USER : {});
     if (path === '/functions/v1/join') {

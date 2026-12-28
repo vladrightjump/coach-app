@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { explain } from '../lib/errors.ts';
 import { useSession } from '../lib/session.ts';
 import { supabase } from '../lib/supabase.ts';
+import { Google } from '../ui/Google.tsx';
 import { Password } from '../ui/Password.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 
@@ -91,7 +92,7 @@ export function Join() {
     <main className="gate">
       <div>
         <h1>Hi {person}</h1>
-        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.</p>
+        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'client' && ' Your coach will see your workouts, results and notes in this app.'}</p>
       </div>
       {session ? (
         <>
@@ -101,14 +102,16 @@ export function Join() {
           <button type="button" className="btn quiet wide" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Use another account</button>
         </>
       ) : (
-        <form onSubmit={submit}>
-          <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" autoCapitalize="none" required /></label>
-          <Password key={String(known)} label={known ? 'Password' : 'Choose a password'} hint={known ? undefined : 'At least 10 characters'} isNew={!known} />
-          {role === 'client' && <p className="muted detail">Your coach will see your workouts, results and notes in this app.</p>}
-          {error && <p className="alert detail" role="alert">{error}</p>}
-          <button className="btn wide" disabled={busy}>{busy ? 'Joining' : 'Join'}</button>
-          {!known && <button type="button" className="btn quiet wide" onClick={() => { setKnown(true); setError(''); }}>I already have an account</button>}
-        </form>
+        <>
+          <Google />
+          <form onSubmit={submit}>
+            <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" autoCapitalize="none" required /></label>
+            <Password key={String(known)} label={known ? 'Password' : 'Choose a password'} hint={known ? undefined : 'At least 10 characters'} isNew={!known} />
+            {error && <p className="alert detail" role="alert">{error}</p>}
+            <button className="btn wide" disabled={busy}>{busy ? 'Joining' : 'Join'}</button>
+            {!known && <button type="button" className="btn quiet wide" onClick={() => { setKnown(true); setError(''); }}>I already have an account</button>}
+          </form>
+        </>
       )}
     </main>
   );
