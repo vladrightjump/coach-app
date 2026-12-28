@@ -68,11 +68,12 @@ export function usePartActions(ws: string) {
   return { change, archive, saveDay };
 }
 
-/** What has to be saved to give sections to people. The same answer can be sent twice without a second copy. */
+/** What has to be saved to give sections to people. The same answer can be sent twice without a second copy.
+ * Someone waits for these reads, so without a connection they fail at once. Supabase would try again for 7 seconds without a word. */
 export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string): Promise<DaySave> {
   const last = addDays(first, Math.max(...sections.map((s) => s.offset)));
   const [taken, own] = await Promise.all([
-    everyRow<{ day: string; position: number }>((a, b) => supabase.from('workout_parts').select('day, position').eq('workspace_id', ws).is('archived_at', null).gte('day', first).lte('day', last).order('id').range(a, b)),
+    everyRow<{ day: string; position: number }>((a, b) => supabase.from('workout_parts').select('day, position').eq('workspace_id', ws).is('archived_at', null).gte('day', first).lte('day', last).order('id').range(a, b).retry(false)),
     readOwnDays(ws, first, last),
   ]);
   const top = new Map<string, number>();
@@ -81,7 +82,7 @@ export async function placeFor(ws: string, sections: Loose[], targets: Target[],
 }
 /** Which of these sections someone already logged something in. */
 export async function loggedOf(ids: string[]): Promise<Set<string>> {
-  const found = await Promise.all((['part_logs', 'set_logs'] as const).map((t) => everyRow<{ part_id: string }>((a, b) => supabase.from(t).select('part_id').in('part_id', ids).order('part_id').order('user_id').range(a, b))));
+  const found = await Promise.all((['part_logs', 'set_logs'] as const).map((t) => everyRow<{ part_id: string }>((a, b) => supabase.from(t).select('part_id').in('part_id', ids).order('part_id').order('user_id').range(a, b).retry(false))));
   return new Set(found.flat().map((l) => l.part_id));
 }
 export type DaySave = {
@@ -92,7 +93,7 @@ export type DaySave = {
   own?: { person: string; day: string; to: 'on' | 'off' } | null;
 };
 
-const readOwnDays = async (ws: string, from: string, to: string) => new Set((must(await supabase.from('own_days').select('user_id, day').eq('workspace_id', ws).gte('day', from).lte('day', to)) as { user_id: string; day: string }[]).map((d) => ownDay(d.user_id, d.day)));
+const readOwnDays = async (ws: string, from: string, to: string) => new Set((must(await supabase.from('own_days').select('user_id, day').eq('workspace_id', ws).gte('day', from).lte('day', to).retry(false)) as { user_id: string; day: string }[]).map((d) => ownDay(d.user_id, d.day)));
 /** Days that one person does differently, as "person|day". Clients get only their own. */
 export function useOwnDays(ws: string, from: string, to: string) {
   return useQuery({

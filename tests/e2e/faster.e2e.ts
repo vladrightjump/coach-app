@@ -42,7 +42,7 @@ test.beforeEach(({ page }) => page.clock.install({ time: NOW }));
 test('a coach gives each set its own weight', async ({ page }) => {
   const state = await serve(page, 'coach');
   week(state);
-  await signIn(page, `/day/${DAY}`);
+  await signIn(page, `/day?day=${DAY}`);
   const row = page.getByRole('region', { name: 'Squats' }).getByRole('listitem').filter({ hasText: 'Back Squat' }).first();
   await row.getByRole('button', { name: 'Set each one' }).click();
   await expect(row.getByLabel(/^Reps of set/)).toHaveCount(3);
@@ -57,7 +57,7 @@ test('a coach gives each set its own weight', async ({ page }) => {
   await shot(page, 'each-set');
   await noSideScroll(page);
   await row.getByRole('button', { name: 'Delete set 4' }).click();
-  await page.getByRole('button', { name: /^Save/ }).first().click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(() => (state.workout_parts[0]!.items as { plan?: unknown }[])[0]!.plan).toEqual([{ reps: '5', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 70 }, { reps: '3', by: 'pct', load: 80 }]);
 });
 
@@ -71,6 +71,16 @@ test('a client sees and logs the weight of each set', async ({ page }) => {
   await page.goto('/workout/p1');
   await shot(page, 'each-set-session');
   await noSideScroll(page);
+});
+
+test('the sections of a day are whole cards in the plan', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  await signIn(page, '/plan');
+  await expect(card(page, 'Engine')).toBeVisible();
+  // The color is one box as wide as its place, not a strip per line.
+  expect(await page.locator('a.part').evaluateAll((all) => all.map((el) => [el.getClientRects().length, el.clientWidth === el.parentElement!.clientWidth]))).toEqual(Array.from({ length: phone() ? 2 : 3 }, () => [1, true]));
+  await shot(page, 'plan');
 });
 
 test('a coach saves a week as a template, gives it to someone and takes it back', async ({ page }) => {
