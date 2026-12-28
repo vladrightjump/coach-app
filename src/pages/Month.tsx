@@ -1,27 +1,45 @@
 import { Link } from '@tanstack/react-router';
-import { dayMonth, dayNumber, monthOf, shortWeekday, today, weekday } from '../lib/days.ts';
+import { dayMonth, dayNumber, monthOf, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
+import { loadsOn, totalOf } from '../lib/load.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
+import { Check } from '../ui/Check.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import type { CardView } from './plan/PartCard.tsx';
 
-/** A month at once: what each day has, by name on a laptop and by color on a phone. */
-export function Month({ day, who, parts }: { day: string; who: string | undefined; parts: Part[] }) {
+type Props = { day: string; parts: Part[]; view: CardView; /** Something is copied, so each day can take it. */ onPaste: ((day: string) => void) | undefined; pasting: boolean };
+
+/** A month at once: what each day has, by name on a laptop and by color on a phone. Each week can be ticked. */
+export function Month({ day, parts, view: { phone, who, ticks, load }, onPaste, pasting }: Props) {
   const weeks = monthOf(day);
+  const most = phone ? 5 : 3;
   return (
     <div className="month">
-      <div className="month-days" aria-hidden="true">{weeks[0]!.map((d) => <small key={d}>{shortWeekday(d)}</small>)}</div>
-      <ol>
-        {weeks.flat().map((d) => {
-          const on = parts.filter((p) => p.day === d);
-          return (
-            <li key={d} data-out={d.slice(0, 7) !== day.slice(0, 7)} data-today={d === today()}>
-              <Link to="/day" search={{ day: d, who }} aria-label={`${weekday(d)} ${dayMonth(d)}: ${on.map(titleOf).join(', ') || 'nothing'}`}>
-                <b>{dayNumber(d)}</b>
-                {on.slice(0, 5).map((p) => <span key={p.id} className={`card ${p.kind}`}>{titleOf(p)}</span>)}
-                {on.length > 5 && <small className="muted">{on.length - 5} more</small>}
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="month-week month-days" aria-hidden="true"><i />{weeks[0]!.map((d) => <small key={d}>{shortWeekday(d)}</small>)}</div>
+      {weeks.map((days) => {
+        const inWeek = parts.filter((p) => days.includes(p.day));
+        const total = load ? totalOf(loadsOn(inWeek, days)) : null;
+        return (
+          <section key={days[0]} className="month-week" aria-label={weekName(days[0]!)}>
+            <div>
+              {inWeek.length > 0 && <Check on={inWeek.every((p) => ticks.on?.has(p.id))} label={`Tick the week ${weekName(days[0]!)}`} onFlip={() => ticks.flip(inWeek.map((p) => p.id))} />}
+              {total !== null && <small className="muted"><span className={phone ? 'hide' : undefined}>Load </span>{total}</small>}
+            </div>
+            {days.map((d) => {
+              const on = inWeek.filter((p) => p.day === d);
+              return (
+                <div key={d} className="month-day" data-out={d.slice(0, 7) !== day.slice(0, 7)} data-today={d === today()}>
+                  <Link to="/day" search={{ day: d, who }} aria-label={`${weekday(d)} ${dayMonth(d)}: ${on.map(titleOf).join(', ') || 'nothing'}`}>
+                    <b>{dayNumber(d)}</b>
+                    {on.slice(0, most).map((p) => <span key={p.id} className={`card ${p.kind}`}>{!phone && titleOf(p)}</span>)}
+                    {on.length > most && <small className="muted">{phone ? `+${on.length - most}` : `${on.length - most} more`}</small>}
+                  </Link>
+                  {onPaste && <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)} ${dayMonth(d)}`} disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{!phone && 'Paste'}</button>}
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
     </div>
   );
 }

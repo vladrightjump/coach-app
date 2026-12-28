@@ -42,7 +42,7 @@ test('a coach writes several exercises in one section, then copies the week', as
   const state = await serve(page, 'coach');
   await signIn(page, '/plan');
   await shot(page, 'plan-empty');
-  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await page.getByRole('link', { name: 'Write Wednesday' }).click();
   await shot(page, 'day-empty');
   await page.getByRole('button', { name: 'Strength' }).click();
   const strength = section(page, 'Strength');
@@ -198,7 +198,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await shot(page, 'team');
   await page.getByRole('link', { name: 'Write their week' }).click();
   await expect(page.getByRole('button', { name: 'Morning group' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await page.getByRole('link', { name: 'Write Wednesday' }).click();
   await expect(page.getByRole('heading', { name: 'Wednesday, Morning group' })).toBeVisible();
   await page.getByRole('button', { name: 'Engine' }).click();
   const add = await find(page, 'Engine');

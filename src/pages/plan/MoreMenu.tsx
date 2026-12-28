@@ -1,0 +1,30 @@
+import { usePhone } from '../../lib/device.ts';
+import type { Layers } from '../../lib/layers.ts';
+import { Segment } from '../../ui/Segment.tsx';
+import { useClose } from '../../ui/Sheet.tsx';
+import { Menu, type MenuItem } from '../../ui/Menu.tsx';
+import { layerItems } from './ShowMenu.tsx';
+
+/** What can be done with the shown week. An action that is left out can't be used now, so it isn't in the menu. */
+export type Actions = { onToday?: (() => void) | false; onSelect?: (() => void) | false; onAdd: () => void; onKeep?: (() => void) | false; onCopyLast?: (() => void) | false };
+type Props = { actions: Actions; month: boolean; onView: (view: 'week' | 'month') => void; layers: Layers };
+
+export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onCopyLast }, month, onView, layers }: Props) {
+  const phone = usePhone();
+  const lines: (MenuItem | false | undefined)[] = [
+    // On a phone the title row has no room for it.
+    phone && onToday && { name: month ? 'Go to this month' : 'Go to this week', icon: 'today', onPick: onToday },
+    onSelect && { name: 'Select', icon: 'check', onPick: onSelect },
+    { name: 'Add a template', icon: 'plus', onPick: onAdd },
+    onKeep && { name: 'Save this week as a template', icon: 'library', onPick: onKeep },
+    onCopyLast && { name: 'Copy last week here', icon: 'copy', onPick: onCopyLast },
+    ...(phone ? layerItems(layers, month).map((l, i) => ({ ...l, divider: i === 0 })) : []),
+  ];
+  return <Menu name="More" icon="more" small items={lines.filter((l) => l !== undefined && l !== false)} top={<ViewChoice month={month} onView={onView} />} />;
+}
+
+/** Closes the sheet it stands in, if there is one. */
+export function ViewChoice({ month, onView }: Pick<Props, 'month' | 'onView'>) {
+  const close = useClose();
+  return <Segment label="Week or month" options={[{ value: 'week', name: 'Week' }, { value: 'month', name: 'Month' }]} value={month ? 'month' : 'week'} onChange={(v) => { onView(v); close(); }} />;
+}

@@ -5,7 +5,7 @@ type Props = {
   label: string;
   /** Such as "4 sections". On a phone the title of the page shows it, and the bar only says it to a screen reader. */
   count: string;
-  actions: readonly { name: string; icon: IconName; disabled?: boolean; onPick: () => void }[];
+  actions: readonly { name: string; /** What a screen reader says, when the name on the button is only its start. */ full?: string; icon: IconName; disabled?: boolean; onPick: () => void }[];
   /** Why something can't be used now. */
   note?: string;
   /** The name of the close button. On a phone the page has a Done button at the top instead. */
@@ -20,7 +20,7 @@ export function ActionBar({ label, count, actions, note, stop, onStop }: Props) 
       {note && <p>{note}</p>}
       <b aria-live="polite">{count}</b>
       <div>
-        {actions.map((a) => <button key={a.name} type="button" disabled={a.disabled} onClick={a.onPick}><Icon name={a.icon} size={20} />{a.name}</button>)}
+        {actions.map((a) => <button key={a.name} type="button" aria-label={a.full} disabled={a.disabled} onClick={a.onPick}><Icon name={a.icon} size={20} />{a.name}</button>)}
       </div>
       <button type="button" className="stop" aria-label={stop} onClick={onStop}><Icon name="x" size={20} /></button>
     </div>
