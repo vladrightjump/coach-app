@@ -7,7 +7,7 @@ import { explain } from '../lib/errors.ts';
 import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
-import { wentOf } from '../lib/result.ts';
+import { asDone, wentOf } from '../lib/result.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
@@ -106,7 +106,9 @@ export function Plan() {
     const count = countDone(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data });
     return p.day > today() && !count.done ? null : groupWent(count);
   }
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
+  /** What this person did or started, when that is known. */
+  const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
+  const view: CardView = { phone, who: search.who, isTarget, theirs, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);

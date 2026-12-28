@@ -1,9 +1,10 @@
 import { usePeople, useTeams, type Person } from '../lib/data.ts';
 import { dayMonth, today, weekday } from '../lib/days.ts';
 import { countedIn, countOf, countText, DID_WORDS, type Did } from '../lib/done.ts';
-import { resultOf, setRows } from '../lib/result.ts';
+import { asDone, resultOf, setRows } from '../lib/result.ts';
 import { moreText, wasStopped } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
+import { didVersion } from '../lib/versions.ts';
 import { bestOf, useOwnDays, useRows, useWent } from '../lib/training.ts';
 import { isLogged, ownDay, prescription, titleOf, type Part } from '../lib/workout.ts';
 import { Face } from '../ui/Face.tsx';
@@ -65,6 +66,7 @@ function Everyone({ part, among, nameOf }: { part: Part; among: string[] | undef
   const { members } = people.data!;
   const ids = countedIn(part, members, rows, among);
   const count = countOf(part, ids, rows, { teams: teams.data, ownDays: own.data });
+  const versionBy = (id: string) => didVersion(part, { log: rows.logs.find((l) => l.part_id === part.id && l.user_id === id), sets: rows.sets.filter((s) => s.user_id === id) });
   const byId = new Map(members.map((m) => [m.user_id, m]));
   // Someone with their own version of the day doesn't have this section.
   const others = part.user_id ? [] : ids.filter((id) => own.data!.has(ownDay(id, part.day)) && (!part.team_id || teams.data!.some((t) => t.id === part.team_id && t.people.includes(id)))).map((id) => nameOf(byId.get(id)!));
@@ -75,7 +77,7 @@ function Everyone({ part, among, nameOf }: { part: Part; among: string[] | undef
         {count.people.map(({ id, did }) => (
           <button key={id} type="button" className="row" data-page={id} onClick={() => pages.open(id)}>
             <Face name={byId.get(id)!.name} />
-            <span><b>{nameOf(byId.get(id)!)}</b></span>
+            <span><b>{nameOf(byId.get(id)!)}</b>{versionBy(id) && <small className="muted detail">{versionBy(id)}</small>}</span>
             <Went did={did === 'open' ? 'missed' : did} text={resultOf(part, id, rows, went.exercises, unit) || DID_WORDS[did]} />
           </button>
         ))}
@@ -106,13 +108,16 @@ function OneResult({ part, person, name }: { part: Part; person: Person; name: s
     const did: Did = log ? 'done' : own.length ? 'started' : part.day < today() ? 'missed' : 'open';
     const text = resultOf(part, id, { logs, sets }, exercises, unit);
     const more = log ? moreText(log, unit) : [];
+    const version = didVersion(part, { log, sets: own });
+    const theirs = asDone(part, id, { logs, sets }, exercises);
     return (
       <>
         <Went did={did} text={text || DID_WORDS[did]} />
         {log && wasStopped(log) && <p className="muted detail">Stopped by the time limit.</p>}
         {more.length > 0 && <ul className="went-more">{more.map((m) => <li key={m}>{m}</li>)}</ul>}
-        <FormatLine part={part} />
-        {part.items.map((i) => (own.some((s) => s.item_id === i.id) || i.test || isLogged(i, exercises.get(i.exercise_id)) ? (
+        {version && <p className="muted detail">Version: {version}</p>}
+        <FormatLine part={theirs} />
+        {theirs.items.map((i) => (own.some((s) => s.item_id === i.id) || i.test || isLogged(i, exercises.get(i.exercise_id)) ? (
           <table key={i.id} className="went-sets">
             <caption>{i.name}</caption>
             <thead><tr><th scope="col">Set</th><th scope="col">Planned</th><th scope="col">Lifted</th></tr></thead>

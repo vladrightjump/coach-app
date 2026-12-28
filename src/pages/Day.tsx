@@ -12,6 +12,7 @@ import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
 import { useBody } from '../lib/social.ts';
 import { usualScore } from '../lib/scores.ts';
+import { changeVersion, freshVersions, hasVersions, inVersion, MAIN, versionName, versionsOf } from '../lib/versions.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
@@ -78,6 +79,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [cards, setCards] = useState(start);
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
+  /** The version that is open in each section. The settings and what they see follow it. */
+  const [versions, setVersions] = useState<Record<string, string>>({});
+  const versionOf = (c: Pick<Card, 'key' | 'draft'>) => (versionsOf(c.draft).some((v) => v.id === versions[c.key]) ? versions[c.key]! : MAIN);
+  const openVersion = (key: string) => (id: string) => setVersions((old) => ({ ...old, [key]: id }));
   const [showing, setShowing] = useState(false);
   /** What is picked from the library: something new for the day, or a fitness test for the section with this key. */
   const [choosing, setChoosing] = useState<'new' | { key: string } | null>(null);
@@ -135,9 +140,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   /** A whole test names its section. The others are added to what is there. */
   function addTest(key: string, ready: Ready) {
     const { items, note } = fill(ready, library.data ?? []);
+    const version = versionOf(cards.find((c) => c.key === key)!);
     change(key, (old) => (ready.format
       ? withFormat({ ...old, name: ready.name, note, items }, ready.format)
-      : { ...old, note: [old.note, note].filter(Boolean).join('\n'), items: [...old.items, ...items].slice(0, MOST_ITEMS) }));
+      : changeVersion({ ...old, note: [old.note, note].filter(Boolean).join('\n') }, version, { items: [...inVersion(old, version).items, ...items].slice(0, MOST_ITEMS) })));
     setChoosing(null);
   }
   /** Puts a section in another place among those that can move. Equal positions are numbered again first. */
@@ -164,7 +170,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   function copy(c: Card) {
     const key = newId();
     const forOne = who !== null;
-    setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })) } }]);
+    setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })), versions: freshVersions(c.draft.versions) } }]);
   }
   function remove(c: Card) {
     setSettings(null);
@@ -206,8 +212,9 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     saveDay.mutate({ own: { ...own, to: 'off' } }, { onSuccess: () => leave(`${weekday(day)} is the shared day again for ${audience}`, back), onError: failed });
   }
 
-  const shown = kept.filter(isHere).map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
-  const preview = <Preview titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
+  const shown = kept.filter(isHere).map((c): Part => ({ ...inVersion(finished(c.draft), versionOf(c)), id: c.key, workspace_id: me.workspaceId }));
+  const names = new Map(kept.filter((c) => hasVersions(c.draft)).map((c) => [c.key, versionName(c.draft, { version: versionOf(c) })]));
+  const preview = <Preview names={names} titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
   const saving = saveDay.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
@@ -243,7 +250,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           {here.map((c, n) => (
             <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`} data-key={canEdit(c.draft) ? c.key : undefined} data-held={held === c.key}>
               {canEdit(c.draft)
-                ? <Section letter={letterOf(n)} value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} onReady={() => setChoosing({ key: c.key })}
+                ? <Section letter={letterOf(n)} value={c.draft} version={versionOf(c)} onVersion={openVersion(c.key)} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} onReady={() => setChoosing({ key: c.key })}
                     handle={mine.length > 1 && <button type="button" className="ic handle" aria-label={`Move ${titleOf(c.draft)}. Drag it, or use the arrow keys`} {...handle(c.key)}><Icon name="grip" /></button>} />
                 : (
                   <>
@@ -278,7 +285,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         </div>
       )}
       {more && (
-        <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
+        <SectionSheet key={more.key} value={more.draft} version={versionOf(more)} onVersion={openVersion(more.key)} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
           onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setKeeping({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
@@ -305,7 +312,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
 }
 
 /** The day as a client's phone shows it, with their own weights. */
-function Preview({ titled, later, day, shown, all, person, team, members, teams, ownDays }: Props & { titled: boolean; later: string; shown: Part[] }) {
+function Preview({ names, titled, later, day, shown, all, person, team, members, teams, ownDays }: Props & { /** What the open version of a section is called, by its id. */ names: Map<string, string>; titled: boolean; later: string; shown: Part[] }) {
   const me = useMember();
   const { unit } = me.settings;
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
@@ -328,7 +335,7 @@ function Preview({ titled, later, day, shown, all, person, team, members, teams,
           all={[together, ...readers.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.name }))]} />
       )}
       <div className="pile still">
-        {parts.map((p, n) => <Seen key={p.id} letter={letterOf(n)} part={p} best={best} body={body} unit={unit} />)}
+        {parts.map((p, n) => <Seen key={p.id} name={names.get(p.id)} letter={letterOf(n)} part={p} best={best} body={body} unit={unit} />)}
         {!parts.length && <p className="muted">Rest day</p>}
       </div>
       {!person && others.length > 0 && <p className="muted detail" style={{ marginTop: 16 }}>{others.map((m) => m.name).join(', ')} {others.length > 1 ? 'have' : 'has'} a different plan that day.</p>}
@@ -336,11 +343,12 @@ function Preview({ titled, later, day, shown, all, person, team, members, teams,
   );
 }
 
-function Seen({ letter, part, best, body, unit }: { letter: string; part: Part; best: Map<string, number>; body: number | null | undefined; unit: Unit }) {
+function Seen({ letter, name, part, best, body, unit }: { letter: string; name: string | undefined; part: Part; best: Map<string, number>; body: number | null | undefined; unit: Unit }) {
   return (
     <section className={`card ${part.kind}`}>
       <div className="card-top"><b><Mark>{letter}</Mark>{titleOf(part)}</b><span className="muted detail">{timeAndEffort(part)}</span></div>
       <div className="card-body">
+        {name && <p className="how"><b>{name}</b></p>}
         <FormatLine part={part} />
         {part.items.map((i, n) => {
           const kg = target(i, best.get(i.exercise_id), unit);

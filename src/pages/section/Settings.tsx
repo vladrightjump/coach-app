@@ -11,6 +11,7 @@ import { Stepper } from '../../ui/Roll.tsx';
 import { SettingRow } from '../../ui/SettingRow.tsx';
 import { useClose } from '../../ui/Sheet.tsx';
 import { ScorePage } from './Score.tsx';
+import { versionsLine, VersionsPage } from './Versions.tsx';
 
 export const MINUTES: Record<SectionKind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10, test: 20 };
 /** What each effort feels like, by its number. */
@@ -28,6 +29,9 @@ type SettingsProps = {
   /** The day after, for a copy. */
   next: string;
   onChange: Change;
+  /** The version whose exercises are open in the day. */
+  version: string;
+  onVersion: (id: string) => void;
   onMove: (by: -1 | 1) => void;
   onCopy: () => void;
   /** Saves it as a template. */
@@ -36,17 +40,19 @@ type SettingsProps = {
   onClose: () => void;
 };
 /** A setting with a page of its own. `now` says what is set in a few words, or null when it doesn't fit this section. */
-type Line = { name: string; now: (value: PartDraft) => string | null; page: (props: { value: PartDraft; onChange: Change }) => ReactNode };
+type Page = Pick<SettingsProps, 'value' | 'onChange' | 'version' | 'onVersion'>;
+type Line = { name: string; now: (value: PartDraft) => string | null; page: (props: Page) => ReactNode };
 const LINES: Line[] = [
   // The exercises of a test have their own results, unless it is one workout.
-  { name: 'Score', now: (value) => (value.kind !== 'test' || formatOf(value) ? scoreLine(value) : null), page: (props) => <ScorePage {...props} /> },
+  { name: 'Score', now: (value) => (value.kind !== 'test' || formatOf(value) ? scoreLine(value) : null), page: ({ value, onChange }) => <ScorePage value={value} onChange={onChange} /> },
+  { name: 'Versions', now: versionsLine, page: (props) => <VersionsPage {...props} /> },
 ];
 
 /** Everything about a section that isn't an exercise. */
 export function SectionSheet(props: SettingsProps) {
-  const { value, onChange, onClose } = props;
+  const { value, onChange, version, onVersion, onClose } = props;
   const title = titleOf(value);
-  const pages = Object.fromEntries(LINES.map(({ name, page }) => [name, { title: name, content: page({ value, onChange }) }]));
+  const pages = Object.fromEntries(LINES.map(({ name, page }) => [name, { title: name, content: page({ value, onChange, version, onVersion }) }]));
   return <PagedSheet title={title} label={`${title} settings`} pages={pages} onClose={onClose}><Settings {...props} /></PagedSheet>;
 }
 

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { calm } from '../lib/device.ts';
 import { markOf } from '../lib/format.ts';
 import { useSaveScore } from '../lib/ranking.ts';
-import { asksOf, yourScore } from '../lib/scores.ts';
+import { answersOf, asksOf, yourScore } from '../lib/scores.ts';
 import { isTest } from '../lib/test.ts';
 import { useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, prescription, setsOf, setTarget, target, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
+import { hasVersions, inVersion, isGone, MAIN, versionName, versionsOf } from '../lib/versions.ts';
+import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, many, prescription, setsOf, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -15,12 +16,17 @@ import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { SessionComments } from './Comments.tsx';
 import { ScoreForm } from './ScoreForm.tsx';
+import { VersionTabs } from './section/Versions.tsx';
 import { TestResult } from './TestResult.tsx';
 import './session.css';
 
 type Props = {
   letter: string;
   part: Part;
+  /** The id of the version they did, started or are offered. */
+  version: string;
+  /** They chose another one. */
+  onVersion: (id: string) => void;
   byId: Map<string, Exercise>;
   best: Map<string, number>;
   /** What they weigh, when they told. */
@@ -43,9 +49,29 @@ type Props = {
 
 export function Session(props: Props) {
   useAwake();
+  const { part, sets, result } = props;
+  const own = sets.filter((s) => s.part_id === part.id);
+  const gone = isGone(part, result);
+  const several = hasVersions(part);
+  /** The first step, only when there is something to choose before the start. */
+  const [starting, setStarting] = useState(several && !result && !own.length);
+  const [picked, setPicked] = useState<string | null>(null);
+  const version = picked ?? props.version;
+  const log = useLog(props.userId);
+  function pick(id: string) {
+    if (id !== version && own.length) {
+      own.forEach((s) => log({ table: 'set_logs', kind: 'remove', row: { ...s } }));
+      if (result) props.onUndo();
+    }
+    setPicked(id);
+    props.onVersion(id);
+    setStarting(false);
+  }
   return (
     <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
-      <Steps {...props} />
+      {starting ? <Start {...props} version={version} own={own.length} onPick={pick} />
+        // The exercises of a version that is gone can't be logged any more.
+        : <Steps key={version} {...props} version={version} part={gone && !picked ? { ...part, items: [] } : inVersion(part, version)} onChoose={several ? () => setStarting(true) : undefined} />}
       <SessionComments part={props.part} done={props.result !== null} />
     </Sheet>
   );
@@ -76,7 +102,45 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onDone, onUndo }: Props) {
+type StartProps = Props & { /** How many sets they logged. */ own: number; onPick: (version: string) => void };
+/** The versions to choose from, with what each one asks. The one they did the last time is open. */
+function Start({ letter, part, version, best, body, unit, own, result, onPick }: StartProps) {
+  const all = versionsOf(part);
+  const [open, setOpen] = useState(all.some((v) => v.id === version) ? version : MAIN);
+  const [asking, setAsking] = useState(false);
+  const { name, about } = all.find((v) => v.id === open)!;
+  const old = versionName(part, { version, version_name: result?.version_name });
+  const lost = many(own, isTest(part) ? 'result' : 'set');
+  const other = open !== version;
+  return (
+    <>
+      <SheetHead title={titleOf(part)} />
+      {timeAndEffort(part) && <p className="muted detail">{timeAndEffort(part)}</p>}
+      <VersionTabs part={part} value={open} onChange={setOpen} />
+      {about && <p className="detail versions-about">{about}</p>}
+      <Work letter={letter} part={inVersion(part, open)} best={best} body={body} unit={unit} />
+      <div className="foot"><button type="button" className="btn wide tall" onClick={() => (other && own ? setAsking(true) : onPick(open))}>{!own && !result ? 'Start' : other ? `Change to ${name}` : 'Continue'}</button></div>
+      {asking && (
+        <Sheet label={`Change to ${name}?`} onClose={() => setAsking(false)}>
+          <SheetHead title={`Change to ${name}?`} />
+          <Ask words={`You logged ${lost}${old && ` of ${old}`}. ${own === 1 ? 'It goes' : 'They go'} away when you change, because ${name} has its own exercises.`} keep={`Keep my ${isTest(part) ? 'results' : 'sets'}`} onKeep={() => setOpen(version)} onChange={() => onPick(open)} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+function Ask({ words, keep, onKeep, onChange }: { words: string; keep: string; onKeep: () => void; onChange: () => void }) {
+  const close = useClose();
+  return (
+    <div className="stack">
+      <p>{words}</p>
+      <button type="button" className="btn wide tall" onClick={() => { onKeep(); close(); }}>{keep}</button>
+      <button type="button" className="btn quiet wide" onClick={() => { onChange(); close(); }}>Change</button>
+    </div>
+  );
+}
+
+function Steps({ letter, part, version, byId, best, body, onWeigh, sets, result, userId, unit, onDone, onUndo, onChoose }: Props & { /** Goes back to the versions. Nothing when there is only one. */ onChoose: (() => void) | undefined }) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
@@ -90,6 +154,9 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
     const next = items.findIndex((i) => !isDone(i));
     return next >= 0 ? next : whole ? items.length : 0;
   });
+  /** Done, and in this version. */
+  const saved = result !== null && (result.version ?? MAIN) === version;
+  const mine = onChoose && <button type="button" className="see small its-version" onClick={onChoose}><span>{versionName(part, { version, version_name: result?.version_name })}. Change version</span></button>;
   const close = useClose();
   const saveScore = useSaveScore(userId);
   const over = () => {
@@ -97,8 +164,8 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
     close();
   };
   const finish = () => {
-    // What was logged for all of it stays when only a set changes.
-    if (!result) saveScore(part);
+    // What was logged for all of it stays when only a set or the version changes.
+    if (!saved) saveScore(part, answersOf(part, result), false, version);
     over();
   };
   const next = () => (at + 1 < count ? setAt(at + 1) : finish());
@@ -106,15 +173,17 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
   if (!count) return (
     <>
       <SheetHead title={titleOf(part)} />
+      {mine}
       <Work letter={letter} part={part} best={best} body={body} unit={unit} />
       <div className="foot">
-        {result ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
+        {saved ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
       </div>
     </>
   );
   return (
     <>
       <SheetHead title={item?.name ?? titleOf(part)} />
+      {mine}
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{isDone(i) && <Icon name="check" size={16} />}</button>)}
@@ -127,7 +196,7 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
         : (
           <>
             <Work letter={letter} part={part} best={best} body={body} unit={unit} />
-            <ScoreForm part={part} result={result} me={userId} unit={unit} onSaved={over} />
+            <ScoreForm part={part} result={result} me={userId} unit={unit} version={version} onSaved={over} />
           </>
         )}
     </>
