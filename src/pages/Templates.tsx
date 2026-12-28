@@ -15,6 +15,7 @@ import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
+import { choicesOf } from './plan/choices.ts';
 import { SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
 import { Gone, TagsField, TemplateFinder, TemplateList } from './TemplatesSheet.tsx';
@@ -68,7 +69,7 @@ export function Templates() {
       )}
       {open && doing === 'edit' && <Sheet label="Name and tags" onClose={() => setDoing(null)}><SheetHead title="Name and tags" /><EditForm template={open} all={all} /></Sheet>}
       {open && doing === 'send' && (
-        <SendSheet title={`Add ${open.name}`} sections={open.parts} first={first} to={{ user_id: null, team_id: null }} members={people.data?.members ?? []} teams={teams.data ?? []}
+        <SendSheet verb="Add" what={open.name} sections={open.parts} first={first} to={[]} choices={choicesOf(me.userId, people.data?.members ?? [], teams.data)}
           onSent={sent} onClose={() => setDoing(null)} />
       )}
     </>

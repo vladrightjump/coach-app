@@ -12,6 +12,7 @@ const noSideScroll = async (page: Page) => expect(await page.evaluate(() => docu
 const NOW = new Date('2026-12-30T10:00:00');
 const DAY = '2026-12-30';
 
+const RAMP = [{ reps: '8', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 80 }, { reps: '1', by: 'rpe', load: 8 }];
 const item = (id: string, name: string, more = {}) => ({ id, exercise_id: name === 'Back Squat' ? 'e1' : 'e2', name, sets: 3, reps: '5', pct: null, kg: null, rest: null, ...more });
 const part = (id: string, more = {}) => ({ id, workspace_id: 'ws-1', user_id: null, team_id: null, day: DAY, position: 1, kind: 'strength', name: id, note: '', minutes: 20, effort: null, score: 'done', format: null, items: [], own_day: false, archived_at: null, ...more });
 function week(state: State) {

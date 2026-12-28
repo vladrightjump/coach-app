@@ -129,8 +129,8 @@ test('a coach adds a week to the plan of one person from the library', async ({ 
   await expect(detail(page, 'Race week')).toContainText('Day 4');
   await detail(page, 'Race week').getByRole('button', { name: 'Add to plan' }).click();
   const sheet = page.getByRole('dialog', { name: 'Add Race week' });
-  await sheet.getByRole('button', { name: 'Everyone' }).click();
-  await sheet.getByRole('button', { name: 'Mihai' }).click();
+  await expect(sheet.getByRole('button', { name: 'Add to the plan' })).toBeDisabled();
+  await sheet.getByRole('checkbox', { name: 'Mihai' }).click();
   await sheet.getByRole('button', { name: 'Add to the plan' }).click();
   await expect(page.getByText('Added for Mihai')).toBeVisible();
   const live = () => state.workout_parts.filter((p) => !p.archived_at).map((p) => [p.user_id, p.day]);
@@ -159,8 +159,11 @@ test('saving a template asks for tags, and the sheet of the plan has the same fi
   fill(state);
   state.workout_parts.push({ ...section('strength', 0, { items: [item('z', 'Back Squat')] }), id: 'p1', workspace_id: 'ws-1', user_id: null, team_id: null, day: '2026-12-30', position: 1, own_day: false, archived_at: null });
   await signIn(page, '/plan');
-  await page.getByRole('button', { name: 'Templates' }).click();
-  await page.getByRole('button', { name: 'Save this week as a template' }).click();
+  const more = async (name: string) => {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name }).or(page.getByRole('dialog').getByRole('button', { name })).click();
+  };
+  await more('Save this week as a template');
   const save = page.getByRole('dialog', { name: 'Save the week as a template' });
   await save.getByLabel('Name', { exact: true }).fill('Peak');
   await save.getByRole('button', { name: 'HYROX' }).click();
@@ -170,7 +173,7 @@ test('saving a template asks for tags, and the sheet of the plan has the same fi
   await expect(page.getByText('Peak is saved in your templates')).toBeVisible();
   expect(state.templates.at(-1)).toMatchObject({ name: 'Peak', tags: ['HYROX', 'Peak'] });
 
-  await page.getByRole('button', { name: 'Templates', exact: true }).click();
+  await more('Add a template');
   const sheet = page.getByRole('dialog', { name: 'Templates' });
   await sheet.getByRole('button', { name: 'Weeks', exact: true }).click();
   await sheet.getByRole('button', { name: 'HYROX', exact: true }).click();
