@@ -46,12 +46,12 @@ test('a client sees the whole week with their own weights and results', async ({
   state.own_days.push({ workspace_id: 'ws-1', user_id: 'user-1', day: '2027-01-01' });
   state.workout_parts.push(part('Knee care', '2027-01-01', { kind: 'warm_up', user_id: 'user-1', own_day: true }), part('For Dan', DAY, { user_id: 'user-9' }));
   await signIn(page);
-  await expect(page.getByText('80% of your best')).toHaveCount(0);
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(page).toHaveURL(/view=week/);
   await expect(page.getByRole('heading', { name: '28 Dec to 3 Jan' })).toBeVisible();
   await expect(day(page, 'Monday').getByRole('button')).toHaveText([/Warm-up.*Done$/, /Squats.*Back Squat2 × 5 at 80 kg.*82.5, 80 kg/, /Intervals.*For time, 4 rounds.*31:20/]);
   await expect(day(page, 'Wednesday').getByRole('button')).toHaveText([/Easy run.*40 min.*Slow enough to talk$/, /Heavy squats.*2 × 5 at 80 kg$/]);
+  await expect(page.getByText('80% of your best')).toHaveCount(0);
   await expect(day(page, 'Wednesday').getByRole('heading')).toHaveAttribute('aria-current', 'date');
   await expect(day(page, 'Thursday')).toContainText('Rest');
   await expect(day(page, 'Friday').getByRole('button')).toHaveText([/Knee care/]);
