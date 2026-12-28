@@ -141,7 +141,7 @@ test('a coach sees what is new in a chat, who left, and deletes any message', as
   const state = await serve(page, 'coach');
   state.people.push(person('user-3', 'Elena'));
   morning(state, 'user-2', []);
-  state.team_messages.push(wrote('t1', 'user-3', 'Elena', 'Bye everyone', at(29, '19:00')), wrote('t2', 'user-2', 'Mihai', 'Good luck Elena', at(30, '09:00')));
+  state.team_messages.push(wrote('t1', 'user-3', 'Elena', 'Bye everyone', at(29, '19:00')), wrote('t2', 'user-2', 'Mihai', 'Good luck Elena, and come back to visit us when you are in town', at(30, '09:00')));
   state.messages.push(wroteTo('user-3', 'user-3', 'Thanks for all', at(30, '08:00')));
   await signIn(page);
   await expect(page.getByLabel('2 new')).toBeVisible();
@@ -161,6 +161,10 @@ test('a coach sees what is new in a chat, who left, and deletes any message', as
   await ask.getByRole('button', { name: 'Delete the message' }).click();
   await expect(chat(page)).not.toContainText('Bye everyone');
   await expect.poll(() => state.team_messages.map((m) => m.id)).toEqual(['t2']);
+  await page.goto('/inbox');
+  await expect(page.getByRole('link', { name: /^Morning Team/ })).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, 'inbox-list');
 });
 
 test('a coach writes to several people, each in their own talk', async ({ page }) => {

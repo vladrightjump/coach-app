@@ -12,3 +12,5 @@
 .inbox .row b small { font-size: 13px; font-weight: 400 } .talks .row > time { flex: none; font-variant-numeric: tabular-nums }
 @media (prefers-reduced-motion: reduce) { .talk .unsent { animation: none } }
 .chat-switch .toggle > span { font-weight: 600 }
+.inbox .rows, .talks { grid-template-columns: minmax(0, 1fr) } .inbox .row[aria-current] { background: var(--surface) }
+@media (max-width: 900px) { .inbox { display: block } }
