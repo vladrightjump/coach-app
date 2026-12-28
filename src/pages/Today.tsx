@@ -1,34 +1,46 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useLibrary, useTeams } from '../lib/data.ts';
-import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
+import { addDays, monday, today, weekday, weekName, weekOf } from '../lib/days.ts';
+import { usePhone } from '../lib/device.ts';
+import { DID_WORDS } from '../lib/done.ts';
 import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
+import { showsUp, useNextPlan } from '../lib/publish.ts';
+import { resultOf } from '../lib/result.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescription, resultText, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
+import { whenWords } from '../lib/when.ts';
+import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescription, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { BestSheet, BodySheet } from './Best.tsx';
+import { ClientWeek } from './ClientWeek.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
 
+const VIEWS = [{ value: 'day', name: 'Day' }, { value: 'week', name: 'Week' }] satisfies { value: 'day' | 'week'; name: string }[];
 const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 
 export function Today() {
   const me = useMember();
   const navigate = useNavigate();
-  const { day = today() } = useSearch({ from: '/app/today' });
+  const { day = today(), view } = useSearch({ from: '/app/today' });
+  const phone = usePhone();
+  /** Seven columns need room, so phones keep the day. */
+  const weekly = !phone && view === 'week';
+  const now = today();
   const days = weekOf(day);
   const range = { user: me.userId, from: days[0]!, to: days[6]! };
   const week = useParts(me.workspaceId, range.from, range.to);
@@ -63,13 +75,13 @@ export function Today() {
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
   const toDo = parts.filter((p) => !logOf(p));
-  const sum = !parts.length ? 'Rest' : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
   const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
   const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
   const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map(titleOf);
-  const pick = (d: string) => { setPicked(null); void navigate({ to: '/today', search: d === today() ? {} : { day: d }, replace: true }); };
+  const go = (d: string, as: 'day' | 'week' = weekly ? 'week' : 'day') => { setPicked(null); void navigate({ to: '/today', search: { ...(d === now ? {} : { day: d }), ...(as === 'week' ? { view: as } : {}) }, replace: true }); };
+  const pick = (d: string) => go(d);
   const said = feedback.data?.find((f) => f.day === day);
-  const running = parts.find((p) => p.id === session);
+  const running = mine.find((p) => p.id === session);
 
   const finish = (p: Part, result: Result = NOTHING) => {
     log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...result, done_at: new Date().toISOString() } });
@@ -83,41 +95,58 @@ export function Today() {
     (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg && !s.test).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
 
   const testValue = (s: SetLog) => (s.test && s.value ? valueText(goalOf(s.test), s.value, unit) : '');
-
-  /** What a finished part says when it is closed: the time, the rounds, or the sets and the heaviest one. */
-  const result = (p: Part, l: PartLog): string => {
-    const whole = resultText(l);
-    if (whole) return whole;
-    const lifted = (sets.data ?? []).filter((s) => s.part_id === p.id);
-    if (isTest(p)) return lifted.length === 1 ? testValue(lifted[0]!) : lifted.length ? `${lifted.length} results` : '';
-    const top = Math.max(0, ...lifted.map((s) => s.kg ?? 0));
-    return lifted.length ? `${lifted.length} ${lifted.length === 1 ? 'set' : 'sets'}${top ? `, ${weight(top, unit)}` : ''}` : '';
-  };
+  const says = (p: Part) => resultOf(p, me.userId, { logs: partLogs.data ?? [], sets: sets.data ?? [] }, byId, unit);
 
   const failed = [week, partLogs, sets, feedback, bests, teams, own, planned].filter((q) => q.isError && !q.data);
-  const loading = week.isPending || partLogs.isPending || sets.isPending || teams.isPending || own.isPending || (me.role === 'client' && planned.isPending);
+  const loading = week.isPending || partLogs.isPending || sets.isPending || library.isPending || teams.isPending || own.isPending || (me.role === 'client' && planned.isPending);
+
+  // An empty day can still be hidden. Coaches see every plan, so nothing is hidden from them.
+  const empty = (d: string) => !mine.some((p) => p.day === d);
+  const next = useNextPlan(me.workspaceId, days[0]!, days[6]!, me.role === 'client' && !loading && days.some((d) => d >= now && empty(d)));
+  const from = weekly || day < now ? now : day;
+  const after = useNextPlan(me.workspaceId, addDays(days[0]!, 7), addDays(days[6]!, 7), me.role === 'client' && !loading && days.includes(now) && !mine.some((p) => p.day > from) && !next.isLoading && !next.data);
+  const later = next.data ? showsUp(day, next.data) : after.data ? showsUp(addDays(day, 7), after.data) : '';
+  const checking = next.isLoading || after.isLoading;
+  const ahead = (weekly ? days[6]! : day) >= now;
+  /** Nothing to show here before the plan shows up. */
+  const isLater = ahead && later !== '' && (!mine.length || (!weekly && !parts.length && Boolean(next.data)));
+  const sum = !parts.length ? (isLater ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
+
   if (planned.data === false) return <Waiting />;
   return (
-    <div className="narrow">
+    <div className="today" data-week={weekly}>
       <div className="head">
-        <h1>{weekday(day)}</h1>
-        <span className="tools"><span className="muted detail sum">{!loading && sum}</span><Corner /></span>
+        <h1>{weekly ? weekName(day) : weekday(day)}</h1>
+        <span className="tools">
+          {weekly ? <WeekArrows day={day} onPick={pick} /> : <span className="muted detail sum">{!loading && sum}</span>}
+          {!phone && <Segment label="Show" options={VIEWS} value={weekly ? 'week' : 'day'} onChange={(v) => go(day, v)} />}
+          <Corner />
+        </span>
       </div>
-      <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
-      <div className="between under">
-        <p className="muted detail">{weekName(day)}</p>
-        <WeekArrows day={day} onPick={pick} />
-      </div>
+      {!weekly && (
+        <>
+          <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
+          <div className="between under">
+            <p className="muted detail">{weekName(day)}</p>
+            <WeekArrows day={day} onPick={pick} />
+          </div>
+        </>
+      )}
       {waiting > 0 && (
         <div className="offline" role="status">
-          <p className="detail">No connection. What you log is kept on this phone.</p>
+          <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
           <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>
         </div>
       )}
-      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Loading /> : !parts.length ? (
+      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
+        <>
+          {later && <p className="muted detail week-note">{later}</p>}
+          <ClientWeek days={days} parts={mine} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
+        </>
+      ) : !parts.length ? (
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
-          <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : 'A walk counts, sleep counts more.'}</p>
+          <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : later && ahead ? `${later}.` : 'A walk counts, sleep counts more.'}</p>
         </section>
       ) : (
         <div className="pile" key={day}>
@@ -128,14 +157,15 @@ export function Today() {
             const testing = isTest(p);
             const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
+            const result = says(p);
             const needsSession = logged.length > 0 || p.score !== 'done';
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
                   <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
-                  <span className="muted detail">
-                    {done ? result(p, done) : timeAndEffort(p)}
-                    {done && <span className="done"><Icon name="check" size={16} /><span className="hide">Done</span></span>}
+                  <span className="muted detail result">
+                    {result || timeAndEffort(p)}
+                    {done && <span className="done"><Icon name="check" size={16} />{result !== DID_WORDS.done && <span className="hide">Done</span>}</span>}
                   </span>
                 </button>
                 <div className="fold" data-open={open} inert={!open}>
@@ -178,13 +208,13 @@ export function Today() {
             <b>{said && me.role === 'client' ? `${me.coach} has your note` : 'How did it go?'}</b>
             <span className="detail">{said ? `${FEEL[said.feel - 1]}, energy ${ENERGY[said.energy - 1]!.toLowerCase()}` : me.role === 'coach' ? 'For you' : `For ${me.coach}`}</span>
           </button>
-          {!toDo.length && tomorrow.length > 0 && <p className="muted detail tomorrow">Tomorrow: {tomorrow.join(', ')}</p>}
+          {!toDo.length && (tomorrow.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{tomorrow.length ? `Tomorrow: ${tomorrow.join(', ')}` : later}</p>}
         </div>
       )}
       <InstallCard />
       {running && (
-        <Session letter={letterOf(parts.indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
-          onFinish={(r) => finish(running, r)} onClose={() => setSession(null)} />
+        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+          onFinish={(r) => finish(running, r)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => setSession(null)} />
       )}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}
@@ -194,15 +224,28 @@ export function Today() {
   );
 }
 
+/** Says when a hidden plan shows up, instead of a rest day that may not be one. */
+function Later({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <section className="calm">
+      <h2>{title}</h2>
+      <p className="muted">Until then, look back at what you did.</p>
+      <button type="button" className="chip" onClick={onBack}>See last week</button>
+    </section>
+  );
+}
+
 /** After joining, until the coach has written something. */
 function Waiting() {
   const me = useMember();
+  const next = useNextPlan(me.workspaceId, today(), addDays(today(), 28), true);
+  if (next.isLoading) return <Loading />;
   return (
     <div className="narrow">
       <div className="head"><span /><Corner /></div>
       <div className="blank" aria-hidden="true"><i className="warm_up" /><i className="strength" /><i className="engine" /><i className="easy" /></div>
-      <h1>{me.coach} is writing your first week</h1>
-      <p className="muted lead">Your workouts show up here as soon as they're ready.</p>
+      <h1>{next.data ? `Your first workouts show up ${whenWords(next.data.at)}` : `${me.coach} is writing your first week`}</h1>
+      <p className="muted lead">{next.data ? "They're here from then on." : "Your workouts show up here as soon as they're ready."}</p>
       <Link to="/messages" className="btn wide tall">Say hello to {me.coach}</Link>
       <InstallCard />
     </div>

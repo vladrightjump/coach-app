@@ -32,6 +32,8 @@ type Props = {
   /** The card it grows out of. */
   from: () => DOMRect | undefined;
   onFinish: (result: Result) => void;
+  /** Takes back that a section is done. */
+  onUndo: () => void;
   onClose: () => void;
 };
 
@@ -69,7 +71,7 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onFinish }: Props) {
+function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onFinish, onUndo }: Props) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
@@ -95,6 +97,15 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
     close();
   };
   const item = items[at];
+  if (!count) return (
+    <>
+      <SheetHead title={titleOf(part)} />
+      <Work letter={letter} part={part} best={best} body={body} unit={unit} />
+      <div className="foot">
+        {result ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={() => save({})}>Mark as done</button>}
+      </div>
+    </>
+  );
   return (
     <>
       <SheetHead title={item?.name ?? titleOf(part)} />

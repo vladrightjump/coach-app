@@ -89,7 +89,7 @@ const now = createRoute({
   getParentRoute: () => shell,
   path: '/today',
   component: Today,
-  validateSearch: (search): { day?: string } => (isDay(search.day) ? { day: search.day } : {}),
+  validateSearch: (search): { day?: string; view?: 'week' } => ({ ...(isDay(search.day) ? { day: search.day } : {}), ...(search.view === 'week' ? { view: 'week' as const } : {}) }),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
 const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, clients, client, you])]) });

@@ -1,0 +1,15 @@
+.today:not([data-week='true']) > :not(.head, dialog) { max-width: 640px } .today > .head { flex-wrap: wrap } .today > .head .tools { align-items: center; gap: var(--space-2); margin-left: auto } .today > .head .segment { min-width: 164px }
+.calm { display: grid; gap: var(--space-3); justify-items: start; max-width: 420px; padding: var(--space-6) 0; animation: rise 0.4s var(--ease) } .calm h2 { font-size: 34px; line-height: 1.1; letter-spacing: -0.035em } .calm p { max-width: 34ch; text-wrap: pretty }
+/* Every set of a long exercise takes more than one line, and the name keeps its place. */
+.card-top > .result { flex: 0 1 auto; max-width: 60%; text-align: right } .card-top > .result .done { flex: none }
+
+.own-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 11px }
+.own-week > section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }
+.own-week h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-height: 32px; padding: 6px 10px; border-radius: var(--radius-thumb); font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: 0 } .own-week h2 > span + span { font-weight: 400; color: var(--text-muted) }
+.own-week h2[aria-current] { background: var(--action); color: var(--on-action) } .own-week h2[aria-current] > span + span { color: inherit }
+.own-week > section > p { padding: 0 10px }
+.own-week .part { display: block; width: 100%; padding: 12px; border-radius: var(--radius-large); font-size: 15px; transition: transform 0.2s, box-shadow 0.2s } @media (hover: hover) { .own-week .part:hover { transform: translateY(-2px); box-shadow: var(--shadow-held) } }
+.own-week .part:focus-visible { outline: 2px solid var(--text) } .own-week .part-top { align-items: flex-start } .own-week .marks { padding-top: 2px } .own-week .line, .own-week .line > span { display: block; overflow-wrap: anywhere } .own-week .steps { overflow-wrap: anywhere }
+.went { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--space-2); line-height: 1.4; font-variant-numeric: tabular-nums } .went b { font-weight: 600; min-width: 0; overflow-wrap: anywhere } .went svg { flex: none; margin-top: 2px }
+@media (prefers-reduced-motion: reduce) { .calm { animation: none } .own-week .part { transition: none } .own-week .part:hover { transform: none } }
+.week-note { margin: calc(var(--space-3) * -1) 0 var(--space-4) }

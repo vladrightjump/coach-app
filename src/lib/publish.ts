@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { must } from './data.ts';
+import { dayMonth, daysBetween, iso, monday } from './days.ts';
 import { zone } from './social.ts';
 import type { Target } from './spread.ts';
 import { supabase } from './supabase.ts';
 import type { Me } from './types.ts';
-import type { Rule } from './when.ts';
+import { whenWords, type Rule } from './when.ts';
 
 /** Every rule of the group. Only coaches get them. */
 export function useRules(ws: string) {
@@ -58,12 +60,36 @@ export function useShowParts(ws: string) {
   });
 }
 
-/** When something hidden between two days shows up for the signed-in person. Null when nothing is written yet. */
+/** When more shows up, and if some of it is already visible. */
+export type Next = { at: string; some: boolean };
+/** The longest a browser can wait. */
+const LONGEST = 2 ** 31 - 1;
+/** When something hidden between two days shows up for the signed-in person. Null when nothing is written yet. An open app reads the plan again at that moment. */
 export function useNextPlan(ws: string, first: string, last: string, enabled: boolean) {
-  return useQuery({
+  const client = useQueryClient();
+  const query = useQuery({
     queryKey: ['parts', ws, 'next', first, last],
     enabled,
     staleTime: 30_000,
-    queryFn: async () => (must(await supabase.rpc('next_plan', { ws, first, last })) as string | null) ?? null,
+    queryFn: async (): Promise<Next | null> => {
+      const at = must(await supabase.rpc('next_plan', { ws, first, last })) as string | null;
+      if (!at) return null;
+      const seen = must(await supabase.from('workout_parts').select('id').eq('workspace_id', ws).is('archived_at', null).gte('day', first).lte('day', last).limit(1)) as unknown[];
+      return { at, some: seen.length > 0 };
+    },
   });
+  const at = query.data?.at;
+  useEffect(() => {
+    const wait = at ? Math.max(0, Date.parse(at) - Date.now()) + 1000 : LONGEST;
+    if (wait >= LONGEST) return;
+    const timer = setTimeout(() => void client.invalidateQueries({ queryKey: ['parts', ws] }), wait);
+    return () => clearTimeout(timer);
+  }, [at, ws, client]);
+  return query;
+}
+/** "Next week shows up on Sunday at 18:00", for the week of a day. */
+export function showsUp(day: string, { at, some }: Next, now = new Date()): string {
+  const away = daysBetween(monday(iso(now)), monday(day));
+  const week = away === 0 ? 'this week' : away === 7 ? 'next week' : `the week of ${dayMonth(monday(day))}`;
+  return `${some ? `More of ${week}` : week.charAt(0).toUpperCase() + week.slice(1)} shows up ${whenWords(at, now)}`;
 }

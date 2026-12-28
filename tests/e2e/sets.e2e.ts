@@ -60,7 +60,7 @@ test('a client sees and logs the weight of each set, also without a signal', asy
   await session(page).getByRole('button', { name: 'Less reps' }).click();
   await session(page).getByRole('button', { name: 'Change set 1' }).click();
   await session(page).getByRole('button', { name: 'Finish' }).click();
-  await expect(page.getByRole('button', { name: /Squats.*3 sets, 82.5 kg/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Squats.*60, 77.5, 82.5 kg/ })).toBeVisible();
   expect(saved(state)).toEqual([]);
   state.offline = false;
   await page.clock.runFor(16_000);
