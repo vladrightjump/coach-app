@@ -6,6 +6,8 @@ import { Check } from '../../ui/Check.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { LoadBar } from '../../ui/LoadBars.tsx';
 import { Loading } from '../../ui/State.tsx';
+import { isHidden } from '../../lib/when.ts';
+import { Later, laterWords } from './Later.tsx';
 import { PartCard, type CardView } from './PartCard.tsx';
 
 type Props = {
@@ -55,6 +57,7 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
       <div className="week" data-empty={none}>
         {days.map((d, i) => {
           const on = parts.filter((p) => p.day === d);
+          const later = view.forCoach ? '' : laterWords(on);
           const add = onPaste
             ? <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)}`} aria-disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{phone ? 'Paste' : 'Paste here'}</button>
             : <Link to="/day" search={{ day: d, who }} className="ic add" aria-label={`Write ${weekday(d)}`}><Icon name="plus" size={20} /></Link>;
@@ -70,7 +73,8 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
                 {bar}
                 {phone && !ticks.on && add}
               </div>
-              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} view={view} />)}
+              {later && <Later words={later} />}
+              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} mixed={!on.every((x) => isHidden(x))} view={view} />)}
               {!phone && !ticks.on && add}
             </section>
           );

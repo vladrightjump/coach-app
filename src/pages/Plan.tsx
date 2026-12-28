@@ -7,6 +7,8 @@ import { explain } from '../lib/errors.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { loosen } from '../lib/spread.ts';
+import { useRules } from '../lib/publish.ts';
+import { ruleWords } from '../lib/when.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
 import { isFor, many, ownDay, type Part } from '../lib/workout.ts';
@@ -25,6 +27,7 @@ import { People } from './plan/People.tsx';
 import './plan/plan.css';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
 import { Week } from './plan/Week.tsx';
+import { PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { countOf, focusSoon, SelectionBar, useTicks } from './Selection.tsx';
 import { SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
@@ -59,6 +62,7 @@ export function Plan() {
   const best = useMemo(() => (who ? bestOf(bests.data, who) : new Map<string, number>()), [bests.data, who]);
   const body = useBody(me.workspaceId, who).data;
   const { change, saveDay } = usePartActions(me.workspaceId);
+  const rules = useRules(me.workspaceId);
   const layers = useLayers();
   const ticks = useTicks();
   const copied = useCopied(me.workspaceId);
@@ -67,7 +71,7 @@ export function Plan() {
   /** The second tap of a double tap comes before the page is drawn again, so the state alone is too late. */
   const busy = useRef(false);
   const [placing, setPlacing] = useState(false);
-  const [open, setOpen] = useState<'templates' | 'keep' | null>(null);
+  const [open, setOpen] = useState<'templates' | 'keep' | 'when' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
   const failed = (e: unknown) => toast({ text: explain(e) });
@@ -88,7 +92,7 @@ export function Plan() {
   const undo = (hide: string[]) => () => void saveDay.mutateAsync({ hide }).catch(failed);
   const nextPosition = (d: string) => Math.max(0, ...(week.data ?? []).filter((p) => p.day === d).map((p) => p.position)) + 1;
   const different = who ? days.filter((d) => own.data?.has(ownDay(who, d))) : [];
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load') };
+  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach' };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -130,7 +134,9 @@ export function Plan() {
   return (
     <>
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
-        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onCopyLast }} loading={[week, before, own, ownBefore, teams].some((q) => q.isPending)}
+        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onCopyLast,
+          onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)) }}
+        loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
         load={load !== null && <LoadLine load={load} before={loadBefore} />}>
         <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
@@ -143,6 +149,7 @@ export function Plan() {
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(own7, days[0]!)} name="" onClose={() => setOpen(null)} />}
+      {open === 'when' && <PublishSheet to={target} name={(person ?? team)?.name} onClose={() => setOpen(null)} />}
       {adding && (
         <SendSheet verb="Add" what={adding.name} sections={adding.parts} first={adding.kind === 'week' ? days[0]! : day} to={[target]} choices={choices}
           onSent={(text, back) => toast({ text, undo: undo(back.hide!) })} onClose={() => setAdding(null)} />

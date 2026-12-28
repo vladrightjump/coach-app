@@ -3,6 +3,7 @@ import type { Team } from '../../lib/data.ts';
 import { weekday } from '../../lib/days.ts';
 import { formatLine, markOf } from '../../lib/format.ts';
 import type { Unit } from '../../lib/units.ts';
+import { isHidden } from '../../lib/when.ts';
 import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Mark } from '../../ui/Mark.tsx';
@@ -23,20 +24,23 @@ export type CardView = {
   ticks: Ticks;
   /** What is in a section, or only its name. */
   exercises: boolean;
+  /** A coach sees everything at once, so nothing is hidden in the plan of one. */
+  forCoach: boolean;
   /** The bars in the heads of the days. */
   load: boolean;
 };
 
 /** What a section has besides its exercises. */
-const marksOf = (p: Part): MarkName[] => (p.score === 'done' ? [] : ['score']);
+const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const))];
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
-export function PartCard({ part: p, n, view: { phone, who, isTarget, teams, best, body, unit, ticks, exercises } }: { part: Part; n: number; view: CardView }) {
+export function PartCard({ part: p, n, mixed, view: { phone, who, isTarget, teams, best, body, unit, ticks, exercises, forCoach } }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
   const on = ticks.on?.has(p.id) ?? false;
+  const later = !forCoach && isHidden(p);
   return (
     <div className="tickable" data-on={on} data-ticking={ticks.on !== null} {...ticks.card(p.id, phone)}>
-      <Link to="/day" search={{ day: p.day, who, part: p.id }} className={`card part ${p.kind}`} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
-        <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p)} /></span>
+      <Link to="/day" search={{ day: p.day, who, part: p.id }} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
+        <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p, later && mixed)} /></span>
         {exercises && (
           <>
             {timeAndEffort(p) && <span className="muted detail">{timeAndEffort(p)}</span>}

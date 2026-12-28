@@ -18,6 +18,8 @@ export function useRules(ws: string) {
 export function useRuleActions(me: Me) {
   const client = useQueryClient();
   const refresh = () => Promise.all(['rules', 'parts'].map((key) => client.invalidateQueries({ queryKey: [key, me.workspaceId] })));
+  /** Nobody waits for it, because without a connection reading takes a while to give up. */
+  const onError = () => void refresh();
   const save = useMutation({
     networkMode: 'always',
     mutationFn: async (rule: Rule) => {
@@ -29,8 +31,11 @@ export function useRuleActions(me: Me) {
       const { error } = await supabase.from('publish_rules').upsert({ workspace_id: me.workspaceId, ...rule }, { onConflict: 'workspace_id,team_id,user_id' });
       if (error) throw error;
     },
-    onSuccess: () => { if (!me.settings.time_zone) void client.invalidateQueries({ queryKey: ['me', me.userId] }); },
-    onSettled: refresh,
+    onSuccess: () => {
+      if (!me.settings.time_zone) void client.invalidateQueries({ queryKey: ['me', me.userId] });
+      return refresh();
+    },
+    onError,
   });
   /** Ends the rule of a person, a team or everyone. The wider one counts again. */
   const remove = useMutation({
@@ -40,7 +45,8 @@ export function useRuleActions(me: Me) {
       const { error } = await (user_id ? all.eq('user_id', user_id) : team_id ? all.eq('team_id', team_id) : all.is('user_id', null).is('team_id', null));
       if (error) throw error;
     },
-    onSettled: refresh,
+    onSuccess: refresh,
+    onError,
   });
   return { save, remove };
 }
@@ -54,7 +60,8 @@ export function useShowParts(ws: string) {
       const { error } = await supabase.rpc('show_parts', { ws, parts });
       if (error) throw error;
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['parts', ws] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['parts', ws] }),
+    onError: () => void client.invalidateQueries({ queryKey: ['parts', ws] }),
   });
 }
 

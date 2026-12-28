@@ -8,6 +8,8 @@ import { explain } from '../lib/errors.ts';
 import { fill, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { loosen, spread, type Loose } from '../lib/spread.ts';
+import { useShowParts } from '../lib/publish.ts';
+import { isHidden } from '../lib/when.ts';
 import { useBody } from '../lib/social.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
@@ -20,6 +22,7 @@ import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { keyOf } from './plan/choices.ts';
+import { Later, laterWords } from './plan/Later.tsx';
 import { People } from './plan/People.tsx';
 import './plan/plan.css';
 import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
@@ -65,9 +68,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const isOwn = who !== null && ownDays.has(ownDay(who, day));
   /** For one person every part can change. Shared parts then become their own. */
   const canEdit = (p: Pick<Part, 'user_id' | 'team_id'>) => who !== null || (p.user_id === null && p.team_id === teamId);
+  const isShown = (p: Part) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId));
   const [start] = useState<Card[]>(() =>
     all
-      .filter((p) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId)))
+      .filter(isShown)
       .map((p) => ({ key: p.id, copy: newId(), part: p, draft: { ...draftOf(p), name: ownName(p) } })),
   );
   const [cards, setCards] = useState(start);
@@ -81,6 +85,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [said, setSaid] = useState('');
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
+  /** Gets the focus when the button that had it goes away. */
+  const title = useRef<HTMLHeadingElement>(null);
   // The card that was tapped in the week.
   useEffect(() => { if (part) document.getElementById(`part-${part}`)?.scrollIntoView({ block: 'center' }); }, [part]);
 
@@ -92,6 +98,11 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const dirty = gone.length > 0 || edited.length > 0;
   const blocker = useBlocker({ shouldBlockFn: () => dirty && !left.current, enableBeforeUnload: () => dirty && !left.current, withResolver: true });
 
+  const showNow = useShowParts(me.workspaceId);
+  /** As it is saved, not as it is typed. A coach sees everything at once. */
+  const later = person?.role === 'coach' ? '' : laterWords(all.filter(isShown));
+  /** Shared sections belong to more people, so they are shown in the plan they are in. */
+  const waiting = all.filter((p) => p.user_id === who && p.team_id === teamId && isShown(p) && isHidden(p)).map((p) => p.id);
   const isHere = (c: Card) => c.draft.day === day;
   const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
   const here = cards.filter(isHere);
@@ -195,7 +206,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   }
 
   const shown = kept.filter(isHere).map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
-  const preview = <Preview titled={!phone} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
+  const preview = <Preview titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
   const saving = saveDay.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
@@ -208,7 +219,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       <div className="head">
         <span className="tools title">
           <Link to="/plan" search={{ day, who: who ?? teamId ?? undefined }} className="ic back" aria-label="Back to the week"><Icon name="left" size={26} /></Link>
-          <h1>{weekday(day)}{person ? `, only ${audience}` : team ? `, ${team.name}` : ''}</h1>
+          <h1 ref={title} tabIndex={-1}>{weekday(day)}{person ? `, only ${audience}` : team ? `, ${team.name}` : ''}</h1>
         </span>
         <span className="tools">
           {minutes > 0 && <span className="muted detail sum">{minutes} min</span>}
@@ -220,6 +231,12 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
         {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}
       </p>
+      {later && (
+        <div className="later-bar">
+          <Later words={later} />
+          {waiting.length > 0 && <button type="button" className="see" disabled={showNow.isPending} onClick={() => showNow.mutate(waiting, { onError: failed, onSuccess: () => { toast({ text: `What you wrote for ${audience} is visible now` }); title.current?.focus(); } })}>Show it now</button>}
+        </div>
+      )}
       <div className="day">
         <div ref={list} className="sections" data-sorting={held !== null} inert={saving}>
           {here.map((c, n) => (
@@ -287,7 +304,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
 }
 
 /** The day as a client's phone shows it, with their own weights. */
-function Preview({ titled, day, shown, all, person, team, members, teams, ownDays }: Props & { titled: boolean; shown: Part[] }) {
+function Preview({ titled, later, day, shown, all, person, team, members, teams, ownDays }: Props & { titled: boolean; later: string; shown: Part[] }) {
   const me = useMember();
   const { unit } = me.settings;
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
@@ -304,6 +321,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
   return (
     <>
       {titled && <h2 className="sub">What {person ? (person.user_id === me.userId ? 'you see' : `${person.name} sees`) : 'they see'}</h2>}
+      {!titled && later && <Later words={later} />}
       {!person && readers.length > 0 && (
         <People label="See it as" chosen={reader?.user_id ?? keyOf(together.target)} onPick={(c) => setPicked(c.target.user_id)}
           all={[together, ...readers.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.name }))]} />

@@ -1,6 +1,6 @@
 import { Icon, type IconName } from './Icon.tsx';
 
-const MARKS = { score: ['score', 'Score'], tips: ['tip', 'Tips'], media: ['image', 'Pictures and videos'] } as const satisfies Record<string, readonly [IconName, string]>;
+const MARKS = { later: ['clock', "They don't see it yet"], score: ['score', 'Score'], tips: ['tip', 'Tips'], media: ['image', 'Pictures and videos'] } as const satisfies Record<string, readonly [IconName, string]>;
 export type MarkName = keyof typeof MARKS;
 
 /** What else is in a section. The order is always the same, and what isn't there has no mark. */

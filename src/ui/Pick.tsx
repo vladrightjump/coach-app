@@ -21,7 +21,12 @@ export function Pick<T extends string>({ label, value, options, names, shown, hi
   const [open, setOpen] = useState<'down' | 'up' | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  useEffect(() => { if (open) list.current?.querySelector<HTMLElement>("[aria-selected='true']")?.focus({ preventScroll: true }); }, [open]);
+  useEffect(() => {
+    const chosen = open && list.current?.querySelector<HTMLElement>("[aria-selected='true']");
+    if (!chosen) return;
+    chosen.focus({ preventScroll: true });
+    list.current!.scrollTop = chosen.offsetTop - list.current!.clientHeight / 2; // Only a long list scrolls, such as the hours.
+  }, [open]);
 
   function toggle() {
     if (open) return setOpen(null);
