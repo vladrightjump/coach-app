@@ -23,12 +23,14 @@ type Props = {
   resultOf: (p: Part) => string;
   /** The name of their version, or nothing when there is only one. */
   versionOf: (p: Part) => string;
+  /** Which day of its program a section is on, or nothing. */
+  programOf: (p: Part) => string;
   isDone: (p: Part) => boolean;
   onOpen: (id: string) => void;
 };
 
 /** The own week on a laptop, seven days next to each other. Only to read and to log. */
-export function ClientWeek({ days, parts, phaseOf, best, body, unit, hidden, resultOf, versionOf, isDone, onOpen }: Props) {
+export function ClientWeek({ days, parts, phaseOf, best, body, unit, hidden, resultOf, versionOf, programOf, isDone, onOpen }: Props) {
   return (
     <div className="own-week">
       {days.map((d) => {
@@ -46,6 +48,7 @@ export function ClientWeek({ days, parts, phaseOf, best, body, unit, hidden, res
                   {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
                   {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span className="muted">{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
                   {p.note && <Note flat className="detail muted" text={p.note} />}
+                  {programOf(p) && <span className="detail muted">{programOf(p)}</span>}
                   <Went did={isDone(p) ? 'done' : 'started'} text={resultOf(p)} />
                 </button>
               );

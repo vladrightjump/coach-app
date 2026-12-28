@@ -72,7 +72,7 @@ export function Shell() {
     <MeContext value={me.data}>
       <div className="shell">
         {me.data.role === 'coach' ? <CoachTabs path={path} me={me.data} /> : (
-          <Tabs path={path} icons tabs={[{ to: '/today', name: 'Today', icon: 'today' }, { to: '/group', name: 'Group', icon: 'group' }, { to: '/progress', name: 'Progress', icon: 'chart' }]} />
+          <Tabs path={path} tabs={[{ to: '/today', name: 'Today', icon: 'today' }, { to: '/group', name: 'Group', icon: 'group' }, { to: '/progress', name: 'Progress', icon: 'chart' }]} />
         )}
         {page}
       </div>
@@ -98,10 +98,10 @@ function CoachTabs({ path, me }: { path: string; me: Me }) {
 }
 
 type Tab = { to: string; name: string; icon: Parameters<typeof Icon>[0]['name']; extra?: ReactNode };
-function Tabs({ tabs, path, icons = false }: { tabs: Tab[]; path: string; icons?: boolean }) {
+function Tabs({ tabs, path }: { tabs: Tab[]; path: string }) {
   const at = tabs.findIndex((t) => path === t.to || path.startsWith(`${t.to}/`));
   return (
-    <nav className={`seg ${icons ? 'icons' : ''}`} data-none={at < 0} style={{ '--at': Math.max(0, at), '--n': tabs.length } as React.CSSProperties} aria-label="Main">
+    <nav className="seg" data-none={at < 0} style={{ '--at': Math.max(0, at), '--n': tabs.length } as React.CSSProperties} aria-label="Main">
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} activeOptions={{ includeSearch: false }} aria-current={i === at ? 'page' : undefined}>
           <Icon name={t.icon} />

@@ -119,15 +119,15 @@ test('the week and the month of a person show the phase of the team, or their ow
   const line = page.locator('.phase-line');
   await expect(line).toContainText(phone() ? 'Build, week 2 of 4' : 'Build Week 2 of 4');
   await expect(line).toContainText('9 weeks to HYROX Bucharest');
-  await expect(day(page, 'Monday')).toContainText('Strength');
-  await expect(day(page, 'Wednesday')).toContainText('Run, core');
+  await expect(day(page, 'Monday')).toContainText('Focus: strength');
+  await expect(day(page, 'Wednesday')).toContainText('Focus: run, core');
   await expect(page.locator('.load-line')).toHaveText('Load 600 of 1500');
   await noSideScroll(page);
   await shot(page, 'phase-week');
 
   await page.getByRole('button', { name: 'Week after' }).click();
   await expect(line.locator('p')).toHaveText([/^Build.*week 3 of 4.* until Wednesday/i, /^Taper.*week 1 of 2.* from Thursday/i]);
-  await expect(day(page, 'Thursday')).toContainText('Easy run');
+  await expect(day(page, 'Thursday')).toContainText('Focus: easy run');
   if (!phone()) {
     // Each stands over its own days.
     const at = async (d: string) => (await day(page, d).boundingBox())!;
@@ -154,15 +154,15 @@ test('a client sees the phase and what the day is for, and never the load to aim
   state.intake.push({ ...ws, user_id: 'user-1', goal: 'HYROX Bucharest', goal_day: '2027-03-03', days: [], slots: [], hurts: '', equipment: [] });
   await signIn(page, '/today');
   const line = page.locator('.own-phase');
-  await expect(line).toHaveText('Build, week 2 of 4 Today is run, core');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: run, core');
   await expect(page.locator('body')).not.toContainText('1500');
   await shot(page, 'phase-today');
   await page.getByRole('button', { name: /^Monday/ }).click();
-  await expect(line).toHaveText('Build, week 2 of 4 Monday is strength');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: strength');
   if (phone()) return;
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(line).toHaveText(/Build, week 2 of 4\s+9 weeks to HYROX Bucharest/);
-  await expect(page.locator('.own-week').getByRole('region', { name: 'Wednesday' })).toContainText('Run, core');
+  await expect(page.locator('.own-week').getByRole('region', { name: 'Wednesday' })).toContainText('Focus: run, core');
   await expect(page.locator('body')).not.toContainText('1500');
   await shot(page, 'phase-own-week');
 });

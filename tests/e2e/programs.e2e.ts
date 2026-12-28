@@ -245,7 +245,9 @@ test('a client starts a program they were given, and sees two at once', async ({
   state.program_starts.push(start('s1', 'user-1'), start('s2', 'user-1', { program_id: 'two', first_day: '2026-12-28', name: 'First pull-up', length: 42 }));
   state.workout_parts.push(part('Pull', DAY, { user_id: 'user-1', start_id: 's2' }), part('Team engine', DAY));
   await signIn(page);
-  await expect(page.getByRole('listitem').filter({ hasText: 'Day 3 of 42' })).toContainText('First pull-up');
+  const onCard = (name: string) => page.locator('.pile .card-top').filter({ hasText: name });
+  await expect(onCard('Pull')).toContainText('Day 3 of 42, First pull-up');
+  await expect(onCard('Team engine')).not.toContainText('Day ');
   const given = page.getByRole('region', { name: 'Base for HYROX' });
   await expect(given).toContainText('4 weeks, 2 days a week, 60 min. For: Can run 3 km.');
   await shot(page, 'program-ready');
@@ -261,11 +263,15 @@ test('a client starts a program they were given, and sees two at once', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await given.getByRole('button', { name: 'Wednesday 30 December' }).click();
   await given.getByRole('button', { name: 'Start on Wednesday' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Day 1 of 28' })).toContainText('Base for HYROX');
-  await expect(page.getByRole('listitem').filter({ hasText: 'Day 3 of 42' })).toBeVisible();
+  await expect(onCard('Squats')).toContainText('Day 1 of 28, Base for HYROX');
+  await expect(onCard('Pull')).toContainText('Day 3 of 42, First pull-up');
   await expect(given).toHaveCount(0);
   await expect(page.getByText('Day 1 is on Wednesday 30 December')).toBeVisible();
   await expect(page.locator('.pile .card-top')).toHaveText([/Pull/, /Team engine/, /Squats/]);
   await shot(page, 'two-programs');
+  // On a day without a section of theirs they stand under the workouts.
+  await page.getByRole('button', { name: 'Friday 1 January' }).click();
+  await expect(page.locator('.program-lines li')).toHaveText(['Day 3 of 28, Base for HYROX', 'Day 5 of 42, First pull-up']);
+  await page.getByRole('button', { name: 'Wednesday 30 December' }).click();
   await noSideScroll(page);
 });

@@ -162,6 +162,20 @@ test('a coach reads this week beside the next one, and opens what was lifted', a
   await expect(section(own, 'Squats').first()).toContainText('Not done');
 });
 
+test('with several lifts the lines have the numbers and the result is only Done', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  group(state);
+  state.workout_parts.push(part('Pair', MONDAY, { position: 4, items: [squat, { ...squat, id: 'b', exercise_id: 'e3', name: 'Wall Ball' }] }));
+  lifted(state, 'Pair', MONDAY, 'user-2', 57.5);
+  state.set_logs.push({ ...ws, part_id: 'Pair', item_id: 'b', exercise_id: 'e3', user_id: 'user-2', day: MONDAY, set_no: 1, kg: 62.5, reps: 5, planned_kg: 60 });
+  did(state, 'Pair', MONDAY, 'user-2');
+  await signIn(page, '/plan?who=user-2');
+  const pair = section(await look(page, 'See Mihai'), 'Pair');
+  await expect(pair).toContainText('Back Squat: planned 80 kg, lifted 57.5 kg');
+  await expect(pair).toContainText('Wall Ball: planned 60 kg, lifted 62.5 kg');
+  await expect(pair.locator('.went')).toHaveText('Done');
+});
+
 test('the page of a client says the same about the week', async ({ page }) => {
   const state = await serve(page, 'coach');
   group(state);

@@ -3,7 +3,7 @@ import type { Op, Row } from './outbox.ts';
 import { changeText, GOALS, goalOf, keyOf, valueText, type Goal } from './test.ts';
 import type { Exercise } from './types.ts';
 import { toPlates, toUnit, weight, type Unit } from './units.ts';
-import { amountOf, clock, recordWords, type AmountUnit, type From, type Item, type Part, type Best, type PlanSet, type SetLog } from './workout.ts';
+import { amountOf, clock, recordWords, type AmountUnit, type From, type Item, type Part, type Best, type PlanSet, type SetLog, type Top } from './workout.ts';
 
 /** One result in the history of someone. Kilograms, reps, seconds, meters or calories, by its key. */
 export type Rec = {
@@ -64,10 +64,19 @@ export function linesOf(records: Rec[]): RecordLine[] {
     return { id, exerciseId: now.exercise_id, key: now.key, all, now, before: all.at(-2) ?? null, best: bestValue(all, now.exercise_id, now.key) ?? now.value };
   }).sort((a, b) => inTime(b.now, a.now));
 }
-/** "0:06 faster" or "2.5 kg up" since the one before. Nothing for the first one. */
+/** "6 s faster" or "2.5 kg up" since the one before. Nothing for the first one. */
 export const sinceLast = ({ key, now, before }: RecordLine, unit: Unit) => (before ? changeText(goalOf(key), now.value, before.value, unit) : '');
 /** True when the latest result is from this week and better than everything before it. */
 export const isNew = ({ key, all, now }: RecordLine, day = today()) => now.day >= monday(day) && all.length > 1 && all.slice(0, -1).every((r) => isBetter(key, now.value, r.value));
+
+/** How a lift changed since the first day with as many reps in its best set, because one heavy rep says nothing about sets of five. Nothing without such a day, or when it is the same. */
+export function liftChange(days: Top[], unit: Unit): string {
+  const now = days.at(-1);
+  const weighted = days.some((d) => d.kg > 0);
+  const first = now && days.find((d) => !weighted || d.reps === now.reps);
+  const by = !now || !first ? 0 : weighted ? Math.round((toUnit(now.kg, unit) - toUnit(first.kg, unit)) * 100) / 100 : now.reps - first.reps;
+  return by ? changeText(weighted ? 'weight' : 'reps', weighted ? now!.kg : now!.reps, weighted ? first!.kg : first!.reps, unit) : '';
+}
 
 export const GROUPS = [{ id: 'lifts', name: 'Lifts' }, { id: 'engine', name: 'Running and ergs' }, { id: 'gymnastics', name: 'Gymnastics' }, { id: 'benchmarks', name: 'Benchmarks' }] as const;
 export type Group = (typeof GROUPS)[number]['id'];

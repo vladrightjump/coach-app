@@ -358,7 +358,7 @@ test('a client saves test results and sees what changed', async ({ page }) => {
   await page.goto('/progress');
   const records = page.getByRole('region', { name: 'Records' });
   await expect(records.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
-  await expect(records.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('0:15 longer');
+  await expect(records.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('15 s longer');
   await shot(page, 'progress-tests');
 });
 
@@ -433,6 +433,21 @@ test('a client logs a whole workout', async ({ page }) => {
   await expect(page.getByText('12.5 kg up')).toBeVisible();
   await shot(page, 'progress');
   await noSideScroll(page);
+});
+
+test('a workout that opens low on a phone stands above the tabs, which have their names', async ({ page }) => {
+  const state = await serve(page, 'client');
+  plan(state);
+  state.workout_parts.push(part('p5', { position: 5, name: 'Press', items: [item('e', 'e1', 'Back Squat', { sets: 3, reps: '5' }), item('f', 'e3', 'Wall Ball', { reps: '20' })] }));
+  await signIn(page);
+  for (const name of ['Today', 'Group', 'Progress']) await expect(page.getByRole('link', { name }).getByText(name)).toBeInViewport();
+  await page.getByRole('button', { name: /^E Press/ }).click();
+  const button = page.locator('.fold[data-open=true]').getByRole('button', { name: 'Log sets' });
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  const free = async () => { const [b, tabs] = [(await button.boundingBox())!, (await bar.boundingBox())!]; return phone() ? tabs.y - (b.y + b.height) : page.viewportSize()!.height - (b.y + b.height); };
+  await expect.poll(free).toBeGreaterThanOrEqual(0);
+  await expect(page.getByRole('button', { name: 'E1 Back Squat' })).toBeInViewport();
+  await shot(page, 'low-card');
 });
 
 test('sets logged without a connection are kept and sent later', async ({ page }) => {

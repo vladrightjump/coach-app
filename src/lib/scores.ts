@@ -1,5 +1,6 @@
 import { formatOf, usualOf, type Format } from './format.ts';
 import type { Target } from './spread.ts';
+import { gapText } from './test.ts';
 import type { Settings } from './types.ts';
 import { toKg, toUnit, weight, type Unit } from './units.ts';
 import { clock, FEEL, many, type Part, type PartDraft, type PartLog, type Score } from './workout.ts';
@@ -168,7 +169,7 @@ export function sinceText(kind: Kind, now: Logged, before: Logged | null, unit: 
   const shown = (v: Value) => (kind === 'weight' ? toUnit(v as number, unit) : (v as number));
   const by = Math.round((shown(a) - shown(b)) * 100) / 100;
   if (!by) return 'Same as last time';
-  if (kind === 'time') return `${Math.abs(by) < 60 ? `${Math.abs(by)} s` : clock(Math.abs(by))} ${by < 0 ? 'faster' : 'slower'}`;
+  if (kind === 'time') return `${gapText(Math.abs(by))} ${by < 0 ? 'faster' : 'slower'}`;
   return `${kind === 'weight' ? `${Math.abs(by)} ${unit}` : scoreText(kind, Math.abs(by), unit)} ${by > 0 ? 'more' : 'less'}`;
 }
 /** How much better than last time, for the order "most improved". Null when there is nothing to compare with. */

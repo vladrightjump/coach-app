@@ -19,3 +19,5 @@ table.parts { table-layout: fixed; font-size: inherit } table.parts :is(th, td) 
 @media (max-width: 900px) { dialog.record { padding-top: 0 } }
 /* What a record someone types makes of the plan. */
 .ask-today { min-height: 56px; margin: 0; padding: 0 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.72) } .ask-today b { font-weight: 600 }
+/* On the narrowest phones the title keeps its word in one piece. */
+@media (max-width: 380px) { .records > .head .chip { padding: 0 var(--space-3) } .records > .head .tools { gap: var(--space-1) } }

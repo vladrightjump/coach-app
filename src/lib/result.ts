@@ -51,6 +51,9 @@ export function wentOf(part: Part, userId: string, rows: Rows, exercises: Map<st
   return { did, text: did === 'missed' ? DID_WORDS.missed : resultOf(part, userId, rows, exercises, unit) };
 }
 
+/** The same under lines from `liftLines`. With several lifts those have the numbers, and next to their names. `score` is the result of the whole section, which they never say. */
+export const onlyOnce = <T extends { did: Did; text: string }>(went: T, lines: string[], score: string): T => (went.did === 'done' && lines.length > 1 && !score ? { ...went, text: DID_WORDS.done } : went);
+
 /** What someone's plan is counted from. */
 export type About = { best: Map<string, number>; unit: Unit; body: number | null | undefined };
 const setText = (set: PlanSet, kg: number | null | undefined, { best, unit, body }: About, exercise: string) => {

@@ -93,6 +93,11 @@ test('a client saves everything in one form, corrects it, and sees the last time
   await page.getByRole('button', { name: 'Save your time' }).click();
   await expect(sheet(page)).toContainText('Last time 16:44');
   await expect(sheet(page).getByRole('textbox', { name: 'minutes' })).toHaveValue('16');
+  // Running out of time changes the time, so it is right under it. Saving is in reach before the end of the form.
+  const top = async (name: string) => (await sheet(page).getByRole(name === 'Calories' ? 'textbox' : 'checkbox', { name }).boundingBox())!.y;
+  expect(await top('I ran out of time')).toBeLessThan(await top('Calories'));
+  await sheet(page).evaluate((d) => { d.scrollTop = 0; });
+  await expect(sheet(page).getByRole('button', { name: 'Save 16:44' })).toBeInViewport({ ratio: 1 });
   await sheet(page).getByRole('textbox', { name: 'seconds' }).fill('18');
   await sheet(page).getByRole('textbox', { name: 'Calories' }).fill('212');
   await sheet(page).getByRole('textbox', { name: 'Heart rate' }).fill('5');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { weekOf } from '../src/lib/days.ts';
-import { aimOf, focusLine, focusOn, focusWords, goalIn, lastDayOf, lengthOf, nextFirst, overlaps, phaseLine, phaseOn, runsOf, runWords, sayPhase, toGo, weekIn, wordsOf, type Phase } from '../src/lib/phases.ts';
+import { aimOf, focusOn, focusWords, goalIn, lastDayOf, lengthOf, nextFirst, overlaps, phaseLine, phaseOn, runsOf, runWords, sayPhase, toGo, weekIn, wordsOf, type Phase } from '../src/lib/phases.ts';
 
 const phase = (more: Partial<Phase> = {}): Phase => ({ id: 'x', user_id: null, team_id: 'a', name: 'Build', first_day: '2027-01-04', last_day: '2027-01-31', focus: { 1: ['strength'], 3: ['run', 'core'] }, ...more });
 const teams = [{ id: 'a', people: ['dan', 'eva'] }];
@@ -27,7 +27,6 @@ it('counts to the goal day', () => {
 });
 it('knows the focus of a day', () => {
   expect([focusOn(phase(), '2027-01-06'), focusOn(phase(), '2027-01-07'), focusOn(phase(), '2027-02-03'), focusOn(null, '2027-01-06')]).toEqual([['run', 'core'], [], [], []]);
-  expect([focusLine(phase(), '2027-01-04'), focusLine(phase(), '2027-01-06'), focusLine(phase(), '2027-01-07')]).toEqual(['Strength', 'Run, core', '']);
 });
 it('finds a phase in the way before it is saved', () => {
   const all = [phase()];
@@ -57,8 +56,8 @@ describe('a week with phases', () => {
     expect([at('2027-03-29'), at('2027-03-29', '2027-01-27'), at('2027-01-30'), at('2027-01-30', '2027-01-30'), at('2027-01-20'), at(null)]).toEqual(['9 weeks to HYROX', '9 weeks to HYROX', 'HYROX on Saturday', 'Today', '', '']);
   });
 });
-it('says what the day of a client is for', () => {
-  expect([focusWords(phase(), '2027-01-04', '2027-01-04'), focusWords(phase(), '2027-01-06', '2027-01-04'), focusWords(phase(), '2027-01-07', '2027-01-07')]).toEqual(['Today is strength', 'Wednesday is run, core', '']);
+it('says what a day is for, the same way everywhere', () => {
+  expect([focusWords(phase(), '2027-01-04'), focusWords(phase(), '2027-01-06'), focusWords(phase(), '2027-01-07'), focusWords(null, '2027-01-04')]).toEqual(['Focus: strength', 'Focus: run, core', '', '']);
 });
 it('reads the words of a day', () => {
   expect([wordsOf(' run,  wall balls ,,'), wordsOf(''), wordsOf('a, b, c, d')]).toEqual([['run', 'wall balls'], [], ['a', 'b', 'c', 'd']]);

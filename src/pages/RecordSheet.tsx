@@ -48,7 +48,7 @@ function Content({ line, exercise, remove }: Props) {
           <p className="kg huge">{number}{counted && <small>{counted}</small>}</p>
           <p className="muted detail" aria-live="polite">{said}</p>
         </div>
-        {shown.length > 1 && <Bars at={picked} onPick={setPicked} bars={shown.map((r) => ({ id: r.id, value: r.value, label: `${dayText(r.day)}, ${recordText(key, r.value, unit)}` }))} />}
+        {shown.length > 1 && <Bars at={picked} onPick={setPicked} bars={shown.map((r) => ({ id: r.id, value: r.value, text: recordText(key, r.value, unit).split(' ')[0]!, label: `${dayText(r.day)}, ${recordText(key, r.value, unit)}` }))} />}
         {shown.length > 1 && goalOf(key) === 'time' && <p className="muted detail">A shorter bar is a faster time.</p>}
         <section>
           <h3>Percent of the best, {recordText(key, best, unit)}</h3>

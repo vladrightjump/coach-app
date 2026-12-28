@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayMonth } from '../lib/days.ts';
+import { liftChange } from '../lib/records.ts';
 import { bestOf, useRows } from '../lib/training.ts';
 import { toUnit, weight, type Unit } from '../lib/units.ts';
 import { history, type Top } from '../lib/workout.ts';
@@ -83,19 +84,18 @@ function Lift({ name, kind, days, plan, unit: kgOrLb, open, onOpen }: { name: st
   const unit = weighted ? kgOrLb : 'reps';
   const at = picked !== null && picked < shown.length ? picked : shown.length - 1;
   const now = shown[at]!;
-  const change = Math.round((value(days.at(-1)!) - value(days[0]!)) * 100) / 100;
   return (
     <section className={`card ${kind}`}>
       <button type="button" className="card-top" aria-expanded={open} onClick={onOpen}>
         <b>{name}</b>
-        <span className="muted detail">{days.length > 1 && change ? `${Math.abs(change)} ${unit} ${change > 0 ? 'up' : 'down'}` : `${value(days.at(-1)!)} ${unit}`}</span>
+        <span className="muted detail">{liftChange(days, kgOrLb) || `${value(days.at(-1)!)} ${unit}`}</span>
       </button>
       <div className="fold" data-open={open} inert={!open}>
         <div>
           <div className="card-body">
             <p className="kg huge"><Roll value={value(now)} /><small>{unit}</small></p>
             <p className="muted detail">{dayMonth(now.day)}{weighted && `, ${now.reps} reps`}{goal(now) !== null && `, planned ${goal(now)} ${unit}`}</p>
-            <Bars at={at} onPick={setPicked} bars={shown.map((d) => ({ id: d.day, value: value(d), goal: goal(d), label: `${dayMonth(d.day)}, ${value(d)} ${unit}${goal(d) !== null ? `, planned ${goal(d)}` : ''}` }))} />
+            <Bars at={at} onPick={setPicked} bars={shown.map((d) => ({ id: d.day, value: value(d), text: String(value(d)), goal: goal(d), label: `${dayMonth(d.day)}, ${value(d)} ${unit}${goal(d) !== null ? `, planned ${goal(d)}` : ''}` }))} />
             {plan && shown.some((d) => goal(d) !== null) && <p className="muted detail">The line is the plan.</p>}
           </div>
         </div>
