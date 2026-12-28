@@ -41,7 +41,7 @@ describe('comparing results', () => {
   });
   it('says the result and how it changed', () => {
     expect([valueText('weight', 100, 'lb'), valueText('time', 484, 'kg'), valueText('reps', 1, 'kg'), valueText('distance', 2800, 'kg')]).toEqual(['220.5 lb', '8:04', '1 rep', '2800 m']);
-    expect([changeText('time', 484, 492, 'kg'), changeText('weight', 105, 100, 'kg'), changeText('reps', 8, 11, 'kg'), changeText('hold', 70, 60, 'kg'), changeText('weight', 100, 100, 'kg')]).toEqual(['0:08 faster', '5 kg up', '3 reps down', '0:10 longer', 'Same as last time']);
+    expect([changeText('time', 484, 492, 'kg'), changeText('weight', 105, 100, 'kg'), changeText('reps', 8, 11, 'kg'), changeText('time', 530, 460, 'kg'), changeText('hold', 70, 60, 'kg'), changeText('weight', 100, 100, 'kg')]).toEqual(['8 s faster', '5 kg up', '3 reps down', '1:10 slower', '10 s longer', 'Same as last time']);
   });
   it('finds the one before in the same test', () => {
     const sets = [log('2026-12-01', 'time|2000 m||', 484), log('2026-10-01', 'time|2000 m||', 492), log('2026-12-02', 'time|500 m||', 100), log('2026-12-03', null, null, { kg: 80, reps: 5 })];

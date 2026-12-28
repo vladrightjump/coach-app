@@ -1,7 +1,7 @@
 // The history of a record, parts of it, and the plates for a bar.
 import { describe, expect, it } from 'vitest';
 import type { Op } from '../src/lib/outbox.ts';
-import { aimFrom, aimOf, aimText, askFor, bestFrom, bestValue, groupOf, isNew, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, toldTo, withTests, type Rec } from '../src/lib/records.ts';
+import { aimFrom, aimOf, aimText, askFor, bestFrom, bestValue, groupOf, isNew, liftChange, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, toldTo, withTests, type Rec } from '../src/lib/records.ts';
 import { prescription, withPlan, type Item, type SetLog } from '../src/lib/workout.ts';
 
 const ROW = 'time|2000 m||';
@@ -12,7 +12,7 @@ describe('the history', () => {
   it('keeps every kind apart, with the last value, the one before and the best', () => {
     const lines = linesOf([rec(ROW, 484, '2026-12-01'), rec(ROW, 480, '2026-10-01'), rec('time|500 m||', 100, '2026-12-02'), rec(ROW, 492, '2026-09-01')]);
     expect(lines.map((l) => [l.key, l.now.value, l.before?.value, l.best, l.all.length])).toEqual([['time|500 m||', 100, undefined, 100, 1], [ROW, 484, 480, 480, 3]]);
-    expect(lines.map((l) => sinceLast(l, 'kg'))).toEqual(['', '0:04 slower']);
+    expect(lines.map((l) => sinceLast(l, 'kg'))).toEqual(['', '4 s slower']);
   });
   it('knows that a better time is lower and better meters are higher', () => {
     const all = [rec(ROW, 480, '2026-10-01'), rec(ROW, 484, '2026-10-02'), rec('distance|12 min||', 2800, '2026-10-01'), rec('distance|12 min||', 2700, '2026-10-02')];
@@ -125,6 +125,18 @@ describe('a part of a record', () => {
   });
 });
 
+describe('a lift over time', () => {
+  const day = (n: number, kg: number, reps: number) => ({ day: `2026-12-0${n}`, kg, reps, planned: null });
+  it('compares only sets with as many reps', () => {
+    expect([liftChange([day(1, 95, 1), day(2, 55, 5), day(3, 100, 1), day(4, 57.5, 5)], 'kg'), liftChange([day(1, 60, 5), day(2, 57.5, 5)], 'kg'), liftChange([day(1, 100, 5), day(2, 105, 5)], 'lb')]).toEqual(['2.5 kg up', '2.5 kg down', '11 lb up']);
+  });
+  it('says nothing without one to compare with', () => {
+    expect([liftChange([day(1, 95, 1), day(2, 57.5, 5)], 'kg'), liftChange([day(1, 95, 1)], 'kg'), liftChange([day(1, 95, 1), day(2, 95, 1)], 'kg')]).toEqual(['', '', '']);
+  });
+  it('counts the reps of a lift without a weight', () => {
+    expect([liftChange([day(1, 0, 8), day(2, 0, 11)], 'kg'), liftChange([day(1, 0, 8), day(2, 0, 7)], 'kg')]).toEqual(['3 reps up', '1 rep down']);
+  });
+});
 describe('plates', () => {
   it('go on each side, the heaviest first', () => {
     expect(platesFor(82.5, 'kg', 20)).toEqual([25, 5, 1.25]);

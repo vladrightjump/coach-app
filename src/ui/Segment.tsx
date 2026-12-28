@@ -1,3 +1,5 @@
+import './segment.css';
+
 type Props<T> = { label: string; options: { value: T; name: string }[]; value: T; onChange: (value: T) => void };
 
 /** Two or three choices with a thumb that slides to the chosen one. */

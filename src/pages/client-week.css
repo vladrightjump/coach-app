@@ -1,7 +1,5 @@
 .today:not([data-week='true']) > :not(.head, dialog) { max-width: 640px } .today > .head { flex-wrap: wrap } .today > .head .tools { align-items: center; gap: var(--space-2); margin-left: auto } .today > .head .segment { min-width: 164px }
 .calm { display: grid; gap: var(--space-3); justify-items: start; max-width: 420px; padding: var(--space-6) 0; animation: rise 0.4s var(--ease) } .calm h2 { font-size: 34px; line-height: 1.1; letter-spacing: -0.035em } .calm p { max-width: 34ch; text-wrap: pretty }
-/* Every set of a long exercise takes more than one line, and the name keeps its place. */
-.card-top > .result { flex: 0 1 auto; max-width: 60%; text-align: right } .card-top > .result .done { flex: none }
 
 .own-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 11px }
 .own-week > section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }

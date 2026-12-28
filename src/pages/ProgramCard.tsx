@@ -3,6 +3,7 @@ import { addDays, dayMonth, dayNumber, monday, shortWeekday, today, weekday, wee
 import { explain } from '../lib/errors.ts';
 import { useStartActions } from '../lib/programHooks.ts';
 import { aboutProgram, dayLine, dayOf, firstDays, type Start } from '../lib/programs.ts';
+import type { Part } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -84,9 +85,15 @@ export function PlanReady({ start, onStarted }: Props) {
   );
 }
 
-/** "Day 3 of 28", a line for each program that is running on this day or still ahead. */
-export function ProgramLines({ starts, day }: { starts: Start[]; day: string }) {
-  const on = starts.filter((s) => dayOf(s, day) !== null || (!s.stopped_on && s.first_day && s.first_day > day));
+/** "Day 3 of 28, Base for HYROX", on the sections of a program. A program that was stopped keeps its days on what they did in it. */
+export function programLine(starts: Start[], { start_id, day }: Pick<Part, 'start_id' | 'day'>): string {
+  const start = starts.find((s) => s.id === start_id);
+  const n = start && dayOf({ ...start, stopped_on: null }, day);
+  return n ? `Day ${n} of ${start.length}, ${start.name}` : '';
+}
+/** Under the workouts, a line for each program that runs or is still ahead and has no section in them. */
+export function OtherPrograms({ starts, parts, day }: { starts: Start[]; parts: Part[]; day: string }) {
+  const on = starts.filter((s) => (dayOf(s, day) !== null || (!s.stopped_on && s.first_day && s.first_day > day)) && !parts.some((p) => p.start_id === s.id));
   if (!on.length) return null;
-  return <ul className="program-lines detail">{on.map((s) => <li key={s.id}><b>{dayLine(s, day)}</b> <span className="muted">{s.name}</span></li>)}</ul>;
+  return <ul className="program-lines muted detail">{on.map((s) => <li key={s.id}>{dayLine(s, day)}, {s.name}</li>)}</ul>;
 }

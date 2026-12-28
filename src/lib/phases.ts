@@ -95,12 +95,10 @@ export function goalIn(days: string[], { goal, goal_day }: { goal: string; goal_
 /** What a day is for: "strength", or up to three words. None outside the phase. */
 export const focusOn = (phase: Phase | null | undefined, day: string): string[] =>
   (phase && phase.first_day <= day && day <= phase.last_day && phase.focus[weekOf(day).indexOf(day) + 1]) || [];
-/** "Run, core". */
-export const focusLine = (phase: Phase | null | undefined, day: string) => focusOn(phase, day).join(', ').replace(/^./, (c) => c.toUpperCase());
-/** "Today is run, core". */
-export function focusWords(phase: Phase | null | undefined, day: string, now = today()): string {
+/** "Focus: run, core", for a coach and for the people who train. */
+export function focusWords(phase: Phase | null | undefined, day: string): string {
   const words = focusOn(phase, day).join(', ');
-  return words && `${day === now ? 'Today' : weekday(day)} is ${words}`;
+  return words && `Focus: ${words}`;
 }
 /** The words someone typed for a day, with commas between them. */
 export const wordsOf = (typed: string) => typed.split(',').map((w) => w.trim()).filter(Boolean);

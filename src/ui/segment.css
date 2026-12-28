@@ -1,0 +1,2 @@
+/* The whole track can be tapped, also the edge around the thumb. */
+.segment button::after { content: ''; position: absolute; inset: -4px 0 } .segment button:first-child::after { left: -4px } .segment button:last-child::after { right: -4px }

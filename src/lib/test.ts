@@ -55,12 +55,14 @@ export function valueText(goal: Goal, value: number, unit: Unit): string {
   if (goal === 'time' || goal === 'hold') return clock(value);
   return `${value} ${goal === 'distance' ? 'm' : goal === 'calories' ? 'cal' : value === 1 ? 'rep' : 'reps'}`;
 }
-/** "5 kg up" or "0:08 faster" than the time before. */
+/** How much two times differ: "8 s" or "1:10". */
+export const gapText = (seconds: number) => (seconds < 60 ? `${seconds} s` : clock(seconds));
+/** "5 kg up" or "8 s faster" than the time before. */
 export function changeText(goal: Goal, now: number, before: number, unit: Unit): string {
   const shown = (v: number) => (goal === 'weight' ? toUnit(v, unit) : v);
   const by = Math.round((shown(now) - shown(before)) * 100) / 100;
   if (!by) return 'Same as last time';
-  const much = goal === 'weight' ? `${Math.abs(by)} ${unit}` : valueText(goal, Math.abs(by), unit);
+  const much = goal === 'weight' ? `${Math.abs(by)} ${unit}` : goal === 'time' || goal === 'hold' ? gapText(Math.abs(by)) : valueText(goal, Math.abs(by), unit);
   return `${much} ${goal === 'time' ? (by < 0 ? 'faster' : 'slower') : goal === 'hold' ? (by > 0 ? 'longer' : 'shorter') : by > 0 ? 'up' : 'down'}`;
 }
 

@@ -3,7 +3,7 @@ import { usePeople, useTeams, type Person, type Team } from '../../lib/data.ts';
 import { useTold } from '../../lib/history.ts';
 import { today, weekday, weekOf } from '../../lib/days.ts';
 import { countedIn, countOf, didOf, groupWent } from '../../lib/done.ts';
-import { asDone, liftLines, wentOf } from '../../lib/result.ts';
+import { asDone, liftLines, onlyOnce, wentOf } from '../../lib/result.ts';
 import { bestLogged, canRank, loggedText, mainOf, moreText } from '../../lib/scores.ts';
 import { useBody } from '../../lib/social.ts';
 import { didVersion, versionName } from '../../lib/versions.ts';
@@ -64,9 +64,10 @@ export function PersonResults({ person, day, latest = false }: { person: Person;
         <article key={d}>
           <h3>{latest ? dayName(d) : weekday(d)}{own.data!.has(ownDay(id, d)) && <span className="muted detail">, only for them</span>}</h3>
           {parts.filter((p) => p.day === d).map((p, n) => {
-            const { did, text } = wentOf(p, id, rows, went.exercises, unit);
             const log = rows.logs.find((l) => l.part_id === p.id);
-            const lines = [didVersion(p, { log, sets: rows.sets }), ...liftLines(asDone(p, id, rows, went.exercises), id, rows, about), ...(log ? [moreText(log, unit).join(', ')] : [])].filter(Boolean);
+            const lifts = liftLines(asDone(p, id, rows, went.exercises), id, rows, about);
+            const { did, text } = onlyOnce(wentOf(p, id, rows, went.exercises, unit), lifts, log ? loggedText(log, unit) : '');
+            const lines = [didVersion(p, { log, sets: rows.sets }), ...lifts, ...(log ? [moreText(log, unit).join(', ')] : [])].filter(Boolean);
             return <ResultCard key={p.id} part={p} letter={letterOf(n)} plain={did === 'missed' || did === 'open'} lines={lines} onOpen={setOpen}><Went did={did} text={text} /></ResultCard>;
           })}
           {saidOn(d) && <Said said={saidOn(d)!} />}

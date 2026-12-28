@@ -60,7 +60,7 @@ test('someone who joins with a link finds their plan and picks the first day', a
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Start on Monday' }).click();
   await expect(ready(page)).toHaveCount(0);
-  await expect(page.getByRole('listitem').filter({ hasText: 'Day 1 of 28' })).toBeVisible();
+  await expect(page.locator('.pile .card-top').filter({ hasText: 'Day 1 of 28, Base for HYROX' })).toBeVisible();
   await expect(page.locator('.pile .card-top')).toHaveText([/Squats/]);
   expect(state.program_starts.map((s) => s.first_day)).toEqual(['2027-01-04']);
 });

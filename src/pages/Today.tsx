@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useLibrary, useTeams } from '../lib/data.ts';
 import { addDays, monday, today, weekday, weekName, weekOf } from '../lib/days.ts';
-import { usePhone } from '../lib/device.ts';
+import { calm, usePhone } from '../lib/device.ts';
 import { DID_WORDS } from '../lib/done.ts';
 import { markOf } from '../lib/format.ts';
 import { useStarts } from '../lib/programHooks.ts';
@@ -38,13 +38,22 @@ import { ClientWeek } from './ClientWeek.tsx';
 import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
-import { PlanReady, ProgramCard, ProgramLines } from './ProgramCard.tsx';
+import { OtherPrograms, PlanReady, ProgramCard, programLine } from './ProgramCard.tsx';
 import { OwnPhase } from './plan/PhaseLine.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
+import './today.css';
 
 const VIEWS = [{ value: 'day', name: 'Day' }, { value: 'week', name: 'Week' }] satisfies { value: 'day' | 'week'; name: string }[];
 const NOTHING: Result = { seconds: null, rounds: null, reps: null };
+
+/** Once a card has opened, all of it stands above the bar with the tabs. One that is taller than the screen starts at its top. */
+function show(card: HTMLElement | undefined) {
+  requestAnimationFrame(() => {
+    const folds = card?.parentElement?.getAnimations({ subtree: true }) ?? [];
+    void Promise.allSettled(folds.map((a) => a.finished)).then(() => card?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
+  });
+}
 
 export function Today() {
   const me = useMember();
@@ -72,7 +81,7 @@ export function Today() {
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: me.userId });
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
-  const phases = usePhases(me).data;
+  const { data: phases, isPending: phasesPending } = usePhases(me);
   const phaseOf = (d: string) => phaseOn(phases ?? [], { user_id: me.userId, team_id: null }, d, teams.data);
   const planned = useHasPlan(me.workspaceId, me.userId, me.role === 'client');
   const programs = useStarts(me.workspaceId, me.userId);
@@ -159,6 +168,7 @@ export function Today() {
     if (given[0]) return <PlanReady key={given[0].id} start={given[0]} onStarted={(d) => go(d)} />;
     if (planned.data === false) return <Waiting />;
   }
+  const phase = !loading && <OwnPhase day={day} days={weekly && days} phaseOf={phaseOf} goal={{ ws: me.workspaceId, person: me.userId }} />;
   return (
     <div className="today" data-week={weekly}>
       <div className="head">
@@ -171,15 +181,23 @@ export function Today() {
       </div>
       {!weekly && (
         <>
-          <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
-          <div className="between under">
-            <p className="muted detail">{weekName(day)}</p>
-            <WeekArrows day={day} onPick={pick} />
+          <div className="week-bar">
+            <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
+            {!phone && <><p className="muted detail">{weekName(day)}</p><WeekArrows day={day} onPick={pick} /></>}
           </div>
+          {/* Seven days leave no room beside them on a phone, so the arrows share the one line under them. */}
+          {phone && (
+            <div className="week-line">
+              <div>
+                {(!days.includes(now) || (!phasesPending && !phaseOf(day))) && <p className="muted detail">{weekName(day)}</p>}
+                {phase}
+              </div>
+              <WeekArrows day={day} onPick={pick} />
+            </div>
+          )}
         </>
       )}
-      <ProgramLines starts={starts} day={weekly ? now : day} />
-      {!loading && <OwnPhase day={day} days={weekly && days} phaseOf={phaseOf} goal={{ ws: me.workspaceId, person: me.userId }} />}
+      {(weekly || !phone) && phase}
       {waiting > 0 && (
         <div className="offline" role="status">
           <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
@@ -190,7 +208,7 @@ export function Today() {
       {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
         <>
           {later && <p className="muted detail week-note">{later}</p>}
-          <ClientWeek days={days} parts={mine.map(theirs)} versionOf={nameOf} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
+          <ClientWeek days={days} parts={mine.map(theirs)} versionOf={nameOf} programOf={(p) => programLine(starts, p)} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
         </>
       ) : !parts.length ? given.length ? null : (
         <section className="card easy note rest-day" key={day}>
@@ -212,13 +230,14 @@ export function Today() {
             const logs = logged.length > 0 || asksOf(p).length > 0;
             /** Tips and pictures are in the session too. */
             const more = extrasOf(p).length > 0;
+            const program = programLine(starts, p);
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
-                <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
-                  <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
+                <button type="button" className="card-top" aria-expanded={open} onClick={() => { setPicked(open ? 'none' : p.id); if (!open) show(cards.current.get(p.id)); }}>
+                  <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}{program && <span className="muted detail">{program}</span>}{result && result !== DID_WORDS.done && <span className="detail went-how">{result}</span>}</span>
                   <span className="muted detail result">
                     <Marks has={extrasOf(p)} />
-                    {result || timeAndEffort(p)}
+                    {done ? result === DID_WORDS.done && result : timeAndEffort(p)}
                     {done && <span className="done"><Icon name="check" size={16} />{result !== DID_WORDS.done && <span className="hide">Done</span>}</span>}
                   </span>
                 </button>
@@ -269,6 +288,7 @@ export function Today() {
           {!toDo.length && (tomorrow.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{tomorrow.length ? `Tomorrow: ${tomorrow.join(', ')}` : later}</p>}
         </div>
       )}
+      {!loading && <OtherPrograms starts={starts} parts={weekly ? mine : parts} day={weekly ? now : day} />}
       <InstallCard />
       {running && (
         <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} version={versionOf(running)} onVersion={(id) => setVersions((old) => ({ ...old, [running.id]: id }))} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets ?? []} result={logOf(running) ?? null} userId={me.userId}

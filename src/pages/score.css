@@ -11,5 +11,7 @@
 .ran-out { display: flex; align-items: center; gap: var(--space-3); align-self: start; min-height: var(--size-tap); font-size: 17px; text-align: left } .ran-out .check { box-shadow: inset 0 0 0 2px var(--on-card) } .ran-out[aria-checked='true'] .check { background: var(--on-card); color: var(--card-paper); box-shadow: none } .ran-out + .detail { margin-top: calc(var(--space-2) * -1) }
 /* For someone without a heart rate monitor, for example. */
 .scoring .without { justify-self: center; min-height: var(--size-tap) } .scoring .without:disabled { opacity: 0.5 }
+/* Saving stays in reach while a long form scrolls under it, as in the first step. */
+.scoring { --under: calc(var(--space-5) + env(safe-area-inset-bottom)); background: inherit } .scoring > .foot { position: sticky; bottom: calc(var(--under) * -1); z-index: 1; padding-bottom: var(--under); background: inherit } .scoring:last-child > .foot { margin-bottom: calc(var(--under) * -1) } dialog.session:has(> .scoring) { scroll-padding-bottom: 150px }
 /* The form can be longer than a phone, and nothing may show above the title while it scrolls. */
 @media (max-width: 900px) { dialog.session { padding-top: 0 } dialog.session > header { padding-top: 40px } }

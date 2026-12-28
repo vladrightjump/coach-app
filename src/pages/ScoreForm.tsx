@@ -47,13 +47,13 @@ export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: P
       {main && <Main kind={main} texts={texts(main)} unit={unit} wrong={wrong.includes(main)} onType={type(main)} />}
       {old && old.kind !== main && !(old.kind === 'time' && out) && !(old.kind === 'rounds' && wasOut) ? <p className="muted detail last">You saved {loggedText(result, unit)} before. Saving again replaces it.</p>
         : last ? <p className="muted detail last">Last time {loggedText(last, unit)}</p> : main === 'time' && <p className="muted detail last">Minutes and seconds</p>}
-      {others.map((k) => <Other key={k} kind={k} texts={texts(k)} unit={unit} wrong={wrong.includes(k)} onType={type(k)} />)}
       {(cap !== null || wasOut) && (
         <>
           <button type="button" className="ran-out" role="checkbox" aria-checked={out} onClick={() => setOut(!out)}><span className="check"><Icon name="check" size={16} /></span>I ran out of time</button>
           <p className="muted detail">{!out ? `The limit is ${cap} ${cap === 1 ? 'minute' : 'minutes'}.` : `${cap ? `Stopped at ${clock(cap * 60)}. ` : ''}${part.user_id ? 'Say how far you got.' : 'You come after everyone who finished.'}`}</p>
         </>
       )}
+      {others.map((k) => <Other key={k} kind={k} texts={texts(k)} unit={unit} wrong={wrong.includes(k)} onType={type(k)} />)}
       <div className="foot">
         <button className="btn wide tall" disabled={!ready || wrong.length > 0}>{!main ? 'Mark as done' : says ? `Save ${says}` : ready ? 'Save' : `Save your ${yourScore(main)}`}</button>
         {main && !old && <button type="button" className="see small without" disabled={beside.length > 0} onClick={() => save(false)}>Finish without it</button>}

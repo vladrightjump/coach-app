@@ -1,7 +1,7 @@
 // What a section says once someone did something in it, and when the next plan shows up.
 import { describe, expect, it } from 'vitest';
 import { showsUp } from '../src/lib/publish.ts';
-import { liftLines, resultOf, setRows, wentOf } from '../src/lib/result.ts';
+import { liftLines, onlyOnce, resultOf, setRows, wentOf } from '../src/lib/result.ts';
 import type { Exercise } from '../src/lib/types.ts';
 import type { Item, Part, PartLog, Result, SetLog } from '../src/lib/workout.ts';
 
@@ -88,6 +88,14 @@ describe('planned against lifted', () => {
     ]);
     expect(setRows({ ...at80, sets: 1 }, lifts('squat', 60, 60), none)).toEqual([{ no: 1, planned: '5 at 80%', lifted: '5 × 60 kg' }, { no: 2, planned: '', lifted: '5 × 60 kg' }]);
     expect(setRows(item('row', { sets: 1, reps: '10' }), lifts('row', null), about)).toEqual([{ no: 1, planned: '10 reps', lifted: '5 reps' }]);
+  });
+  it('says only that it is done when the lines above have the numbers', () => {
+    const went = { did: 'done' as const, text: '57.5 kg, 62.5 kg' };
+    const two = ['Squat: planned 60 kg, lifted 57.5 kg', 'Row: planned 60 kg, lifted 62.5 kg'];
+    expect(onlyOnce(went, two, '').text).toBe('Done');
+    expect(onlyOnce(went, ['Planned 60 kg'], '')).toBe(went);
+    expect(onlyOnce({ did: 'done', text: '16:18' }, two, '16:18').text).toBe('16:18');
+    expect(onlyOnce({ did: 'started', text: '2 of 5 sets' }, two, '').text).toBe('2 of 5 sets');
   });
   it('keeps the plan as it was when they lifted, also after a new best', () => {
     expect(setRows({ ...at80, sets: 1 }, planned(lifts('squat', 70), 72.5), about)[0]!.planned).toBe('5 × 72.5 kg');

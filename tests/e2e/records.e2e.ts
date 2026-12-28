@@ -31,7 +31,7 @@ test('a client sees records in groups, opens a lift and reads the plates', async
   await signIn(page, '/progress');
   await expect(records(page).getByRole('heading', { level: 3 })).toHaveText(['Lifts', 'Running and ergs', 'Gymnastics']);
   await expect(records(page).getByRole('button', { name: /Back Squat/ })).toContainText(/New this week.*100 kg.*2.5 kg up/);
-  await expect(records(page).getByRole('button', { name: /Plank/ })).toContainText('0:15 longer');
+  await expect(records(page).getByRole('button', { name: /Plank/ })).toContainText('15 s longer');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   await shot(page, 'records');
   await noSideScroll(page);

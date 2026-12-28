@@ -169,7 +169,7 @@ test('the page of a day says what the phase wants from it', async ({ page }) => 
   const state = await serve(page, 'coach');
   state.phases.push({ id: 'ph', ...ws, user_id: 'user-2', team_id: null, name: 'Build', first_day: '2026-12-28', last_day: '2027-01-24', weekly_load: null, focus: { 3: ['run', 'core'] } });
   await signIn(page, '/day?day=2026-12-30&who=user-2');
-  await expect(page.getByText('Focus: Run, core')).toBeVisible();
+  await expect(page.getByText('Focus: run, core')).toBeVisible();
   await shot(page, 'day-focus');
   await page.goto('/day?day=2026-12-30');
   await expect(page.getByRole('heading', { name: 'Wednesday', exact: true })).toBeVisible();
