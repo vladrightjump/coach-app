@@ -136,7 +136,7 @@ export function Exercises() {
               ))}
               <button type="button" className="chip" aria-pressed={onlyVideo} onClick={() => { setOnlyVideo(!onlyVideo); reset(); }}>With video</button>
             </div>
-            <p className="muted detail" role="status" style={{ margin: '4px 12px 8px' }}>{found.length === 1 ? '1 exercise' : `${found.length} exercises`}</p>
+            <p className="muted detail" role="status" style={{ margin: '4px 0 8px' }}>{found.length === 1 ? '1 exercise' : `${found.length} exercises`}</p>
             <div className="rows" ref={list}>
               {found.slice(0, shown).map((e) => {
                 const video = e.videos.find((v) => !v.unavailable);

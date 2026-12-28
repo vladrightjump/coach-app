@@ -216,7 +216,7 @@ function Time({ start, part, me, onSave }: { start: number | null; part: Part; m
   };
   const column = (name: 'minutes' | 'seconds', value: string, by: number) => (
     <div role="group" aria-label={name}>
-      <button type="button" className="ic" aria-label={`More ${name}`} onClick={() => add(by)}><Icon name="up" /></button>
+      <button type="button" className="ic" aria-label={`More ${name}`} onClick={() => add(by)}><Icon name="plus" /></button>
       <input aria-label={name} inputMode="numeric" value={value} placeholder={by === 60 ? '0' : '00'} autoComplete="off" onFocus={(e) => e.target.select()}
         onChange={(e) => setTyped(by === 60 ? { min: digits(e.target.value, 3), sec } : { min, sec: digits(e.target.value, 2) })} />
       <button type="button" className="ic" aria-label={`Less ${name}`} disabled={seconds < by} onClick={() => add(-by)}><Icon name="minus" /></button>

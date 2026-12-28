@@ -65,10 +65,9 @@ export function You() {
       </div>
       <div className="notes you">
         <section>
-          <div className="between"><h2 className="sub">{client ? 'Your best lifts' : 'Your training'}</h2>
+          <div className="between"><h2 className="sub">Your best lifts</h2>
             <Segment label="Weights in" options={[{ value: 'kg', name: 'kg' }, { value: 'lb', name: 'lb' }]} value={me.settings.unit} onChange={(unit) => save({ unit })} />
           </div>
-          {!client && <Link to="/today" className="btn quiet wide" style={{ marginBottom: 12 }}>Open today</Link>}
           <BestLifts userId={me.userId} />
         </section>
         <section className="members">
@@ -83,6 +82,7 @@ export function You() {
         <section className="stack">
           <InstallCard />
           {client && <Link to="/exercises" className="btn quiet wide">All exercises and videos</Link>}
+          {!client && <Link to="/today" className="btn quiet wide">Your own training today</Link>}
           {!client && <Link to="/group" className="btn quiet wide">Times of the group</Link>}
           {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
           <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
