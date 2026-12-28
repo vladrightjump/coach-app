@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { explain } from '../lib/errors.ts';
 import { useSession } from '../lib/session.ts';
 import { supabase } from '../lib/supabase.ts';
+import { Password } from '../ui/Password.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 
 type Preview = { workspace_name: string; person: string; role: 'coach' | 'client' };
@@ -101,12 +102,8 @@ export function Join() {
         </>
       ) : (
         <form onSubmit={submit}>
-          <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" required /></label>
-          <label className="field">
-            {known ? 'Password' : 'Choose a password'}
-            <input className="in" name="password" type="password" autoComplete={known ? 'current-password' : 'new-password'} minLength={known ? undefined : 10} maxLength={72} required />
-            {!known && <small>At least 10 characters</small>}
-          </label>
+          <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" autoCapitalize="none" required /></label>
+          <Password key={String(known)} label={known ? 'Password' : 'Choose a password'} hint={known ? undefined : 'At least 10 characters'} isNew={!known} />
           {role === 'client' && <p className="muted detail">Your coach will see your workouts, results and notes in this app.</p>}
           {error && <p className="alert detail" role="alert">{error}</p>}
           <button className="btn wide" disabled={busy}>{busy ? 'Joining' : 'Join'}</button>

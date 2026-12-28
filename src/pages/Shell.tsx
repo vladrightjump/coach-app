@@ -1,9 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { createContext, use } from 'react';
+import { createContext, use, useEffect } from 'react';
 import { useMe } from '../lib/data.ts';
+import { useLeave } from '../lib/leave.ts';
 import { useSession } from '../lib/session.ts';
-import { supabase } from '../lib/supabase.ts';
 import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -19,13 +18,11 @@ export function useMember(): Me {
 export function Shell() {
   const session = useSession();
   const me = useMe(session?.user.id);
-  const client = useQueryClient();
+  const leave = useLeave();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  // Clearing the cache keeps one person's data from showing to the next.
-  const leave = async () => {
-    await supabase.auth.signOut({ scope: 'local' });
-    client.clear();
-  };
+
+  // A tab starts at its top. Opening an exercise keeps the place in the list.
+  useEffect(() => scrollTo(0, 0), [path]);
 
   if (session === null) return <SignIn />;
   if (session === undefined || me.isPending) return <main className="gate"><Loading /></main>;
@@ -40,19 +37,21 @@ export function Shell() {
     );
   }
   const tabs = me.data.role === 'coach'
-    ? [{ to: '/', name: 'Exercises' }, { to: '/clients', name: 'Clients' }] as const
-    : [{ to: '/', name: 'Today' }, { to: '/exercises', name: 'Exercises' }] as const;
+    ? [{ to: '/exercises', name: 'Exercises', icon: 'weights' }, { to: '/clients', name: 'Clients', icon: 'people' }, { to: '/you', name: 'You', icon: 'person' }] as const
+    : [{ to: '/', name: 'Today', icon: 'today' }, { to: '/exercises', name: 'Exercises', icon: 'weights' }, { to: '/you', name: 'You', icon: 'person' }] as const;
   const at = Math.max(0, tabs.findIndex((t) => t.to === path));
   return (
     <MeContext value={me.data}>
       <div className="shell">
-        <header className="bar">
-          <nav className="seg" style={{ '--at': at } as React.CSSProperties} aria-label="Main">
-            {tabs.map((t) => <Link key={t.to} to={t.to} activeOptions={{ exact: true }}>{t.name}</Link>)}
-          </nav>
-          <button type="button" className="ic" aria-label="Sign out" title="Sign out" onClick={() => void leave()}><Icon name="out" /></button>
-        </header>
-        <main><Outlet /></main>
+        <nav className="seg" style={{ '--at': at } as React.CSSProperties} aria-label="Main">
+          {tabs.map((t) => (
+            <Link key={t.to} to={t.to} activeOptions={{ exact: true, includeSearch: false }}>
+              <Icon name={t.icon} />
+              {t.name}
+            </Link>
+          ))}
+        </nav>
+        <main key={path}><Outlet /></main>
       </div>
     </MeContext>
   );

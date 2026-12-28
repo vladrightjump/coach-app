@@ -13,18 +13,26 @@ import { Exercises } from './pages/Exercises.tsx';
 import { Join } from './pages/Join.tsx';
 import { Shell, useMember } from './pages/Shell.tsx';
 import { Today } from './pages/Today.tsx';
+import { You } from './pages/You.tsx';
 import { ToastProvider } from './ui/Toast.tsx';
 
-const Home = () => (useMember().role === 'coach' ? <Exercises /> : <Today />);
+const Home = () => (useMember().role === 'coach' ? <Navigate to="/exercises" replace /> : <Today />);
 const CoachOnly = () => (useMember().role === 'coach' ? <Clients /> : <Navigate to="/" />);
 
 const root = createRootRoute({ component: Outlet, notFoundComponent: () => <Navigate to="/" /> });
 const join = createRoute({ getParentRoute: () => root, path: '/join/$token', component: Join });
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: Shell });
 const home = createRoute({ getParentRoute: () => shell, path: '/', component: Home });
-const exercises = createRoute({ getParentRoute: () => shell, path: '/exercises', component: Exercises });
+const exercises = createRoute({ 
+  getParentRoute: () => shell,
+  path: '/exercises',
+  component: Exercises,
+  // The open exercise is in the address, so the back button closes it.
+  validateSearch: (search): { open?: string } => (typeof search.open === 'string' ? { open: search.open } : {}),
+});
+const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: CoachOnly });
-const router = createRouter({ routeTree: root.addChildren([join, shell.addChildren([home, exercises, clients])]) });
+const router = createRouter({ routeTree: root.addChildren([join, shell.addChildren([home, exercises, clients, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

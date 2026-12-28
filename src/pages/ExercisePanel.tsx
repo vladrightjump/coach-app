@@ -1,38 +1,63 @@
 import { useState, type FormEvent } from 'react';
 import { useArchive, useInstructions, useVideoActions } from '../lib/data.ts';
+import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
 import { MEASURES, type Exercise, type Video } from '../lib/types.ts';
 import { embed, parseYouTube, thumbnail } from '../lib/youtube.ts';
+import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { capital } from './Exercises.tsx';
 
 type Props = { exercise: Exercise; coach: boolean; ws: string; onClose: () => void; onEdit: () => void };
 
-export function ExercisePanel({ exercise, coach, ws, onClose, onEdit }: Props) {
+/** A sheet over the list on phones, a panel beside it on desktop. */
+export function ExercisePanel(props: Props) {
+  const phone = usePhone();
+  const { exercise, onClose } = props;
+  if (phone) return <Sheet label={exercise.name} className={`card full ${exercise.kind}`} onClose={onClose}><Content {...props} /></Sheet>;
+  return (
+    <aside className={`card panel ${exercise.kind}`} aria-label={exercise.name}>
+      <CloseWith value={onClose}><Content {...props} /></CloseWith>
+    </aside>
+  );
+}
+
+function Content({ exercise, coach, ws, onEdit }: Props) {
+  const close = useClose();
   const instructions = useInstructions(exercise.id);
   const archive = useArchive(ws);
   const { add, remove, makeFirst } = useVideoActions(ws);
   const toast = useToast();
   const [watching, setWatching] = useState<string | null>(null);
+  const [link, setLink] = useState('');
   const [linkError, setLinkError] = useState('');
   const failed = (e: unknown) => toast({ text: explain(e) });
   const main = exercise.videos.find((v) => v.id === watching) ?? exercise.videos.find((v) => !v.unavailable);
 
-  function addVideo(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const link = parseYouTube(String(new FormData(form).get('link')));
-    if (!link) return setLinkError('Paste a link to one YouTube video.');
+  function addLink(text: string) {
+    const link = parseYouTube(text);
+    if (!link) return setLinkError('Copy the link of one YouTube video, then add it here.');
     if (exercise.videos.some((v) => v.youtube_id === link.id)) return setLinkError('This exercise already has that video.');
     setLinkError('');
-    add.mutate({ exercise, link }, { onSuccess: () => form.reset(), onError: (err) => setLinkError(explain(err)) });
+    add.mutate({ exercise, link }, { onSuccess: () => setLink(''), onError: (err) => setLinkError(explain(err)) });
+  }
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (link.trim()) return addLink(link);
+    try {
+      const copied = await navigator.clipboard.readText();
+      setLink(copied.slice(0, 500));
+      addLink(copied);
+    } catch {
+      document.getElementById('video-link')?.focus(); // Not allowed to read it, so they paste by hand.
+    }
   }
   function drop() {
     archive.mutate({ id: exercise.id, archived: true }, {
       onSuccess: () => {
         toast({ text: `${exercise.name} deleted`, undo: () => archive.mutate({ id: exercise.id, archived: false }, { onError: failed }) });
-        onClose();
+        close();
       },
       onError: failed,
     });
@@ -40,15 +65,11 @@ export function ExercisePanel({ exercise, coach, ws, onClose, onEdit }: Props) {
   const clip = (v: Video) => v.title || 'YouTube video';
 
   return (
-    <aside className={`card panel ${exercise.kind}`} aria-label={exercise.name}>
-      <header>
-        <h2>{exercise.name}</h2>
-        <span style={{ display: 'flex', flex: 'none' }}>
-          {coach && <button type="button" className="ic" aria-label="Edit" onClick={onEdit}><Icon name="edit" /></button>}
-          {coach && <button type="button" className="ic" aria-label="Delete" disabled={archive.isPending} onClick={drop}><Icon name="trash" /></button>}
-          <button type="button" className="ic" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
-        </span>
-      </header>
+    <>
+      <SheetHead title={exercise.name}>
+        {coach && <button type="button" className="ic" aria-label="Edit" onClick={onEdit}><Icon name="edit" /></button>}
+        {coach && <button type="button" className="ic" aria-label="Delete" disabled={archive.isPending} onClick={drop}><Icon name="trash" /></button>}
+      </SheetHead>
       <p className="muted detail">
         {[MEASURES.find((m) => m.id === exercise.measure)!.name, capital(exercise.equipment), capital(exercise.muscles.join(', '))].filter(Boolean).join(' · ')}
       </p>
@@ -79,14 +100,15 @@ export function ExercisePanel({ exercise, coach, ws, onClose, onEdit }: Props) {
       )}
       {coach && (
         <section>
-          <form onSubmit={addVideo} noValidate style={{ gap: 8 }}>
+          <form onSubmit={(e) => void submit(e)} noValidate style={{ gap: 8 }}>
             <label className="field" htmlFor="video-link">Add a YouTube video</label>
             <div className="inline">
-              <input id="video-link" className="in" name="link" type="url" inputMode="url" placeholder="Paste the link" autoComplete="off" aria-describedby="video-error" />
-              <button className="btn" disabled={add.isPending}>{add.isPending ? 'Adding' : 'Add'}</button>
+              <input id="video-link" className="in" type="url" inputMode="url" placeholder="Link to the video" autoComplete="off" aria-describedby="video-error" value={link} onChange={(e) => setLink(e.target.value)} />
+              <button className="btn" disabled={add.isPending}>{add.isPending ? 'Adding' : link.trim() ? 'Add' : 'Paste'}</button>
             </div>
             <p id="video-error" className="detail" role="alert" style={{ fontWeight: 600 }}>{linkError}</p>
           </form>
+          <a className="btn quiet wide" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} exercise`)}`} target="_blank" rel="noreferrer">Look for one on YouTube</a>
         </section>
       )}
       {instructions.data && (
@@ -96,6 +118,6 @@ export function ExercisePanel({ exercise, coach, ws, onClose, onEdit }: Props) {
       {coach && exercise.synonyms.length > 0 && (
         <section><h3>Also found as</h3><p className="muted detail" style={{ marginTop: 6 }}>{exercise.synonyms.join(', ')}</p></section>
       )}
-    </aside>
+    </>
   );
 }

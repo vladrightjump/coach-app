@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { explain } from '../lib/errors.ts';
 import { supabase } from '../lib/supabase.ts';
+import { Password } from '../ui/Password.tsx';
 
 export function SignIn() {
   const [error, setError] = useState('');
@@ -21,8 +22,8 @@ export function SignIn() {
     <main className="gate">
       <h1>Welcome back</h1>
       <form onSubmit={submit}>
-        <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" required /></label>
-        <label className="field">Password<input className="in" name="password" type="password" autoComplete="current-password" required /></label>
+        <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" autoCapitalize="none" required /></label>
+        <Password label="Password" />
         {error && <p className="alert detail" role="alert">{error}</p>}
         <button className="btn wide" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button>
       </form>

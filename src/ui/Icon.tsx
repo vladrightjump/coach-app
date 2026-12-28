@@ -7,8 +7,14 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4.8h4V7M7 7l.8 12h8.4L17 7',
   up: 'M12 19V5.5M6 11l6-6 6 6',
   play: 'M8.5 5.8v12.4l9.6-6.2z',
+  filter: 'M5 7.5h14M8 12h8M10.5 16.5h3',
+  weights: 'M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10',
+  people: 'M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.5 19c.4-3 2.6-4.6 5.5-4.6s5.1 1.6 5.5 4.6M15.5 5.6a3 3 0 0 1 0 5.6M17.2 14.8c1.9.6 3 2 3.3 4.2',
+  person: 'M12 11.8a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM5 19.5c.6-3.3 3.3-5 7-5s6.4 1.7 7 5',
+  today: 'M5 6.5h14v13H5zM5 10.5h14M9 4v4M15 4v4',
+  send: 'M12 15V4.5M7.5 9L12 4.5 16.5 9M5 14v5.5h14V14',
+  right: 'M9.5 6l6 6-6 6',
   copy: 'M9 9h9.5v9.5H9zM5.5 15V5.5H15',
-  out: 'M10 5H5.5v14H10M14 8l4 4-4 4M18 12H9.5',
 };
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) {
   return (
