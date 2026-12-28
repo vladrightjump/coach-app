@@ -5,9 +5,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 const PARTS = [
   { to: '/exercises', name: 'Exercises' },
   { to: '/templates', name: 'Templates' },
+  { to: '/programs', name: 'Programs' },
 ] as const;
 type Address = (typeof PARTS)[number]['to'];
-export const inLibrary = (path: string) => PARTS.some((p) => p.to === path);
+export const inLibrary = (path: string) => PARTS.some((p) => path === p.to || path.startsWith(`${p.to}/`));
 
 /** The title every part shares, its main button, and the row that switches between the parts. */
 export function LibraryHead({ action, children }: { action?: ReactNode; /** Stands beside the row on a laptop and under it on a phone. */ children?: ReactNode }) {

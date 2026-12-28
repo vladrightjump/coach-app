@@ -25,7 +25,7 @@ type SettingsProps = {
   days: string[];
   first: boolean;
   last: boolean;
-  /** The day after, for a copy. */
+  /** What the day after is called, for a copy. */
   next: string;
   onChange: Change;
   onMove: (by: -1 | 1) => void;
@@ -72,7 +72,7 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
       <div className="wrap section-acts">
         <button type="button" className="btn quiet" disabled={first} onClick={then(() => onMove(-1))}><Icon name="up" size={18} />Move up</button>
         <button type="button" className="btn quiet turn" disabled={last} onClick={then(() => onMove(1))}><Icon name="up" size={18} />Move down</button>
-        <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={then(onCopy)}><Icon name="copy" size={18} />Copy to {weekday(next)}</button>
+        <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={then(onCopy)}><Icon name="copy" size={18} />Copy to {next}</button>
         <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={onKeep}><Icon name="library" size={18} />Save as template</button>
         <button type="button" className="btn quiet alert" onClick={onDelete}><Icon name="trash" size={18} />Delete</button>
       </div>

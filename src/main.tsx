@@ -14,13 +14,15 @@ import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
 import { Client } from './pages/Client.tsx';
 import { Clients } from './pages/Clients.tsx';
-import { Day } from './pages/Day.tsx';
+import { Day, ProgramDay } from './pages/Day.tsx';
 import { Exercises } from './pages/Exercises.tsx';
 import { Group } from './pages/Group.tsx';
 import { Join } from './pages/Join.tsx';
 import { Inbox, Messages } from './pages/Messages.tsx';
 import { Plan } from './pages/Plan.tsx';
 import { Privacy } from './pages/Privacy.tsx';
+import { Program } from './pages/Program.tsx';
+import { Programs } from './pages/Programs.tsx';
 import { Progress } from './pages/Results.tsx';
 import { Reset } from './pages/Reset.tsx';
 import { Shell, useMember } from './pages/Shell.tsx';
@@ -49,6 +51,11 @@ const home = createRoute({ getParentRoute: () => shell, path: '/', component: Ho
 const opened = (search: Record<string, unknown>): { open?: string } => (typeof search.open === 'string' ? { open: search.open } : {});
 const exercises = createRoute({ getParentRoute: () => shell, path: '/exercises', component: Exercises, validateSearch: opened });
 const templates = createRoute({ getParentRoute: () => shell, path: '/templates', component: forCoach(Templates), validateSearch: opened });
+const programs = createRoute({ getParentRoute: () => shell, path: '/programs', component: forCoach(Programs), validateSearch: opened });
+/** A day of a program, from 1. */
+const numbered = (day: unknown): { day?: number } => (Number.isInteger(day) && Number(day) > 0 ? { day: Number(day) } : {});
+const program = createRoute({ getParentRoute: () => shell, path: '/programs/$id', component: forCoach(Program), validateSearch: (search): { day?: number } => numbered(search.day) });
+const programDay = createRoute({ getParentRoute: () => shell, path: '/programs/$id/day', component: forCoach(ProgramDay), validateSearch: (search): { day?: number; part?: string } => ({ ...numbered(search.day), ...(typeof search.part === 'string' || typeof search.part === 'number' ? { part: String(search.part) } : {}) }) });
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
 const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
@@ -92,7 +99,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string; view?: 'week'; part?: string } => ({ ...(isDay(search.day) ? { day: search.day } : {}), ...(typeof search.part === 'string' ? { part: search.part } : {}), ...(search.view === 'week' ? { view: 'week' as const } : {}) }),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, programs, program, programDay, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

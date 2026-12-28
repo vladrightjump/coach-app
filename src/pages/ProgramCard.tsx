@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { dayMonth, dayNumber, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
+import { explain } from '../lib/errors.ts';
+import { useStartActions } from '../lib/programHooks.ts';
+import { aboutProgram, dayLine, dayOf, firstDays, type Start } from '../lib/programs.ts';
+import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { useToast } from '../ui/Toast.tsx';
+import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
+import './programs.css';
+import { useMember } from './Shell.tsx';
+
+/** What a program is, without a word about its days. */
+export const aboutStart = (s: Start) => <>{aboutProgram(s)}.{s.level && <> For: {s.level.replace(/\.$/, '')}.</>}</>;
+
+type Props = { start: Start; onStarted: (first: string) => void };
+/** A program the person was given, on top of their day until they pick its first day. */
+export function ProgramCard({ start, onStarted }: Props) {
+  const me = useMember();
+  return (
+    <section className="card strength program-card" aria-label={start.name}>
+      {me.role === 'client' && <p className="muted detail">From {me.coach}</p>}
+      <h2>{start.name}</h2>
+      <p>{aboutStart(start)}</p>
+      <FirstDay start={start} onStarted={onStarted} at={1} />
+    </section>
+  );
+}
+
+/** Asks for the day that becomes Day 1. `at` is the one of the four days that is chosen before a tap. */
+export function FirstDay({ start, onStarted, at }: Props & { at: number }) {
+  const { workspaceId } = useMember();
+  const toast = useToast();
+  const { start: begin } = useStartActions(workspaceId);
+  const days = firstDays();
+  const [picked, setPicked] = useState(days[at]!);
+  const [finding, setFinding] = useState(false);
+  const other = !days.includes(picked);
+  const go = () => begin.mutate({ id: start.id, first: picked }, {
+    // Another phone can have picked a day before this one.
+    onSuccess: (first) => { toast({ text: `Day 1 is on ${weekday(first)} ${dayMonth(first)}` }); onStarted(first); },
+  });
+  return (
+    <div className="first-day">
+      <b id={`first-${start.id}`}>Pick your first day</b>
+      <div role="group" aria-labelledby={`first-${start.id}`}>
+        {days.map((d) => <button key={d} type="button" aria-pressed={d === picked} aria-label={`${weekday(d)} ${dayMonth(d)}`} onClick={() => setPicked(d)}><small>{d === today() ? 'Today' : shortWeekday(d)}</small><b>{dayNumber(d)}</b></button>)}
+        <button type="button" aria-haspopup="dialog" aria-pressed={other} aria-label={other ? `${weekday(picked)} ${dayMonth(picked)}, or another day` : 'Another day'} onClick={() => setFinding(true)}><small>{other ? shortWeekday(picked) : 'Other'}</small><b>{other ? dayNumber(picked) : '...'}</b></button>
+      </div>
+      {begin.isError && <p className="alert-on-card detail" role="alert">{explain(begin.error)}</p>}
+      <button type="button" className="btn wide tall" disabled={begin.isPending} onClick={go}>{begin.isPending ? 'Starting' : `Start on ${weekday(picked)}${other ? ` ${dayMonth(picked)}` : ''}`}</button>
+      {finding && <Sheet label="Your first day" onClose={() => setFinding(false)}><SheetHead title="Your first day" /><Other start={picked} onPick={setPicked} /></Sheet>}
+    </div>
+  );
+}
+function Other({ start, onPick }: { start: string; onPick: (day: string) => void }) {
+  const close = useClose();
+  const [day, setDay] = useState(start);
+  const past = day < today();
+  return (
+    <div className="stack">
+      <div className="between"><b>{weekName(day)}</b><WeekArrows day={day} onPick={setDay} /></div>
+      <WeekStrip day={day} kinds={() => []} onPick={setDay} />
+      <p className="muted detail" aria-live="polite">{weekday(day)} {dayMonth(day)}{past ? ' is over. Pick today or later.' : ''}</p>
+      <button type="button" className="btn wide tall" disabled={past} onClick={() => { onPick(day); close(); }}>Choose this day</button>
+    </div>
+  );
+}
+
+/** "Day 3 of 28", a line for each program that is running on this day or still ahead. */
+export function ProgramLines({ starts, day }: { starts: Start[]; day: string }) {
+  const on = starts.filter((s) => dayOf(s, day) !== null || (!s.stopped_on && s.first_day && s.first_day > day));
+  if (!on.length) return null;
+  return <ul className="program-lines detail">{on.map((s) => <li key={s.id}><b>{dayLine(s, day)}</b> <span className="muted">{s.name}</span></li>)}</ul>;
+}

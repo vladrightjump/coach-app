@@ -18,6 +18,7 @@ import { WeekArrows } from '../ui/Week.tsx';
 import { NewPassword, RemovePerson } from './Clients.tsx';
 import { DueSheet } from './clients/Due.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
+import { PersonPrograms } from './clients/PersonPrograms.tsx';
 import { useStates } from './clients/states.ts';
 import { PersonResults } from './plan/WeekResults.tsx';
 import { NotesPanel, ProfilePanel } from './ProfilePanel.tsx';
@@ -80,6 +81,7 @@ export function Client() {
         <section>
           <div className="between"><h2 className="sub">{weekName(day)}</h2><WeekArrows day={day} onPick={setDay} /></div>
           <PersonResults person={person} day={day} />
+          <PersonPrograms person={person} />
         </section>
         <section>
           <Records userId={id} head={(add) => <div className="between"><h2 className="sub">Records</h2>{add}</div>} />

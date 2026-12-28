@@ -9,6 +9,7 @@ export function explain(e: unknown): string {
   if (code === 'phase_overlaps') return 'There is already a phase on some of these days. Change its days first.';
   if (code === 'already_started') return 'This program already starts on that day. Pick another one.';
   if (code === 'program_empty') return "This program has nothing in it yet, so it can't start.";
+  if (code === 'program_started') return 'It started in the meantime. You can still stop it.';
   if (code === 'day_passed') return 'That day is over. Pick today or later.';
   if (code === 'video_unavailable') return "YouTube won't let this video play in an app. It may be private or removed, so try another one.";
   if (code === 'invalid_credentials') return "That email and password don't match. Check both and try again.";

@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router';
 import type { Team } from '../../lib/data.ts';
-import { weekday } from '../../lib/days.ts';
 import type { Did } from '../../lib/done.ts';
 import { formatLine, markOf } from '../../lib/format.ts';
 import type { Unit } from '../../lib/units.ts';
@@ -11,12 +10,11 @@ import { Mark } from '../../ui/Mark.tsx';
 import { Marks, type MarkName } from '../../ui/Marks.tsx';
 import { Went } from '../../ui/Went.tsx';
 import type { Ticks } from '../Selection.tsx';
+import { dayName, toDay, type Place } from './days.ts';
 
 /** What every card of the plan needs to know. */
-export type CardView = {
+export type CardView = Place & {
   phone: boolean;
-  /** The person or team in the address, kept when a card is opened. */
-  who: string | undefined;
   /** Written for the chosen person or team, not shared with them. */
   isTarget: (p: Part) => boolean;
   teams: Team[] | undefined;
@@ -32,19 +30,22 @@ export type CardView = {
   load: boolean;
   /** How a section went, in words. Left out when results are off or not here yet. */
   went?: (p: Part) => { did: Did; text: string } | null;
+  /** "Day 8 of 28", for a section of a program someone started. */
+  programDay?: (p: Part) => string;
 };
 
 /** What a section has besides its exercises. */
 const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const))];
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
-export function PartCard({ part: p, n, mixed, view: { phone, who, isTarget, teams, best, body, unit, ticks, exercises, forCoach, went } }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
+export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
+  const { phone, isTarget, teams, best, body, unit, ticks, exercises, forCoach, went, programDay } = view;
   const on = ticks.on?.has(p.id) ?? false;
   const later = !forCoach && isHidden(p);
   const how = went?.(p);
   return (
     <div className="tickable" data-on={on} data-ticking={ticks.on !== null} {...ticks.card(p.id, phone)}>
-      <Link to="/day" search={{ day: p.day, who, part: p.id }} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
+      <Link {...toDay(view, p.day, p.id)} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
         <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p, later && mixed)} /></span>
         {exercises && (
           <>
@@ -55,9 +56,10 @@ export function PartCard({ part: p, n, mixed, view: { phone, who, isTarget, team
             {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${teams?.find((t) => t.id === p.team_id)?.name ?? 'a team'}` : 'For everyone'}</span>}
           </>
         )}
+        {p.start_id && programDay?.(p) && <span className="detail muted">{programDay(p)}</span>}
         {how && <Went {...how} />}
       </Link>
-      <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={`Tick ${titleOf(p)} on ${weekday(p.day)}`} onClick={() => { if (!ticks.on) ticks.flip([p.id]); }}><Icon name="check" size={16} /></button>
+      <button type="button" className="tick" role="checkbox" aria-checked={on} aria-label={`Tick ${titleOf(p)} on ${dayName(view, p.day)}`} onClick={() => { if (!ticks.on) ticks.flip([p.id]); }}><Icon name="check" size={16} /></button>
     </div>
   );
 }

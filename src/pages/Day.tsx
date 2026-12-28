@@ -1,5 +1,7 @@
-import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useBlocker, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
+import { addTo, dateOf, DAY_ONE, fitLength, numberOf, stateOf, toParts, weekLine, withDay, type FullProgram } from '../lib/programs.ts';
 import { useLibrary, usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
@@ -15,7 +17,7 @@ import { usualScore } from '../lib/scores.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { amountOfSet, finished, inOrder, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -23,6 +25,7 @@ import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { keyOf } from './plan/choices.ts';
+import { dayName } from './plan/days.ts';
 import { Later, laterWords } from './plan/Later.tsx';
 import { People } from './plan/People.tsx';
 import './plan/plan.css';
@@ -50,26 +53,45 @@ export function Day() {
   return <Editor key={`${day}|${who}`} day={day} person={person} team={team} all={inOrder(week.data.filter((p) => p.day === day))} members={people.data.members} teams={teams.data} ownDays={own.data} days={days} nextPosition={nextPosition} part={part} />;
 }
 
+/** One day of a program, by its number. */
+export function ProgramDay() {
+  const me = useMember();
+  const { id } = useParams({ from: '/app/programs/$id/day' });
+  const { day: number = 1, part } = useSearch({ from: '/app/programs/$id/day' });
+  const { data: program, isError, refetch } = useProgram(me.workspaceId, id);
+  const starts = useStarts(me.workspaceId, null);
+  if (program === null || (program && number > program.length)) return <div className="empty"><h2>This day isn't in the program</h2><Link className="btn quiet" to="/programs">Back to programs</Link></div>;
+  if (!program) return isError ? <Failed retry={() => void refetch()} /> : <Loading />;
+  const day = dateOf(number);
+  const all = toParts(program.parts, me.workspaceId);
+  const nextPosition = (d: string) => all.filter((p) => p.day === d).length + 1;
+  const started = Boolean(starts.data?.some((s) => s.program_id === id && ['running', 'ahead'].includes(stateOf(s))));
+  return <Editor key={`${id}|${day}`} program={program} started={started} day={day} person={null} team={null} all={all.filter((p) => p.day === day)} members={[]} teams={[]} ownDays={NO_DAYS} days={[]} nextPosition={nextPosition} part={part} />;
+}
+const NO_DAYS = new Set<string>();
+
 /** `copy` is the id a shared part gets when it becomes one person's own. `twin` marks a copy made here for another day. */
 type Card = { key: string; copy: string; part: Part | null; draft: PartDraft; twin?: boolean };
 type Props = { day: string; person: Person | null; team: Team | null; all: Part[]; members: Person[]; teams: Team[]; ownDays: Set<string> };
-type EditorProps = Props & { days: string[]; nextPosition: (day: string) => number; part: string | undefined };
+type EditorProps = Props & { days: string[]; nextPosition: (day: string) => number; part: string | undefined; /** The program the day is in, instead of a plan. */ program?: FullProgram; /** Someone is on it, and keeps what they have. */ started?: boolean };
 const same = (a: PartDraft, b: PartDraft) => JSON.stringify(finished(a)) === JSON.stringify(finished(b));
 const byPosition = (a: Card, b: Card) => a.draft.position - b.draft.position;
 
-function Editor({ day, days, person, team, all, members, teams, ownDays, nextPosition, part }: EditorProps) {
+function Editor({ day, days, person, team, all, members, teams, ownDays, nextPosition, part, program, started = false }: EditorProps) {
   const me = useMember();
   const { unit } = me.settings;
   const phone = usePhone();
   const toast = useToast();
   const navigate = useNavigate();
   const { saveDay } = usePartActions(me.workspaceId);
+  const { change: changeProgram } = useProgramActions(me.workspaceId);
+  const name = (d: string) => dayName({ program: program?.id }, d);
   const who = person?.user_id ?? null;
   const teamId = team?.id ?? null;
   const isOwn = who !== null && ownDays.has(ownDay(who, day));
   /** For one person every part can change. Shared parts then become their own. */
-  const canEdit = (p: Pick<Part, 'user_id' | 'team_id'>) => who !== null || (p.user_id === null && p.team_id === teamId);
-  const isShown = (p: Part) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId));
+  const canEdit = (p: Pick<Part, 'user_id' | 'team_id' | 'also_teams'>) => who !== null || inPlanOf(p, { user_id: null, team_id: teamId });
+  const isShown = (p: Part) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || inPlanOf(p, { user_id: null, team_id: teamId })));
   const [start] = useState<Card[]>(() =>
     all
       .filter(isShown)
@@ -103,7 +125,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   /** As it is saved, not as it is typed. A coach sees everything at once. */
   const later = person?.role === 'coach' ? '' : laterWords(all.filter(isShown));
   /** Shared sections belong to more people, so they are shown in the plan they are in. */
-  const waiting = all.filter((p) => p.user_id === who && p.team_id === teamId && isShown(p) && isHidden(p)).map((p) => p.id);
+  const waiting = all.filter((p) => inPlanOf(p, { user_id: who, team_id: teamId }) && isShown(p) && isHidden(p)).map((p) => p.id);
   const isHere = (c: Card) => c.draft.day === day;
   const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
   const here = cards.filter(isHere);
@@ -115,7 +137,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   function add(kind: SectionKind, as = (draft: PartDraft) => draft) {
     const key = newId();
     const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
-    setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: usualScore({ user_id: who, kind }, me.settings, null), format: null, items: [], own_day: isOwn }) }]);
+    setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: usualScore({ user_id: program ? program.id : who, kind }, me.settings, null), format: null, items: [], own_day: isOwn }) }]);
     return key;
   }
   function addReady(ready: Ready) {
@@ -175,15 +197,21 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const failed = (e: unknown) => toast({ text: explain(e) });
   /** The page is gone when Undo is tapped, so the promise carries the answer. */
   const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
-  const toWeek = () => void navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } });
-  function leave(text: string, back: DaySave) {
+  const toWeek = () => void (program ? navigate({ to: '/programs/$id', params: { id: program.id }, search: { day: numberOf(day) } }) : navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } }));
+  function leave(text: string, back: () => void) {
     left.current = true;
-    toast({ text, undo: undo(back) });
+    toast({ text, undo: back });
     toWeek();
   }
 
+  function saveProgram({ id, parts: old, length }: FullProgram) {
+    const loose = (some: Card[]) => loosen(some.map((c) => finished(c.draft)), DAY_ONE);
+    const parts = addTo(withDay(old, numberOf(day), loose(kept.filter(isHere))), loose(kept.filter((c) => !isHere(c))), 1);
+    changeProgram.mutate({ id, parts, length: fitLength(length, parts) }, { onSuccess: () => leave(`${name(day)} is saved`, () => void changeProgram.mutateAsync({ id, parts: old, length }).catch(failed)), onError: failed });
+  }
   function save() {
     if (!dirty) return toWeek();
+    if (program) return saveProgram(program);
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
     const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));
@@ -197,18 +225,18 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       show: hide,
       own: split ? { person: who!, day, to: 'off' } : null,
     };
-    saveDay.mutate({ parts, hide, own: split ? { person: who!, day, to: 'on' } : null }, { onSuccess: () => leave(`${weekday(day)} is saved for ${audience}`, back), onError: failed });
+    saveDay.mutate({ parts, hide, own: split ? { person: who!, day, to: 'on' } : null }, { onSuccess: () => leave(`${weekday(day)} is saved for ${audience}`, undo(back)), onError: failed });
   }
   function shareAgain() {
     if (!who) return;
     const own = { person: who, day };
     const back: DaySave = { show: start.filter((c) => c.part?.own_day).map((c) => c.key), own: { ...own, to: 'on' } };
-    saveDay.mutate({ own: { ...own, to: 'off' } }, { onSuccess: () => leave(`${weekday(day)} is the shared day again for ${audience}`, back), onError: failed });
+    saveDay.mutate({ own: { ...own, to: 'off' } }, { onSuccess: () => leave(`${weekday(day)} is the shared day again for ${audience}`, undo(back)), onError: failed });
   }
 
   const shown = kept.filter(isHere).map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
   const preview = <Preview titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
-  const saving = saveDay.isPending;
+  const saving = saveDay.isPending || changeProgram.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
   /** What a template of this day has in it. */
@@ -219,8 +247,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     <>
       <div className="head">
         <span className="tools title">
-          <Link to="/plan" search={{ day, who: who ?? teamId ?? undefined }} className="ic back" aria-label="Back to the week"><Icon name="left" size={26} /></Link>
-          <h1 ref={title} tabIndex={-1}>{weekday(day)}{person ? `, only ${audience}` : team ? `, ${team.name}` : ''}</h1>
+          {program
+            ? <Link to="/programs/$id" params={{ id: program.id }} search={{ day: numberOf(day) }} className="ic back" aria-label="Back to the program"><Icon name="left" size={26} /></Link>
+            : <Link to="/plan" search={{ day, who: who ?? teamId ?? undefined }} className="ic back" aria-label="Back to the week"><Icon name="left" size={26} /></Link>}
+          <h1 ref={title} tabIndex={-1}>{name(day)}{person ? `, only ${audience}` : team ? `, ${team.name}` : ''}</h1>
         </span>
         <span className="tools">
           {minutes > 0 && <span className="muted detail sum">{minutes} min</span>}
@@ -228,7 +258,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         </span>
       </div>
       <p className="muted detail day-about">
-        {dayMonth(day)}. {isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is. ` : ''}
+        {program ? `${program.name}, ${weekLine(numberOf(day), program.length).toLowerCase()}. ${started ? 'Changes are for people who start later.' : ''}` : `${dayMonth(day)}. `}{isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is. ` : ''}
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
         {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}
       </p>
@@ -259,7 +289,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           {!here.length && <p className="muted">{start.length ? 'Nothing is left. Saved like this, it is a rest day.' : 'Nothing yet. Start with a section below.'}</p>}
           {away.map((c) => (
             <div key={c.key} className="away">
-              <p>{titleOf(c.draft)} {c.twin ? 'is copied' : 'moves'} to {weekday(c.draft.day)}</p>
+              <p>{titleOf(c.draft)} {c.twin ? 'is copied' : 'moves'} to {name(c.draft.day)}</p>
               <button type="button" className="btn quiet" onClick={() => (c.twin ? setCards((old) => old.filter((x) => x.key !== c.key)) : edit(c)((old) => ({ ...old, day })))}>{c.twin ? "Don't copy" : 'Keep it here'}</button>
             </div>
           ))}
@@ -278,7 +308,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         </div>
       )}
       {more && (
-        <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
+        <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={name(nextDay)}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
           onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setKeeping({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
@@ -294,7 +324,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>
           <SheetHead title={saving ? 'Still saving' : 'Leave without saving?'} />
           <div className="stack">
-            <p>{saving ? `${weekday(day)} is being saved. If you leave now, you can't undo it from here.` : `Your changes to ${weekday(day)} aren't saved yet.`}</p>
+            <p>{saving ? `${name(day)} is being saved. If you leave now, you can't undo it from here.` : `Your changes to ${name(day)} aren't saved yet.`}</p>
             <button type="button" className="btn wide tall" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
             <button type="button" className="btn quiet wide" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
           </div>
@@ -316,7 +346,7 @@ function Preview({ titled, later, day, shown, all, person, team, members, teams,
   const reader = person ?? readers.find((m) => m.user_id === picked) ?? null;
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);
   const body = useBody(me.workspaceId, reader?.user_id ?? null).data;
-  const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || p.team_id === team?.id))) : [];
+  const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || inPlanOf(p, together.target)))) : [];
   const parts = inOrder([...shown, ...extra]);
   const others = members.filter((m) => m.role === 'client' && ownDays.has(ownDay(m.user_id, day)));
   return (

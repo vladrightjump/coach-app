@@ -24,6 +24,8 @@ export function useProgram(ws: string, id: string | undefined) {
 export function useProgramActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => Promise.all(['templates', 'starts'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));
+  // Reading again without a connection takes long, and the words about what failed don't wait for it.
+  const settle = (_: unknown, error: unknown) => (error ? void refresh() : refresh());
   /** Makes a program. The id comes from the page, so trying again never makes a second one. */
   const make = useMutation({
     networkMode: 'always',
@@ -31,19 +33,29 @@ export function useProgramActions(ws: string) {
       const { error } = await supabase.from('templates').insert({ ...program, workspace_id: ws, kind: 'program' });
       if (error && error.code !== '23505') throw error;
     },
-    onSettled: refresh,
+    onSettled: settle,
   });
-  /** People who already started keep what they have. */
+  const key = (id: string) => ['templates', ws, 'program', id];
+  /** People who already started keep what they have. Shows before the server has answered, so the next change starts from it. */
   const change = useMutation({
+    mutationKey: ['change-program', ws],
     networkMode: 'always',
     scope: { id: 'program' }, // The last change is saved last.
+    onMutate: ({ id, ...patch }) => {
+      void client.cancelQueries({ queryKey: key(id) });
+      const old = client.getQueryData<FullProgram>(key(id));
+      client.setQueryData<FullProgram | null>(key(id), (now) => now && { ...now, ...patch });
+      return old;
+    },
+    onError: (_, { id }, old) => client.setQueryData(key(id), old),
     mutationFn: async ({ id, ...patch }: Pick<Program, 'id'> & Partial<Omit<FullProgram, 'id' | 'personal' | 'archived_at'>>) => void must(await supabase.from('templates').update(patch).eq('id', id).select('id').single()),
-    onSettled: refresh,
+    // An answer in the middle of quick changes would undo the later ones on the screen.
+    onSettled: (_, error) => (client.isMutating({ mutationKey: ['change-program', ws] }) === 1 ? settle(_, error) : undefined),
   });
   const archive = useMutation({
     networkMode: 'always',
     mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => void must(await supabase.from('templates').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single()),
-    onSettled: refresh,
+    onSettled: settle,
   });
   return { make, change, archive };
 }
@@ -59,6 +71,7 @@ export function useStarts(ws: string, person: string | null) {
 export function useStartActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => Promise.all(['starts', 'parts', 'reach'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));
+  const settle = (_: unknown, error: unknown) => (error ? void refresh() : refresh());
   /** They pick the first day, or it starts for all of them on this one. Twice does no harm. Returns the start of each person. */
   const give = useMutation({
     networkMode: 'always',
@@ -67,7 +80,7 @@ export function useStartActions(ws: string) {
       if (error) throw said(error);
       return data as { person: string; start: string }[];
     },
-    onSettled: refresh,
+    onSettled: settle,
   });
   /** For the person or a coach. Returns the first day, which is another one when it was already started. */
   const start = useMutation({
@@ -77,7 +90,7 @@ export function useStartActions(ws: string) {
       if (error) throw said(error);
       return data as string;
     },
-    onSettled: refresh,
+    onSettled: settle,
   });
   /** Takes away what isn't done from a day on. The days before stay. */
   const stop = useMutation({
@@ -86,13 +99,16 @@ export function useStartActions(ws: string) {
       const { error } = await supabase.rpc('stop_program', { start: id, from_day: from });
       if (error) throw said(error);
     },
-    onSettled: refresh,
+    onSettled: settle,
   });
   /** Only before it starts. Fails when it just did. */
   const takeBack = useMutation({
     networkMode: 'always',
-    mutationFn: async (id: string) => void must(await supabase.from('program_starts').delete().eq('id', id).select('id').single()),
-    onSettled: refresh,
+    mutationFn: async (id: string) => {
+      const gone = must(await supabase.from('program_starts').delete().eq('id', id).select('id')) as unknown[];
+      if (!gone.length) throw Object.assign(new Error('program_started'), { code: 'program_started' });
+    },
+    onSettled: settle,
   });
   return { give, start, stop, takeBack };
 }

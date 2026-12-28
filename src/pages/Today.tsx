@@ -5,6 +5,8 @@ import { addDays, monday, today, weekday, weekName, weekOf } from '../lib/days.t
 import { usePhone } from '../lib/device.ts';
 import { DID_WORDS } from '../lib/done.ts';
 import { markOf } from '../lib/format.ts';
+import { useStarts } from '../lib/programHooks.ts';
+import { stateOf } from '../lib/programs.ts';
 import { outboxFor } from '../lib/outbox.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { resultOf } from '../lib/result.ts';
@@ -29,6 +31,7 @@ import { ClientWeek } from './ClientWeek.tsx';
 import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
+import { ProgramCard, ProgramLines } from './ProgramCard.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -53,6 +56,9 @@ export function Today() {
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
   const planned = useHasPlan(me.workspaceId, me.role === 'client');
+  const starts = useStarts(me.workspaceId, me.userId).data ?? [];
+  /** A program without a section can't start, so it stays with the coach. */
+  const given = starts.filter((s) => stateOf(s) === 'given' && s.sections > 0);
   const { unit } = me.settings;
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
@@ -114,9 +120,9 @@ export function Today() {
   const ahead = (weekly ? days[6]! : day) >= now;
   /** Nothing to show here before the plan shows up. */
   const isLater = ahead && later !== '' && (!mine.length || (!weekly && !parts.length && Boolean(next.data)));
-  const sum = !parts.length ? (isLater ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
+  const sum = !parts.length ? (isLater || given.length ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
 
-  if (planned.data === false) return <Waiting />;
+  if (planned.data === false && !given.length) return <Waiting />;
   return (
     <div className="today" data-week={weekly}>
       <div className="head">
@@ -136,18 +142,20 @@ export function Today() {
           </div>
         </>
       )}
+      <ProgramLines starts={starts} day={weekly ? now : day} />
       {waiting > 0 && (
         <div className="offline" role="status">
           <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
           <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>
         </div>
       )}
+      {given.map((s) => <ProgramCard key={s.id} start={s} onStarted={(first) => go(first)} />)}
       {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
         <>
           {later && <p className="muted detail week-note">{later}</p>}
           <ClientWeek days={days} parts={mine} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
         </>
-      ) : !parts.length ? (
+      ) : !parts.length ? given.length ? null : (
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
           <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : later && ahead ? `${later}.` : 'A walk counts, sleep counts more.'}</p>

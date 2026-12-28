@@ -8,12 +8,14 @@ import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { wentOf } from '../lib/result.ts';
+import { useStarts } from '../lib/programHooks.ts';
+import { dayOf } from '../lib/programs.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, useWent, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
-import { isFor, many, ownDay, type Part } from '../lib/workout.ts';
+import { inPlanOf, isFor, many, ownDay, type Part } from '../lib/workout.ts';
 import type { Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
 import { WordsBar } from '../ui/ActionBar.tsx';
@@ -30,6 +32,7 @@ import { People } from './plan/People.tsx';
 import './plan/plan.css';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
 import { Week } from './plan/Week.tsx';
+import { NEW, ProgramForm } from './ProgramForm.tsx';
 import { PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { countOf, focusSoon, SelectionBar, useTicks } from './Selection.tsx';
 import { SendSheet } from './SendSheet.tsx';
@@ -55,7 +58,7 @@ export function Plan() {
   const team = teams.data?.find((t) => t.id === search.who) ?? null;
   const who = person?.user_id ?? null;
   const teamId = team?.id ?? null;
-  const isTarget = (p: Part) => p.user_id === who && p.team_id === teamId;
+  const isTarget = (p: Part) => inPlanOf(p, { user_id: who, team_id: teamId });
   const week = useParts(me.workspaceId, shown[0]!, shown.at(-1)!);
   const before = useParts(me.workspaceId, addDays(days[0]!, -7), addDays(days[0]!, -1));
   const own = useOwnDays(me.workspaceId, shown[0]!, shown.at(-1)!);
@@ -66,6 +69,7 @@ export function Plan() {
   const body = useBody(me.workspaceId, who).data;
   const { change, saveDay } = usePartActions(me.workspaceId);
   const rules = useRules(me.workspaceId);
+  const starts = useStarts(me.workspaceId, who).data;
   const layers = useLayers();
   const results = !month && layers.shows('results');
   const went = useWent(me.userId, me.workspaceId, { user: who, from: shown[0]!, to: shown.at(-1)! }, { enabled: results && people.isSuccess && teams.isSuccess, sets: who !== null });
@@ -77,7 +81,7 @@ export function Plan() {
   /** The second tap of a double tap comes before the page is drawn again, so the state alone is too late. */
   const busy = useRef(false);
   const [placing, setPlacing] = useState(false);
-  const [open, setOpen] = useState<'templates' | 'keep' | 'when' | null>(null);
+  const [open, setOpen] = useState<'templates' | 'keep' | 'program' | 'when' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
   const failed = (e: unknown) => toast({ text: explain(e) });
@@ -106,7 +110,12 @@ export function Plan() {
     const count = countDone(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data });
     return p.day > today() && !count.done ? null : groupWent(count);
   }
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
+  function programDay(p: Part) {
+    const start = starts?.find((s) => s.id === p.start_id);
+    const n = start?.first_day && dayOf({ ...start, stopped_on: null }, p.day);
+    return n ? `Day ${n} of ${start.length}` : '';
+  }
+  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -149,7 +158,7 @@ export function Plan() {
   return (
     <>
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
-        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onCopyLast,
+        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onProgram: !month && own7.length > 0 && (() => setOpen('program')), onCopyLast,
           onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)) }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
@@ -170,6 +179,7 @@ export function Plan() {
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(own7, days[0]!)} name="" onClose={() => setOpen(null)} />}
+      {open === 'program' && <ProgramForm title="Make a program" button="Make the program" start={NEW} parts={loosen(own7, days[0]!)} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setOpen(null)} />}
       {open === 'when' && <PublishSheet to={target} name={(person ?? team)?.name} onClose={() => setOpen(null)} />}
       {adding && (
         <SendSheet verb="Add" what={adding.name} sections={adding.parts} first={adding.kind === 'week' ? days[0]! : day} to={[target]} choices={choices}

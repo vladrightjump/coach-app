@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { addDays, daysBetween, monday, weekday } from '../lib/days.ts';
+import { addDays, daysBetween, monday, today, weekday } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
+import { numberOf } from '../lib/programs.ts';
 import { loosen, type Target } from '../lib/spread.ts';
 import { draftOf, loggedOf, nextPlaces, usePartActions, type DaySave } from '../lib/training.ts';
 import { many, titleOf, type Part } from '../lib/workout.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { setCopied } from './plan/copied.ts';
+import { DaySheet } from './plan/DaySheet.tsx';
 import type { Choice } from './plan/choices.ts';
 import { Said, SendSheet } from './SendSheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
@@ -63,9 +65,11 @@ export function countOf(chosen: Part[], month: boolean) {
   return days > 1 ? `${sections}, ${days} days` : sections;
 }
 
-type Props = { chosen: Part[]; /** Whole weeks are ticked. They start on their Monday, also when it is empty. */ month: boolean; to: Target; choices: Choice[]; onStop: () => void };
+/** Moves and deletes sections of a program, where they aren't in anyone's plan yet. `by` is in days. */
+export type InProgram = { length: number; move: (ids: Set<string>, by: number) => void; remove: (ids: Set<string>) => void };
+type Props = { chosen: Part[]; /** Whole weeks are ticked. They start on their Monday, also when it is empty. */ month: boolean; to: Target; choices: Choice[]; program?: InProgram; onStop: () => void };
 /** What can be done with the ticked sections. */
-export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
+export function SelectionBar({ chosen, month, to, choices, program, onStop }: Props) {
   const me = useMember();
   const toast = useToast();
   const { saveDay } = usePartActions(me.workspaceId);
@@ -86,6 +90,7 @@ export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
   }
   function remove() {
     const ids = chosen.map((p) => p.id);
+    if (program) return program.remove(new Set(ids));
     saveDay.mutate({ hide: ids }, { onError: failed, onSuccess: () => { toast({ text: `${count} deleted`, undo: undo({ show: ids }) }); onStop(); } });
   }
   async function move(day: string) {
@@ -120,8 +125,9 @@ export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
           { name: 'Delete', icon: 'trash', disabled: none || !theirs || saveDay.isPending, onPick: remove },
         ]} />
       {open === 'keep' && first && <SaveTemplate kind={month ? 'week' : undefined} parts={loosen(chosen, first)} name={chosen.length === 1 ? titleOf(chosen[0]!) : ''} onClose={() => setOpen(null)} />}
-      {(open === 'send' || open === 'move') && first && (
-        <SendSheet verb={open === 'send' ? 'Send' : 'Move'} what={count} sections={loosen(chosen, first)} first={first} to={[]} choices={choices} move={open === 'move' ? move : undefined}
+      {open === 'move' && first && program && <DaySheet title={`Move ${count}`} button="Move here" length={program.length} start={numberOf(first)} onPick={async (n) => program.move(new Set(chosen.map((p) => p.id)), n - numberOf(first))} onClose={() => setOpen(null)} />}
+      {(open === 'send' || (open === 'move' && !program)) && first && (
+        <SendSheet verb={open === 'send' ? 'Send' : 'Move'} what={count} sections={loosen(chosen, first)} first={program ? today() : first} to={[]} choices={choices} move={open === 'move' ? move : undefined}
           onSent={(said, back) => { toast({ text: said, undo: undo(back) }); onStop(); }} onClose={() => setOpen(null)} />
       )}
     </>

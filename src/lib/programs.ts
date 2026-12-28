@@ -1,4 +1,4 @@
-import { addDays, dayMonth, daysBetween, today } from './days.ts';
+import { addDays, dayMonth, daysBetween, monday, today } from './days.ts';
 import { loosen, type Loose } from './spread.ts';
 import { many, type Part } from './workout.ts';
 
@@ -84,3 +84,34 @@ export function toParts(sections: Loose[], ws: string): Part[] {
   });
 }
 export const asSections = (parts: Omit<Part, 'id' | 'workspace_id'>[]): Loose[] => loosen(parts, DAY_ONE);
+
+/** Who is on it, in a few words for a list: "Dan, Eva. Ion hasn't started", or "5 finished it" when nobody is on it now. */
+export function whoLine(starts: Start[], names: Map<string, string>, now = today()): string {
+  const of = (state: StartState) => starts.filter((s) => stateOf(s, now) === state);
+  const name = (s: Start) => names.get(s.user_id) ?? 'Someone';
+  const [running, ahead, given, finished] = [of('running'), of('ahead'), of('given'), of('finished')];
+  const on = [...running.map(name), ...ahead.map((s) => `${name(s)}, starts ${dayMonth(s.first_day!)}`)];
+  const words = [
+    on.length > 3 ? `${on.length} people` : on.join(', '),
+    given.length === 1 ? `${name(given[0]!)} hasn't started` : given.length ? `${given.length} haven't started` : '',
+  ].filter(Boolean).join('. ');
+  return words || (finished.length ? `${finished.length} finished it` : starts.length ? 'Nobody now' : 'Nobody yet');
+}
+/** The days a person is asked about first: today, the two after it, and the next Monday or one more. */
+export function firstDays(now = today()): string[] {
+  const near = [0, 1, 2].map((n) => addDays(now, n));
+  const next = addDays(monday(now), 7);
+  return [...near, near.includes(next) ? addDays(now, 3) : next];
+}
+
+/** Changing the days of a program. A section is found by the id `toParts` gives it, and what is added to a day comes last. */
+const inDays = (sections: Loose[]) => sections.toSorted((a, b) => a.offset - b.offset);
+export const addTo = (all: Loose[], more: Loose[], day: number) => inDays([...all, ...more.map((s) => ({ ...s, offset: s.offset + day - 1 }))]);
+export const takeOut = (all: Loose[], ids: Set<string>) => all.filter((_, n) => !ids.has(`${n}`));
+export const moveBy = (all: Loose[], ids: Set<string>, days: number) => inDays([...takeOut(all, ids), ...all.filter((_, n) => ids.has(`${n}`)).map((s) => ({ ...s, offset: s.offset + days }))]);
+export const withDay = (all: Loose[], day: number, sections: Loose[]) => inDays([...all.filter((s) => s.offset !== day - 1), ...sections]);
+/** The length it needs. It grows by whole weeks when it had whole weeks, and never gets shorter by itself. */
+export function fitLength(length: number, sections: Loose[]): number {
+  const last = Math.max(0, ...sections.map((s) => s.offset + 1));
+  return last <= length ? length : length % 7 ? last : weeksIn(last) * 7;
+}

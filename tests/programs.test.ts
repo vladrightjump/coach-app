@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { aboutProgram, asSections, dayLine, dayOf, lengthText, stateOf, toParts, weekLine, weeksIn, type Start } from '../src/lib/programs.ts';
+import { aboutProgram, addTo, asSections, dayLine, dayOf, fitLength, firstDays, lengthText, moveBy, stateOf, takeOut, toParts, weekLine, weeksIn, whoLine, withDay, type Start } from '../src/lib/programs.ts';
 import { loosen } from '../src/lib/spread.ts';
 import { MAIN } from '../src/lib/versions.ts';
 
@@ -499,5 +499,45 @@ describe('in words', () => {
     expect(new Set(parts.map((p) => p.id)).size).toBe(29);
     expect(asSections(parts)).toEqual(loose);
     expect(asSections(parts)).toEqual(loosen(parts, '2000-01-03'));
+  });
+  it('who is on it', () => {
+    const names = new Map([['dan', 'Dan'], ['eva', 'Eva'], ['ion', 'Ion'], ['ana', 'Ana'], ['leo', 'Leo']]);
+    const at = (user_id: string, more: Partial<Start> = {}): Start => ({ ...start, id: user_id, user_id, ...more });
+    const line = (...all: Start[]) => whoLine(all, names, '2027-01-06');
+    expect(line()).toBe('Nobody yet');
+    expect(line(at('dan'), at('eva'))).toBe('Dan, Eva');
+    expect(line(at('dan', { first_day: '2027-02-01' }))).toBe('Dan, starts 1 February');
+    expect(line(at('dan'), at('eva', { first_day: null }))).toBe("Dan. Eva hasn't started");
+    expect(line(at('dan'), at('eva'), at('ion'), at('ana'))).toBe('4 people');
+    expect(line(at('dan', { first_day: null }), at('eva', { first_day: null }))).toBe("2 haven't started");
+    expect(line(at('dan', { first_day: '2026-01-04' }), at('eva', { stopped_on: '2027-01-05' }))).toBe('1 finished it');
+    expect(line(at('dan'), at('eva', { first_day: '2026-01-04' }))).toBe('Dan');
+    // Only a stopped one is as good as nobody.
+    expect(line(at('eva', { stopped_on: '2027-01-05' }))).toBe('Nobody now');
+  });
+  it('the days to start on, each once', () => {
+    expect(firstDays('2026-12-30')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-04']);
+    // On a Saturday the next Monday is already among them.
+    expect(firstDays('2027-01-02')).toEqual(['2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05']);
+  });
+});
+
+describe('changing the days of a program', () => {
+  const all = [section(0, 'A'), section(0, 'B'), section(3, 'C')] as unknown as Parameters<typeof toParts>[0];
+  const names = (of: typeof all) => of.map((s) => [s.offset, s.name]);
+  it('puts what is added after what is there', () => {
+    expect(names(addTo(all, all.slice(1), 4))).toEqual([[0, 'A'], [0, 'B'], [3, 'C'], [3, 'B'], [6, 'C']]);
+  });
+  it('moves and takes out only what is ticked', () => {
+    expect(names(moveBy(all, new Set(['0']), 3))).toEqual([[0, 'B'], [3, 'C'], [3, 'A']]);
+    expect(names(takeOut(all, new Set(['0', '2'])))).toEqual([[0, 'B']]);
+  });
+  it('replaces one day and leaves the others', () => {
+    expect(names(withDay(all, 1, [section(0, 'New') as unknown as (typeof all)[0]]))).toEqual([[0, 'New'], [3, 'C']]);
+    expect(names(withDay(all, 4, []))).toEqual([[0, 'A'], [0, 'B']]);
+  });
+  it('gets longer by whole weeks when something lands after its end, and never shorter', () => {
+    const at = (offset: number) => [section(offset, 'X')] as unknown as typeof all;
+    expect([fitLength(28, at(27)), fitLength(28, at(28)), fitLength(10, at(11)), fitLength(28, [])]).toEqual([28, 35, 12, 28]);
   });
 });
