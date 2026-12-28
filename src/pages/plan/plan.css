@@ -1,0 +1,41 @@
+.plan-head { flex-wrap: wrap } .plan-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-4); min-width: 0; flex: 1 1 200px } .plan-head .tools { align-items: center; gap: var(--space-2) }
+.plan-head .segment { min-width: 164px } .plan-head + .who { margin: 0 0 var(--space-4) } .who { position: relative } .who .chip { max-width: 260px } .who .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.load-line b { font-weight: 600; color: var(--text) } .load-line { font-variant-numeric: tabular-nums }
+
+/* Seven days next to each other. */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-inline: -8px }
+.week > section { display: flex; flex-direction: column; gap: var(--space-2); min-height: 420px; padding: 4px 6px; border-radius: 26px; transition: background 0.25s } .week > section[data-over='true'] { background: var(--surface) } .week[data-empty='true'] > section { min-height: 0 }
+.week h2 { position: relative; display: flex; align-items: center; font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.35 } .week h2 a { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-height: 32px; padding: 6px 10px; border-radius: var(--radius-thumb); text-decoration: none } .week h2 a > span:nth-child(2) { font-weight: 400; color: var(--text-muted) } @media (hover: hover) { .week h2 a:hover { background: var(--surface) } }
+.week .part { display: block; padding: 12px; border-radius: var(--radius-large); font-size: 15px } .part-top .marks { padding-top: 2px } .week .part-top { align-items: flex-start }
+.week .add { color: var(--text-muted) }
+.load-bar { display: flex; align-items: center; gap: var(--space-2) } .load-bar > span { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden } .load-bar i { display: block; height: 100%; border-radius: 3px; background: var(--action) } .load-bar small { font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--text-muted) }
+.paste { gap: 6px; min-height: var(--size-tap); padding: 0 2px; white-space: nowrap; border-radius: var(--radius-choice); font-size: 15px }
+
+/* A ticked section has an edge. The box on it is for a mouse, a keyboard and a screen reader. */
+.tickable { position: relative } .tick { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--card-paper); color: transparent; box-shadow: inset 0 0 0 1.5px var(--on-card-muted); opacity: 0 } .tick::after { content: ''; position: absolute; inset: -8px } .tick[aria-checked='true'] { background: var(--on-card); color: var(--card-paper); box-shadow: none }
+.tick:focus-visible { opacity: 1 } .tickable:has(.tick:focus-visible) .marks { visibility: hidden } @media (hover: hover) { .tickable:not([data-ticking='true']):hover .tick { opacity: 1 } .tickable:not([data-ticking='true']):hover .marks { visibility: hidden } } @media (hover: none) { .tickable:not([data-ticking='true']) .tick { display: none } .tickable .part { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none } }
+.tickable[data-ticking='true'] .part { box-shadow: 0 0 0 3px var(--surface) } .tickable[data-on='true'] .part { box-shadow: 0 0 0 3px var(--text) }
+
+.month { display: grid; gap: 7px } .month-week { display: grid; grid-template-columns: 66px repeat(7, minmax(0, 1fr)); gap: 7px } .month-week > div:first-child { display: grid; align-content: start; justify-items: start; gap: 6px; padding-top: 10px } .month-week small { font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums } .month-days { color: var(--text-muted) }
+.month-day { display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius-large); background: var(--surface) } .month-day[data-out='true'] { opacity: 0.45 } .month-day > a { flex: 1; display: grid; align-content: start; gap: 4px; min-height: 134px; padding: 10px; border-radius: inherit; text-decoration: none; transition: background 0.2s } @media (hover: hover) { .month-day > a:hover { background: var(--line) } }
+.month-day b { font-size: 15px; font-weight: 600; line-height: 1.35 } .month-day[data-today='true'] b { justify-self: start; min-width: 28px; margin: -2px -6px; padding: 2px 6px; border-radius: 9px; text-align: center; background: var(--action); color: var(--on-action) } .month-day .card { overflow: hidden; padding: 2px 8px; border-radius: var(--radius-check); font-size: 13px; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis }
+.month-day .paste { background: none } @media (hover: hover) { .month-day .paste:hover { background: var(--line) } }
+
+.send-to { max-height: min(290px, 34dvh); margin-inline: -12px; overflow: auto; overscroll-behavior: contain } .send-to .row { min-height: 56px; padding-block: 4px } .send-to .row > span:first-child { order: 3; flex: 1; min-width: 0 } .send-to .row > .face { order: 2; flex: none } .send-to .row > .check { order: 1 }
+
+@media (min-width: 901px) {
+  .day-head { display: grid; gap: 4px } .day-head .load-bar { min-height: 20px; padding: 0 10px } .load-bar > span { flex: 1 } .load-bar small { min-width: 3.6ch }
+  .day-head[data-today='true'] h2 { border-radius: var(--radius-thumb); background: var(--action); color: var(--on-action) } .day-head[data-today='true'] h2 a > span:nth-child(2) { color: inherit } @media (hover: hover) { .day-head[data-today='true'] h2 a:hover { background: var(--action-hover) } }
+  /* While ticking, the box takes the place of the date. */
+  .week h2:has(.check) a > span:nth-child(2) { visibility: hidden } .week h2 .check { position: absolute; right: 2px } [data-today='true'] > h2 > .check { --text: var(--on-action) } [data-today='true'] > h2 > .check[aria-checked='true'] { background: var(--on-action); color: var(--action) }
+  .week .part { width: 100%; transition: transform 0.2s, box-shadow 0.2s; animation: rise 0.2s var(--ease) } .week .line, .week .line > span { display: block } .week .line > span:last-child { color: var(--on-card-muted) } @media (hover: hover) { .tickable:not([data-ticking='true']) .part:hover { transform: translateY(-2px); box-shadow: var(--shadow-held) } }
+  .week .add, .week .paste { width: 100% }
+}
+@media (max-width: 900px) {
+  .plan-head { flex-wrap: nowrap } .plan-head > div { flex: 1 } .plan-head .tools { gap: 0 } .plan-head .menu { margin-left: 4px } .plan-head + .who { margin: 0 calc(var(--space-4) * -1) var(--space-2) } .plan-head .btn { min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice); font-size: 15px }
+  .week { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0 } .week > section { min-height: 0; padding: 0; scroll-margin-top: var(--space-2) }
+  .day-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-tap) } .day-head h2 { flex: 1; min-width: 0; gap: var(--space-2); font-size: 17px } .day-head h2 a { justify-content: flex-start; align-items: center; min-height: var(--size-tap); padding: 0 } .day-head h2 a:hover { background: none } .day-head h2 .check { order: -1 } .day-head small { font-size: 13px } .day-head h2 a > small { padding: 2px 8px; border-radius: 9px; background: var(--action); color: var(--on-action) }
+  .week .line > span:last-child { flex: 0 1 auto; max-width: 60%; text-align: right } .load-line { margin-bottom: var(--space-2) }
+  .load-bar > span { width: 56px } .load-bar small { min-width: 3.2ch } .day-head .add { margin-right: -11px } .day-head .paste { padding: 0 var(--space-3) }
+  .month { gap: 4px; margin-inline: -12px } .month-week { grid-template-columns: 38px repeat(7, minmax(0, 1fr)); gap: 2px } .month-week > div:first-child { justify-items: center; gap: 4px; padding-top: 6px } .month-days { text-align: center } .month-day { border-radius: var(--radius-thumb) } .month-day > a { min-height: 78px; padding: 5px; gap: 3px } .month-day[data-today='true'] b { margin: 0 } .month-day .card { height: 7px; padding: 0; border-radius: 4px } .month-day small { font-size: 12px } .month-day .paste { padding: 0 }
+}

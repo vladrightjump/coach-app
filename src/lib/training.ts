@@ -68,17 +68,19 @@ export function usePartActions(ws: string) {
   return { change, archive, saveDay };
 }
 
-/** What has to be saved to give sections to people. The same answer can be sent twice without a second copy.
- * Someone waits for these reads, so without a connection they fail at once. Supabase would try again for 7 seconds without a word. */
-export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string): Promise<DaySave> {
-  const last = addDays(first, Math.max(...sections.map((s) => s.offset)));
-  const [taken, own] = await Promise.all([
-    everyRow<{ day: string; position: number }>((a, b) => supabase.from('workout_parts').select('day, position').eq('workspace_id', ws).is('archived_at', null).gte('day', first).lte('day', last).order('id').range(a, b).retry(false)),
-    readOwnDays(ws, first, last),
-  ]);
+/** The place after the last section of each day, also for days that aren't on the screen.
+ * Someone waits for this, so without a connection it fails at once. Supabase would try again for 7 seconds without a word. */
+export async function nextPlaces(ws: string, from: string, to: string): Promise<(day: string) => number> {
+  const taken = await everyRow<{ day: string; position: number }>((a, b) => supabase.from('workout_parts').select('day, position').eq('workspace_id', ws).is('archived_at', null).gte('day', from).lte('day', to).order('id').range(a, b).retry(false));
   const top = new Map<string, number>();
   for (const { day, position } of taken) top.set(day, Math.max(top.get(day) ?? 0, position));
-  return { parts: spread(sections, targets, first, { next: (d) => (top.get(d) ?? 0) + 1, own: (person, d) => own.has(ownDay(person, d)) }) };
+  return (d) => (top.get(d) ?? 0) + 1;
+}
+/** What has to be saved to give sections to people. The same answer can be sent twice without a second copy. */
+export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string): Promise<DaySave> {
+  const last = addDays(first, Math.max(...sections.map((s) => s.offset)));
+  const [next, own] = await Promise.all([nextPlaces(ws, first, last), readOwnDays(ws, first, last)]);
+  return { parts: spread(sections, targets, first, { next, own: (person, d) => own.has(ownDay(person, d)) }) };
 }
 /** Which of these sections someone already logged something in. */
 export async function loggedOf(ids: string[]): Promise<Set<string>> {

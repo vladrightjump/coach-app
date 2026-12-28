@@ -1,55 +1,52 @@
-import type { Person, Team } from '../../lib/data.ts';
-import { addMonths, monthName, today, weekday, weekName } from '../../lib/days.ts';
+import type { ReactNode } from 'react';
+import { addDays, addMonths, monday, monthName, today, weekName } from '../../lib/days.ts';
 import { usePhone } from '../../lib/device.ts';
+import type { Layers } from '../../lib/layers.ts';
 import { Icon } from '../../ui/Icon.tsx';
-import { Segment } from '../../ui/Segment.tsx';
-import { WeekArrows } from '../../ui/Week.tsx';
-import { useMember } from '../Shell.tsx';
+import { MoreMenu, ViewChoice, type Actions } from './MoreMenu.tsx';
+import { ShowMenu } from './ShowMenu.tsx';
 
 /** What changes in the address: the day, whose plan it is, and week or month. */
 export type Go = (next: { day?: string; who?: string; view?: 'month' }) => void;
 type Props = {
   day: string;
   month: boolean;
-  /** The chosen person or team. Nobody means everyone. */
-  chosen: string | null;
-  members: Person[];
-  teams: Team[] | undefined;
   go: Go;
   onView: (view: 'week' | 'month') => void;
-  onTemplates: () => void;
-  /** Starts ticking. Left out when there is nothing to tick. */
-  onSelect: (() => void) | undefined;
+  layers: Layers;
+  actions: Omit<Actions, 'onToday'>;
+  /** What is ticked. A phone says it in the title, with a way out beside it. */
+  ticked: { count: string; onStop: () => void } | null;
+  /** How heavy the week is. */
+  load: ReactNode;
+  /** The row of people. */
+  children: ReactNode;
 };
 
-/** Which days the plan shows, whose it is, and what can be done with it. */
-export function PlanHead({ day, month, chosen, members, teams, go, onView, onTemplates, onSelect }: Props) {
-  const me = useMember();
+/** Which days the plan shows, what is shown of them and what can be done, then whose plan it is. */
+export function PlanHead({ day, month, go, onView, layers, actions, ticked, load, children }: Props) {
   const phone = usePhone();
+  const away = month ? day.slice(0, 7) !== today().slice(0, 7) : monday(day) !== monday(today());
+  const step = month ? 'Month' : 'Week';
+  const onToday = away && (() => go({ day: today() }));
+  // A phone lists the days, so another week starts at its top.
+  const move = (by: number) => go({ day: month ? addMonths(day, by) : addDays(phone ? monday(day) : day, by * 7) });
   return (
     <>
-      <div className="head">
-        <h1>{month ? monthName(day) : phone ? weekday(day) : weekName(day)}</h1>
-        {month ? (
+      <div className="head plan-head">
+        <div><h1 className={phone ? 'small' : undefined}>{phone && ticked ? ticked.count : month ? monthName(day) : weekName(day)}</h1>{!phone && load}</div>
+        {phone && ticked ? <button type="button" className="btn quiet" onClick={ticked.onStop}>Done</button> : (
           <span className="tools">
-            {day.slice(0, 7) !== today().slice(0, 7) && <button type="button" className="chip" onClick={() => go({ day: today() })}>Today</button>}
-            <button type="button" className="ic" aria-label="Month before" onClick={() => go({ day: addMonths(day, -1) })}><Icon name="left" /></button>
-            <button type="button" className="ic" aria-label="Month after" onClick={() => go({ day: addMonths(day, 1) })}><Icon name="right" /></button>
+            {!phone && onToday && <button type="button" className="chip" onClick={onToday}>Today</button>}
+            <button type="button" className="ic" aria-label={`${step} before`} onClick={() => move(-1)}><Icon name="left" /></button>
+            <button type="button" className="ic" aria-label={`${step} after`} onClick={() => move(1)}><Icon name="right" /></button>
+            {!phone && <><ViewChoice month={month} onView={onView} /><ShowMenu layers={layers} month={month} /></>}
+            <MoreMenu actions={{ ...actions, onToday }} month={month} onView={onView} layers={layers} />
           </span>
-        ) : <WeekArrows day={day} onPick={(d) => go({ day: d })} />}
+        )}
       </div>
-      <div className="chips who" role="group" aria-label="Show the plan for">
-        <button type="button" className="chip" aria-pressed={!chosen} onClick={() => go({ who: undefined })}>Everyone</button>
-        {teams?.map((t) => <button key={t.id} type="button" className="chip" aria-pressed={chosen === t.id} onClick={() => go({ who: t.id })}><Icon name="people" size={18} />{t.name}</button>)}
-        {members.map((m) => (
-          <button key={m.user_id} type="button" className="chip" aria-pressed={chosen === m.user_id} onClick={() => go({ who: m.user_id })}>{m.user_id === me.userId ? 'Me' : m.name}</button>
-        ))}
-      </div>
-      <div className="plan-tools">
-        <Segment label="Show" options={[{ value: 'week', name: 'Week' }, { value: 'month', name: 'Month' }]} value={month ? 'month' : 'week'} onChange={onView} />
-        {!month && <button type="button" className="btn quiet" onClick={onTemplates}>Templates</button>}
-        {onSelect && <button type="button" className="btn quiet" onClick={onSelect}>Select</button>}
-      </div>
+      {children}
+      {phone && load}
     </>
   );
 }

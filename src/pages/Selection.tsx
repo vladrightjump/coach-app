@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import type { Person, Team } from '../lib/data.ts';
-import { addDays, daysBetween, weekday } from '../lib/days.ts';
+import { addDays, daysBetween, monday, weekday } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { loosen, type Target } from '../lib/spread.ts';
-import { draftOf, loggedOf, usePartActions, type DaySave } from '../lib/training.ts';
+import { draftOf, loggedOf, nextPlaces, usePartActions, type DaySave } from '../lib/training.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
-import { Icon } from '../ui/Icon.tsx';
+import { ActionBar } from '../ui/ActionBar.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { setCopied } from './plan/copied.ts';
+import type { Choice } from './plan/choices.ts';
 import { Said, SendSheet } from './SendSheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
 import { useMember } from './Shell.tsx';
@@ -52,20 +53,35 @@ export function useTicks() {
 }
 export type Ticks = ReturnType<typeof useTicks>;
 
-type Props = { chosen: Part[]; to: Target; members: Person[]; teams: Team[]; nextPosition: (day: string) => number; onStop: () => void };
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** "5 sections, 2 days", or whole weeks in a month. */
+export function countOf(chosen: Part[], month: boolean) {
+  const sections = many(chosen.length, 'section');
+  if (month) return `${many(new Set(chosen.map((p) => monday(p.day))).size, 'week')}, ${sections}`;
+  const days = new Set(chosen.map((p) => p.day)).size;
+  return days > 1 ? `${sections}, ${days} days` : sections;
+}
+
+type Props = { chosen: Part[]; /** Whole weeks are ticked. They start on their Monday, also when it is empty. */ month: boolean; to: Target; choices: Choice[]; onStop: () => void };
 /** What can be done with the ticked sections. */
-export function SelectionBar({ chosen, to, members, teams, nextPosition, onStop }: Props) {
+export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
   const me = useMember();
   const toast = useToast();
   const { saveDay } = usePartActions(me.workspaceId);
-  const [open, setOpen] = useState<'copy' | 'move' | 'keep' | null>(null);
-  const first = chosen.map((p) => p.day).toSorted()[0];
-  const count = chosen.length === 1 ? '1 section' : `${chosen.length} sections`;
+  const [open, setOpen] = useState<'send' | 'move' | 'keep' | null>(null);
+  const earliest = chosen.map((p) => p.day).toSorted()[0];
+  const first = earliest && month ? monday(earliest) : earliest;
+  const count = many(chosen.length, 'section');
   /** While someone's plan is open, the shared sections in it belong to everyone. */
   const theirs = chosen.every((p) => p.user_id === to.user_id && p.team_id === to.team_id);
+  const none = !chosen.length;
   const failed = (e: unknown) => toast({ text: explain(e) });
   const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
 
+  function copy() {
+    setCopied({ ws: me.workspaceId, sections: loosen(chosen, first!) });
+    onStop();
+  }
   function remove() {
     const ids = chosen.map((p) => p.id);
     saveDay.mutate({ hide: ids }, { onError: failed, onSuccess: () => { toast({ text: `${count} deleted`, undo: undo({ show: ids }) }); onStop(); } });
@@ -78,10 +94,11 @@ export function SelectionBar({ chosen, to, members, teams, nextPosition, onStop 
     const logged = await loggedOf(chosen.map((p) => p.id));
     const stuck = chosen.filter((p) => logged.has(p.id));
     if (stuck.length) throw new Said(`Someone already logged ${stuck.map((p) => `${titleOf(p)} on ${weekday(p.day)}`).join(' and ')}, so nothing moved. Untick it, or copy instead.`);
+    const next = await nextPlaces(me.workspaceId, day, addDays(day, daysBetween(first!, chosen.map((p) => p.day).toSorted().at(-1)!)));
     const used = new Map<string, number>();
     const parts = chosen.toSorted((a, b) => a.day.localeCompare(b.day) || a.position - b.position).map((p) => {
       const to = addDays(p.day, by);
-      const position = used.get(to) ?? nextPosition(to);
+      const position = used.get(to) ?? next(to);
       used.set(to, position + 1);
       return { id: p.id, draft: { ...draftOf(p), day: to, position } };
     });
@@ -91,20 +108,18 @@ export function SelectionBar({ chosen, to, members, teams, nextPosition, onStop 
   }
   return (
     <>
-      <div className="ticked" role="region" aria-label="Ticked sections">
-        <b aria-live="polite">{chosen.length ? count : 'Tick sections or days'}</b>
-        <div>
-          <button type="button" className="btn" disabled={!chosen.length} onClick={() => setOpen('copy')}><Icon name="copy" size={20} />Copy to</button>
-          <button type="button" className="btn quiet" disabled={!chosen.length || !theirs} onClick={() => setOpen('move')}>Move</button>
-          <button type="button" className="btn quiet" disabled={!chosen.length} onClick={() => setOpen('keep')}>Save as template</button>
-          <button type="button" className="btn quiet alert" disabled={!chosen.length || !theirs || saveDay.isPending} onClick={remove}>Delete</button>
-          <button type="button" className="ic" aria-label="Stop ticking" onClick={onStop}><Icon name="x" /></button>
-        </div>
-        {!theirs && chosen.length > 0 && <p className="muted detail">Shared sections can be copied here. Move or delete them in the plan they belong to.</p>}
-      </div>
-      {open === 'keep' && first && <SaveTemplate parts={loosen(chosen, first)} name={chosen.length === 1 ? titleOf(chosen[0]!) : ''} onClose={() => setOpen(null)} />}
-      {(open === 'copy' || open === 'move') && first && (
-        <SendSheet title={open === 'copy' ? `Copy ${count}` : `Move ${count}`} sections={loosen(chosen, first)} first={first} to={to} members={members} teams={teams} move={open === 'move' ? move : undefined}
+      <ActionBar label="Ticked sections" count={none ? 'Tick sections or days' : countOf(chosen, month)} stop="Stop ticking" onStop={onStop}
+        note={!theirs && !none ? 'Shared sections can be copied or sent. Move or delete them in the plan they belong to.' : undefined}
+        actions={[
+          { name: 'Copy', icon: 'copy', disabled: none, onPick: copy },
+          { name: 'Move', icon: 'right', disabled: none || !theirs, onPick: () => setOpen('move') },
+          { name: 'Send to', icon: 'send', disabled: none, onPick: () => setOpen('send') },
+          { name: 'Save', full: 'Save as a template', icon: 'library', disabled: none, onPick: () => setOpen('keep') },
+          { name: 'Delete', icon: 'trash', disabled: none || !theirs || saveDay.isPending, onPick: remove },
+        ]} />
+      {open === 'keep' && first && <SaveTemplate kind={month ? 'week' : undefined} parts={loosen(chosen, first)} name={chosen.length === 1 ? titleOf(chosen[0]!) : ''} onClose={() => setOpen(null)} />}
+      {(open === 'send' || open === 'move') && first && (
+        <SendSheet verb={open === 'send' ? 'Send' : 'Move'} what={count} sections={loosen(chosen, first)} first={first} to={[]} choices={choices} move={open === 'move' ? move : undefined}
           onSent={(said, back) => { toast({ text: said, undo: undo(back) }); onStop(); }} onClose={() => setOpen(null)} />
       )}
     </>
