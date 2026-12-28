@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePeople, usePeopleActions, useTeams } from '../lib/data.ts';
 import { addDays, shortWeekday, today, weekday, weekName, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
@@ -125,12 +125,20 @@ export function Client() {
 function CoachNote({ userId }: { userId: string }) {
   const me = useMember();
   const toast = useToast();
-  const note = useCoachNote(me.workspaceId, userId);
+  const sent = useRef<string | null>(null);
+  const note = useCoachNote(me.workspaceId, userId, (e) => {
+    if (e) sent.current = null; // So leaving the box again tries again.
+    toast({ text: e ? `Your note isn't saved. ${explain(e)}` : 'Your note is saved' });
+  });
   const [typed, setTyped] = useState<string | null>(null);
+  const latest = useRef(() => {});
   const save = () => {
     if (typed === null || typed === note.data) return;
-    note.save.mutate(typed, { onSuccess: () => toast({ text: 'Your note is saved' }), onError: (e) => toast({ text: explain(e) }) });
+    if (typed !== sent.current) note.save.mutate((sent.current = typed));
   };
+  // Going back closes the page without leaving the box first.
+  useEffect(() => { latest.current = save; });
+  useEffect(() => () => latest.current(), []);
   if (note.data === undefined) return null;
   return (
     <label className="field gap-top">

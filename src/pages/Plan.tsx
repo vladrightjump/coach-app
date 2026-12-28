@@ -44,7 +44,7 @@ export function Plan() {
   // What the chosen person or team sees: shared parts, and for a person also those of their teams.
   const mine = (p: Part) => isTarget(p) || (who ? isFor(p, who, teams.data, own.data) : p.user_id === null && p.team_id === null);
   const parts = (week.data ?? []).filter(mine);
-  const last = (before.data ?? []).filter(isTarget);
+  const last = (before.data ?? []).filter((p) => isTarget(p) && !p.own_day);
   const on = (d: string) => parts.filter((p) => p.day === d);
   const nextPosition = (d: string) => Math.max(0, ...(week.data ?? []).filter((p) => p.day === d).map((p) => p.position)) + 1;
 

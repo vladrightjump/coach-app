@@ -48,7 +48,7 @@ async function send(notices: Notice[]) {
         const status = (e as { statusCode?: number }).statusCode;
         // The person removed the app or switched notices off on that phone.
         if (status === 404 || status === 410) await admin.from('push_devices').delete().eq('endpoint', d.endpoint);
-        else console.error('push', new URL(d.endpoint).host, status ?? String(e));
+        else console.error('push', d.endpoint.slice(0, 40), status ?? String(e));
         return 0;
       }
     }),

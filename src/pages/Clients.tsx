@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { usePeople, usePeopleActions, useTeams, type Invite, type Person, type Team } from '../lib/data.ts';
-import { today, weekOf } from '../lib/days.ts';
+import { addDays, today, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { usePhone } from '../lib/device.ts';
 import { inWords, REPLIES, stateOf, type State } from '../lib/needs.ts';
@@ -31,7 +31,8 @@ export function useStates() {
   const range = { user: null, from: days[0]!, to: days[6]! };
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
-  const week = useParts(me.workspaceId, range.from, range.to);
+  // Next week counts too: someone whose first week starts on Monday already has a plan.
+  const week = useParts(me.workspaceId, range.from, addDays(range.to, 7));
   const logs = useRows('part_logs', me.userId, me.workspaceId, range);
   const sets = useRows('set_logs', me.userId, me.workspaceId, range);
   const feedback = useRows('feedback', me.userId, me.workspaceId, range);
@@ -44,7 +45,8 @@ export function useStates() {
       ...p,
       state: stateOf({
         userId: p.user_id, joined: p.joined_at, unit: me.settings.unit,
-        parts: week.data!.filter((x) => isFor(x, p.user_id, teams.data, own.data)),
+        parts: week.data!.filter((x) => x.day <= range.to && isFor(x, p.user_id, teams.data, own.data)),
+        ahead: week.data!.some((x) => x.day > range.to && isFor(x, p.user_id, teams.data)),
         logs: of(logs.data, p.user_id), sets: of(sets.data, p.user_id), feedback: of(feedback.data, p.user_id),
         messages: messages.data!.filter((m) => m.client_id === p.user_id),
       }),
@@ -65,7 +67,9 @@ export function Clients() {
   const [picked, setPicked] = useState<string | null>(null);
   const shut = () => setOpen(null);
   const need = rows.filter((r) => r.state.needs).length;
-  const shown = rows.find((r) => r.user_id === picked) ?? rows[0];
+  // Stays on the same person when an answer changes the order.
+  if (rows[0] && !rows.some((r) => r.user_id === picked)) setPicked(rows[0].user_id);
+  const shown = rows.find((r) => r.user_id === picked);
   const invites = people.data?.invites ?? [];
   const title = !ready || !rows.length ? 'Clients' : need ? `${inWords(need).replace(/^./, (c) => c.toUpperCase())} ${need === 1 ? 'person needs' : 'people need'} you` : 'Everyone is on plan';
   return (

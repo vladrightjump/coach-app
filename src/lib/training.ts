@@ -8,11 +8,6 @@ import { addDays } from './days.ts';
 
 const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, items, own_day';
 
-async function savePart(ws: string, id: string | null, draft: PartDraft): Promise<string> {
-  const { user_id, team_id, own_day, ...rest } = draft;
-  const table = supabase.from('workout_parts');
-  return must(await (id ? table.update(rest).eq('id', id) : table.insert({ ...rest, user_id, team_id, own_day, workspace_id: ws })).select('id').single()).id as string;
-}
 const hidePart = async (id: string, archived: boolean) =>
   void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
 
@@ -32,16 +27,21 @@ export function useParts(ws: string, from: string, to: string) {
   });
 }
 
+/** One part by its id, for a day that isn't loaded. Null when it's gone or not for this person. */
+export function usePart(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['parts', 'one', id],
+    enabled: enabled && Boolean(id),
+    queryFn: async () => (must(await supabase.from('workout_parts').select(PART).eq('id', id!).is('archived_at', null)) as Part[])[0] ?? null,
+  });
+}
+
 export function usePartActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ['parts', ws] });
   /** Shows a change to a part before the server has answered. */
   const show = (id: string, patch: Partial<Part>) =>
     client.setQueriesData<Part[]>({ queryKey: ['parts', ws] }, (old) => old && inOrder(old.map((p) => (p.id === id ? { ...p, ...patch } : p))));
-  const save = useMutation({
-    mutationFn: async ({ id, draft }: { id: string | null; draft: PartDraft }) => savePart(ws, id, draft),
-    onSettled: refresh,
-  });
   const change = useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<Part, 'day' | 'position'>> }) => {
       must(await supabase.from('workout_parts').update(patch).eq('id', id).select('id').single());
@@ -63,37 +63,26 @@ export function usePartActions(ws: string) {
     },
     onSettled: refresh,
   });
-  /** Saves a whole day. Gives back a way to undo it. */
+  /** All of it is saved, or nothing. The ids come from here, so trying again never makes a second copy. */
   const saveDay = useMutation({
-    mutationFn: async ({ changes, own }: { changes: DayChange[]; own?: { person: string; day: string; parts: PartDraft[] } }): Promise<DayChange[]> => {
-      if (own) {
-        const { error } = await supabase.rpc('plan_own_day', { ws, person: own.person, on_day: own.day, parts: own.parts });
-        if (error) throw Object.assign(new Error(error.message), { code: error.message === 'already_logged' ? 'already_logged' : error.code });
-      }
-      const back: DayChange[] = [];
-      for (const c of changes) {
-        if (c.kind === 'save') {
-          const id = await savePart(ws, c.id, c.draft);
-          back.push(c.was ? { kind: 'save', id, draft: c.was, was: c.draft } : { kind: 'hide', id });
-        } else {
-          await hidePart(c.id, c.kind === 'hide');
-          back.push({ kind: c.kind === 'hide' ? 'show' : 'hide', id: c.id });
-        }
-      }
-      return back;
+    networkMode: 'always', // Without a connection it says so at once, instead of saving much later.
+    mutationFn: async ({ parts = [], hide = [], show = [], own = null }: DaySave) => {
+      const { error } = await supabase.rpc('save_day', {
+        ws, hide, show, parts: parts.map(({ id, draft }) => ({ ...draft, id })), person: own?.person ?? null, on_day: own?.day ?? null, own: own?.to ?? null,
+      });
+      if (error) throw Object.assign(new Error(error.message), { code: error.message === 'already_logged' ? 'already_logged' : error.code });
     },
     onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['own-days', ws] })]),
   });
-  const endOwnDay = useMutation({
-    mutationFn: async ({ person, day }: { person: string; day: string }) => {
-      const { error } = await supabase.rpc('end_own_day', { ws, person, on_day: day });
-      if (error) throw error;
-    },
-    onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['own-days', ws] })]),
-  });
-  return { save, change, archive, copyWeek, saveDay, endOwnDay };
+  return { change, archive, copyWeek, saveDay };
 }
-export type DayChange = { kind: 'save'; id: string | null; draft: PartDraft; was: PartDraft | null } | { kind: 'hide' | 'show'; id: string };
+export type DaySave = {
+  parts?: { id: string; draft: PartDraft }[];
+  hide?: string[];
+  show?: string[];
+  /** Starts or ends a day that is different for one person. */
+  own?: { person: string; day: string; to: 'on' | 'off' } | null;
+};
 
 /** Days that one person does differently, as "person|day". Clients get only their own. */
 export function useOwnDays(ws: string, from: string, to: string) {

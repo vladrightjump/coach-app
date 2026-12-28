@@ -7,6 +7,7 @@ import { useLog } from '../lib/training.ts';
 import { MOST, STEP, toKg, UNIT_NAMES } from '../lib/units.ts';
 import { Face } from '../ui/Face.tsx';
 import { Stepper } from '../ui/Roll.tsx';
+import { Failed } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
 
 const GOALS = ['First race', 'Get stronger', 'Get fitter', 'Lose weight', 'Feel better'];
@@ -26,9 +27,10 @@ export function Questions() {
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
   const answer = useAnswer(me);
+  if (library.isError && !library.data) return <main className="gate"><Failed retry={() => void library.refetch()} /></main>;
   const lift = library.data?.find((e) => e.name.toLowerCase() === 'back squat');
   const week = weekOf(today());
-  const done = [goal !== '', days.length > 0, knows !== null, hurts !== ''];
+  const done = [goal !== '', days.length > 0, (library.data && !lift) || knows !== null, hurts !== ''];
   const left = done.filter((d) => !d).length;
 
   /** Goes on to the first question that has no answer yet. */
@@ -50,7 +52,7 @@ export function Questions() {
     <main className="ask">
       <Face name={me.coach} />
       <h1>{me.coach} invited you</h1>
-      <p className="muted">Four answers, then {me.coach} writes your first week.</p>
+      <p className="muted">A few answers, then {me.coach} writes your first week.</p>
       <div className="pile">
         {card(0, 'warm_up', 'What do you want most?', goal, pick(0, GOALS, goal, setGoal))}
         {card(1, 'strength', 'When can you train?', days.toSorted().map((d) => shortWeekday(week[d - 1]!)).join(', '), (
@@ -59,7 +61,7 @@ export function Questions() {
             <button type="button" className="btn" disabled={!days.length} onClick={() => next(1)}>These days</button>
           </>
         ))}
-        {card(2, 'engine', 'Best back squat?', knows ? `${squat} ${unit}` : knows === false ? "Don't know" : '', (
+        {lift && card(2, 'engine', 'Best back squat?', knows ? `${squat} ${unit}` : knows === false ? "Don't know" : '', (
           <>
             <p className="muted detail">The most you can lift once. A guess is fine.</p>
             <Stepper big label={UNIT_NAMES[unit]} unit={unit} value={squat} onChange={setSquat} step={STEP[unit]} min={STEP[unit]} max={MOST[unit]} />
@@ -73,7 +75,7 @@ export function Questions() {
       </div>
       {answer.isError && <p className="alert detail" role="alert">{explain(answer.error)}</p>}
       <div className="stack">
-        <button type="button" className="btn wide tall" disabled={left > 0 || answer.isPending} onClick={send}>{left ? `${left} ${left === 1 ? 'answer' : 'answers'} left` : `Send to ${me.coach}`}</button>
+        <button type="button" className="btn wide tall" disabled={left > 0 || library.isPending || answer.isPending} onClick={send}>{left ? `${left} ${left === 1 ? 'answer' : 'answers'} left` : `Send to ${me.coach}`}</button>
         <button type="button" className="btn quiet wide" disabled={answer.isPending} onClick={() => answer.mutate({ goal: '', days: [], hurts: '' })}>Skip the questions</button>
       </div>
     </main>

@@ -267,6 +267,19 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   await page.getByRole('button', { name: 'Back to the shared day' }).click();
   await expect(page.getByText('Wednesday is the shared day again for Mihai')).toBeVisible();
   await expect(page.getByText('different from the shared plan')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Wednesday is different from the shared plan.')).toBeVisible();
+  // A part added now belongs to that day, and undo takes only that part away.
+  await page.goto(`/day?day=${DAY}&who=user-2`);
+  await page.getByRole('button', { name: 'Engine' }).last().click();
+  await page.getByLabel('Notes').fill('Easy bike');
+  await page.getByRole('button', { name: 'Save for Mihai' }).click();
+  await expect(page.getByText('Wednesday is saved for Mihai')).toBeVisible();
+  const added = () => state.workout_parts.find((p) => p.note === 'Easy bike')!;
+  expect(added()).toMatchObject({ own_day: true, archived_at: null });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => added().archived_at).not.toBeNull();
+  expect(state.workout_parts.filter((p) => p.own_day && !p.archived_at)).toHaveLength(4);
 });
 
 test('a coach writes a whole day for everyone and undoes it', async ({ page }) => {
@@ -335,6 +348,23 @@ test('a coach answers from the inbox', async ({ page }) => {
   await noSideScroll(page);
   await expect(page.getByLabel('1 new')).toHaveCount(0);
   await expect.poll(() => state.message_reads.length).toBe(1);
+});
+
+test('an open talk stays when someone else moves to the top', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  talk(state);
+  state.people.push({ user_id: 'user-3', name: 'Sofia', role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' });
+  state.messages.push({ id: 'm3', workspace_id: 'ws-1', client_id: 'user-3', sender_id: 'user-3', body: 'Can I swap the run?', created_at: '2026-12-29T10:00:00Z' });
+  await signIn(page, '/inbox');
+  await expect(page.getByRole('heading', { name: 'Two to answer' })).toBeVisible();
+  if (phone()) await page.getByRole('link', { name: /Mihai/ }).click();
+  const box = page.getByRole('textbox', { name: 'Write to Mihai' });
+  await box.fill('Great');
+  await box.press('Enter');
+  if (phone()) await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.own .bubble').getByText('Great')).toBeVisible();
+  if (!phone()) await expect(page.getByRole('heading', { name: 'One to answer' })).toBeVisible();
+  await expect(box).toBeVisible();
 });
 
 test('a client sees the group, cheers and hides', async ({ page }) => {

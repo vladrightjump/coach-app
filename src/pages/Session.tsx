@@ -111,7 +111,7 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
   function save() {
     if (current === null) return onNext();
     if (rest.left && again === null) return rest.stop();
-    log({ table: 'set_logs', kind: 'save', row: { workspace_id: part.workspace_id, part_id: part.id, user_id: userId, item_id: item.id, set_no: current, exercise_id: item.exercise_id, day: part.day, kg: lifts ? toKg(load, unit) : null, reps, planned_kg: lifts ? goal : null, done_at: new Date().toISOString() } });
+    log({ table: 'set_logs', kind: 'save', row: { workspace_id: part.workspace_id, part_id: part.id, user_id: userId, item_id: item.id, set_no: current, exercise_id: item.exercise_id, day: part.day, kg: lifts ? toKg(load, unit) : null, reps, planned_kg: !lifts ? null : again !== null ? (taken.get(again)?.planned_kg ?? null) : goal, done_at: new Date().toISOString() } });
     if (again === null && done.length + 1 < total) rest.start(item.rest ?? 90);
     setAgain(null);
   }

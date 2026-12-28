@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, use, useEffect, type ReactNode } from 'react';
 import { useMe } from '../lib/data.ts';
 import { useLeave } from '../lib/leave.ts';
 import { allowNotices, noticesAllowed } from '../lib/push.ts';
 import { keepSending, outboxFor } from '../lib/outbox.ts';
 import { useSession } from '../lib/session.ts';
-import { unread, useMessages, useReads } from '../lib/social.ts';
+import { unread, useMessages, useReads, zone } from '../lib/social.ts';
+import { supabase } from '../lib/supabase.ts';
 import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -28,23 +29,13 @@ export function Shell() {
   const leave = useLeave();
   const toast = useToast();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const router = useRouter();
 
   // A tab starts at its top. Opening an exercise keeps the place in the list.
   // In braces, because newer browsers give back a promise, which isn't a cleanup.
   useEffect(() => { scrollTo(0, 0); }, [path]);
 
-  // A tapped notice opens its page here, when the app is already open.
-  useEffect(() => {
-    const open = (e: MessageEvent) => {
-      const to: unknown = e.data?.open;
-      if (typeof to === 'string' && to.startsWith('/')) router.history.push(to);
-    };
-    navigator.serviceWorker?.addEventListener('message', open);
-    return () => navigator.serviceWorker?.removeEventListener('message', open);
-  }, [router]);
-
   const userId = me.data?.userId;
+  const ws = me.data?.workspaceId;
   useEffect(() => {
     if (!userId) return;
     return keepSending(outboxFor(userId), client, () => toast({ text: "Something you sent wasn't saved. Your coach may have changed the plan." }));
@@ -56,6 +47,11 @@ export function Shell() {
   useEffect(() => {
     if (wants && noticesAllowed()) void allowNotices();
   }, [wants]);
+  const place = settings?.time_zone;
+  useEffect(() => {
+    // Reminders come at 8 in the morning where the person is now.
+    if (wants && userId && ws && place !== zone()) void supabase.from('settings').update({ time_zone: zone() }).eq('workspace_id', ws).eq('user_id', userId).then();
+  }, [wants, place, userId, ws]);
 
   if (session === null) return <SignIn />;
   if (session === undefined || me.isPending) return <main className="gate"><Loading /></main>;

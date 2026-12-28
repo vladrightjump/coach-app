@@ -40,7 +40,8 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - Apply new files in `supabase/migrations` before pushing to `main`, because every push to `main` goes live.
 - Someone can be in several teams, and sees the parts for everyone, for their teams and for them. Everyone who does the same timed part sees each other's times, unless they hide them. Nothing else is shared.
 - A day can be changed for one person. The shared parts of that day are then hidden from them, until the coach goes back to the shared day.
-- Notices need the `notify` function, deployed without JWT checks because it checks callers by itself. It makes its own keys on first use. Reminders run every hour through `pg_cron` and reach people at 8 in the morning where they are.
+- `join`, `reset-password` and `notify` are deployed without JWT checks (see `supabase/config.toml`), because they check callers by themselves.
+- Notices need the `notify` function. It makes its own keys on first use. Reminders run every hour through `pg_cron` and reach people at 8 in the morning where they are.
 - Workouts and teams that are deleted are only hidden, so the results in them are kept.
 - Invite links work once, for 14 days. Only a hash of the link is stored.
 - YouTube asks apps to refresh titles within 30 days, so the app checks older ones when a coach opens the library.

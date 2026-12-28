@@ -87,13 +87,15 @@ create table public.own_days (
   foreign key (workspace_id, user_id) references public.members (workspace_id, user_id) on delete cascade
 );
 alter table public.workout_parts add column own_day boolean not null default false;
-grant insert (own_day) on public.workout_parts to authenticated;
+grant insert (id, own_day) on public.workout_parts to authenticated;
 
 create table public.cheers (
   workspace_id uuid not null,
   part_id uuid not null,
   user_id uuid not null,
   from_id uuid not null,
+  -- Kept when it's taken back, so tapping on and off sends one notice and not ten.
+  taken_back boolean not null default false,
   created_at timestamptz not null default now(),
   primary key (part_id, user_id, from_id),
   foreign key (part_id, user_id) references public.part_logs (part_id, user_id) on delete cascade,
@@ -163,39 +165,44 @@ create policy "coaches make own days" on public.own_days
 create policy "coaches end own days" on public.own_days
   for delete to authenticated using (private.is_coach(workspace_id));
 
--- Replaces the shared parts of a day for one person. All or nothing.
-create function public.plan_own_day(ws uuid, person uuid, on_day date, parts jsonb) returns void
+-- Saves everything a coach changed on a day at once, or nothing. Parts come with their id,
+-- so sending the same change twice does no harm. With own = 'on' the shared parts of the day
+-- stop counting for this person, and with 'off' they count again.
+create function public.save_day(ws uuid, parts jsonb, hide uuid[] default '{}', show uuid[] default '{}',
+  person uuid default null, on_day date default null, own text default null) returns void
 language plpgsql security invoker set search_path = '' as $$
 begin
   if not private.is_coach(ws) then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
-  -- What they already did would disappear from their day.
-  if exists (
+  -- What someone already did would disappear from their day.
+  if own is not null and exists (
     select 1 from public.workout_parts p
-    where p.workspace_id = ws and p.day = on_day and p.user_id is null and p.archived_at is null
+    where p.workspace_id = ws and p.day = on_day and p.archived_at is null
+      and case own
+        when 'on' then p.user_id is null and not exists (select 1 from public.own_days o where o.workspace_id = ws and o.user_id = person and o.day = on_day)
+        else p.user_id = person and p.own_day
+      end
       and (exists (select 1 from public.part_logs l where l.part_id = p.id and l.user_id = person)
         or exists (select 1 from public.set_logs s where s.part_id = p.id and s.user_id = person))
   ) then
     raise exception 'already_logged' using errcode = 'P0001';
   end if;
-  insert into public.own_days (workspace_id, user_id, day) values (ws, person, on_day);
-  insert into public.workout_parts (workspace_id, user_id, day, position, kind, name, note, minutes, score, items, own_day)
-  select ws, person, on_day, x.position, x.kind, x.name, x.note, x.minutes, x.score, x.items, true
-  from jsonb_to_recordset(parts) as x(position integer, kind text, name text, note text, minutes integer, score text, items jsonb);
-end;
-$$;
-
--- Back to the shared day. The changed parts are hidden, so what was logged in them is kept.
-create function public.end_own_day(ws uuid, person uuid, on_day date) returns void
-language plpgsql security invoker set search_path = '' as $$
-begin
-  if not private.is_coach(ws) then
-    raise exception 'not_allowed' using errcode = '42501';
+  if own = 'on' then
+    insert into public.own_days (workspace_id, user_id, day) values (ws, person, on_day) on conflict do nothing;
+  elsif own = 'off' then
+    update public.workout_parts set archived_at = now()
+    where workspace_id = ws and user_id = person and day = on_day and own_day and archived_at is null;
+    delete from public.own_days where workspace_id = ws and user_id = person and day = on_day;
   end if;
-  update public.workout_parts set archived_at = now()
-  where workspace_id = ws and user_id = person and day = on_day and own_day and archived_at is null;
-  delete from public.own_days where workspace_id = ws and user_id = person and day = on_day;
+  update public.workout_parts set archived_at = now() where workspace_id = ws and id = any (hide);
+  update public.workout_parts set archived_at = null where workspace_id = ws and id = any (show);
+  insert into public.workout_parts as old (id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, items, own_day)
+  select x.id, ws, x.user_id, x.team_id, x.day, x.position, x.kind, x.name, x.note, x.minutes, x.score, x.items, coalesce(x.own_day, false)
+  from jsonb_to_recordset(parts) as x(id uuid, user_id uuid, team_id uuid, day date, position integer, kind text, name text, note text, minutes integer, score text, items jsonb, own_day boolean)
+  on conflict (id) do update set day = excluded.day, position = excluded.position, kind = excluded.kind, name = excluded.name,
+    note = excluded.note, minutes = excluded.minutes, score = excluded.score, items = excluded.items
+  where old.workspace_id = ws;
 end;
 $$;
 
@@ -217,10 +224,11 @@ language sql stable security definer set search_path = '' as $$
   select l.user_id, m.name, m.level, l.seconds,
     (select b.seconds from public.part_logs b join public.workout_parts q on q.id = b.part_id
       where b.user_id = l.user_id and b.workspace_id = l.workspace_id and b.day < l.day and b.seconds is not null
+        and q.user_id is null and q.team_id is not distinct from p.team_id
         and lower(btrim(q.name)) = lower(btrim(p.name))
       order by b.day desc limit 1) - l.seconds,
-    (select count(*)::integer from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id),
-    exists (select 1 from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id and c.from_id = (select auth.uid()))
+    (select count(*)::integer from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id and not c.taken_back),
+    exists (select 1 from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id and c.from_id = (select auth.uid()) and not c.taken_back)
   from public.part_logs l
   join public.workout_parts p on p.id = l.part_id
   join public.members m on m.workspace_id = l.workspace_id and m.user_id = l.user_id
@@ -242,15 +250,15 @@ begin
   if "on" then
     insert into public.cheers (workspace_id, part_id, user_id, from_id)
     select p.workspace_id, p.id, person, me from public.workout_parts p where p.id = part
-    on conflict do nothing;
+    on conflict (part_id, user_id, from_id) do update set taken_back = false;
   else
-    delete from public.cheers c where c.part_id = part and c.user_id = person and c.from_id = me;
+    update public.cheers c set taken_back = true where c.part_id = part and c.user_id = person and c.from_id = me;
   end if;
 end;
 $$;
 
 revoke all on function private.in_group_part(uuid) from public;
-revoke all on function public.plan_own_day(uuid, uuid, date, jsonb), public.end_own_day(uuid, uuid, date),
+revoke all on function public.save_day(uuid, jsonb, uuid[], uuid[], uuid, date, text),
   public.group_results(uuid), public.cheer(uuid, uuid, boolean) from public, anon, authenticated;
-grant execute on function public.plan_own_day(uuid, uuid, date, jsonb), public.end_own_day(uuid, uuid, date),
+grant execute on function public.save_day(uuid, jsonb, uuid[], uuid[], uuid, date, text),
   public.group_results(uuid), public.cheer(uuid, uuid, boolean) to authenticated;

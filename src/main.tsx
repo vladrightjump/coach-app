@@ -107,6 +107,15 @@ function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    // A tapped notice opens its page here when the app is already open.
+    const open = (e: MessageEvent) => {
+      const to: unknown = e.data?.open;
+      if (typeof to === 'string' && to.startsWith('/') && !to.startsWith('//')) router.history.push(to);
+    };
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, []);
   return (
     <SessionContext value={session}>
       <RouterProvider router={router} />

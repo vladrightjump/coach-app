@@ -73,6 +73,18 @@ begin
 end;
 $$;
 
+-- A link made by the coach of one group must not open an account that has joined another since.
+create function private.end_password_reset() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from private.password_resets r where r.user_id = new.user_id;
+  return new;
+end;
+$$;
+create trigger joining_ends_password_links after insert on public.members
+  for each row execute function private.end_password_reset();
+
+revoke all on function private.end_password_reset() from public;
 revoke all on function private.new_password_reset(uuid, uuid) from public;
 revoke all on function public.create_password_reset(uuid, uuid), public.password_reset_preview(text),
   public.password_reset_user(text), public.finish_password_reset(text) from public, anon, authenticated;

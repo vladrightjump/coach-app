@@ -4,7 +4,7 @@ import { usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
-import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DayChange } from '../lib/training.ts';
+import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { KINDS, type Kind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
 import { inOrder, isFor, newId, ownDay, prescription, scheme, target, type Part, type PartDraft } from '../lib/workout.ts';
@@ -32,7 +32,8 @@ export function Day() {
   return <Editor key={`${day}|${who}`} day={day} person={person} team={team} all={inOrder(week.data.filter((p) => p.day === day))} members={people.data.members} teams={teams.data} ownDays={own.data} />;
 }
 
-type Card = { key: string; part: Part | null; draft: PartDraft };
+/** `copy` is the id a shared part gets when it becomes one person's own. */
+type Card = { key: string; copy: string; part: Part | null; draft: PartDraft };
 type Props = { day: string; person: Person | null; team: Team | null; all: Part[]; members: Person[]; teams: Team[]; ownDays: Set<string> };
 const same = (a: PartDraft, b: PartDraft) => JSON.stringify(finished(a)) === JSON.stringify(finished(b));
 
@@ -41,7 +42,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
   const phone = usePhone();
   const toast = useToast();
   const navigate = useNavigate();
-  const { saveDay, endOwnDay } = usePartActions(me.workspaceId);
+  const { saveDay } = usePartActions(me.workspaceId);
   const who = person?.user_id ?? null;
   const teamId = team?.id ?? null;
   const isOwn = who !== null && ownDays.has(ownDay(who, day));
@@ -50,7 +51,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
   const [start] = useState<Card[]>(() =>
     all
       .filter((p) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId)))
-      .map((p) => ({ key: p.id, part: p, draft: draftOf(p) })),
+      .map((p) => ({ key: p.id, copy: newId(), part: p, draft: draftOf(p) })),
   );
   const [cards, setCards] = useState(start);
   const [open, setOpen] = useState<string | null>(() => (start.find((c) => c.draft.kind === 'strength' && canEdit(c.draft)) ?? start.find((c) => canEdit(c.draft)))?.key ?? null);
@@ -68,7 +69,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
   function add(kind: Kind) {
     const key = newId();
     const position = Math.max(0, ...all.map((p) => p.position), ...cards.map((c) => c.draft.position)) + 1;
-    setCards((old) => [...old, { key, part: null, draft: { user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', items: [], own_day: false } }]);
+    setCards((old) => [...old, { key, copy: key, part: null, draft: { user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', items: [], own_day: isOwn } }]);
     setOpen(key);
   }
   /** Changes places with the part above that can also move. Equal positions are numbered again first. */
@@ -85,50 +86,44 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
     });
   }
 
+  const failed = (e: unknown) => toast({ text: explain(e) });
+  /** The page is gone when Undo is tapped, so the promise carries the answer. */
+  const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
+  function leave(text: string, back: DaySave) {
+    left.current = true;
+    toast({ text, undo: undo(back) });
+    void navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } });
+  }
+
   function save() {
     const kept = cards.filter((c) => c.part || !isEmpty(c.draft));
     const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
-    const changes: DayChange[] = [
-      ...gone.filter((c) => !isShared(c)).map((c): DayChange => ({ kind: 'hide', id: c.part!.id })),
-      ...edited.filter((c) => !isShared(c)).map((c): DayChange => ({ kind: 'save', id: c.part?.id ?? null, draft: finished(c.draft), was: c.part && draftOf(c.part) })),
-    ];
-    const copy = split ? { person: who!, day, parts: kept.filter(isShared).map((c) => finished(c.draft)) } : undefined;
-    const failed = (e: unknown) => toast({ text: explain(e) });
-    saveDay.mutate({ changes, own: copy }, {
-      onSuccess: (back) => {
-        left.current = true;
-        toast({
-          text: `${weekday(day)} is saved for ${audience}`,
-          undo: () => {
-            const rest = () => { if (back.length) saveDay.mutate({ changes: back }, { onError: failed }); };
-            if (copy) endOwnDay.mutate({ person: copy.person, day }, { onSuccess: rest, onError: failed });
-            else rest();
-          },
-        });
-        void navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } });
-      },
-      onError: failed,
+    const write = kept.filter((c) => (split && (isShared(c) || !c.part)) || (edited.includes(c) && !isShared(c)));
+    const parts = write.map((c) => {
+      const copied = split && (isShared(c) || !c.part);
+      return { id: isShared(c) ? c.copy : c.key, draft: { ...finished(c.draft), ...(copied ? { user_id: who, team_id: null, own_day: true } : {}) } };
     });
+    const hide = gone.filter((c) => !isShared(c)).map((c) => c.key);
+    const back: DaySave = {
+      parts: write.filter((c) => c.part && !isShared(c)).map((c) => ({ id: c.key, draft: draftOf(c.part!) })),
+      hide: split ? [] : write.filter((c) => !c.part).map((c) => c.key),
+      show: hide,
+      own: split ? { person: who!, day, to: 'off' } : null,
+    };
+    saveDay.mutate({ parts, hide, own: split ? { person: who!, day, to: 'on' } : null }, { onSuccess: () => leave(`${weekday(day)} is saved for ${audience}`, back), onError: failed });
   }
   function shareAgain() {
     if (!who) return;
-    const failed = (e: unknown) => toast({ text: explain(e) });
-    const parts = start.filter((c) => c.part?.own_day).map((c) => c.draft);
-    endOwnDay.mutate({ person: who, day }, {
-      onSuccess: () => {
-        left.current = true;
-        toast({ text: `${weekday(day)} is the shared day again for ${audience}`, undo: () => saveDay.mutate({ changes: [], own: { person: who, day, parts } }, { onError: failed }) });
-        void navigate({ to: '/plan', search: { day, who } });
-      },
-      onError: failed,
-    });
+    const own = { person: who, day };
+    const back: DaySave = { show: start.filter((c) => c.part?.own_day).map((c) => c.key), own: { ...own, to: 'on' } };
+    saveDay.mutate({ own: { ...own, to: 'off' } }, { onSuccess: () => leave(`${weekday(day)} is the shared day again for ${audience}`, back), onError: failed });
   }
 
   const shown = cards.map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
   const preview = <Preview titled={!phone} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
-  const saving = saveDay.isPending || endOwnDay.isPending;
+  const saving = saveDay.isPending;
   return (
     <>
       <div className="head">
@@ -146,7 +141,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
       </p>
       <div className="day">
-        <div>
+        <div inert={saving}>
           <div className="pile">
             {cards.map((c, n) => {
               const editable = canEdit(c.draft);
@@ -188,12 +183,12 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
       )}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
       {blocker.status === 'blocked' && (
-        <Sheet label="Leave without saving?" onClose={blocker.reset}>
-          <SheetHead title="Leave without saving?" />
+        <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>
+          <SheetHead title={saving ? 'Still saving' : 'Leave without saving?'} />
           <div className="stack">
-            <p>Your changes to {weekday(day)} aren't saved yet.</p>
-            <button type="button" className="btn wide tall" onClick={blocker.reset}>Keep writing</button>
-            <button type="button" className="btn quiet wide" onClick={blocker.proceed}>Leave without saving</button>
+            <p>{saving ? `${weekday(day)} is being saved. If you leave now, you can't undo it from here.` : `Your changes to ${weekday(day)} aren't saved yet.`}</p>
+            <button type="button" className="btn wide tall" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
+            <button type="button" className="btn quiet wide" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
           </div>
         </Sheet>
       )}

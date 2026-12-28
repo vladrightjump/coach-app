@@ -55,6 +55,9 @@ beforeAll(async () => {
   await time(DAN, part.team!, 960);
   await time(EVA, part.team!, 990);
   await time(DAN, part.dan!, 100);
+  // Only Dan did this one, so nobody else may work out its time.
+  const alone = await plan({ user_id: DAN, day: '2026-12-22' });
+  await time(DAN, alone, 500, '2026-12-22');
 });
 
 it('shows clients their coach, but not each other', async () => {
@@ -104,8 +107,16 @@ it('counts a cheer once, never for yourself, and only inside the group', async (
   expect((await group(DAN, part.team!))[0]).toMatchObject({ cheers: 1, cheered: false });
   await expect(cheer(DAN, DAN)).rejects.toThrow(/not_allowed/);
   await expect(cheer(OUT, DAN)).rejects.toThrow(/not_allowed/);
+  // Tapping on and off sends one notice, not one for every tap.
+  await db.query(`insert into settings (workspace_id, user_id, cheer_notes) values ($1, $2, true)`, [ws, DAN]);
+  const notice = async () => (await db.query('select * from cheer_notice($1, $2, $3)', [part.team, DAN, EVA])).rows;
+  expect(await notice()).toHaveLength(1);
   await cheer(EVA, DAN, false);
-  expect((await group(EVA, part.team!))[0]).toMatchObject({ cheers: 0 });
+  expect((await group(EVA, part.team!))[0]).toMatchObject({ cheers: 0, cheered: false });
+  await cheer(EVA, DAN);
+  expect((await group(EVA, part.team!))[0]).toMatchObject({ cheers: 1, cheered: true });
+  expect(await notice()).toEqual([]);
+  await db.query('delete from settings where user_id = $1', [DAN]);
   await expect(as(EVA, 'select * from cheers')).rejects.toThrow(/permission denied/);
 });
 
@@ -136,22 +147,44 @@ it('lets only coaches set a level', async () => {
 });
 
 it('changes a day for one person and puts it back', async () => {
-  const shared = await plan({ day: '2026-12-30', name: 'Squats' });
-  const parts = JSON.stringify([{ position: 1, kind: 'strength', name: 'Box squats', note: '', minutes: 20, score: 'done', items: [{ id: 'a', exercise_id: squat }] }]);
-  const own = (u: string, person: string, day = '2026-12-30') => as(u, 'select plan_own_day($1, $2, $3, $4::jsonb)', [ws, person, day, parts]);
-  await expect(own(EVA, EVA)).rejects.toThrow(/not_allowed/);
-  await expect(own(COACH, OTHER_COACH)).rejects.toThrow();
-  await expect(own(COACH, DAN, '2026-12-28')).rejects.toThrow(/already_logged/);
-  await own(COACH, EVA);
-  expect(await as(EVA, `select name from workout_parts where own_day`)).toEqual([{ name: 'Box squats' }]);
+  const day = '2026-12-30';
+  const shared = await plan({ day, name: 'Squats' });
+  const row = (id: string, name: string, more: Row = {}) => ({ id, user_id: EVA, team_id: null, day, position: 1, kind: 'strength', name, note: '', minutes: 20, score: 'done', items: [{ id: 'a', exercise_id: squat }], own_day: true, ...more });
+  const save = (u: string, own: 'on' | 'off' | null, { person = EVA as string, on = day, parts = [] as Row[], hide = [] as string[], show = [] as string[] } = {}) =>
+    as(u, 'select save_day($1, $2::jsonb, $3, $4, $5, $6, $7)', [ws, JSON.stringify(parts), hide, show, person, on, own]);
+  const own = async (u: string) => (await as(u, 'select name from workout_parts where own_day and archived_at is null order by position')).map((r) => r.name);
+  const box = crypto.randomUUID();
+  const run = crypto.randomUUID();
+
+  await expect(save(EVA, 'on')).rejects.toThrow(/not_allowed/);
+  await expect(save(EVA, 'off')).rejects.toThrow(/not_allowed/);
+  await expect(save(COACH, 'on', { person: OTHER_COACH })).rejects.toThrow();
+  await expect(save(COACH, 'on', { person: DAN, on: '2026-12-28' })).rejects.toThrow(/already_logged/);
+  // One bad part, and nothing of the day is saved.
+  await expect(save(COACH, 'on', { parts: [row(box, 'Box squats'), row(run, 'Run', { kind: 'nothing' })] })).rejects.toThrow(/check/);
+  expect(await as(EVA, 'select day from own_days')).toEqual([]);
+
+  // Sent twice, because the first answer got lost.
+  for (let i = 0; i < 2; i++) await save(COACH, 'on', { parts: [row(box, 'Box squats'), row(run, 'Run', { position: 2 })] });
+  expect(await own(EVA)).toEqual(['Box squats', 'Run']);
   expect(await as(EVA, 'select day from own_days')).toHaveLength(1);
   expect(await as(OUT, 'select day from own_days')).toEqual([]);
-  await expect(as(EVA, 'select end_own_day($1, $2, $3)', [ws, EVA, '2026-12-30'])).rejects.toThrow(/not_allowed/);
-  await as(COACH, 'select end_own_day($1, $2, $3)', [ws, EVA, '2026-12-30']);
-  expect(await as(EVA, `select name from workout_parts where own_day`)).toEqual([]);
+  await save(COACH, null, { parts: [row(box, 'Front squats')], hide: [run] });
+  expect(await own(EVA)).toEqual(['Front squats']);
+
+  await save(COACH, 'off');
+  expect(await own(EVA)).toEqual([]);
   expect(await as(EVA, 'select day from own_days')).toEqual([]);
-  await time(EVA, shared, 60, '2026-12-30');
-  await expect(own(COACH, EVA)).rejects.toThrow(/already_logged/);
+  await save(COACH, 'on', { show: [box] });
+  expect(await own(EVA)).toEqual(['Front squats']);
+  await time(EVA, box, 60, day);
+  await expect(save(COACH, 'off')).rejects.toThrow(/already_logged/);
+
+  // Another group's coach can't reach a part by its id.
+  const [two] = await as(OTHER_COACH, 'select workspace_id from members');
+  await expect(as(OTHER_COACH, 'select save_day($1, $2::jsonb)', [two!.workspace_id, JSON.stringify([row(shared, 'Taken', { user_id: null, own_day: false, items: [] })])])).rejects.toThrow(/row-level security/);
+  await as(OTHER_COACH, `select save_day($1, '[]', $2)`, [two!.workspace_id, [shared]]);
+  expect(await as(COACH, 'select name from workout_parts where id = $1 and archived_at is null', [shared])).toEqual([{ name: 'Squats' }]);
 });
 
 it('keeps devices private and only accepts browser makers', async () => {
@@ -163,6 +196,9 @@ it('keeps devices private and only accepts browser makers', async () => {
   await save(EVA, 'https://fcm.googleapis.com/fcm/send/abc');
   expect(await as(DAN, 'select * from push_devices')).toEqual([]);
   expect(await as(EVA, 'select endpoint from push_devices')).toHaveLength(1);
+  for (let i = 0; i < 8; i++) await save(EVA, `https://fcm.googleapis.com/fcm/send/${i}`);
+  const kept = (await as(EVA, 'select endpoint from push_devices order by endpoint')).map((r) => String(r.endpoint).at(-1));
+  expect(kept).toEqual(['3', '4', '5', '6', '7']);
   for (const sql of ['select push_keys()', `select is_job('x')`, 'select * from due_reminders()', `select * from message_notice('${DAN}', '${DAN}')`]) {
     await expect(as(DAN, sql)).rejects.toThrow(/permission denied/);
   }
@@ -193,4 +229,18 @@ it('lets a client leave, and nobody else make them', async () => {
   expect(await as(COACH, 'delete from members where user_id = $1 returning name', [COACH])).toEqual([]);
   expect(await as(OUT, 'delete from members where user_id = $1 returning name', [OUT])).toEqual([{ name: 'Out' }]);
   expect(await as(OUT, 'select * from workout_parts')).toEqual([]);
+});
+
+it('ends new password links and notices when an account changes hands', async () => {
+  const link = async () => String((await as(COACH, 'select create_password_reset($1, $2) token', [ws, EVA]))[0]!.token);
+  const opens = async (token: string) => (await db.query<Row>('select password_reset_user($1) person', [token])).rows[0]!.person;
+  const first = await link();
+  expect(await opens(first)).toBe(EVA);
+  await db.query('select finish_password_reset($1)', [first]);
+  expect(await opens(first)).toBeNull();
+  expect(await as(EVA, 'select * from push_devices')).toEqual([]);
+
+  const second = await link();
+  await db.query(`insert into members (workspace_id, user_id, role, name) select id, $1, 'client', 'Eva' from workspaces where id <> $2`, [EVA, ws]);
+  expect(await opens(second)).toBeNull();
 });

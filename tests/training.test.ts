@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
 import { history, itemFrom, parseLine, prescription, target, type Item, type SetLog } from '../src/lib/workout.ts';
@@ -86,6 +86,50 @@ describe('results waiting to be sent', async () => {
     await new Promise((r) => setTimeout(r, 40));
     expect(sent).toEqual([80, 90]);
     expect(box.waiting()).toEqual([]);
+  });
+  it('shares the list with other tabs', async () => {
+    const disk = store();
+    const sent: unknown[] = [];
+    let online = false;
+    const send = async (o: Op): Promise<Result> => (online ? (sent.push(o.row.kg), 'sent') : 'later');
+    const [one, two] = [new Outbox(disk, 'x', send), new Outbox(disk, 'x', send)];
+    one.add(op(1, 80));
+    await settle();
+    two.add(op(2, 85));
+    await settle();
+    expect(new Outbox(disk, 'x', send).waiting()).toHaveLength(2);
+    online = true;
+    await one.flush();
+    await two.flush();
+    expect(sent).toEqual([80, 85]);
+  });
+  it('tells about what arrived, also when the connection drops after it', async () => {
+    const box = new Outbox(store(), 'x', async (o) => (o.row.set_no === 1 ? 'sent' : 'later'));
+    const heard: unknown[] = [];
+    box.onSent = (o) => void heard.push(o.row.set_no);
+    box.onSettled = () => void heard.push('settled');
+    box.add(op(1, 80));
+    box.add(op(2, 80));
+    await settle();
+    expect(heard).toEqual([1, 'settled']);
+    expect(box.waiting()).toHaveLength(1);
+  });
+  it('reads again when something arrived during the first read', async () => {
+    const { QueryClient, QueryObserver } = await import('@tanstack/react-query');
+    const { keepSending } = await import('../src/lib/outbox.ts');
+    const client = new QueryClient();
+    const server: number[] = [];
+    const rows = new QueryObserver(client, { queryKey: ['rows', 'set_logs'], queryFn: async () => { const read = [...server]; await settle(); await settle(); return read; } });
+    vi.stubGlobal('addEventListener', () => {}).stubGlobal('removeEventListener', () => {}).stubGlobal('document', { addEventListener() {}, removeEventListener() {} });
+    const box = new Outbox(store(), 'x', async (o) => (server.push(Number(o.row.kg)), 'sent'));
+    const stop = keepSending(box, client, () => {});
+    const leave = rows.subscribe(() => {});
+    box.add(op(1, 80));
+    await new Promise((r) => setTimeout(r, 60));
+    expect(rows.getCurrentResult().data).toEqual([80]);
+    leave();
+    stop();
+    vi.unstubAllGlobals();
   });
   it('drops what the server refuses and says so', async () => {
     const box = new Outbox(store(), 'x', async () => 'refused');

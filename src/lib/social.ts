@@ -31,7 +31,11 @@ export function useMessages(me: Me, often = false) {
 
 export function useSendMessage(me: Me) {
   const client = useQueryClient();
+  const { mark } = useReads(me);
   return (clientId: string, body: string) => {
+    // Whoever answers has read what came before.
+    const read = client.getQueryData<Message[]>(['rows', 'messages', me.workspaceId])?.findLast((m) => m.client_id === clientId && m.sender_id !== me.userId);
+    if (read) mark({ clientId, at: read.created_at });
     const row = { id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString() };
     void client.cancelQueries({ queryKey: ['rows', 'messages'] });
     client.setQueryData<Message[]>(['rows', 'messages', me.workspaceId], (old) => old && [...old, row]);
@@ -76,24 +80,25 @@ export function useGroup(part: string | undefined) {
     queryFn: async () => must(await supabase.rpc('group_results', { part })) as Place[],
   });
   const cheer = useMutation({
+    scope: { id: 'cheer' }, // Quick taps arrive in the order they were made.
     mutationFn: async ({ person, on }: { person: string; on: boolean }) => {
       const { error } = await supabase.rpc('cheer', { part, person, on });
       if (error) throw error;
       if (on && part) notify({ kind: 'cheer', part, person });
     },
     onMutate: ({ person, on }) => client.setQueryData<Place[]>(key, (old) => old?.map((p) => (p.user_id === person ? { ...p, cheered: on, cheers: p.cheers + (on ? 1 : -1) } : p))),
-    onError: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
   return { ...query, cheer };
 }
 
+export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 export function useSettings(me: Me) {
   const client = useQueryClient();
   const key = ['me', me.userId];
   return useMutation({
     mutationFn: async (patch: Partial<Settings>) => {
-      const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const { error } = await supabase.from('settings').upsert({ workspace_id: me.workspaceId, user_id: me.userId, time_zone, ...patch }, { onConflict: 'workspace_id,user_id' });
+      const { error } = await supabase.from('settings').upsert({ workspace_id: me.workspaceId, user_id: me.userId, time_zone: zone(), ...patch }, { onConflict: 'workspace_id,user_id' });
       if (error) throw error;
     },
     onMutate: (patch) => client.setQueryData<Me>(key, (old) => old && { ...old, settings: { ...old.settings, ...patch } }),
@@ -121,7 +126,7 @@ export function useIntake(ws: string, userId: string) {
 }
 
 /** What a coach writes down for themselves. */
-export function useCoachNote(ws: string, userId: string) {
+export function useCoachNote(ws: string, userId: string, onDone: (error: unknown) => void) {
   const client = useQueryClient();
   const key = ['coach-note', ws, userId];
   const query = useQuery({
@@ -134,6 +139,9 @@ export function useCoachNote(ws: string, userId: string) {
       if (error) throw error;
       client.setQueryData(key, note);
     },
+    // Here and not at the call, because the page is often closed by then.
+    onSuccess: () => onDone(null),
+    onError: onDone,
   });
   return { ...query, save };
 }

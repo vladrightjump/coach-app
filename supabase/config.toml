@@ -1,0 +1,7 @@
+# These check who may use them by themselves: a secret link, or the session for notify.
+[functions.join]
+verify_jwt = false
+[functions.reset-password]
+verify_jwt = false
+[functions.notify]
+verify_jwt = false

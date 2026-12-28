@@ -36,7 +36,7 @@ export function PartFields({ value, fresh, onChange }: { value: PartDraft; fresh
   return (
     <>
       <KindPicker start={value.kind} onChange={(kind) => onChange((old) => ({ ...old, kind, ...(fresh ? { minutes: old.minutes === MINUTES[old.kind] ? MINUTES[kind] : old.minutes } : {}) }))} />
-      <ExerciseSearch library={library} label="Add an exercise" hint={isPending ? 'Loading your exercises' : 'You can type sets, reps and load in the same line'} create={{ ws: me.workspaceId, kind: value.kind }}
+      <ExerciseSearch unit={me.settings.unit} library={library} label="Add an exercise" hint={isPending ? 'Loading your exercises' : 'You can type sets, reps and load in the same line'} create={{ ws: me.workspaceId, kind: value.kind }}
         onPick={(e, line) => items((all) => (all.length < 30 ? [...all, itemFrom(e, line)] : all))} />
       {value.items.length > 0 && (
         <ul className="items">

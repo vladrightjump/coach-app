@@ -38,23 +38,38 @@ export class Outbox {
   private ops: Op[] = [];
   private listeners = new Set<() => void>();
   private running = false;
+  /** Storage refused the last write, so only this tab knows the newest list. */
+  private full = false;
   private readonly store: Store;
   private readonly name: string;
   private readonly send: Send;
-  /** Called when everything is sent, and with true when the server refused something. */
+  /** Called for each thing that arrived, before it leaves the list. */
+  onSent: (op: Op) => void = () => {};
+  /** Called when nothing more can be sent for now, and with true when the server refused something. */
   onSettled: (refused: boolean) => void = () => {};
 
   constructor(store: Store, name: string, send: Send) {
     this.store = store;
     this.name = name;
     this.send = send;
+    this.ops = this.saved() ?? [];
+  }
+  private saved(): Op[] | null {
     try {
-      const saved: unknown = JSON.parse(store.getItem(name) ?? '[]');
-      if (Array.isArray(saved)) this.ops = saved as Op[];
+      const saved: unknown = JSON.parse(this.store.getItem(this.name) ?? '[]');
+      return Array.isArray(saved) ? (saved as Op[]) : [];
     } catch {
-      this.ops = [];
+      return null; // Storage is blocked.
     }
   }
+  /** Another tab can add and send too, so what is stored counts, not what this tab remembers. */
+  reload = () => {
+    const now = JSON.stringify(this.ops);
+    const saved = this.full ? null : this.saved();
+    if (!saved || JSON.stringify(saved) === now) return;
+    this.ops = saved;
+    this.listeners.forEach((tell) => tell());
+  };
   waiting = () => this.ops;
   watch = (tell: () => void) => {
     this.listeners.add(tell);
@@ -64,29 +79,38 @@ export class Outbox {
     this.ops = ops;
     try {
       this.store.setItem(this.name, JSON.stringify(ops));
+      this.full = false;
     } catch {
+      this.full = true;
       // Storage is full or blocked. It still sends while the app stays open.
     }
     this.listeners.forEach((tell) => tell());
   }
   add(op: Op) {
+    this.reload();
     this.set([...this.ops.filter((o) => !same(o, op)), op]);
     void this.flush();
   }
   async flush(): Promise<void> {
+    this.reload();
     if (this.running || !this.ops.length) return;
     this.running = true;
     let refused = false;
+    let some = false;
     try {
       while (this.ops[0]) {
         const op = this.ops[0];
         const result = await this.send(op).catch((): Result => 'later');
-        if (result === 'later') return;
+        if (result === 'later') break;
+        some = true;
         refused ||= result === 'refused';
+        if (result === 'sent') this.onSent(op);
+        const done = JSON.stringify(op);
+        this.reload();
         // A newer change to the same row may have replaced it meanwhile. That one stays.
-        this.set(this.ops.filter((o) => o !== op));
+        this.set(this.ops.filter((o) => JSON.stringify(o) !== done));
       }
-      this.onSettled(refused);
+      if (some) this.onSettled(refused);
     } finally {
       this.running = false;
     }
@@ -126,9 +150,17 @@ export function outboxFor(userId: string): Outbox {
 /** Keeps trying while the app is open. Returns a function that stops it. */
 export function keepSending(box: Outbox, client: QueryClient, onRefused: () => void): () => void {
   box.onSettled = (refused) => {
-    void client.invalidateQueries({ queryKey: ['rows'] });
+    // A first read that is still on its way may have missed what was just sent, and isn't read again by itself.
+    void client.cancelQueries({ queryKey: ['rows'] }).then(() => client.invalidateQueries({ queryKey: ['rows'] }));
     if (refused) onRefused();
   };
+  // Shown from here on, so a message doesn't blink away until the list is read again.
+  box.onSent = ({ table, row }) => {
+    if (table !== 'messages') return;
+    client.setQueryData<Row[]>(['rows', 'messages', row.workspace_id], (old) => (!old || old.some((m) => m.id === row.id) ? old : [...old, row]));
+  };
+  const other = () => box.reload();
+  addEventListener('storage', other);
   const go = () => void box.flush();
   go();
   const timer = setInterval(go, 15_000);
@@ -136,6 +168,7 @@ export function keepSending(box: Outbox, client: QueryClient, onRefused: () => v
   document.addEventListener('visibilitychange', go);
   return () => {
     clearInterval(timer);
+    removeEventListener('storage', other);
     removeEventListener('online', go);
     document.removeEventListener('visibilitychange', go);
   };

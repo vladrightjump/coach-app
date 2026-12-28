@@ -33,7 +33,24 @@ begin
   insert into public.push_devices as d (endpoint, user_id, p256dh, auth)
   values (save_device.endpoint, (select auth.uid()), save_device.p256dh, save_device.auth)
   on conflict on constraint push_devices_pkey do update
-    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now();
+  -- Nobody carries more phones than this, and one person can't fill the list.
+  delete from public.push_devices x where x.user_id = (select auth.uid()) and x.endpoint not in (
+    select n.endpoint from public.push_devices n where n.user_id = (select auth.uid())
+    order by n.created_at desc, n.endpoint = save_device.endpoint desc limit 5
+  );
+end;
+$$;
+
+-- A new password also ends the notices on every phone, in case one was lost.
+create or replace function public.finish_password_reset(token text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  person uuid;
+begin
+  delete from private.password_resets r where r.token_hash = private.hash_token(token) returning r.user_id into person;
+  delete from auth.sessions s where s.user_id = person;
+  delete from public.push_devices d where d.user_id = person;
 end;
 $$;
 
@@ -85,7 +102,7 @@ returns table (user_id uuid, title text, path text)
 language sql security definer set search_path = '' as $$
   with c as (
     update public.cheers x set told = true
-    where x.part_id = part and x.user_id = person and x.from_id = sender and not x.told returning x.*
+    where x.part_id = part and x.user_id = person and x.from_id = sender and not x.told and not x.taken_back returning x.*
   )
   select c.user_id, w.name || ' cheered your ' || p.name, '/group?part=' || p.id
   from c

@@ -23,7 +23,7 @@ function Content({ ws, team, members, me }: Props) {
     if (!team) return;
     archive.mutate({ id: team.id, archived: true }, {
       onSuccess: () => {
-        toast({ text: `${team.name} deleted`, undo: () => archive.mutate({ id: team.id, archived: false }, { onError: failed }) });
+        toast({ text: `${team.name} deleted`, undo: () => void archive.mutateAsync({ id: team.id, archived: false }).catch(failed) });
         close();
       },
       onError: failed,

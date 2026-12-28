@@ -1,4 +1,5 @@
 import { Link, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 import { usePeople } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { unread, useMessages, useReads } from '../lib/social.ts';
@@ -34,6 +35,7 @@ export function Inbox() {
   const people = usePeople(me.workspaceId);
   const messages = useMessages(me, true);
   const { reads } = useReads(me);
+  const [first, setFirst] = useState<string | null>(null);
   if (people.isError || (messages.isError && !messages.data)) return <Failed retry={() => { void people.refetch(); void messages.refetch(); }} />;
   if (people.isPending || messages.isPending) return <Loading />;
   const news = unread(messages.data, reads, me);
@@ -42,7 +44,9 @@ export function Inbox() {
     .map((p) => ({ ...p, waits: p.last?.sender_id === p.user_id }))
     .sort((a, b) => Number(b.waits) - Number(a.waits) || (b.last?.created_at ?? '').localeCompare(a.last?.created_at ?? '') || a.name.localeCompare(b.name));
   const waiting = talks.filter((t) => t.waits).length;
-  const open = talks.find((t) => t.user_id === who) ?? (phone ? undefined : talks[0]);
+  // Stays on the same person when the order changes, so nothing typed moves to someone else.
+  if (!first && talks[0]) setFirst(talks[0].user_id);
+  const open = talks.find((t) => t.user_id === (who ?? (phone ? undefined : first)));
   if (phone && open) {
     return (
       <div className="page-talk">

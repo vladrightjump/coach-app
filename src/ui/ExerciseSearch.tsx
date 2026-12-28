@@ -3,6 +3,7 @@ import { useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { buildIndex, search } from '../lib/search.ts';
 import type { Exercise, Kind, Measure } from '../lib/types.ts';
+import type { Unit } from '../lib/units.ts';
 import { itemFrom, parseLine, prescription, type Line } from '../lib/workout.ts';
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
@@ -14,12 +15,13 @@ type Props = {
   label: string;
   hint?: string;
   onPick: (exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, line: Line) => void;
+  unit?: Unit;
   /** Lets a coach add an exercise that isn't in the library yet. */
   create?: { ws: string; kind: Kind };
 };
 
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, onPick, create }: Props) {
+export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -72,7 +74,7 @@ export function ExerciseSearch({ library, label, hint, onPick, create }: Props) 
             <li key={e.id} id={`${id}-${i}`} role="option" aria-selected={i === at} onPointerDown={(ev) => ev.preventDefault()} onClick={() => choose(i)}>
               <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" />}</span>
               <b>{e.name}</b>
-              <span className="muted detail">{(line.sets || line.pct || line.kg) && prescription(itemFrom(e, line))}</span>
+              <span className="muted detail">{(line.sets || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
             </li>
           );
         })}

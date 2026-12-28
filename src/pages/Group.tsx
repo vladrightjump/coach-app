@@ -5,7 +5,7 @@ import { addDays, dayMonth, today, weekday } from '../lib/days.ts';
 import { calm } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
 import { useGroup } from '../lib/social.ts';
-import { useOwnDays, useParts } from '../lib/training.ts';
+import { useOwnDays, usePart, useParts } from '../lib/training.ts';
 import { clock, isFor, ranked, type Order } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { Face } from '../ui/Face.tsx';
@@ -32,6 +32,8 @@ export function Group() {
   const toast = useToast();
 
   const timed = (parts.data ?? []).filter((p) => p.score === 'time' && p.user_id === null && (me.role === 'coach' || isFor(p, me.userId, teams.data, own.data)));
+  const older = usePart(search.part, parts.isSuccess && !parts.data.some((p) => p.id === search.part));
+  if (older.data?.score === 'time' && older.data.user_id === null) timed.unshift(older.data);
   const wanted = timed.findIndex((p) => p.id === search.part);
   const at = wanted < 0 ? timed.length - 1 : wanted;
   const part = timed[at];
@@ -43,7 +45,7 @@ export function Group() {
   const list = useFlip(rows.map((r) => r.user_id).join());
 
   if ([parts, teams, own].some((q) => q.isError && !q.data)) return <Failed retry={() => { void parts.refetch(); void teams.refetch(); void own.refetch(); }} />;
-  if (parts.isPending || teams.isPending || own.isPending) return <Loading />;
+  if (older.isLoading || parts.isPending || teams.isPending || own.isPending) return <Loading />;
   const go = (id: string) => void navigate({ to: '/group', search: { part: id }, replace: true });
   if (!part) {
     return (

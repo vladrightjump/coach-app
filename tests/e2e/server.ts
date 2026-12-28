@@ -109,14 +109,20 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       Object.assign(state.group.find((p) => p.user_id === body.person)!, { cheered: body.on });
       return json(route, null);
     }
-    if (path === '/rest/v1/rpc/plan_own_day') {
-      state.own_days.push({ workspace_id: 'ws-1', user_id: body.person, day: body.on_day });
-      (body.parts as Row[]).forEach((p, i) => state.workout_parts.push({ ...p, id: `own-${i}`, workspace_id: 'ws-1', user_id: body.person, team_id: null, day: body.on_day, own_day: true, archived_at: null }));
-      return json(route, null);
-    }
-    if (path === '/rest/v1/rpc/end_own_day') {
-      state.own_days.splice(0);
-      state.workout_parts.filter((p) => p.own_day).forEach((p) => (p.archived_at = now));
+    if (path === '/rest/v1/rpc/save_day') {
+      const hidden = (p: Row, on: boolean) => (p.archived_at = on ? now : null);
+      if (body.own === 'on') state.own_days.push({ workspace_id: 'ws-1', user_id: body.person, day: body.on_day });
+      if (body.own === 'off') {
+        state.own_days.splice(0);
+        state.workout_parts.filter((p) => p.own_day).forEach((p) => hidden(p, true));
+      }
+      state.workout_parts.filter((p) => (body.hide as string[]).includes(String(p.id))).forEach((p) => hidden(p, true));
+      state.workout_parts.filter((p) => (body.show as string[]).includes(String(p.id))).forEach((p) => hidden(p, false));
+      for (const p of body.parts as Row[]) {
+        const old = state.workout_parts.find((x) => x.id === p.id);
+        if (old) Object.assign(old, p);
+        else state.workout_parts.push({ ...p, workspace_id: 'ws-1', archived_at: null });
+      }
       return json(route, null);
     }
     if (path === '/rest/v1/rpc/create_invite') {

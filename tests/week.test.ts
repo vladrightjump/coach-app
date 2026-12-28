@@ -6,12 +6,18 @@ import { isFor, ownDay, parseLine, ranked, target, type Item, type Part } from '
 
 const NOW = '2026-12-30';
 const part = (day: string) => ({ id: day, day }) as Part;
-const week = (more: Partial<Week> = {}): Week => ({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [part('2026-12-28'), part('2026-12-30')], logs: [{ day: '2026-12-28' }] as Week['logs'], sets: [], feedback: [], messages: [], unit: 'kg', ...more });
+const week = (more: Partial<Week> = {}): Week => ({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [part('2026-12-28'), part('2026-12-30')], logs: [{ day: '2026-12-28' }] as Week['logs'], sets: [], feedback: [], messages: [], ahead: false, unit: 'kg', ...more });
 const said = (pain: string, at: string) => [{ day: '2026-12-28', pain, feel: 4, energy: 2, note: '', sent_at: at }] as Week['feedback'];
 const message = (from: string, at: string) => ({ client_id: 'm', sender_id: from, created_at: at }) as Message;
 
 describe('who needs the coach', () => {
   it('leaves someone who follows the plan alone', () => expect(stateOf(week(), NOW)).toMatchObject({ text: 'On plan', needs: false, done: 1, planned: 2 }));
+  it('does not count days from before someone joined', () => expect(stateOf(week({ joined: '2026-12-30T08:00:00Z', logs: [] }), NOW).text).not.toMatch(/Missed/));
+  it('knows that a first week can start on Monday', () => {
+    const empty = { joined: '2026-12-28T08:00:00Z', parts: [], logs: [] };
+    expect(stateOf(week(empty), NOW).needs).toBe(true);
+    expect(stateOf(week({ ...empty, ahead: true }), NOW)).toMatchObject({ text: 'Starts next week', needs: false });
+  });
   it('does not call today missed', () => expect(stateOf(week({ parts: [part(NOW)], logs: [] }), NOW).needs).toBe(false));
   it('counts days nobody trained', () => expect(stateOf(week({ parts: [part('2026-12-28'), part('2026-12-29')], logs: [] }), NOW).text).toBe('Missed two workouts'));
   it('puts pain first, until the coach answers', () => {

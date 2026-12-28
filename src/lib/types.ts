@@ -1,7 +1,7 @@
 import type { Unit } from './units.ts';
 
 export type Role = 'coach' | 'client';
-export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean };
+export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; time_zone: string };
 export type Me = {
   userId: string;
   workspaceId: string;

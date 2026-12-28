@@ -16,18 +16,19 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   const end = useRef<HTMLDivElement>(null);
   const mine = (messages.data ?? []).filter((m) => m.client_id === clientId);
   const last = mine.at(-1);
+  const theirs = mine.findLast((m) => m.sender_id !== me.userId);
   const seen = reads?.find((r) => r.client_id === clientId)?.read_at;
 
   useEffect(() => {
     // Only while someone looks at it, so a phone in a pocket doesn't read anything.
     const look = () => {
-      if (document.visibilityState !== 'visible' || !last || !reads) return;
-      if (last.sender_id !== me.userId && (!seen || Date.parse(last.created_at) > Date.parse(seen))) mark({ clientId, at: last.created_at });
+      if (document.visibilityState !== 'visible' || !theirs || !reads) return;
+      if (!seen || Date.parse(theirs.created_at) > Date.parse(seen)) mark({ clientId, at: theirs.created_at });
     };
     look();
     document.addEventListener('visibilitychange', look);
     return () => document.removeEventListener('visibilitychange', look);
-  }, [last, reads, seen, clientId, me.userId, mark]);
+  }, [theirs, reads, seen, clientId, mark]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [last?.id]);
 
   if (messages.isError && !messages.data) return <Failed retry={() => void messages.refetch()} />;

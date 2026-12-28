@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { addDays, dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
-import { draftOf, usePartActions } from '../lib/training.ts';
+import { draftOf, usePartActions, type DaySave } from '../lib/training.ts';
 import { newId, type Part, type PartDraft } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -38,15 +38,19 @@ function Fields({ ws, part, day: startDay, days, target, audience, only, sibling
   const close = useClose();
   const toast = useToast();
   const [value, setValue] = useState<PartDraft>(() => (part ? draftOf(part) : { user_id: target.user_id, team_id: target.team_id, day: startDay, position: 0, kind: 'strength', name: '', note: '', minutes: MINUTES.strength, score: 'done', items: [], own_day: false }));
+  /** The id of a new part, the same one for every try. */
+  const [fresh] = useState(newId);
   const { day } = value;
   const failed = (e: unknown) => toast({ text: explain(e) });
   const draft = (): PartDraft => ({ ...finished(value), position: part && day === part.day ? part.position : nextPosition(day) });
 
   /** Saves, closes and offers a way back for a few seconds. */
   function save(id: string | null, next: PartDraft, text: string) {
-    saveDay.mutate({ changes: [{ kind: 'save', id, draft: next, was: id && part ? draftOf(part) : null }] }, {
-      onSuccess: (back) => {
-        toast({ text, undo: () => saveDay.mutate({ changes: back }, { onError: failed }) });
+    const back: DaySave = id && part ? { parts: [{ id, draft: draftOf(part) }] } : { hide: [fresh] };
+    saveDay.mutate({ parts: [{ id: id ?? fresh, draft: next }] }, {
+      onSuccess: () => {
+        // The sheet is gone by then, so the promise carries the answer.
+        toast({ text, undo: () => void saveDay.mutateAsync(back).catch(failed) });
         close();
       },
     });
@@ -55,7 +59,7 @@ function Fields({ ws, part, day: startDay, days, target, audience, only, sibling
     if (!part) return;
     archive.mutate({ id: part.id, archived: true }, {
       onSuccess: () => {
-        toast({ text: `${part.name} deleted`, undo: () => archive.mutate({ id: part.id, archived: false }, { onError: failed }) });
+        toast({ text: `${part.name} deleted`, undo: () => void archive.mutateAsync({ id: part.id, archived: false }).catch(failed) });
         close();
       },
       onError: failed,
