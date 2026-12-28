@@ -3,6 +3,7 @@ import { formatOf } from '../lib/format.ts';
 import { useLastScore, useSaveScore } from '../lib/ranking.ts';
 import { answersOf, asksOf, fromTexts, loggedText, mainOf, SCORES, scoreText, textsOf, wasStopped, yourScore, type Kind, type Value } from '../lib/scores.ts';
 import { MOST, STEP, toUnit, UNIT_NAMES, type Unit } from '../lib/units.ts';
+import { MAIN } from '../lib/versions.ts';
 import { clock, FEEL, type Part, type PartLog } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Stepper } from '../ui/Roll.tsx';
@@ -10,12 +11,12 @@ import { digits, TimeBox } from '../ui/TimeForm.tsx';
 import './score.css';
 
 type Typed = Partial<Record<Kind, string[]>>;
-type Props = { part: Part; /** What they saved before. */ result: PartLog | null; me: string; unit: Unit; onSaved: () => void };
+type Props = { part: Part; /** What they saved before. */ result: PartLog | null; me: string; unit: Unit; /** The id of the version they do. */ version?: string; onSaved: () => void };
 
 /** Everything a section asks for, the main score first. It starts from the last time, so most people only change a digit or two. */
-export function ScoreForm({ part, result, me, unit, onSaved }: Props) {
+export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: Props) {
   const saveScore = useSaveScore(me);
-  const last = useLastScore(me, part).data ?? null;
+  const last = useLastScore(me, part, version).data ?? null;
   const cap = part.score === 'time' ? (formatOf(part)?.cap ?? null) : null;
   const wasOut = part.score === 'time' && result !== null && wasStopped(result);
   const [out, setOut] = useState(wasOut);
@@ -34,9 +35,11 @@ export function ScoreForm({ part, result, me, unit, onSaved }: Props) {
   const ready = !main || (value !== null && value !== undefined && (value !== 0 || main === 'time'));
   const wrong = [...answers].filter(([, v]) => v === null).map(([k]) => k);
   const says = main && ready && main !== 'words' && main !== 'feel' ? scoreText(main, value!, unit) : '';
-  function save() {
-    if (!ready || wrong.length) return;
-    saveScore(part, Object.fromEntries([...answers].filter(([, v]) => v !== undefined)) as Partial<Record<Kind, Value>>, out);
+  const beside = wrong.filter((k) => k !== main);
+  /** Without the main score the section is only done, with whatever else was filled in. */
+  function save(whole = true) {
+    if (whole ? !ready || wrong.length : beside.length) return;
+    saveScore(part, Object.fromEntries([...answers].filter(([k, v]) => v !== undefined && (whole || k !== main))) as Partial<Record<Kind, Value>>, whole && out, version, result);
     onSaved();
   }
   return (
@@ -51,7 +54,10 @@ export function ScoreForm({ part, result, me, unit, onSaved }: Props) {
           <p className="muted detail">{!out ? `The limit is ${cap} ${cap === 1 ? 'minute' : 'minutes'}.` : `${cap ? `Stopped at ${clock(cap * 60)}. ` : ''}${part.user_id ? 'Say how far you got.' : 'You come after everyone who finished.'}`}</p>
         </>
       )}
-      <div className="foot"><button className="btn wide tall" disabled={!ready || wrong.length > 0}>{!main ? 'Mark as done' : says ? `Save ${says}` : ready ? 'Save' : `Save your ${yourScore(main)}`}</button></div>
+      <div className="foot">
+        <button className="btn wide tall" disabled={!ready || wrong.length > 0}>{!main ? 'Mark as done' : says ? `Save ${says}` : ready ? 'Save' : `Save your ${yourScore(main)}`}</button>
+        {main && !old && <button type="button" className="see small without" disabled={beside.length > 0} onClick={() => save(false)}>Finish without it</button>}
+      </div>
     </form>
   );
 }

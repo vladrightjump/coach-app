@@ -3,11 +3,12 @@ import { usePeople, useTeams, type Person, type Team } from '../../lib/data.ts';
 import { useTold } from '../../lib/history.ts';
 import { today, weekday, weekOf } from '../../lib/days.ts';
 import { countedIn, countOf, didOf, groupWent } from '../../lib/done.ts';
-import { liftLines, wentOf } from '../../lib/result.ts';
+import { asDone, liftLines, wentOf } from '../../lib/result.ts';
 import { bestLogged, canRank, loggedText, mainOf, moreText } from '../../lib/scores.ts';
 import { useBody } from '../../lib/social.ts';
+import { didVersion, versionName } from '../../lib/versions.ts';
 import { bestOf, useOwnDays, useParts, useRows, useWent } from '../../lib/training.ts';
-import { ENERGY, FEEL, isFor, letterOf, ownDay, titleOf, type Feedback, type Part } from '../../lib/workout.ts';
+import { ENERGY, FEEL, isFor, inPlanOf, letterOf, ownDay, titleOf, type Feedback, type Part } from '../../lib/workout.ts';
 import { Mark } from '../../ui/Mark.tsx';
 import { Failed, Loading } from '../../ui/State.tsx';
 import { Went } from '../../ui/Went.tsx';
@@ -65,7 +66,7 @@ export function PersonResults({ person, day, latest = false }: { person: Person;
           {parts.filter((p) => p.day === d).map((p, n) => {
             const { did, text } = wentOf(p, id, rows, went.exercises, unit);
             const log = rows.logs.find((l) => l.part_id === p.id);
-            const lines = [...liftLines(p, id, rows, about), ...(log ? [moreText(log, unit).join(', ')] : [])].filter(Boolean);
+            const lines = [didVersion(p, { log, sets: rows.sets }), ...liftLines(asDone(p, id, rows, went.exercises), id, rows, about), ...(log ? [moreText(log, unit).join(', ')] : [])].filter(Boolean);
             return <ResultCard key={p.id} part={p} letter={letterOf(n)} plain={did === 'missed' || did === 'open'} lines={lines} onOpen={setOpen}><Went did={did} text={text} /></ResultCard>;
           })}
           {saidOn(d) && <Said said={saidOn(d)!} />}
@@ -100,7 +101,7 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
 
   const { members } = people.data!;
   const nameOf = (id: string) => (id === me.userId ? 'you' : (members.find((m) => m.user_id === id)?.name ?? ''));
-  const parts = week.data!.filter((p) => p.user_id === null && (p.team_id === null || p.team_id === team?.id));
+  const parts = week.data!.filter((p) => p.user_id === null && (p.team_id === null || inPlanOf(p, { user_id: null, team_id: team?.id ?? null })));
   const counts = new Map(parts.map((p) => [p.id, countOf(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data })]));
   const busy = days.filter((d) => parts.some((p) => p.day === d));
   const shown = soFar(busy, (d) => parts.some((p) => p.day === d && counts.get(p.id)!.done > 0));
@@ -109,10 +110,12 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
   function linesOf(p: Part) {
     const { people: all, done } = counts.get(p.id)!;
     const logs = rows!.logs.filter((l) => l.part_id === p.id && all.some((x) => x.id === l.user_id) && mainOf(l)?.kind === p.score);
-    const best = canRank(p.score) ? bestLogged(p.score, p.better, logs) : undefined;
+    // People who did different versions can't be compared.
+    const { score } = p;
+    const versions = canRank(score) ? [...new Set(logs.map((l) => versionName(p, l)))].map((name) => ({ name, best: bestLogged(score, p.better, logs.filter((l) => versionName(p, l) === name))! })) : [];
     const left = all.filter((x) => x.did !== 'done').map((x) => nameOf(x.id));
     return [
-      best && `Best ${loggedText(best, unit)}, ${nameOf(best.user_id)}`,
+      ...versions.map(({ name, best }) => `Best ${loggedText(best, unit)}, ${nameOf(best.user_id)}${name && `, ${name}`}`),
       done > 0 && left.length > 0 && left.length <= NAMES && `${p.day < today() ? 'Not finished' : 'Not yet'}: ${left.join(', ')}`,
     ].filter((l) => typeof l === 'string');
   }

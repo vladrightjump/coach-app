@@ -8,11 +8,12 @@ import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useTold } from '../lib/history.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
-import { wentOf } from '../lib/result.ts';
+import { wentOf, asDone } from '../lib/result.ts';
 import { useStarts } from '../lib/programHooks.ts';
 import { dayOf } from '../lib/programs.ts';
 import { usePhases } from '../lib/phaseHooks.ts';
 import { aimOf, lengthOf, phaseOn } from '../lib/phases.ts';
+import { inWords } from '../lib/shared.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
@@ -94,7 +95,9 @@ export function Plan() {
   const mine = (p: Part, changed = own.data) => isTarget(p) || (who ? isFor(p, who, teams.data, changed) : p.user_id === null && p.team_id === null);
   const parts = (week.data ?? []).filter((p) => mine(p));
   const { tell } = useTold(me.userId, me.workspaceId, who, parts, unit);
-  const last = (before.data ?? []).filter((p) => isTarget(p) && !p.own_day);
+  const last = (before.data ?? []).filter((p) => isTarget(p) && p.team_id === teamId && !p.own_day);
+  /** Sections that another team shares with this one are copied there, or both copies would bring them. */
+  const sharedBy = teams.data?.filter((t) => (before.data ?? []).some((p) => isTarget(p) && p.team_id === t.id && t.id !== teamId)).map((t) => t.name) ?? [];
   const loads = loadsOn(parts, days);
   const load = totalOf(loads);
   const loadBefore = totalOf(loadsOn((before.data ?? []).filter((p) => mine(p, ownBefore.data)), days.map((d) => addDays(d, -7))));
@@ -124,7 +127,9 @@ export function Plan() {
     const n = start?.first_day && dayOf({ ...start, stopped_on: null }, p.day);
     return n ? `Day ${n} of ${start.length}` : '';
   }
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
+  /** What this person did or started, when that is known. */
+  const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
+  const view: CardView = { phone, who: search.who, isTarget, theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -150,7 +155,7 @@ export function Plan() {
     setPlacing(false);
   }
   const onPaste = copied && !ticking ? (d: string) => void place(copied, copied.sections, d, `${many(copied.sections.length, 'section')} pasted`) : undefined;
-  const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7)), days[0]!, 'Last week is copied'));
+  const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7), true), days[0]!, `Last week is copied${sharedBy.length ? `, without what ${inWords(sharedBy)} ${sharedBy.length > 1 ? 'share' : 'shares'}` : ''}`));
   const loadLine = !month && layers.shows('load') && (load !== null || aim) && <LoadLine load={load} before={loadBefore} aim={aim} />;
   const onAdd = () => setOpen('templates');
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;

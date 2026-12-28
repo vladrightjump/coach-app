@@ -82,8 +82,8 @@ export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
 export const timeAndEffort = ({ minutes, effort }: Pick<Part, 'minutes' | 'effort'>) => [minutes && `${minutes} min`, effort && `${minutes ? 'effort' : 'Effort'} ${effort}`].filter(Boolean).join(', ');
 /** The letter of a section in its day. It follows the order, so it isn't stored. */
 export const letterOf = (at: number) => String.fromCharCode(65 + (at % 26));
-export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !ownName(d);
-export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
+export const isEmpty = (d: PartDraft) => !d.items.length && !d.versions?.some((v) => v.items?.length) && !d.note.trim() && !ownName(d);
+export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim(), ...(d.versions ? { versions: d.versions.map((v, i) => ({ ...v, name: v.name.trim() || `Version ${i + 1}`, about: v.about.trim() })) } : {}) });
 
 export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string; /** What was tested, and the result. */ test?: string | null; value?: number | null };
 export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string } & Partial<Counted> & { /** Which version they did. 'main' when nothing says so. */ version?: string; /** What it was called then. */ version_name?: string | null };

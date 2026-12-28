@@ -4,6 +4,7 @@ import type { Message } from './social.ts';
 import type { Kind } from './types.ts';
 import { toUnit, type Unit } from './units.ts';
 import { ENERGY, FEEL, type Feedback, type Part, type PartLog, type SetLog } from './workout.ts';
+import { versionsOf } from './versions.ts';
 
 /** How far someone's plan goes: the last day with something in it, and the day the coach set by hand for the next plan. */
 export type Reach = {
@@ -103,7 +104,7 @@ export function stateOf(w: Week, now = today()): State {
   if (wrote && wrote.sender_id === w.userId) found.push({ why: 'message', text: 'Wrote to you', tint: 'strength', at: wrote.created_at });
   const missed = [...days].filter((d) => d < now && d >= joined && !trained.has(d)).sort();
   if (missed.length) found.push({ why: 'missed', text: missed.length === 1 ? 'Missed a workout' : `Missed ${inWords(missed.length)} workouts`, tint: 'warm_up', at: new Date(`${missed.at(-1)}T23:59:59`).toISOString() });
-  const warmUp = (s: SetLog) => Boolean(w.parts.find((p) => p.id === s.part_id)?.items.find((i) => i.id === s.item_id)?.plan?.[s.set_no - 1]?.warm);
+  const warmUp = (s: SetLog) => w.parts.some((p) => p.id === s.part_id && versionsOf(p).some((v) => v.items.some((i) => i.id === s.item_id && i.plan?.[s.set_no - 1]?.warm)));
   const off = latest(w.sets.filter((s) => !warmUp(s) && s.kg !== null && s.planned_kg && Math.abs(s.kg - s.planned_kg) >= OFF_PLAN), (s) => s.done_at);
   if (off) {
     const by = off.kg! - off.planned_kg!;

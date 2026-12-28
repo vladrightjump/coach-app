@@ -6,6 +6,7 @@ import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
 import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays } from './days.ts';
+import { hasVersions, type DoneVersion } from './versions.ts';
 
 const PART = 'id, workspace_id, user_id, team_id, also_teams, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, versions, own_day, visible_from, start_id';
 
@@ -177,6 +178,24 @@ export function useLog(me: string) {
       if (old) client.setQueryData(key, apply(op.table, old, [op], fits(ws, { user, from: from ?? undefined, to: to ?? undefined })));
     }
     outboxFor(me).add(op);
+  };
+}
+
+/** The version someone did the last time before a section with the same name, for `versionFor`. `parts` and `logs` are those from a day on, so what this phone hasn't sent yet counts too. */
+export function useLastVersions(me: string, ws: string, from: string, parts: Part[], logs: PartLog[] = []): (part: Part) => DoneVersion | null {
+  const names = [...new Set(parts.filter(hasVersions).map((p) => p.name))].sort();
+  const { data } = useQuery({
+    queryKey: ['last-versions', me, ws, from, names],
+    enabled: names.length > 0,
+    queryFn: async () =>
+      new Map(await Promise.all(names.map(async (name) => {
+        const found = must(await supabase.from('part_logs').select('version, version_name, day, workout_parts!inner(name)').eq('workspace_id', ws).eq('user_id', me).lt('day', from).eq('workout_parts.name', name).order('day', { ascending: false }).limit(1)) as unknown as DoneVersion[];
+        return [name, found[0] ?? null] as const;
+      }))),
+  });
+  return ({ name, day }) => {
+    const near = logs.filter((l) => l.user_id === me && l.day < day && parts.some((p) => p.id === l.part_id && p.name === name)).toSorted((a, b) => b.day.localeCompare(a.day))[0];
+    return near ?? data?.get(name) ?? null;
   };
 }
 

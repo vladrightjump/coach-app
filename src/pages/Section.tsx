@@ -1,9 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { useLibrary } from '../lib/data.ts';
+import { useLibrary, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { FIELDS, formatOf, FORMATS, keep, markOf, oneAmount, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { usualScore, withScore } from '../lib/scores.ts';
+import { alsoFor } from '../lib/shared.ts';
 import { testFrom } from '../lib/test.ts';
+import { changeVersion, hasVersions, inEach, inVersion, versionsOf } from '../lib/versions.ts';
 import { itemFrom, timeAndEffort, titleOf, type Item, type Line, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -14,6 +16,7 @@ import { useToast } from '../ui/Toast.tsx';
 import { Box, whole } from './section/Box.tsx';
 import { ExerciseCard } from './section/ExerciseCard.tsx';
 import type { Change } from './section/Settings.tsx';
+import { VersionTabs } from './section/Versions.tsx';
 import { useMember } from './Shell.tsx';
 import './section.css';
 
@@ -24,7 +27,12 @@ const moved = <T,>(all: T[], at: number, by: -1 | 1): T[] => (all[at] === undefi
 
 type SectionProps = {
   letter: string;
+  /** With every version. The exercises of `version` are the ones to write. */
   value: PartDraft;
+  version: string;
+  onVersion: (id: string) => void;
+  /** The team whose plan is open. */
+  team: string | null;
   /** Just added, so the coach can type at once. */
   fresh: boolean;
   onChange: Change;
@@ -41,8 +49,10 @@ const TEST_HINTS = { ...WAY_HINTS, sets: 'A result for each exercise', for_time:
 const NO_LINE: Line = { query: '', sets: null, reps: null, pct: null, kg: null };
 
 /** One section of a day: a card for each exercise, and a way to add the next one. */
-export function Section({ letter, value, fresh, onChange, onMore, onReady, handle }: SectionProps) {
+export function Section({ letter, value: section, version, onVersion, team, fresh, onChange, onMore, onReady, handle }: SectionProps) {
   const me = useMember();
+  const value = inVersion(section, version);
+  const other = alsoFor(value, useTeams(me.workspaceId).data, team);
   const phone = usePhone();
   const toast = useToast();
   const { data: library = [] } = useLibrary(me.workspaceId);
@@ -51,6 +61,7 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
   const [finding, setFinding] = useState(false);
   /** The exercise added last, to bring its card into view. */
   const [added, setAdded] = useState<string | null>(null);
+  const about = versionsOf(section).find((v) => v.id === version)?.about;
   const title = titleOf(value);
   const format = formatOf(value);
   const way: Way = format?.type ?? 'sets';
@@ -61,16 +72,16 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
   const kept = useRef<Kept>(new Map());
   function run(next: Way) {
     if (next === way) return;
-    keep(value, kept.current);
+    versionsOf(section).forEach((v) => keep({ ...value, items: v.items }, kept.current));
     setAdded(null);
-    onChange((old) => {
+    onChange((all) => inEach(all, (old) => {
       const ran = runAs(old, next, kept.current);
       if (!test) return withScore(ran, usualScore(ran, me.settings, ran.format));
       if (next !== 'sets') return ran;
       return { ...ran, also: [], items: ran.items.map((i) => (i.test ? i : { ...testFrom(byId.get(i.exercise_id) ?? { id: i.exercise_id, name: i.name, measure: 'weight_reps' }, { ...NO_LINE, reps: i.reps || null }), id: i.id })) };
-    });
+    }));
   }
-  const items = (change: (all: Item[]) => Item[]) => onChange((old) => ({ ...old, items: change(old.items) }));
+  const items = (change: (all: Item[]) => Item[]) => onChange((old) => changeVersion(old, version, { items: change(inVersion(old, version).items) }));
   function remove(item: Item, at: number) {
     items((all) => all.filter((x) => x.id !== item.id));
     toast({ text: `${item.name} deleted`, undo: () => items((all) => all.toSpliced(at, 0, item)) });
@@ -96,6 +107,7 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
         {timeAndEffort(value) && <span className="muted detail">{timeAndEffort(value)}</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
+      {other && <p className="detail also-for">{other}. A change here is for all of them.</p>}
       <div className="run">
         <div className="way">
           <small aria-hidden="true">How it runs</small>
@@ -103,6 +115,12 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
         </div>
         {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => ({ ...withFormat(old, f), score: old.score, better: old.better, also: old.also }))} />}
       </div>
+      {hasVersions(section) && (
+        <>
+          <VersionTabs part={section} value={version} onChange={onVersion} />
+          {about && <p className="detail versions-about">{about}</p>}
+        </>
+      )}
       {value.items.length > 0 && (
         <ul className="moves">
           {value.items.map((i, n) => (

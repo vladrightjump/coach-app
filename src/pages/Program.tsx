@@ -105,7 +105,7 @@ function Days({ program }: { program: FullProgram }) {
     onSuccess: () => toast({ text: program.archived_at ? `${name} is in use again` : `${name} is archived`, undo: () => archive.mutate({ id, archived: Boolean(program.archived_at) }, { onError: failed }) }),
   });
   const { tell: told } = useTold(me.userId, me.workspaceId, null, [], me.settings.unit);
-  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
+  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
   const items: (MenuItem | false)[] = [
     shown.length > 0 && !ticks.on && { name: 'Select', icon: 'check', onPick: () => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); } },
     { name: 'Add a template', icon: 'plus', onPick: () => setOpen('templates') },

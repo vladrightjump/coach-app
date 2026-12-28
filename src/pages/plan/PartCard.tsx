@@ -2,9 +2,11 @@ import { Link } from '@tanstack/react-router';
 import type { Team } from '../../lib/data.ts';
 import type { Did } from '../../lib/done.ts';
 import { formatLine, markOf } from '../../lib/format.ts';
+import { alsoFor, inWords, teamsOf } from '../../lib/shared.ts';
 import type { Unit } from '../../lib/units.ts';
 import { isHidden } from '../../lib/when.ts';
 import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../../lib/workout.ts';
+import { hasVersions, versionsOf } from '../../lib/versions.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Mark } from '../../ui/Mark.tsx';
 import { Marks, type MarkName } from '../../ui/Marks.tsx';
@@ -18,6 +20,10 @@ export type CardView = Place & {
   /** Written for the chosen person or team, not shared with them. */
   isTarget: (p: Part) => boolean;
   teams: Team[] | undefined;
+  /** The team whose plan is open. */
+  team: string | null;
+  /** The section with the exercises this person did. */
+  theirs: (p: Part) => Part;
   best: Map<string, number>;
   body: number | null | undefined;
   unit: Unit;
@@ -37,14 +43,15 @@ export type CardView = Place & {
 };
 
 /** What a section has besides its exercises. */
-const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const))];
+const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.also_teams?.length ? (['teams'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const))];
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
 export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
-  const { phone, isTarget, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
+  const { phone, isTarget, theirs, team, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
   const on = ticks.on?.has(p.id) ?? false;
   const later = !forCoach && isHidden(p);
   const how = went?.(p);
+  const also = alsoFor(p, teams, team);
   return (
     <div className="tickable" data-on={on} data-ticking={ticks.on !== null} {...ticks.card(p.id, phone)}>
       <Link {...toDay(view, p.day, p.id)} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
@@ -53,9 +60,11 @@ export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /
           <>
             {timeAndEffort(p) && <span className="muted detail">{timeAndEffort(p)}</span>}
             {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
-            {tell(p).items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
+            {tell(theirs(p)).items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
+            {hasVersions(p) && <span className="detail">{versionsOf(p).length} versions: {versionsOf(p).map((v) => v.name).join(', ')}</span>}
             {p.note && <span className="detail muted steps">{p.note}</span>}
-            {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${teams?.find((t) => t.id === p.team_id)?.name ?? 'a team'}` : 'For everyone'}</span>}
+            {isTarget(p) && also && <span className="detail muted">{also}</span>}
+            {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For everyone'}</span>}
           </>
         )}
         {p.start_id && programDay?.(p) && <span className="detail muted">{programDay(p)}</span>}

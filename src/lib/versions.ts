@@ -39,8 +39,15 @@ export const versionFor = (part: Has & Pick<Part, 'id'>, { log, sets = [], last 
 /** What the version someone did is called. Nothing when the section only ever had one. */
 export const versionName = (part: Has, { version = MAIN, version_name }: DoneVersion): string =>
   part.versions?.find((v) => v.id === version)?.name || version_name || '';
-/** What goes in the log with a result. */
-export const logged = (part: Has, id: string): Required<DoneVersion> => ({ version: id, version_name: versionName(part, { version: id }) || null });
+/** The coach took away the version someone did. */
+export const isGone = (part: Has, log: DoneVersion | null | undefined) => Boolean(log?.version) && !versionsOf(part).some((v) => v.id === log!.version);
+/** The name of the version someone did or started, or nothing when there is only one or they didn't begin. */
+export function didVersion(part: Has & Pick<Part, 'id'>, { log, sets }: { log?: DoneVersion | null; sets: Sets }): string {
+  const started = log ? null : startedIn(part, sets);
+  return log ? versionName(part, log) : started ? versionName(part, { version: started }) : '';
+}
+/** What goes in the log with a result. `before` is what they saved earlier, for the name of a version that is gone. */
+export const logged = (part: Has, id: string, before?: DoneVersion | null): Required<DoneVersion> => ({ version: id, version_name: versionName(part, before?.version === id ? before : { version: id }) || null });
 
 const fresh = (items: Item[]) => items.map((i) => ({ ...i, id: newId() }));
 /** One more version, starting as a copy of the main one. The same section when it has three. */
@@ -53,6 +60,11 @@ export function addVersion<T extends Has>(part: T): T {
 export function changeVersion<T extends Has>(part: T, id: string, { items, ...words }: Partial<Omit<Version, 'id'>>): T {
   const versions = part.versions?.map((v) => (v.id === id ? { ...v, ...words, ...(items && id !== MAIN ? { items } : {}) } : v));
   return { ...part, versions, ...(items && id === MAIN ? { items } : {}) };
+}
+/** The same change in the exercises of every version, such as when the section runs another way. */
+export function inEach<T extends Has>(part: T, change: (one: T) => T): T {
+  const next = change(part);
+  return hasVersions(part) ? { ...next, versions: part.versions!.map((v) => (v.items ? { ...v, items: change({ ...part, items: v.items }).items } : v)) } : next;
 }
 /** Takes away one of the others. The main one stays. */
 export function removeVersion<T extends Has>(part: T, id: string): T {

@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import { useTeams, type Team } from '../../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../../lib/days.ts';
 import { formatOf } from '../../lib/format.ts';
 import { SECTIONS, type SectionKind } from '../../lib/types.ts';
 import { scoreLine } from '../../lib/scores.ts';
+import { alsoLine } from '../../lib/shared.ts';
 import { isEmpty, ownName, titleOf, type PartDraft } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { KindPicker } from '../../ui/KindPicker.tsx';
@@ -10,7 +12,10 @@ import { PagedSheet } from '../../ui/PagedSheet.tsx';
 import { Stepper } from '../../ui/Roll.tsx';
 import { SettingRow } from '../../ui/SettingRow.tsx';
 import { useClose } from '../../ui/Sheet.tsx';
+import { useMember } from '../Shell.tsx';
+import { AlsoForPage } from './AlsoFor.tsx';
 import { ScorePage } from './Score.tsx';
+import { versionsLine, VersionsPage } from './Versions.tsx';
 
 export const MINUTES: Record<SectionKind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10, test: 20 };
 /** What each effort feels like, by its number. */
@@ -28,6 +33,9 @@ type SettingsProps = {
   /** What the day after is called, for a copy. */
   next: string;
   onChange: Change;
+  /** The version whose exercises are open in the day. */
+  version: string;
+  onVersion: (id: string) => void;
   onMove: (by: -1 | 1) => void;
   onCopy: () => void;
   /** Saves it as a template. */
@@ -38,26 +46,30 @@ type SettingsProps = {
   onClose: () => void;
 };
 /** A setting with a page of its own. `now` says what is set in a few words, or null when it doesn't fit this section. */
-type Line = { name: string; now: (value: PartDraft) => string | null; page: (props: { value: PartDraft; onChange: Change }) => ReactNode };
+type Page = Pick<SettingsProps, 'value' | 'onChange' | 'version' | 'onVersion'> & { teams: Team[] };
+type Line = { name: string; now: (value: PartDraft, teams: Team[]) => string | null; page: (props: Page) => ReactNode };
 const LINES: Line[] = [
   // The exercises of a test have their own results, unless it is one workout.
-  { name: 'Score', now: (value) => (value.kind !== 'test' || formatOf(value) ? scoreLine(value) : null), page: (props) => <ScorePage {...props} /> },
+  { name: 'Score', now: (value) => (value.kind !== 'test' || formatOf(value) ? scoreLine(value) : null), page: ({ value, onChange }) => <ScorePage value={value} onChange={onChange} /> },
+  { name: 'Versions', now: versionsLine, page: (props) => <VersionsPage {...props} /> },
+  { name: 'Also for', now: alsoLine, page: (props) => <AlsoForPage {...props} /> },
 ];
 
 /** Everything about a section that isn't an exercise. */
 export function SectionSheet(props: SettingsProps) {
-  const { value, onChange, onClose } = props;
+  const { value, onChange, version, onVersion, onClose } = props;
+  const { data: teams = [] } = useTeams(useMember().workspaceId);
   const title = titleOf(value);
-  const pages = Object.fromEntries(LINES.map(({ name, page }) => [name, { title: name, content: page({ value, onChange }) }]));
-  return <PagedSheet title={title} label={`${title} settings`} pages={pages} onClose={onClose}><Settings {...props} /></PagedSheet>;
+  const pages = Object.fromEntries(LINES.map(({ name, page }) => [name, { title: name, content: page({ value, onChange, version, onVersion, teams }) }]));
+  return <PagedSheet title={title} label={`${title} settings`} pages={pages} onClose={onClose}><Settings {...props} teams={teams} /></PagedSheet>;
 }
 
-function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onKeep, onBenchmark, onDelete }: SettingsProps) {
+function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onKeep, onBenchmark, onDelete, teams }: SettingsProps & { teams: Team[] }) {
   const close = useClose();
   const set = (patch: Partial<PartDraft>) => onChange((old) => ({ ...old, ...patch }));
   const [name, setName] = useState(() => ownName(value));
   const then = (act: () => void) => () => { act(); close(); };
-  const lines = LINES.flatMap((l) => { const now = l.now(value); return now === null ? [] : [<SettingRow key={l.name} name={l.name} value={now} page={l.name} />]; });
+  const lines = LINES.flatMap((l) => { const now = l.now(value, teams); return now === null ? [] : [<SettingRow key={l.name} name={l.name} value={now} page={l.name} />]; });
   return (
     <div className="stack section-settings">
       <label className="field">Name<input className="in" value={name} onChange={(e) => { setName(e.target.value); set({ name: e.target.value }); }} placeholder={SECTIONS.find((k) => k.id === value.kind)!.name} maxLength={80} autoComplete="off" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') close(); }} /></label>

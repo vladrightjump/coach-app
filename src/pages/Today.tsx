@@ -13,13 +13,14 @@ import { usePhases } from '../lib/phaseHooks.ts';
 import { phaseOn } from '../lib/phases.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { askFor, missingRecord } from '../lib/records.ts';
-import { resultOf } from '../lib/result.ts';
+import { resultOf, asDone } from '../lib/result.ts';
 import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
-import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
+import { bestOf, useHasPlan, useLastVersions, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
+import { hasVersions, inVersion, logged as versionIn, startedIn, versionFor, versionName, versionsOf } from '../lib/versions.ts';
 import { whenWords } from '../lib/when.ts';
 import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescription, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
@@ -89,13 +90,20 @@ export function Today() {
   const place = (id: string) => () => cards.current.get(id)?.getBoundingClientRect();
 
   // A coach also sees plans of other people. This page is only their own.
-  const theirs = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
-  const { tell, records } = useTold(me.userId, me.workspaceId, me.userId, theirs, unit);
-  const mine = theirs.map(tell);
+  const written = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
+  const { tell, records } = useTold(me.userId, me.workspaceId, me.userId, written, unit);
+  const mine = written.map(tell);
   /** Nothing is asked before the answers are here. */
   const missing = (i: Item) => records && missingRecord(i, records);
   const parts = mine.filter((p) => p.day === day);
   const logOf = (p: Part) => partLogs.data?.find((l) => l.part_id === p.id);
+  const lastOf = useLastVersions(me.userId, me.workspaceId, range.from, mine, partLogs.data);
+  /** Chosen in a session, before anything was logged. */
+  const [versions, setVersions] = useState<Record<string, string>>({});
+  const versionOf = (p: Part) => (!logOf(p) && !startedIn(p, sets.data ?? []) && versions[p.id]) || versionFor(p, { log: logOf(p), sets: sets.data, last: lastOf(p) });
+  /** The section with the exercises of their version. */
+  const theirs = (p: Part) => (logOf(p) ? asDone(p, me.userId, { logs: partLogs.data!, sets: sets.data ?? [] }, byId) : inVersion(p, versionOf(p)));
+  const nameOf = (p: Part) => (hasVersions(p) || logOf(p) ? versionName(p, logOf(p) ?? { version: versionOf(p) }) : '');
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
   const toDo = parts.filter((p) => !logOf(p));
@@ -108,7 +116,7 @@ export function Today() {
   const running = mine.find((p) => p.id === session);
 
   const finish = (p: Part) => {
-    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...NOTHING, done_at: new Date().toISOString() } });
+    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...NOTHING, ...versionIn(p, versionOf(p)), done_at: new Date().toISOString() } });
     setPicked(null);
   };
   const undo = (p: Part, l: PartLog) => {
@@ -173,7 +181,7 @@ export function Today() {
       {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
         <>
           {later && <p className="muted detail week-note">{later}</p>}
-          <ClientWeek days={days} parts={mine} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
+          <ClientWeek days={days} parts={mine.map(theirs)} versionOf={nameOf} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
         </>
       ) : !parts.length ? given.length ? null : (
         <section className="card easy note rest-day" key={day}>
@@ -182,14 +190,16 @@ export function Today() {
         </section>
       ) : (
         <div className="pile" key={day}>
-          {parts.map((p, n) => {
+          {parts.map((planned, n) => {
+            const p = theirs(planned);
+            const version = nameOf(planned);
             const letter = letterOf(n);
             const done = logOf(p);
             const open = p.id === openId;
             const testing = isTest(p);
             const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
-            const result = says(p);
+            const result = says(planned);
             const needsSession = logged.length > 0 || asksOf(p).length > 0;
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
@@ -203,6 +213,7 @@ export function Today() {
                 <div className="fold" data-open={open} inert={!open}>
                   <div>
                     <div className="card-body">
+                      {version && <p className="how"><b>{version}</b><span className="muted detail">{versionsOf(planned).find((v) => v.id === versionOf(planned))?.about}</span></p>}
                       <FormatLine part={p} />
                       {p.items.map((i, at) => {
                         const exercise = byId.get(i.exercise_id);
@@ -228,7 +239,8 @@ export function Today() {
                       <div className="inline">
                         {needsSession
                           ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
-                          : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
+                          : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(planned)}>Mark as done</button>}
+                        {!needsSession && !done && hasVersions(planned) && <button type="button" className="btn quiet" onClick={() => setSession(p.id)}>Another version</button>}
                         {done && p.user_id === null && canRank(p.score) && loggedText(done, unit) && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
                     </div>
@@ -247,7 +259,7 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} version={versionOf(running)} onVersion={(id) => setVersions((old) => ({ ...old, [running.id]: id }))} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
           onDone={() => setPicked(null)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => { setSession(null); if (asked) void navigate({ to: '/today', search: { day, ...(view ? { view } : {}) }, replace: true }); }} />
       )}
       {saying && <CommentsSheet part={saying} onClose={() => setSaying(null)} />}
