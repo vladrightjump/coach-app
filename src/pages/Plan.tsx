@@ -4,12 +4,14 @@ import { usePeople, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { addDays, monthOf, today, weekday, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
+import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
+import { wentOf } from '../lib/result.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
-import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
+import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, useWent, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
 import { isFor, many, ownDay, type Part } from '../lib/workout.ts';
 import type { Loose } from '../lib/spread.ts';
@@ -20,6 +22,7 @@ import { LoadLine } from '../ui/LoadBars.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { Month } from './Month.tsx';
+import { Beside } from './plan/Beside.tsx';
 import { choicesOf, keyOf } from './plan/choices.ts';
 import { setCopied, useCopied } from './plan/copied.ts';
 import type { CardView } from './plan/PartCard.tsx';
@@ -64,6 +67,9 @@ export function Plan() {
   const { change, saveDay } = usePartActions(me.workspaceId);
   const rules = useRules(me.workspaceId);
   const layers = useLayers();
+  const results = !month && layers.shows('results');
+  const went = useWent(me.userId, me.workspaceId, { user: who, from: shown[0]!, to: shown.at(-1)! }, { enabled: results && people.isSuccess && teams.isSuccess, sets: who !== null });
+  const [beside, setBeside] = useState(false);
   const ticks = useTicks();
   const copied = useCopied(me.workspaceId);
   /** What each copy saves, kept until it worked, so trying again never makes a second one. */
@@ -92,7 +98,15 @@ export function Plan() {
   const undo = (hide: string[]) => () => void saveDay.mutateAsync({ hide }).catch(failed);
   const nextPosition = (d: string) => Math.max(0, ...(week.data ?? []).filter((p) => p.day === d).map((p) => p.position)) + 1;
   const different = who ? days.filter((d) => own.data?.has(ownDay(who, d))) : [];
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach' };
+  /** Nothing before the answers are here, because "Not done" would be a guess. */
+  function wentIn(p: Part) {
+    const { rows } = went;
+    if (!results || !rows || !own.data) return null;
+    if (who) return wentOf(p, who, rows, went.exercises, unit);
+    const count = countDone(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data });
+    return p.day > today() && !count.done ? null : groupWent(count);
+  }
+  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -119,6 +133,7 @@ export function Plan() {
   }
   const onPaste = copied && !ticking ? (d: string) => void place(copied, copied.sections, d, `${many(copied.sections.length, 'section')} pasted`) : undefined;
   const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7)), days[0]!, 'Last week is copied'));
+  const loadLine = load !== null && <LoadLine load={load} before={loadBefore} />;
   const onAdd = () => setOpen('templates');
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;
   const empty = (
@@ -138,13 +153,19 @@ export function Plan() {
           onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)) }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
-        load={load !== null && <LoadLine load={load} before={loadBefore} />}>
-        <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
-      </PlanHead>
-      {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
-      {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
-        : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={placing} />)
-        : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
+        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: beside, onFlip: () => setBeside(!beside) }} />
+      <div className="beside">
+        <div>
+          <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
+          {phone && loadLine}
+          {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
+          {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
+          {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
+            : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={placing} />)
+            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
+        </div>
+        {beside && <Beside day={day} month={month} person={person} team={team} onClose={() => setBeside(false)} />}
+      </div>
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}

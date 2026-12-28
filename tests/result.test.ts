@@ -1,7 +1,7 @@
 // What a section says once someone did something in it, and when the next plan shows up.
 import { describe, expect, it } from 'vitest';
 import { showsUp } from '../src/lib/publish.ts';
-import { resultOf } from '../src/lib/result.ts';
+import { liftLines, resultOf, setRows, wentOf } from '../src/lib/result.ts';
 import type { Exercise } from '../src/lib/types.ts';
 import type { Item, Part, PartLog, Result, SetLog } from '../src/lib/workout.ts';
 
@@ -52,4 +52,43 @@ it('says which week shows up and when', () => {
   expect(showsUp('2027-01-07', { at, some: true }, now)).toBe('More of next week shows up on Sunday at 18:00');
   expect(showsUp(DAY, { at: '2026-12-30T18:00:00', some: true }, now)).toBe('More of this week shows up today at 18:00');
   expect(showsUp('2027-01-13', { at: '2027-01-10T18:00:00', some: false }, now)).toBe('The week of 11 January shows up on Sunday 10 January at 18:00');
+});
+
+describe('planned against lifted', () => {
+  const at80 = item('squat', { name: 'Back Squat', sets: 3, pct: 80 });
+  const planned = (sets: SetLog[], kg: number | null) => sets.map((s) => ({ ...s, planned_kg: kg }));
+  const about = { best: new Map([['squat', 100]]), unit: 'kg' as const, body: null };
+  const none = { ...about, best: new Map<string, number>() };
+
+  it('says every score in the same words as the form does', () => {
+    expect(say(part({ score: 'calories' }), done({ score: 'calories', value: 188 } as Partial<Result>))).toBe('188 cal');
+    expect(say(part({ score: 'weight' }), done({ score: 'weight', value: 100 } as Partial<Result>), [], 'lb')).toBe('220.5 lb');
+    expect(say(part({ score: 'time' }), done({ rounds: 0, reps: 144, capped: true } as Partial<Result>))).toBe('144 reps');
+  });
+  it('says nothing about a day to come, and quietly that a day is over', () => {
+    const went = (day: string) => wentOf(part({ day }), 'a', { logs: [], sets: [] }, exercises, 'kg', DAY);
+    expect(['2026-12-29', DAY, '2026-12-31'].map(went)).toEqual([{ did: 'missed', text: 'Not done' }, { did: 'open', text: '' }, { did: 'open', text: '' }]);
+  });
+  it('has a line for each set, with what is left to do and what was done on top', () => {
+    expect(setRows(at80, planned(lifts('squat', 82.5, 80), 80), about)).toEqual([
+      { no: 1, planned: '5 × 80 kg', lifted: '5 × 82.5 kg' },
+      { no: 2, planned: '5 × 80 kg', lifted: '5 × 80 kg' },
+      { no: 3, planned: '5 × 80 kg', lifted: '' },
+    ]);
+    expect(setRows({ ...at80, sets: 1 }, lifts('squat', 60, 60), none)).toEqual([{ no: 1, planned: '5 at 80%', lifted: '5 × 60 kg' }, { no: 2, planned: '', lifted: '5 × 60 kg' }]);
+    expect(setRows(item('row', { sets: 1, reps: '10' }), lifts('row', null), about)).toEqual([{ no: 1, planned: '10 reps', lifted: '5 reps' }]);
+  });
+  it('keeps the plan as it was when they lifted, also after a new best', () => {
+    expect(setRows({ ...at80, sets: 1 }, planned(lifts('squat', 70), 72.5), about)[0]!.planned).toBe('5 × 72.5 kg');
+  });
+  it('sums up an exercise in one line, and doesn\'t repeat the result', () => {
+    const p = part({ items: [at80] });
+    const line = (over: Part, logs: PartLog[], sets: SetLog[], by = about) => liftLines(over, 'a', { logs, sets }, by);
+    expect(line(p, done(), planned(lifts('squat', 82.5, 82.5, 80), 80))).toEqual(['Planned 80 kg']);
+    expect(line(p, [], lifts('squat', 64), none)).toEqual(['Planned 3 × 5 at 80%, lifted 64 kg']);
+    expect(line(part({ items: [at80, item('row', { name: 'Row', sets: 2, reps: '8' })] }), done(), [...planned(lifts('squat', 82.5, 80), 80), ...lifts('row', null, null)])).toEqual(['Back Squat: planned 80 kg, lifted 82.5, 80 kg', 'Row: planned 2 × 8, did 5, 5']);
+    expect(line(p, done(), [])).toEqual([]);
+    const ramp = item('squat', { sets: 3, reps: '5-3-1', plan: [{ reps: '5', by: 'pct', load: 60 }, { reps: '3', by: 'pct', load: 75 }, { reps: '1', by: 'rpe', load: 8 }] });
+    expect(line(part({ items: [ramp] }), [], lifts('squat', 60, 77.5))).toEqual(['Planned 60 kg, 75 kg, RPE 8, lifted 60, 77.5 kg']);
+  });
 });

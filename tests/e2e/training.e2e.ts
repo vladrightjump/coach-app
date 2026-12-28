@@ -476,7 +476,11 @@ test('a coach sees what a client did and how it felt', async ({ page }) => {
     await expect.poll(() => state.messages[0]).toMatchObject({ body: 'Skip it this week', client_id: 'user-2', sender_id: 'user-1' });
   }
   await page.getByRole('link', { name: phone() ? /Mihai/ : 'Open page' }).click();
-  await expect(page.getByText('60 × 5, 60 × 5, 60 × 5')).toBeVisible();
+  const did = page.getByRole('button', { name: /Planned .*60 kg/ });
+  await did.click();
+  await expect(page.getByRole('dialog').getByRole('cell', { name: '5 × 60 kg' })).toHaveCount(3);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('16:18')).toBeVisible();
   await expect(page.getByText('Left knee from the third set')).toBeVisible();
   await shot(page, 'client');

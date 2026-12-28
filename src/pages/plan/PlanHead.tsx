@@ -14,19 +14,19 @@ type Props = {
   go: Go;
   onView: (view: 'week' | 'month') => void;
   layers: Layers;
-  actions: Omit<Actions, 'onToday'>;
+  actions: Omit<Actions, 'onToday' | 'beside'>;
   /** What can be done isn't known yet. */
   loading: boolean;
   /** What is ticked. A phone says it in the title, with a way out beside it. */
   ticked: { count: string; onStop: () => void } | null;
-  /** How heavy the week is. */
+  /** How heavy the week is. A phone shows it under the people. */
   load: ReactNode;
-  /** The row of people. */
-  children: ReactNode;
+  /** Opens or closes what stands beside the plan. */
+  beside: { name: string; open: boolean; onFlip: () => void };
 };
 
-/** Which days the plan shows, what is shown of them and what can be done, then whose plan it is. */
-export function PlanHead({ day, month, go, onView, layers, actions, loading, ticked, load, children }: Props) {
+/** Which days the plan shows, what is shown of them and what can be done. */
+export function PlanHead({ day, month, go, onView, layers, actions, loading, ticked, load, beside }: Props) {
   const phone = usePhone();
   const away = month ? day.slice(0, 7) !== today().slice(0, 7) : monday(day) !== monday(today());
   const step = month ? 'Month' : 'Week';
@@ -34,21 +34,17 @@ export function PlanHead({ day, month, go, onView, layers, actions, loading, tic
   // A phone lists the days, so another week starts at its top.
   const move = (by: number) => go({ day: month ? addMonths(day, by) : addDays(phone ? monday(day) : day, by * 7) });
   return (
-    <>
-      <div className="head plan-head" data-ticking={phone && ticked !== null}>
-        <div><h1 className={phone ? 'small' : undefined}>{phone && ticked ? ticked.count : month ? monthName(day) : weekName(day)}</h1>{!phone && load}</div>
-        {phone && ticked ? <button type="button" className="btn quiet" onClick={ticked.onStop}>Done</button> : (
-          <span className="tools">
-            {!phone && onToday && <button type="button" className="chip" onClick={onToday}>Today</button>}
-            <button type="button" className="ic" aria-label={`${step} before`} onClick={() => move(-1)}><Icon name="left" /></button>
-            <button type="button" className="ic" aria-label={`${step} after`} onClick={() => move(1)}><Icon name="right" /></button>
-            {!phone && <><ViewChoice month={month} onView={onView} /><ShowMenu layers={layers} month={month} /></>}
-            <MoreMenu actions={{ ...actions, onToday }} loading={loading} month={month} onView={onView} layers={layers} />
-          </span>
-        )}
-      </div>
-      {children}
-      {phone && load}
-    </>
+    <div className="head plan-head" data-ticking={phone && ticked !== null}>
+      <div><h1 className={phone ? 'small' : undefined}>{phone && ticked ? ticked.count : month ? monthName(day) : weekName(day)}</h1>{!phone && load}</div>
+      {phone && ticked ? <button type="button" className="btn quiet" onClick={ticked.onStop}>Done</button> : (
+        <span className="tools">
+          {!phone && onToday && <button type="button" className="chip" onClick={onToday}>Today</button>}
+          <button type="button" className="ic" aria-label={`${step} before`} onClick={() => move(-1)}><Icon name="left" /></button>
+          <button type="button" className="ic" aria-label={`${step} after`} onClick={() => move(1)}><Icon name="right" /></button>
+          {!phone && <><ViewChoice month={month} onView={onView} /><ShowMenu layers={layers} month={month} /><button type="button" className="chip see-beside" aria-expanded={beside.open} onClick={beside.onFlip}><span>{beside.name}</span></button></>}
+          <MoreMenu actions={{ ...actions, onToday, beside: { name: beside.name, onPick: beside.onFlip } }} loading={loading} month={month} onView={onView} layers={layers} />
+        </span>
+      )}
+    </div>
   );
 }

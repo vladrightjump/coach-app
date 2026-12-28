@@ -257,7 +257,7 @@ test('a coach ticks a whole week in the month, copies it, moves it and keeps it 
   expect(live(state).filter((p) => p.day === '2027-02-10').map((p) => p.position)).toEqual([2, 3, 4, 5, 6, 1]);
 });
 
-test('the plan folds to names and hides the load, also after opening it again', async ({ page }) => {
+test('the plan folds to names and hides the load and the results, also after opening it again', async ({ page }) => {
   const state = await serve(page, 'coach');
   week(state);
   Object.assign(state.workout_parts[1]!, { score: 'time' });
@@ -266,6 +266,7 @@ test('the plan folds to names and hides the load, also after opening it again', 
   await expect(card(page, 'Engine').getByRole('img', { name: 'Score' })).toBeVisible();
   await expect(card(page, 'Squats').getByRole('img')).toHaveCount(0);
   await layer(page, 'Exercises');
+  await layer(page, 'Results');
   await layer(page, 'Load');
   for (const again of [false, true]) {
     if (again) await page.reload();

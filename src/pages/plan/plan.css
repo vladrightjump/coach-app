@@ -1,6 +1,8 @@
 .plan-head { flex-wrap: wrap } .plan-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-4); min-width: 0; flex: 1 1 200px } .plan-head .tools { align-items: center; gap: var(--space-2) }
-.plan-head .segment { min-width: 164px } .plan-head + .who { margin: 0 0 var(--space-4) } .who { position: relative } .who .chip { max-width: 260px } .who .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.plan-head .segment { min-width: 164px } .plan-head + .beside > div > .who { margin: 0 0 var(--space-4) } .who { position: relative } .who .chip { max-width: 260px } .who .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .load-line b { font-weight: 600; color: var(--text) } .load-line { font-variant-numeric: tabular-nums }
+
+.see-beside { min-width: 0; max-width: 200px } .see-beside > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .see-beside[aria-expanded='true'] { background: var(--line) }
 
 /* Seven days next to each other. */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-inline: -8px }
@@ -10,6 +12,9 @@
 .week .add { color: var(--text-muted) }
 .load-bar { display: flex; align-items: center; gap: var(--space-2) } .load-bar > span { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden } .load-bar i { display: block; height: 100%; border-radius: 3px; background: var(--action) } .load-bar small { font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--text-muted) }
 .paste { gap: 6px; min-height: var(--size-tap); padding: 0 2px; white-space: nowrap; border-radius: var(--radius-choice); font-size: 15px }
+
+/* With the panel open seven days can get too narrow to read, so they scroll sideways. */
+@media (min-width: 901px) and (max-width: 1180px) { .beside:has(> .side-panel) .week { grid-template-columns: repeat(7, minmax(116px, 1fr)); overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--space-3) } }
 
 /* What people can't see yet has less color, and stays as easy to read. */
 [data-later='true'] { filter: saturate(0.35) } .later { display: flex; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--text-muted); text-wrap: pretty } .later svg { flex: none; margin-top: 1px } .week .later { padding: 0 8px }
@@ -39,7 +44,7 @@
 @media (max-width: 900px) {
   /* The count and Done stay in reach while the days scroll by. */
   .plan-head[data-ticking='true'] { --above: max(var(--space-2), env(safe-area-inset-top)); position: sticky; top: 0; z-index: 3; margin: calc(var(--space-4) - var(--above)) calc(var(--space-4) * -1) 0; padding: var(--above) var(--space-4) var(--space-3); background: var(--ground) }
-  .plan-head { flex-wrap: nowrap; gap: var(--space-2) } .plan-head > div { flex: 1 } .plan-head .tools { gap: 0 } .plan-head + .who { margin: 0 calc(var(--space-4) * -1) var(--space-2) } .plan-head .btn { min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice); font-size: 15px }
+  .plan-head { flex-wrap: nowrap; gap: var(--space-2) } .plan-head > div { flex: 1 } .plan-head .tools { gap: 0 } .plan-head + .beside > div > .who { margin: 0 calc(var(--space-4) * -1) var(--space-2) } .plan-head .btn { min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice); font-size: 15px }
   .week { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0 } .week > section { min-height: 0; padding: 0; scroll-margin-top: var(--space-2) }
   .day-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-tap) } .day-head h2 { flex: 1; min-width: 0; gap: var(--space-2); font-size: 17px } .day-head h2 a { justify-content: flex-start; align-items: center; min-height: var(--size-tap); padding: 0 } .day-head h2 a:hover { background: none } .day-head h2 .check { order: -1 } .day-head small { font-size: 13px } .day-head h2 a > small { padding: 2px 8px; border-radius: 9px; background: var(--action); color: var(--on-action) }
   .week .line > span:last-child { flex: 0 1 auto; max-width: 60%; text-align: right } .load-line { margin-bottom: var(--space-2) }

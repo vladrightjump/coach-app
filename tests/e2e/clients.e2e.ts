@@ -53,7 +53,7 @@ test('a coach sees whose plan runs out and how the last days felt', async ({ pag
     // From here the coach writes on the first empty day.
     await page.getByRole('link', { name: 'Write what comes next' }).click();
     await expect(page).toHaveURL(/plan\?.*day=2026-12-31/);
-    await expect(page.getByRole('button', { name: 'Elena' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Elena', exact: true })).toHaveAttribute('aria-pressed', 'true');
   }
 });
 

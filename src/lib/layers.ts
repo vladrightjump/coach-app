@@ -4,6 +4,7 @@ import type { IconName } from '../ui/Icon.tsx';
 /** What the plan can show or leave out. A new layer is one more line, and is on until someone turns it off. */
 export const LAYERS = [
   { id: 'exercises', name: 'Exercises', icon: 'weights' },
+  { id: 'results', name: 'Results', icon: 'check' },
   { id: 'load', name: 'Load', icon: 'chart' },
 ] as const satisfies readonly { id: string; name: string; icon: IconName }[];
 export type Layer = (typeof LAYERS)[number]['id'];

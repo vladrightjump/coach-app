@@ -2,9 +2,9 @@ import { dayNumber, shortWeekday, today, weekday } from '../lib/days.ts';
 import { formatLine, markOf } from '../lib/format.ts';
 import type { Unit } from '../lib/units.ts';
 import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../lib/workout.ts';
-import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Marks } from '../ui/Marks.tsx';
+import { Went } from '../ui/Went.tsx';
 import './client-week.css';
 
 type Props = {
@@ -31,7 +31,6 @@ export function ClientWeek({ days, parts, best, body, unit, hidden, resultOf, is
           <section key={d} aria-label={weekday(d)}>
             <h2 aria-current={d === today() ? 'date' : undefined}><span>{shortWeekday(d)}</span><span>{dayNumber(d)}</span></h2>
             {on.map((p, n) => {
-              const result = resultOf(p);
               return (
                 <button key={p.id} type="button" className={`card part ${p.kind}`} aria-haspopup="dialog" onClick={() => onOpen(p.id)}>
                   <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={p.score === 'done' ? [] : ['score']} /></span>
@@ -39,7 +38,7 @@ export function ClientWeek({ days, parts, best, body, unit, hidden, resultOf, is
                   {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
                   {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span className="muted">{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
                   {p.note && <span className="detail muted steps">{p.note}</span>}
-                  {result && <span className="went">{isDone(p) && <Icon name="check" size={16} />}<b>{result}</b></span>}
+                  <Went did={isDone(p) ? 'done' : 'started'} text={resultOf(p)} />
                 </button>
               );
             })}

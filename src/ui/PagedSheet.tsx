@@ -13,11 +13,13 @@ type Props = Omit<ComponentProps<typeof Sheet>, 'label'> & {
   label?: string;
   /** The pages behind the first one, by the name a `SettingRow` opens. */
   pages: Record<string, { title: string; content: ReactNode }>;
+  /** The page it opens on. Back goes to the first one from there. */
+  start?: string;
 };
 
 /** A sheet whose first page has lines that open other pages. Back and Escape return to the line. */
-export function PagedSheet({ title, label = title, pages, children, ...sheet }: Props) {
-  const [at, setAt] = useState<string | null>(null);
+export function PagedSheet({ title, label = title, pages, start, children, ...sheet }: Props) {
+  const [at, setAt] = useState<string | null>(start ?? null);
   const first = useRef<HTMLDivElement>(null);
   const last = useRef<string | null>(null);
   const [returned, setReturned] = useState(false);

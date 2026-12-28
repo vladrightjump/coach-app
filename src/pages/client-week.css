@@ -10,6 +10,5 @@
 .own-week > section > p { padding: 0 10px }
 .own-week .part { display: block; width: 100%; padding: 12px; border-radius: var(--radius-large); font-size: 15px; transition: transform 0.2s, box-shadow 0.2s } @media (hover: hover) { .own-week .part:hover { transform: translateY(-2px); box-shadow: var(--shadow-held) } }
 .own-week .part:focus-visible { outline: 2px solid var(--text) } .own-week .part-top { align-items: flex-start } .own-week .marks { padding-top: 2px } .own-week .line, .own-week .line > span { display: block; overflow-wrap: anywhere } .own-week .steps { overflow-wrap: anywhere }
-.went { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--space-2); line-height: 1.4; font-variant-numeric: tabular-nums } .went b { font-weight: 600; min-width: 0; overflow-wrap: anywhere } .went svg { flex: none; margin-top: 2px }
 @media (prefers-reduced-motion: reduce) { .calm { animation: none } .own-week .part { transition: none } .own-week .part:hover { transform: none } }
 .week-note { margin: calc(var(--space-3) * -1) 0 var(--space-4) }

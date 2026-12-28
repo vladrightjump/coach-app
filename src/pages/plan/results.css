@@ -1,0 +1,11 @@
+.days h3 { font-size: 15px } .days .muted { overflow-wrap: anywhere }
+button.did { width: 100%; justify-items: start; text-align: left; transition: transform 0.2s, box-shadow 0.2s } button.did > * { max-width: 100%; overflow-wrap: anywhere } button.did > b { font-weight: 600; line-height: 1.35 } button.did > .detail { color: var(--on-card-muted) } button.did.not > .detail { color: inherit } button.did > .went { margin-top: 2px; font-size: 15px }
+button.did:focus-visible { outline-offset: 2px } @media (hover: hover) { button.did:hover { transform: translateY(-2px); box-shadow: var(--shadow-held) } } @media (prefers-reduced-motion: reduce) { button.did { transition: none } button.did:hover { transform: none } }
+button.did.not .mark { color: inherit }
+/* The panel is the same gray as a section nobody did, and as the edge of a note. */
+.side-panel article > :is(.did.not, .said) { background: var(--surface-raised); box-shadow: none }
+
+.went-people { margin-top: var(--space-3) } .went-people .row { min-height: 60px } .went-people .went { flex: 0 1 auto; max-width: 55%; margin: 0; font-size: 15px; text-align: right }
+.went-one { display: grid; gap: var(--space-4) } .went-one > .went { margin: 0; font-size: 20px } .went-one > .went svg { width: 20px; height: 20px; margin-top: 4px } .went-one > .line { margin: 0; font-size: 17px } .went-one > .line b { font-weight: 600; min-width: 0; overflow-wrap: anywhere } .went-one > .line > span:last-child { flex: 0 1 auto; text-align: right }
+.went-more { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere }
+.went-sets { table-layout: fixed; font-size: 17px; font-variant-numeric: tabular-nums } .went-sets caption { padding-bottom: var(--space-2); font-weight: 600; text-align: left; overflow-wrap: anywhere } .went-sets th { padding: 0 var(--space-2) 0 0; font-size: 13px } .went-sets tbody tr { cursor: default } .went-sets :is(tbody th, td) { height: auto; padding: 6px var(--space-2) 6px 0; font-size: 17px; line-height: 1.4; vertical-align: top; overflow-wrap: anywhere } .went-sets tbody th { color: var(--text-muted); font-size: 15px } .went-sets tbody tr:hover td { background: none } .went-sets th:first-child { width: 60px } .went-sets b { font-weight: 600 }

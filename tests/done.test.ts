@@ -1,6 +1,6 @@
 // Finished, started or not yet, and the words about a person that a coach reads beside the plan.
 import { describe, expect, it } from 'vitest';
-import { countOf, countText, didOf, setsText, type Results } from '../src/lib/done.ts';
+import { countedIn, countOf, countText, didOf, setsText, type Results } from '../src/lib/done.ts';
 import { labelsOf, peopleWith, type Label } from '../src/lib/labels.ts';
 import { goalLine, timeOn, trainsOn, withTime } from '../src/lib/profile.ts';
 import { commentsOn, type Message } from '../src/lib/social.ts';
@@ -36,6 +36,14 @@ describe('how a section went', () => {
     expect(countOf(part({ team_id: 't' }), ['a', 'b', 'c'], done(), around, NOW)).toMatchObject({ done: 0, of: 1 });
     expect(countOf(part({ user_id: 'b', own_day: true }), ['a', 'b', 'c'], done('b'), around, NOW)).toMatchObject({ done: 1, of: 1 });
     expect(countText({ done: 0, of: 0 })).toBe('');
+  });
+  it('waits for clients and for everyone in a team, and counts a coach who did it too', () => {
+    const members = [{ user_id: 'coach', role: 'coach' as const }, { user_id: 'a', role: 'client' as const }, { user_id: 'b', role: 'client' as const }];
+    expect(countedIn(part(), members, done('a'))).toEqual(['a', 'b']);
+    expect(countedIn(part(), members, done('coach'))).toEqual(['coach', 'a', 'b']);
+    expect(countedIn(part({ user_id: 'coach' }), members, done())).toEqual(['coach', 'a', 'b']);
+    // The plan of a team counts only that team, also for sections of everyone.
+    expect(countedIn(part(), members, done('a'), ['coach', 'b'])).toEqual(['coach', 'b']);
   });
 });
 

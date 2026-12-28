@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
-import { everyRow, must } from './data.ts';
+import { everyRow, must, useLibrary } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
@@ -130,12 +130,13 @@ const fits = (ws: string, { user, from, to }: Range) => (row: Row) =>
   row.workspace_id === ws && (!user || row.user_id === user) && (!from || String(row.day) >= from) && (!to || String(row.day) <= to);
 
 /** Results of one person, or of everyone for a coach. Includes what this phone hasn't sent yet. */
-export function useRows<T extends keyof Rows>(table: T, me: string, ws: string, range: Range) {
+export function useRows<T extends keyof Rows>(table: T, me: string, ws: string, range: Range, enabled = true) {
   const { user, from, to } = range;
   const box = outboxFor(me);
   const waiting = useSyncExternalStore(box.watch, box.waiting);
   const query = useQuery({
     queryKey: ['rows', table, ws, user, from ?? null, to ?? null],
+    enabled,
     staleTime: 30_000,
     queryFn: () =>
       everyRow<Rows[T]>((a, b) => {
@@ -153,6 +154,17 @@ export function useRows<T extends keyof Rows>(table: T, me: string, ws: string, 
     [data, waiting, table, ws, user, from, to],
   );
   return { ...query, data: rows };
+}
+
+/** What people logged between two days, ready for `lib/done.ts` and `lib/result.ts`. A whole group logs many sets, so they are read only when each person is shown. */
+export function useWent(me: string, ws: string, range: Range, { enabled = true, sets: withSets = true } = {}) {
+  const logs = useRows('part_logs', me, ws, range, enabled);
+  const sets = useRows('set_logs', me, ws, range, enabled && withSets);
+  const library = useLibrary(ws, enabled && withSets);
+  const exercises = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
+  const asked = withSets ? [logs, sets, library] : [logs];
+  const rows = useMemo(() => (logs.data && (!withSets || (sets.data && library.data)) ? { logs: logs.data, sets: sets.data ?? [] } : undefined), [logs.data, sets.data, library.data, withSets]);
+  return { rows, exercises, isError: asked.some((q) => q.isError && !q.data), refetch: () => asked.forEach((q) => void q.refetch()) };
 }
 
 export function useLog(me: string) {

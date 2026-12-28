@@ -10,6 +10,8 @@
 
 .marks { display: inline-flex; flex: none; gap: 4px; color: var(--on-card-muted) } .marks > span, .marks svg { display: block }
 
+.went { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--space-2); line-height: 1.4; font-variant-numeric: tabular-nums } .went b { font-weight: 600; min-width: 0; overflow-wrap: anywhere } .went svg { flex: none; margin-top: 2px } .went[data-did='missed'] { color: var(--text-muted) } .went[data-did='missed'] b { font-weight: 400 } .card .went[data-did='missed'] { color: var(--on-card-muted) }
+
 .check { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: transparent; box-shadow: inset 0 0 0 2px var(--text); transition: background 0.15s } .check::after { content: ''; position: absolute; inset: -8px } :is(.check[aria-checked='true'], [aria-checked='true'] > .check) { background: var(--action); color: var(--on-action); box-shadow: none }
 
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 56px; border-radius: var(--radius-thumb) } .setting-row b { flex: none; max-width: 60%; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere } .setting-row > span { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 15px; color: var(--text-muted) } .setting-row svg { flex: none; transition: transform 0.2s var(--ease) } @media (hover: hover) { .setting-row:hover svg { transform: translateX(3px) } }

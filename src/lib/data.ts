@@ -64,8 +64,9 @@ export async function everyRow<T>(page: (from: number, to: number) => PromiseLik
 const VIDEO = 'id, exercise_id, youtube_id, title, start_seconds, position, checked_at, unavailable';
 const libraryKey = (ws: string) => ['library', ws];
 
-export function useLibrary(ws: string) {
+export function useLibrary(ws: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: libraryKey(ws),
     staleTime: 60_000,
     queryFn: async (): Promise<Exercise[]> => {

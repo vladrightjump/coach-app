@@ -1,5 +1,5 @@
 import { today } from './days.ts';
-import type { Exercise } from './types.ts';
+import type { Exercise, Role } from './types.ts';
 import { isFor, isLogged, setsOf, type Part, type PartLog, type SetLog } from './workout.ts';
 
 /** How one section went for one person. `open` is still to come, `missed` is over. */
@@ -16,6 +16,10 @@ export function didOf(part: Pick<Part, 'id' | 'day'>, userId: string, { logs, se
   return part.day < now ? 'missed' : 'open';
 }
 
+/** Who a section can be counted for: the people of the team whose plan is open, or everyone who trains here. Nobody waits for a coach outside a team, so one is there only after doing it. */
+export const countedIn = (part: Pick<Part, 'id' | 'user_id' | 'team_id'>, members: { user_id: string; role: Role }[], { logs, sets }: Results, team?: string[]): string[] =>
+  members.filter((m) => (team ? team.includes(m.user_id) : m.role === 'client' || Boolean(part.user_id ?? part.team_id) || has(logs, part, m.user_id) || has(sets, part, m.user_id))).map((m) => m.user_id);
+
 type Around = { teams?: { id: string; people: string[] }[]; ownDays?: Set<string> };
 export type Count = { done: number; of: number; people: { id: string; did: Did }[] };
 /** How a section went for everyone who has it, finished ones first. People with their own version of the day aren't in the shared one. */
@@ -26,6 +30,8 @@ export function countOf(part: Part, people: string[], results: Results, { teams,
 }
 /** "3 of 5", or nothing when nobody has the section. */
 export const countText = ({ done, of }: Pick<Count, 'done' | 'of'>) => (of ? `${done} of ${of}` : '');
+/** The same with its look: finished when everyone is, and quiet while nobody is. */
+export const groupWent = (count: Pick<Count, 'done' | 'of'>): { did: Did; text: string } => ({ did: !count.done ? 'missed' : count.done === count.of ? 'done' : 'open', text: countText(count) });
 
 /** "2 of 5 sets", for a section that was started. Counts only what people log set by set. */
 export function setsText(part: Pick<Part, 'id' | 'items'>, userId: string, sets: SetLog[], exercises: Map<string, Exercise>): string {
