@@ -2,6 +2,7 @@
 title: Strivee's Training Features in Coach App - Plan
 type: feat
 date: 2026-12-28
+deepened: 2026-12-28
 artifact_contract: ce-unified-plan/v1
 product_contract_source: ce-brainstorm
 execution: code
@@ -31,7 +32,7 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 
 ### Key Decisions
 
-- KD1. **All of Strivee's training features are in this plan.** (session-settled: user-directed — chosen over a short list of borrowed ideas: Vlad asked for all the functionality.) Governs R1–R31.
+- KD1. **All of Strivee's training features are in this plan.** (session-settled: user-directed — chosen over a short list of borrowed ideas: Vlad asked for all the functionality.) Governs R1–R34.
 - KD2. **Selling stays out.** (session-settled: user-directed — chosen over payments in the app: the app is for Vlad, friends and a few known clients.) Storefront, coupons, packs, sales reports, media kit and waivers only serve selling, so they stay out with it.
 - KD3. **Exercises stay cards with sets, reps and weight visible at once.** (session-settled: user-directed — chosen over a tap to open each exercise: Vlad tried that version and rejected it.) Governs R1, R2.
 - KD4. **Each stage is tested by Vlad before it goes live.** (session-settled: user-directed — chosen over direct release: Vlad wants to test locally before every deploy.)
@@ -58,6 +59,9 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 - R10. The client list shows feedback of the last 7 days, and a client's page shows a month of it.
 - R11. The coach can choose when a plan becomes visible: at once, a number of days ahead at a set hour, or the whole week on a weekday and hour. A day can be shown earlier by hand.
 
+- R32. On a laptop, a client can see their whole week in seven columns, with their own weights in it. Tapping a section opens it to log.
+- R33. A person's profile has a goal with a date, equipment they have, days they can train with morning or afternoon, and what hurts. They can change it any time. The coach sees it beside the plan while writing.
+
 **Stage 3: records and scores**
 
 - R12. Records cover more than one rep max: rep maxes, times over a distance, most reps, distance, calories and holds. Each keeps its history.
@@ -76,6 +80,8 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 - R22. The coach can write a plan for someone invited who hasn't joined. It is waiting for them when they join.
 - R23. A section can have up to three versions, such as Beginner and Intermediate. The client picks one, and the app offers the same choice next time.
 - R24. One section can go to several teams at once, with one ranking for all of them. Editing it changes it for every team.
+
+- R34. The coach can name training phases for a person or a team, such as "Build, 4 weeks". The phase shows above the weeks it covers, with the weeks left until the goal date.
 
 **Stage 5: team and media**
 
@@ -206,6 +212,9 @@ stateDiagram-v2
 | U18 | Media library, tips and text styles | 5 | - |
 | U19 | Pictures and videos with a result | 5 | U6, U18 |
 | U20 | Print a week, more coaches, first steps | 5 | - |
+| U21 | The whole week for a client on a laptop | 2 | U1 |
+| U22 | Profile beside the plan | 2 | - |
+| U23 | Training phases | 4 | U4, U22 |
 
 ### PR1: Write plans faster
 
@@ -330,6 +339,31 @@ stateDiagram-v2
   - No rule means visible at once, as today.
 - **Verification:** With no rule set, nothing changes for anyone.
 
+### U21. The whole week for a client on a laptop
+
+- **Goal:** A client sees the week at once, not one day at a time.
+- **Requirements:** R32.
+- **Files:** `src/pages/Today.tsx`, `src/pages/ClientWeek.tsx`, `src/app.css`, `tests/e2e/training.e2e.ts`.
+- **Approach:** From 900 px wide, Today has Day / Week. The week reuses the coach's grid without its tools, and `prescription` with the client's own bests. Phones keep the day view.
+- **Test scenarios:**
+  - 80% of a 100 kg best reads 80 kg in the week as well as in the day.
+  - A finished section shows its result, also before it was sent.
+  - A day that is different for this person shows only their own sections.
+  - Days hidden by U8 are not in the week.
+- **Verification:** The week and the day never disagree about what is planned or done.
+
+### U22. Profile beside the plan
+
+- **Goal:** Write for the person, without opening another page.
+- **Requirements:** R33.
+- **Files:** `supabase/migrations/<stage 2>.sql`, `src/lib/social.ts`, `src/pages/Questions.tsx`, `src/pages/You.tsx`, `src/pages/Client.tsx`, `src/pages/ProfilePanel.tsx`, `src/pages/Plan.tsx`, `src/pages/Privacy.tsx`, `tests/social.test.ts`.
+- **Approach:** Add `goal_day`, `equipment` and `slots` to `intake`, whose rules already let only the person and their coaches read it. `days` stays and is kept in step with `slots`, because older versions of the app read it. The four questions stay four; the rest is filled in later from You. With one person chosen in Plan, a panel on a laptop and a sheet on a phone show the profile and the coach's private note.
+- **Test scenarios:**
+  - Answers given before this stage show unchanged.
+  - An old version of the app saves its answers and the new fields stay.
+  - A teammate can't read any of it, and the private note never reaches the client.
+- **Verification:** The coach writes a week without leaving Plan to look something up.
+
 ### PR3: Records and scores
 
 `Waits on:` PR2, merge order only. A separate release because of KD4.
@@ -339,7 +373,7 @@ stateDiagram-v2
 - **Goal:** Follow every kind of record, not only one rep max.
 - **Requirements:** R12, R13, KTD6.
 - **Files:** `supabase/migrations/<stage 3>.sql`, `src/lib/records.ts`, `src/lib/test.ts`, `src/lib/plates.ts`, `src/lib/outbox.ts`, `src/pages/Records.tsx`, `src/pages/Best.tsx`, `src/pages/Results.tsx`, `src/pages/Client.tsx`, `tests/records.test.ts`, `tests/plates.test.ts`.
-- **Approach:** The migration fills `records` from `best_lifts` and from logged tests. Records replaces the lists of best lifts and tests with one page: search, last value, change. One record shows its line, percentages from 50 to 100, and the plates for a 20 or 15 kg bar. A wrong entry can be deleted, and the best goes back to the one before.
+- **Approach:** The migration fills `records` from `best_lifts` and from logged tests. Records replaces the lists of best lifts and tests with one page: search, last value, change, and groups for lifts, running and ergs, gymnastics, and benchmarks. One record shows its line, percentages from 50 to 100, and the plates for a 20 or 15 kg bar. A wrong entry can be deleted, and the best goes back to the one before.
 - **Test scenarios:**
   - After the migration everyone's bests and tests are the same as before.
   - A better time is lower, and better meters are higher.
@@ -449,6 +483,19 @@ stateDiagram-v2
   - Everyone's sections still have one ranking without this setting.
 - **Verification:** Changing the section in one team's plan shows in the other.
 
+### U23. Training phases
+
+- **Goal:** See what a week is for, months ahead of a race.
+- **Requirements:** R34.
+- **Files:** `supabase/migrations/<stage 4>.sql`, `src/lib/phases.ts`, `src/pages/PhaseSheet.tsx`, `src/pages/Plan.tsx`, `src/pages/Month.tsx`, `tests/phases.test.ts`.
+- **Approach:** A `phases` table: person or team, name, first day, last day, optional weekly load to aim for. Phases of one target can't overlap. The week view shows the name and week number, the month view a line along the weeks, and the load bars the aim when there is one. Clients see the name of their phase, not the aim.
+- **Test scenarios:**
+  - A phase from Monday 4 January for 4 weeks ends on Sunday 31 January.
+  - An overlapping phase is refused in the database too.
+  - A person's own phase shows in place of their team's.
+  - 12 weeks before the goal day reads "12 weeks to go", and the day itself reads "Today".
+- **Verification:** Removing a phase changes no section.
+
 ### PR5: Team and media
 
 `Waits on:` PR4, merge order only. A separate release because of KD4.
@@ -508,6 +555,43 @@ stateDiagram-v2
 
 ---
 
+## Deep Analysis
+
+Done on 2026-12-28 by comparing every item of the Strivee study with this plan and with the code on `everything`. Nothing new was read from Strivee for it.
+
+### What the first plan missed
+
+| Seen in Strivee | In Coach App | Now |
+|---|---|---|
+| A client's week in seven columns on the web | One day at a time | U21 |
+| Goals, equipment and availability beside a 1:1 plan | Goal, days and pain, asked once, shown only on the client page | U22 |
+| Periodization beside a 1:1 plan | Nothing | U23 |
+| Records sorted into groups | One list | Added to U9 below |
+
+### What the code says about the hard parts
+
+- **Hiding a plan (U8) touches six places, not one.** The read policy on `workout_parts` covers the app's own queries and the checks on new logs. These skip it and need the same rule: `private.in_group_part`, `group_results`, `cheer` through it, `cheer_notice` and `due_reminders`. One function, `private.is_visible(part, person)`, should serve all of them.
+- **A log keeps its own `day`.** Moving a section that someone logged would leave the result on the old day. That is why U3 refuses it. U13 must do the same when a start day changes.
+- **`group_results` matches earlier results by section name, and only for times.** U12 therefore replaces it instead of extending it, and matches by benchmark id first and by name second.
+- **`group_results` accepts any past day with the same name.** A renamed section loses its history today. U12 fixes it only for benchmarks, which is enough.
+- **Records from two sources can disagree.** `best_lifts` is one row that is overwritten, `records` is a list. The trigger in U9 writes in one direction only, `best_lifts` to `records`. Deleting a record recalculates the best in the same database call.
+- **Results beside the plan (U5) read a lot.** A team of 20 with 8 exercises of 4 sets on 4 days is about 2,500 rows a week. Reading stays limited to the days on screen, and the month shows only finished or not, from `part_logs`.
+- **`intake` answers can be given only once.** U22 needs an edit screen before it needs new columns.
+
+### Order of work inside each stage
+
+- Stage 1: U1, U4, U2, U3. Load needs only U1, and copying needs templates.
+- Stage 2: U8 first, because every later screen has to respect it. Then U5, U6, U7, U22, U21.
+- Stage 3: U9, U10, U11, U12.
+- Stage 4: U13, U14, U23, U15, U16. U16 last, because it changes who can read a section.
+- Stage 5: U18, U19, U17, U20.
+
+### State of stage 1
+
+U1 to U4 are written on this branch but not finished: two of six new browser tests fail, and the screens weren't looked at. The migration `20261228190000_faster_plans.sql` isn't applied anywhere. Work is paused until Vlad agrees with this plan.
+
+---
+
 ## Verification Contract
 
 | When | Check | Passes when |
@@ -525,13 +609,15 @@ stateDiagram-v2
 
 - **Old versions on phones.** The app stays open for days. The "only adds things" rule and KTD9 cover it.
 - **Hidden plans leaking.** Several database functions skip the normal read rule. U8 and U16 list them and test each one.
+- **Strivee's terms.** [Section 6](https://strivee.app/terms) doesn't allow AI agents or scrapers to collect its content, or using that content for a competing product. So no agent or tool goes into Strivee again for this plan, no Strivee text, pictures or code is used, and every screen follows Coach App's own design.
 - **Plan.tsx grows too much.** U3, U4, U5, U8 and U13 all touch it. Each puts its new part in its own file.
 - **Space for videos.** A free Supabase project has a limited amount of storage. Check use before stage 5 and choose then between a paid plan and links only.
 
 ## Open Questions
 
 - Fit Level needs its own formula if Vlad wants it. Decide after stage 3, when records exist.
-- The Strivee phone app hasn't been seen, only its website for clients. If Vlad opens it, compare it with stages 3 and 4 before building them.
+- The Strivee phone app hasn't been seen, only its website for clients. Vlad can look at it themselves and describe what matters before stages 3 and 4.
+- Morning and evening sessions on one day: sections have an order but no time of day. Decide in U22, where availability gets one.
 
 ## Definition of Done
 
