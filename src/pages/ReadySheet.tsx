@@ -5,24 +5,20 @@ import { READY, type Ready } from '../lib/ready.ts';
 import type { Loose } from '../lib/spread.ts';
 import { aboutOf, findTemplates, goneFrom, KIND_NAMES, useTemplates } from '../lib/templates.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
-import { Gone } from './TemplatesSheet.tsx';
-import './section.css';
+import { FIND, LibraryRow } from './TemplatesSheet.tsx';
 
 /** Known tests, added to a section the coach can still change. */
 export function ReadySheet({ title, all, onPick, onClose }: { title: string; all: Ready[]; onPick: (ready: Ready) => void; onClose: () => void }) {
   return (
     <Sheet label={title} className="full" onClose={onClose}>
       <SheetHead title={title} />
-      <div className="ready">{all.map((r) => <Row key={r.name} name={r.name} about={r.about} onPick={() => onPick(r)} />)}</div>
+      <div className="template-sheet"><div className="rows">{all.map((r) => <LibraryRow key={r.name} name={r.name} about={r.about} kinds={['test']} onPick={() => onPick(r)} />)}</div></div>
     </Sheet>
   );
-}
-
-function Row({ name, about, gone = [], onPick }: { name: string; about: string; gone?: string[]; onPick: () => void }) {
-  return <button type="button" onClick={onPick}><span><b>{name}</b><span className="muted detail">{about}</span><Gone names={gone} /></span><Icon name="plus" size={20} /></button>;
 }
 
 type LibraryProps = {
@@ -46,21 +42,21 @@ export function LibrarySheet({ onSections, onReady, onKeep, onClose }: LibraryPr
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const fits = (r: Ready) => { const all = `${r.name} ${r.about} ${r.moves.map((m) => m[0]).join(' ')}`.toLowerCase(); return words.every((w) => all.includes(w)); };
   const groups = [
-    ...mine.map(({ name, rows }) => ({ name, rows: findTemplates(rows, text).map((t) => <Row key={t.id} name={t.name} about={aboutOf(t)} gone={library && goneFrom(t, library)} onPick={() => onSections(t.parts)} />) })),
-    { name: yours.name, rows: findBenchmarks(yours.rows, text).map((b) => <Row key={b.id} name={b.name} about={aboutBenchmark(b.part)} onPick={() => onSections([sectionOf(b)])} />) },
+    ...mine.map(({ name, rows }) => ({ name, rows: findTemplates(rows, text).map((t) => <LibraryRow key={t.id} name={t.name} about={aboutOf(t)} kinds={t.parts.map((p) => p.kind)} tags={t.tags} gone={library && goneFrom(t, library)} onPick={() => onSections(t.parts)} />) })),
+    { name: yours.name, rows: findBenchmarks(yours.rows, text).map((b) => <LibraryRow key={b.id} name={b.name} about={aboutBenchmark(b.part)} kinds={[b.part.kind]} tags={b.tags} onPick={() => onSections([sectionOf(b)])} />) },
     // The exercises of a known workout come from the coach's own library, so that has to be here first.
-    ...READY.map(({ name, all }) => ({ name, rows: library ? all.filter(fits).map((r) => <Row key={r.name} name={r.name} about={r.about} onPick={() => onReady(r)} />) : [] })),
+    ...READY.map(({ name, all }) => ({ name, rows: library ? all.filter(fits).map((r) => <LibraryRow key={r.name} name={r.name} about={r.about} kinds={['engine']} onPick={() => onReady(r)} />) : [] })),
   ].filter((g) => g.rows.length && (!only || g.name === only));
   return (
     <Sheet label="From your library" className="full" onClose={onClose}>
       <SheetHead title="From your library" />
-      <div className="ready from-library">
-        <input type="search" className="in" aria-label="Find in your library" placeholder="Name or exercise" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+      <div className="template-sheet">
+        <SearchField label="Find in your library" hint={FIND} value={text} onChange={setText} />
         <div className="chips" role="group" aria-label="Show">{[null, ...names].map((n) => <button key={n} type="button" className="chip" aria-pressed={only === n} onClick={() => setOnly(n)}>{n ?? 'All'}</button>)}</div>
         {(isError && !data) || (benchmarks.isError && !benchmarks.data) ? <Failed retry={() => { void refetch(); void benchmarks.refetch(); }} /> : (!data || !benchmarks.data) && <Loading />}
-        {groups.map((g) => <section key={g.name} aria-label={g.name}><h3>{g.name}</h3>{g.rows}</section>)}
+        {groups.map((g) => <section key={g.name} aria-label={g.name}><h3>{g.name}</h3><div className="rows">{g.rows}</div></section>)}
         {!groups.length && data && benchmarks.data && library && <p className="muted">Nothing has that in it.</p>}
-        {onKeep && <button type="button" className="btn quiet" onClick={onKeep}><Icon name="library" size={20} />Save this day as a template</button>}
+        {onKeep && <button type="button" className="btn quiet wide" onClick={onKeep}><Icon name="library" size={20} />Save this day as a template</button>}
       </div>
     </Sheet>
   );

@@ -7,7 +7,6 @@ import { embed, parseYouTube, thumbnail } from '../lib/youtube.ts';
 import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useToast } from '../ui/Toast.tsx';
-import { capital } from './Exercises.tsx';
 
 type Props = { exercise: Exercise; coach: boolean; ws: string; onClose: () => void; onEdit: () => void };
 
@@ -73,10 +72,9 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
     <>
       <SheetHead title={exercise.name}>
         {coach && <button type="button" className="ic" aria-label="Edit" onClick={onEdit}><Icon name="edit" /></button>}
-        {coach && <button type="button" className="ic" aria-label="Delete" disabled={archive.isPending} onClick={drop}><Icon name="trash" /></button>}
       </SheetHead>
       <p className="muted detail">
-        {[MEASURES.find((m) => m.id === exercise.measure)!.name, capital(exercise.equipment), capital(exercise.muscles.join(', '))].filter(Boolean).join(' · ')}
+        {[MEASURES.find((m) => m.id === exercise.measure)!.name, exercise.equipment, exercise.muscles.join(', ')].filter(Boolean).join(', ')}
       </p>
       {main && (watching === main.id ? (
         <div className="player">
@@ -123,6 +121,7 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
       {coach && exercise.synonyms.length > 0 && (
         <section><h3>Also found as</h3><p className="muted detail" style={{ marginTop: 6 }}>{exercise.synonyms.join(', ')}</p></section>
       )}
+      {coach && <section><button type="button" className="btn quiet alert" disabled={archive.isPending} onClick={drop}><Icon name="trash" size={18} />Delete</button></section>}
     </>
   );
 }

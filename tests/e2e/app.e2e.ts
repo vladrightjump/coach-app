@@ -110,7 +110,7 @@ test('a coach invites, cancels and removes', async ({ page, baseURL }) => {
   await page.getByRole('link', { name: test.info().project.name === 'phone' ? /Mihai/ : 'Open page' }).click();
   await page.getByRole('button', { name: 'Remove Mihai' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove Mihai' }).click();
-  await expect(page.getByText('No clients yet')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Three first steps' })).toBeVisible();
 });
 
 test('a client joins with a link and can only look', async ({ page }) => {

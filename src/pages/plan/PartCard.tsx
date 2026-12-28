@@ -18,6 +18,8 @@ import { dayName, toDay, type Place } from './days.ts';
 /** What every card of the plan needs to know. */
 export type CardView = Place & {
   phone: boolean;
+  /** Some of the shown sections aren't for everyone, so the others say that they are. */
+  mixed: boolean;
   /** Written for the chosen person or team, not shared with them. */
   isTarget: (p: Part) => boolean;
   /** Can be dragged to another day. */
@@ -49,8 +51,8 @@ export type CardView = Place & {
 const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.also_teams?.length ? (['teams'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const)), ...extrasOf(p)];
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
-export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
-  const { phone, isTarget, canMove, theirs, team, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
+export function PartCard({ part: p, n, someLater, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ someLater: boolean; view: CardView }) {
+  const { phone, mixed, isTarget, canMove, theirs, team, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
   const on = ticks.on?.has(p.id) ?? false;
   const later = !forCoach && isHidden(p);
   const how = went?.(p);
@@ -58,7 +60,7 @@ export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /
   return (
     <div className="tickable" data-on={on} data-ticking={ticks.on !== null} {...ticks.card(p.id, phone)}>
       <Link {...toDay(view, p.day, p.id)} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on && canMove(p)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
-        <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p, later && mixed)} /></span>
+        <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p, later && someLater)} /></span>
         {exercises && (
           <>
             {timeAndEffort(p) && <span className="muted detail">{timeAndEffort(p)}</span>}
@@ -67,7 +69,7 @@ export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /
             {hasVersions(p) && <span className="detail">{versionsOf(p).length} versions: {versionsOf(p).map((v) => v.name).join(', ')}</span>}
             {p.note && <Note flat className="detail muted" text={p.note} />}
             {isTarget(p) && also && <span className="detail muted">{also}</span>}
-            {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For everyone'}</span>}
+            {!isTarget(p) && (p.team_id || mixed) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For everyone'}</span>}
           </>
         )}
         {p.start_id && programDay?.(p) && <span className="detail muted">{programDay(p)}</span>}

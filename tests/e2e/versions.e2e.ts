@@ -155,10 +155,7 @@ test('a coach reads results by version, also of one that is gone', async ({ page
   await shot(page, 'versions-plan');
   // The page of everyone: a best for each version.
   await page.goto(`/plan?day=${DAY}`);
-  if (phone()) {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'See results' }).click();
-  } else await page.getByRole('button', { name: 'See results', exact: true }).click();
+  await page.getByRole('button', { name: 'See results', exact: true }).click();
   const beside = phone() ? page.locator('dialog.side-sheet') : page.getByRole('complementary');
   await expect(beside).toContainText('Best 10:00, Mihai, Easier');
   await expect(beside).toContainText('Best 11:40, Elena, As written');

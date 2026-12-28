@@ -23,7 +23,7 @@ const more = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name }).click();
 };
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Training phase' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Training phases' });
 const day = (page: Page, name: string) => page.locator('.week').getByRole('region', { name, exact: true });
 
 test.beforeEach(({ page }) => page.clock.install({ time: NOW }));
@@ -32,7 +32,7 @@ test('a coach names the weeks of a team, and takes it back', async ({ page }) =>
   const state = await serve(page, 'coach');
   group(state);
   await signIn(page, '/plan?who=team-1');
-  await more(page, 'Training phase');
+  await more(page, 'Training phases');
   await sheet(page).getByRole('button', { name: 'Add a phase' }).click();
   await sheet(page).getByRole('button', { name: 'Build', exact: true }).click();
   await expect(sheet(page).getByLabel('Name', { exact: true })).toHaveValue('Build');
@@ -80,7 +80,7 @@ test('two phases on the same days are refused with the reason', async ({ page })
   group(state);
   state.phases.push(phase('phase-1'));
   await signIn(page, '/plan?who=team-1');
-  await more(page, 'Training phase');
+  await more(page, 'Training phases');
   await sheet(page).getByRole('button', { name: 'Add a phase' }).click();
   // The next one starts after the last.
   await expect(sheet(page).getByLabel('First day')).toHaveValue('2027-01-18');
@@ -105,7 +105,7 @@ test('everyone together has no phase, and the sheet says why', async ({ page }) 
   await signIn(page, '/plan');
   await expect(day(page, 'Monday')).toBeVisible();
   await expect(page.locator('.phase-line')).toHaveCount(0);
-  await more(page, 'Training phase');
+  await more(page, 'Training phases');
   await expect(sheet(page)).toContainText('A phase is for a team or for one person');
   await expect(sheet(page).getByRole('button', { name: 'Add a phase' })).toHaveCount(0);
 });

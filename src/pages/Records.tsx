@@ -7,6 +7,7 @@ import { dayText, groupOf, GROUPS, isNew, linesOf, recordText, recordTitle, sinc
 import { loggedText, sinceText } from '../lib/scores.ts';
 import type { Exercise } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { BenchmarkSheet } from './BenchmarkSheet.tsx';
 import { AddRecord, RecordSheet } from './RecordSheet.tsx';
@@ -53,7 +54,7 @@ export function Records({ userId, head }: { userId: string; head: (add: ReactNod
           </div>
         ) : (
           <>
-            {rows.length > SEARCH_PAST && <input type="search" className="in" aria-label="Search records" placeholder="Search records" value={typed} onChange={(e) => setTyped(e.target.value)} />}
+            {rows.length > SEARCH_PAST && <SearchField label="Search records" value={typed} onChange={setTyped} />}
             {!found.length && <p className="muted" role="status">No record with “{typed.trim()}”.</p>}
             {GROUPS.map(({ id, name }) => {
               const all = found.filter((r) => r.group === id);

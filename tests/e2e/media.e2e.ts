@@ -110,6 +110,7 @@ test('a coach writes tips with styles and adds media to a section, and a copy ke
   await page.getByRole('button', { name: 'More for Squats' }).click();
   await sheet(page).getByRole('button', { name: 'Tips for them None' }).click();
   const box = sheet(page).getByRole('textbox', { name: 'Tips for them' });
+  await expect(sheet(page).getByRole('group', { name: 'Text style' })).toHaveCount(0);
   await box.fill('Stay low');
   await box.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 8));
   await sheet(page).getByRole('button', { name: 'Bold' }).click();

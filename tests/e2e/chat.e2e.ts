@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serve, signIn, type State } from './server.ts';
 
+const phone = () => test.info().project.name === 'phone';
+
 const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(500); // Lets the motion finish.
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-${name}.png` });
@@ -113,7 +115,7 @@ test('a coach turns the chat on, and it is in the inbox', async ({ page }) => {
   await signIn(page, '/clients');
   await team(page).click();
   const sheet = page.getByRole('dialog', { name: 'Morning' });
-  const on = sheet.getByRole('switch', { name: /Group chat/ });
+  const on = sheet.getByRole('switch', { name: /Team chat/ });
   await expect(on).not.toBeChecked();
   await expect(sheet).toContainText('Everyone in the team and all coaches can read it');
   await on.check();
@@ -132,7 +134,7 @@ test('a new team can start with a chat', async ({ page }) => {
   await signIn(page, '/clients');
   await page.getByRole('button', { name: 'New team' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Evening');
-  await page.getByRole('switch', { name: /Group chat/ }).check();
+  await page.getByRole('switch', { name: /Team chat/ }).check();
   await page.getByRole('button', { name: 'Save the team' }).click();
   await expect.poll(() => state.teams).toMatchObject([{ name: 'Evening', chat: true }]);
 });
@@ -171,7 +173,8 @@ test('a coach writes to several people, each in their own talk', async ({ page }
   const state = await serve(page, 'coach');
   state.people.push(person('user-3', 'Elena'), person('user-4', 'Dan'));
   await signIn(page, '/clients');
-  await page.getByRole('button', { name: 'Select' }).click();
+  if (phone()) await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole(phone() ? 'menuitem' : 'button', { name: 'Select' }).click();
   const bar = page.getByRole('region', { name: 'Ticked people' });
   await expect(bar.getByRole('button', { name: 'Write to' })).toBeDisabled();
   for (const name of ['Mihai', 'Dan']) await page.getByRole('checkbox', { name: new RegExp(name) }).click();

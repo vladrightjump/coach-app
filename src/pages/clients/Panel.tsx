@@ -12,7 +12,7 @@ import { DueLine } from './Due.tsx';
 import type { Row } from './states.ts';
 
 /** Why someone needs the coach, and a quick way to answer. */
-export function Panel({ row }: { row: Row }) {
+export function Panel({ row, hidden }: { row: Row; /** While people are ticked. What is typed in it stays. */ hidden: boolean }) {
   const me = useMember();
   const toast = useToast();
   const { state, reach } = row;
@@ -26,7 +26,7 @@ export function Panel({ row }: { row: Row }) {
   const high = Math.max(...bars.map((b) => b.kg));
   const empty = addDays(reach.last && reach.last > today() ? reach.last : today(), 1);
   return (
-    <aside className={`card panel ${state.tint ?? 'plain-card'}`} aria-label={row.name}>
+    <aside className={`card panel ${state.tint ?? 'plain-card'}`} aria-label={row.name} hidden={hidden}>
       <header><h2>{row.name}</h2><Link to="/clients/$id" params={{ id: row.user_id }} className="btn quiet">Open page</Link></header>
       <p>{quote ? `“${quote}”` : state.text}</p>
       <FeltWeek felt={row.felt} />

@@ -4,6 +4,7 @@ import { usePeople } from '../lib/data.ts';
 import { usePrograms, useStarts } from '../lib/programHooks.ts';
 import { aboutProgram, whoLine } from '../lib/programs.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { LibraryHead } from './Library.tsx';
 import { NEW, ProgramForm } from './ProgramForm.tsx';
@@ -32,7 +33,7 @@ export function Programs() {
   return (
     <>
       <LibraryHead action={<button type="button" className="btn" onClick={() => setMaking(true)}><Icon name="plus" />New program</button>}>
-        {all.length > 0 && <div className="template-finder"><Icon name="search" /><input type="search" className="in" aria-label="Find a program" placeholder="Find a program" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></div>}
+        {all.length > 0 && <SearchField label="Find a program" value={text} onChange={setText} />}
       </LibraryHead>
       {needed.some((q) => q.isError && !q.data) ? <Failed retry={() => needed.forEach((q) => void q.refetch())} /> : needed.some((q) => !q.data) ? <Loading /> : !all.length ? (
         <div className="empty">
@@ -62,7 +63,7 @@ export function Programs() {
           {!found.length && <p className="muted" role="status">{listed.length ? 'No program has that in its name.' : 'All your programs are archived.'}</p>}
         </>
       )}
-      {making && <ProgramForm title="New program" button="Write its days" start={NEW} parts={[]} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setMaking(false)} />}
+      {making && <ProgramForm title="New program" button="Next" start={NEW} parts={[]} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setMaking(false)} />}
     </>
   );
 }

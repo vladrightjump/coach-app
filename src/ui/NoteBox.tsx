@@ -4,7 +4,7 @@ import './media.css';
 
 const MOST = 4000;
 type Props = { label: string; value: string; onChange: (text: string) => void; placeholder?: string; autoFocus?: boolean };
-/** A box for a note or tips, with tools for the selected text above it. */
+/** A box for a note or tips. The tools for the selected text stand over what is above it, only while someone writes, so nothing on the page moves. */
 export function NoteBox({ label, value, onChange, placeholder, autoFocus = false }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   /** The selection to put back once the new text is in the box. */

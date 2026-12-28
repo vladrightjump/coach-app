@@ -3,9 +3,10 @@ import { useLibrary } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import type { Loose } from '../lib/spread.ts';
 import { aboutOf, ANY, goneFrom, KIND_NAMES, kindOf, MOST_TAGS, narrow, tagsFrom, tagsIn, useTemplateActions, useTemplates, type Narrow, type Template, type TemplateKind } from '../lib/templates.ts';
-import { SECTIONS, type Exercise } from '../lib/types.ts';
+import { SECTIONS, type Exercise, type SectionKind } from '../lib/types.ts';
 import { newId } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -26,8 +27,8 @@ export function TemplatesSheet({ kinds, onPick, keep, onClose }: Props) {
   const [by, setBy] = useState(ANY);
   const all = (data ?? []).filter((t) => kinds.includes(t.kind));
   return (
-    <Sheet label="Templates" className="full" onClose={onClose}>
-      <SheetHead title="Templates" />
+    <Sheet label="From your library" className="full" onClose={onClose}>
+      <SheetHead title="From your library" />
       {isError && !data ? <Failed retry={() => void refetch()} /> : !data ? <Loading /> : (
         <div className="template-sheet">
           {all.length > 0
@@ -40,9 +41,11 @@ export function TemplatesSheet({ kinds, onPick, keep, onClose }: Props) {
   );
 }
 
+/** What the search of the library looks at. */
+export const FIND = 'Name, exercise or tag';
 type Filter = { by: Narrow; onChange: (by: Narrow) => void };
 export const TemplateFinder = ({ by, onChange }: Filter) => (
-  <div className="template-finder"><Icon name="search" /><input type="search" className="in" aria-label="Find a template" placeholder="Name, exercise or tag" value={by.text} onChange={(e) => onChange({ ...by, text: e.target.value })} autoComplete="off" /></div>
+  <SearchField label="Find a template" hint={FIND} value={by.text} onChange={(text) => onChange({ ...by, text })} />
 );
 
 type ListProps = Filter & {
@@ -70,11 +73,7 @@ export function TemplateList({ all, library, kinds = KINDS, by, onChange, openId
       <p className="hide" role="status">{found.length === 1 ? '1 template' : `${found.length} templates`}</p>
       <div className="rows">
         {found.map((t) => (
-          <button key={t.id} type="button" className="row template-row" aria-current={t.id === openId} onClick={() => onPick(t)}>
-            <Colors template={t} />
-            <span><b>{t.name}</b><span className="muted detail about">{aboutOf(t)}</span>{library && <Gone names={goneFrom(t, library)} />}</span>
-            {t.tags.length > 0 && <span className="muted detail tags">{t.tags.join(', ')}</span>}
-          </button>
+          <LibraryRow key={t.id} name={t.name} about={aboutOf(t)} kinds={t.parts.map((p) => p.kind)} tags={t.tags} gone={library && goneFrom(t, library)} open={t.id === openId} onPick={() => onPick(t)} />
         ))}
       </div>
       {!found.length && (
@@ -86,10 +85,18 @@ export function TemplateList({ all, library, kinds = KINDS, by, onChange, openId
     </div>
   );
 }
+type RowProps = { name: string; about: string; kinds: SectionKind[]; tags?: string[]; gone?: string[]; /** It is open beside the list. */ open?: boolean; onPick: () => void };
+/** One thing of the library, the same in every list of them. */
+export const LibraryRow = ({ name, about, kinds, tags = [], gone = [], open, onPick }: RowProps) => (
+  <button type="button" className="row template-row" aria-current={open} onClick={onPick}>
+    <Colors kinds={kinds} />
+    <span><b>{name}</b><span className="muted detail about">{about}</span><Gone names={gone} /></span>
+    {tags.length > 0 && <span className="muted detail tags">{tags.join(', ')}</span>}
+  </button>
+);
 /** One thin mark for each kind of training in it. The row says in words what it has. */
-function Colors({ template }: { template: Template }) {
-  const kinds = new Set(template.parts.map((p) => p.kind));
-  const shown = SECTIONS.filter((s) => kinds.has(s.id));
+function Colors({ kinds }: { kinds: SectionKind[] }) {
+  const shown = SECTIONS.filter((s) => kinds.includes(s.id));
   return <span className="colors" aria-hidden="true" title={shown.map((s) => s.name).join(', ')}>{shown.map((s) => <i key={s.id} className={s.id} />)}</span>;
 }
 export const Gone = ({ names }: { names: string[] }) => (names.length ? <span className="detail gone">{names.join(', ')} {names.length > 1 ? 'are' : 'is'} no longer in your library</span> : null);
@@ -111,11 +118,11 @@ export function TagsField({ text, known, onChange }: { text: string; known: stri
 }
 
 /** Asks for a name and tags, and keeps the sections under them. */
-export function SaveTemplate({ parts, kind = kindOf(parts), name, onClose }: { parts: Loose[]; kind?: TemplateKind; name: string; onClose: () => void }) {
+export function SaveTemplate({ parts, kind = kindOf(parts), name, onSaved, onClose }: { parts: Loose[]; kind?: TemplateKind; name: string; onSaved?: (id: string) => void; onClose: () => void }) {
   const title = `Save the ${kind} as a template`;
-  return <Sheet label={title} onClose={onClose}><SheetHead title={title} /><SaveForm parts={parts} kind={kind} start={name} /></Sheet>;
+  return <Sheet label={title} onClose={onClose}><SheetHead title={title} /><SaveForm parts={parts} kind={kind} start={name} onSaved={onSaved} /></Sheet>;
 }
-function SaveForm({ parts, kind, start }: { parts: Loose[]; kind: TemplateKind; start: string }) {
+function SaveForm({ parts, kind, start, onSaved }: { parts: Loose[]; kind: TemplateKind; start: string; onSaved?: (id: string) => void }) {
   const me = useMember();
   const toast = useToast();
   const close = useClose();
@@ -133,7 +140,7 @@ function SaveForm({ parts, kind, start }: { parts: Loose[]; kind: TemplateKind; 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!said) return;
-    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, tags, name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); } });
+    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, tags, name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); onSaved?.(old?.id ?? id); } });
   }
   return (
     <form className="stack" onSubmit={submit}>

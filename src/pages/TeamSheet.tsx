@@ -42,12 +42,10 @@ function Content({ ws, team, members, me }: Props) {
   }
   return (
     <>
-      <SheetHead title={team?.name ?? 'New team'}>
-        {team && <button type="button" className="ic" aria-label="Delete the team" disabled={archive.isPending} onClick={remove}><Icon name="trash" /></button>}
-      </SheetHead>
+      <SheetHead title={team?.name ?? 'New team'} />
       <form onSubmit={(e) => { e.preventDefault(); store(); }}>
         <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" placeholder="Morning group" /></label>
-        <div className="chat-switch"><Toggle label="Group chat" detail={team?.chat && !chat ? 'Nobody can write any more. What was said stays to read.' : 'Everyone in the team and all coaches can read it. Someone new sees what is written after they join.'} checked={chat} onChange={setChat} /></div>
+        <div className="chat-switch"><Toggle label="Team chat" detail={team?.chat && !chat ? 'Nobody can write any more. What was said stays to read.' : 'Everyone in the team and all coaches can read it. Someone new sees what is written after they join.'} checked={chat} onChange={setChat} /></div>
         <fieldset className="plain members"><legend>Who is in it</legend>
           {members.map((m) => (
             <label key={m.user_id} className="between toggle">
@@ -56,6 +54,7 @@ function Content({ ws, team, members, me }: Props) {
             </label>
           ))}
         </fieldset>
+        {team && <button type="button" className="btn quiet wide alert" disabled={archive.isPending} onClick={remove}><Icon name="trash" size={18} />Delete the team</button>}
         {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
         <div className="pinned stack">
           <button className="btn wide tall" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save the team'}</button>

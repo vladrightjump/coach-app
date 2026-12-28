@@ -40,7 +40,7 @@ type SectionProps = {
   onChange: Change;
   onMore: () => void;
   /** Opens the ready-made fitness tests. */
-  onReady: () => void;
+  onReady?: () => void;
   /** What it is dragged by. */
   handle: ReactNode;
 };
@@ -133,7 +133,7 @@ export function Section({ letter, value: section, version, onVersion, team, fres
         </ul>
       )}
       {value.items.length < MOST_ITEMS && (phone ? <button type="button" className="btn quiet wide" onClick={() => setFinding(true)}><Icon name="plus" size={20} />Add an exercise</button> : search)}
-      {test && (single || !value.items.length) && value.items.length < MOST_ITEMS && <button type="button" className="btn quiet wide" disabled={!library.length} onClick={onReady}>Pick a fitness test</button>}
+      {onReady && test && (single || !value.items.length) && value.items.length < MOST_ITEMS && <button type="button" className="btn quiet wide" disabled={!library.length} onClick={onReady}>Pick a fitness test</button>}
       {finding && <Sheet label="Add an exercise" className="full" onClose={() => setFinding(false)}><SheetHead title={`Add to ${title}`} />{search}</Sheet>}
       {value.note || noting
         ? <NoteBox label={`Note for ${title}`} value={value.note} autoFocus={noting} onChange={(note) => { setNoting(true); onChange((old) => ({ ...old, note })); }} placeholder="3 rounds, 1 min rest between them" />

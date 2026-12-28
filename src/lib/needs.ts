@@ -28,8 +28,8 @@ export function runwayOf(reach: Reach, now = today()): RunwayState {
   return { state: 'out', words: due ? (end === now ? 'Due today' : `Was due ${dayMonth(end)}`) : end === now ? 'Runs out today' : 'Nothing after today' };
 }
 
-/** The same words for a narrow row, where the color next to them helps. */
-export const shortReach = (words: string) => ({ 'No plan yet': 'No plan', 'Nothing after today': 'Empty' })[words] ?? words.replace(/^Until (.)/, (_, c: string) => c.toUpperCase());
+/** The same words for a narrow row, where the color next to them helps. "Until" stays, because a plan can also be due. */
+export const shortReach = (words: string) => ({ 'No plan yet': 'No plan', 'Nothing after today': 'Empty' })[words] ?? words;
 
 /** How one day felt: what one person said, or the average of a team. */
 export type Felt = { feel: number; energy: number; said: number; pain: string[]; note: string };

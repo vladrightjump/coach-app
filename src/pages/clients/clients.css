@@ -1,6 +1,6 @@
 /* The list of clients, the panel beside it, and what both share with the page of one client. */
 .clients-head .tools { gap: var(--space-2) }
-.client-find { max-width: 420px; margin-bottom: var(--space-3) }
+.clients .search-field { margin-bottom: var(--space-3) }
 .client-filters { margin: 0 0 var(--space-4) } .client-filters .chip { max-width: 260px } .client-filters .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .client-table th { white-space: nowrap } .client-table td { height: 68px } .client-table .runway { overflow-wrap: anywhere } .client-table .who-cell { text-align: left } .client-table td:nth-child(4) { white-space: nowrap; font-variant-numeric: tabular-nums }
 .who-cell[role='checkbox'] { padding-right: var(--space-2) }
@@ -24,8 +24,8 @@
 
 @media (max-width: 1140px) { .clients { grid-template-columns: minmax(0, 1fr) 300px } .client-table :is(th, td):nth-child(5) { display: none } .client-table td:nth-child(4) { border-radius: 0 18px 18px 0 } }
 @media (max-width: 900px) {
-  .clients { display: block } .client-find { max-width: none }
-  .clients-head:not([data-ticking='true']) .btn { width: var(--size-tap); min-height: var(--size-tap); padding: 0; border-radius: var(--radius-choice) } .clients-head:not([data-ticking='true']) .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .clients { display: block }
+  .clients-head .btn { min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice); font-size: 15px } .clients-head .tools > .menu { order: 1 }
   .client-filters { margin: 0 calc(var(--space-4) * -1) var(--space-2) }
   .client-lines .goes { flex: 0 1 auto; max-width: 46%; display: grid; justify-items: end; text-align: right } .client-lines .check { margin-left: var(--space-2) }
   .client-about { margin: 0 0 var(--space-4) }

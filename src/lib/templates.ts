@@ -49,7 +49,9 @@ export const narrow = (all: Template[], { text, kind, training, tag }: Narrow): 
 
 /** As many as the database keeps. */
 export const MOST_TAGS = 10;
-export const tagsIn = (all: Pick<Template, 'tags'>[]): string[] => [...new Set(all.flatMap((t) => t.tags))].sort((a, b) => a.localeCompare(b));
+/** CrossFit comes right after HYROX, as in the other lists. */
+const orderOf = (tag: string) => (tag === 'CrossFit' ? 'HYROX CrossFit' : tag);
+export const tagsIn = (all: Pick<Template, 'tags'>[]): string[] => [...new Set(all.flatMap((t) => t.tags))].sort((a, b) => orderOf(a).localeCompare(orderOf(b)));
 /** Reads tags between commas. One that is in use keeps its spelling, so "hyrox" and "HYROX" are the same. */
 export function tagsFrom(text: string, known: string[]): string[] {
   const spelled = new Map(known.map((t) => [t.toLowerCase(), t]));

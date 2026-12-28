@@ -41,15 +41,10 @@ function group(state: State) {
 }
 const day = (page: Page, name: string) => page.locator('.week').getByRole('region', { name, exact: true });
 const card = (page: Page, on: string, name: string) => day(page, on).getByRole('link', { name: new RegExp(name) });
-/** Opens what stands beside the plan: a button on a laptop, a line in More on a phone. */
+/** Opens what stands beside the plan: a panel on a laptop, a sheet on a phone. */
 async function look(page: Page, name: string): Promise<Locator> {
-  if (phone()) {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name }).click();
-    return page.locator('dialog.side-sheet');
-  }
   await page.getByRole('button', { name, exact: true }).click();
-  return page.getByRole('complementary');
+  return phone() ? page.locator('dialog.side-sheet') : page.getByRole('complementary');
 }
 const section = (inside: Locator, name: string) => inside.getByRole('button', { name: new RegExp(name) });
 
@@ -108,6 +103,7 @@ test('a team and everyone are counted, without people who have their own day', a
   await expect(panel.getByRole('heading', { name: 'Morning' })).toBeVisible();
   await expect(panel.getByRole('group')).toHaveCount(0);
   await expect(section(panel, 'Intervals')).toContainText('Best 29:15, Elena');
+  await expect(section(panel, 'Heavy squats')).toContainText('Started: Mihai. Not yet: Elena');
   await expect(panel.getByText('Friday')).toHaveCount(0);
   await expect(panel.getByText('Hard, energy okay on average')).toBeVisible();
   await shot(page, 'beside-team');

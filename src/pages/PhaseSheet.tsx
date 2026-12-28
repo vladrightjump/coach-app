@@ -30,7 +30,7 @@ export function PhaseSheet({ to, name, day, onClose }: Props) {
   const theirs = (phases.data ?? []).filter((p) => p.user_id === to.user_id && p.team_id === to.team_id);
   const pages = ready ? Object.fromEntries([['new', 'New phase', null] as const, ...theirs.map((p) => [p.id, p.name, p] as const)].map(([id, title, phase]) => [id, { title, content: <Form to={to} all={theirs} phase={phase} day={day} /> }])) : {};
   return (
-    <PagedSheet title="Training phases" label="Training phase" pages={pages} guard onClose={onClose}>
+    <PagedSheet title="Training phases" pages={pages} guard onClose={onClose}>
       {!name ? <p className="muted">A phase is for a team or for one person, because not everyone trains for the same thing. Pick a team or a person above the plan first.</p>
         : failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} />
         : !ready ? <Loading />
@@ -106,7 +106,7 @@ function Form({ to, all, phase, day }: { to: Target; all: Phase[]; phase: Phase 
         <small>Up to {MOST_WORDS} words, with commas between them. People see them on that day.</small>
         <div className="focus-days">{WEEK.map((d, i) => <label key={d}>{d}<input className="in" value={focus[i]} onChange={(e) => setFocus(focus.with(i, e.target.value))} autoComplete="off" autoCapitalize="none" placeholder={i === 0 ? 'strength, core' : undefined} /></label>)}</div>
       </fieldset>
-      {phase && <button type="button" className="btn quiet wide" disabled={busy} onClick={() => void drop(phase)}>{remove.isPending ? 'Deleting' : 'Delete the phase'}</button>}
+      {phase && <button type="button" className="btn quiet wide alert" disabled={busy} onClick={() => void drop(phase)}><Icon name="trash" size={18} />{remove.isPending ? 'Deleting' : 'Delete the phase'}</button>}
       <div className="pinned stack">
         {(problem || error) && <p className="alert detail" role="alert">{problem || explain(error)}</p>}
         <button className="btn wide" disabled={busy || Boolean(problem)}>{save.isPending ? 'Saving' : 'Save the phase'}</button>

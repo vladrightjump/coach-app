@@ -10,15 +10,17 @@ import { goneFrom, MOST_TAGS, tagsFrom, tagsIn, useTemplateActions } from '../li
 import { usePartActions, type DaySave } from '../lib/training.ts';
 import { newId, titleOf, type PartDraft } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
 import { choicesOf } from './plan/choices.ts';
+import { NewSection } from './NewSection.tsx';
 import { SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
 import { EditForm, WrittenSection } from './Templates.tsx';
-import { Gone, TagsField } from './TemplatesSheet.tsx';
+import { FIND, Gone, TagsField } from './TemplatesSheet.tsx';
 
 const YOURS = 'Yours';
 const doers = (lines: BenchmarkLine[]) => new Set(lines.flatMap((l) => l.people.map((p) => p.userId))).size;
@@ -37,6 +39,7 @@ export function Benchmarks() {
   const { saveDay } = usePartActions(me.workspaceId);
   const { open: openId, show, hide } = useOpened('/benchmarks');
   const [text, setText] = useState('');
+  const [writing, setWriting] = useState(false);
   /** A tag, or the own ones. */
   const [only, setOnly] = useState<string | null>(null);
   const [doing, setDoing] = useState<'send' | 'edit' | null>(null);
@@ -61,7 +64,7 @@ export function Benchmarks() {
   const chips = [null, ...(mine.data?.length ? [YOURS] : []), ...tagsIn(all)];
   return (
     <>
-      <LibraryHead><div className="template-finder"><Icon name="search" /><input type="search" className="in" aria-label="Find a benchmark" placeholder="Name, exercise or tag" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></div></LibraryHead>
+      <LibraryHead action={<button type="button" className="btn" onClick={() => setWriting(true)}><Icon name="plus" />New benchmark</button>}><SearchField label="Find a benchmark" hint={FIND} value={text} onChange={setText} /></LibraryHead>
       {needed.some((q) => q.isError && !q.data) ? <Failed retry={() => needed.forEach((q) => void q.refetch())} /> : needed.some((q) => !q.data) ? <Loading /> : (
         <div className="library">
           <div className="template-list benchmark-list">
@@ -86,6 +89,7 @@ export function Benchmarks() {
             : <aside className="panel idle template-panel"><h2>Pick a benchmark</h2><p className="muted">You see the workout here, with everyone's best and last result.</p></aside>}
         </div>
       )}
+      {writing && <NewSection what="benchmark" onSaved={(id) => { setWriting(false); show(id); }} onClose={() => setWriting(false)} />}
       {open && doing === 'edit' && <Sheet label="Name and tags" onClose={() => setDoing(null)}><SheetHead title="Name and tags" /><EditForm template={open} what="benchmark" taken={all} known={tagsIn(all)} /></Sheet>}
       {open && doing === 'send' && (
         <SendSheet verb="Add" what={open.name} sections={[sectionOf(open)]} first={today()} to={[]} choices={choicesOf(me.userId, members, teams.data)} onSent={sent} onClose={() => setDoing(null)} />
@@ -105,7 +109,7 @@ function Inside({ benchmark: b, lines, names, gone, deleting, onSend, onEdit, on
   const { unit } = useMember().settings;
   return (
     <>
-      <SheetHead title={b.name}>{b.own && <button type="button" className="ic" aria-label="Delete" disabled={deleting} onClick={onDelete}><Icon name="trash" /></button>}</SheetHead>
+      <SheetHead title={b.name} />
       <p className="muted detail">{[`${headOf(b.part)}.`, b.tags.join(', ')].filter(Boolean).join(' ')}</p>
       <Gone names={gone} />
       <WrittenSection letter="" part={b.part} />
@@ -123,8 +127,9 @@ function Inside({ benchmark: b, lines, names, gone, deleting, onSend, onEdit, on
           </ul>
         </section>
       ))}
+      {b.own && <button type="button" className="btn quiet alert" disabled={deleting} onClick={onDelete}><Icon name="trash" size={18} />Delete</button>}
       <div className="template-actions">
-        <button type="button" className="btn" onClick={onSend}>Add to plan</button>
+        <button type="button" className="btn" onClick={onSend}>Add to the plan</button>
         {b.own && <button type="button" className="btn quiet" onClick={onEdit}>Name and tags</button>}
       </div>
     </>

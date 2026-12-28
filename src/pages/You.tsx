@@ -65,6 +65,40 @@ export function You() {
   }
   const anyNotice = me.settings.remind || me.settings.cheer_notes || me.settings.message_notes || me.settings.team_notes;
   const toggle = (key: Notice, label: string, detail?: string) => <Toggle label={label} detail={detail} checked={me.settings[key]} disabled={asking} onChange={(on) => void notice(key, on)} />;
+  const lifts = (
+    <>
+      <div className="between"><h2 className="sub">Your best lifts</h2>
+        <Segment label="Weights in" options={[{ value: 'kg', name: 'kg' }, { value: 'lb', name: 'lb' }]} value={me.settings.unit} onChange={(unit) => save({ unit })} />
+      </div>
+      <BestLifts userId={me.userId} />
+      <div className="between"><span>Body weight{body.data ? `: ${weight(body.data, me.settings.unit)}` : ''}</span><button type="button" className="see small" disabled={!body.isSuccess} onClick={() => setOpen('body')}>{body.data ? 'Change' : 'Add'}</button></div>
+      {client && <SettingRow name="Your answers" value="Goal, days, what hurts" onOpen={() => setOpen('answers')} />}
+    </>
+  );
+  const notices = (
+    <>
+      <h2 className="sub">Notices</h2>
+      {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
+      {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
+      {(!client || chats || me.settings.team_notes) && toggle('team_notes', 'Tell me when someone writes in a team chat')}
+      {toggle('cheer_notes', 'Tell me when someone cheers')}
+      {anyNotice && !allowed && <p className="muted detail" style={{ marginTop: 12 }}>This device doesn't get them yet. <button type="button" className="see small" disabled={asking} onClick={() => void allow()}>Allow them here</button></p>}
+      <h2 className="sub" style={{ marginTop: 28 }}>The group</h2>
+      <Toggle label="Hide my results from the group" detail={client ? `${me.coach} still sees them` : undefined} checked={me.settings.hidden} onChange={(hidden) => save({ hidden })} />
+    </>
+  );
+  const account = (
+    <>
+      <InstallCard />
+      {client && <Link to="/exercises" className="btn quiet wide">All exercises and videos</Link>}
+      {!client && <Link to="/today" className="btn quiet wide">Your own training today</Link>}
+      {!client && <Link to="/group" className="btn quiet wide">Results of the group</Link>}
+      {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
+      <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
+      {client && <button type="button" className="btn quiet wide alert" onClick={() => setOpen('stop')}>Stop training with {me.coach}</button>}
+      <p className="muted detail">{client ? 'Client' : 'Coach'} in {me.workspace}. <a href="/privacy">Privacy</a></p>
+    </>
+  );
   return (
     <>
       <div className="head">
@@ -74,37 +108,10 @@ export function You() {
         </span>
         <span className="muted detail email">{email}</span>
       </div>
+      {/* A coach comes here for the plans and the people first. On a laptop those stand on the left. */}
       <div className="notes you">
-        <section>
-          <div className="between"><h2 className="sub">Your best lifts</h2>
-            <Segment label="Weights in" options={[{ value: 'kg', name: 'kg' }, { value: 'lb', name: 'lb' }]} value={me.settings.unit} onChange={(unit) => save({ unit })} />
-          </div>
-          <BestLifts userId={me.userId} />
-          <div className="between"><span>Body weight{body.data ? `: ${weight(body.data, me.settings.unit)}` : ''}</span><button type="button" className="see small" disabled={!body.isSuccess} onClick={() => setOpen('body')}>{body.data ? 'Change' : 'Add'}</button></div>
-          {client && <SettingRow name="Your answers" value="Goal, days, what hurts" onOpen={() => setOpen('answers')} />}
-        </section>
-        <section className="members">
-          {!client && <UsualRule />}
-          {!client && <Coaches />}
-          <h2 className="sub">Notices</h2>
-          {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
-          {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
-          {(!client || chats || me.settings.team_notes) && toggle('team_notes', 'Tell me when someone writes in a team chat')}
-          {toggle('cheer_notes', 'Tell me when someone cheers')}
-          {anyNotice && !allowed && <p className="muted detail" style={{ marginTop: 12 }}>This device doesn't get them yet. <button type="button" className="see small" disabled={asking} onClick={() => void allow()}>Allow them here</button></p>}
-          <h2 className="sub" style={{ marginTop: 28 }}>The group</h2>
-          <Toggle label="Hide my results from the group" detail={client ? `${me.coach} still sees them` : undefined} checked={me.settings.hidden} onChange={(hidden) => save({ hidden })} />
-        </section>
-        <section className="stack">
-          <InstallCard />
-          {client && <Link to="/exercises" className="btn quiet wide">All exercises and videos</Link>}
-          {!client && <Link to="/today" className="btn quiet wide">Your own training today</Link>}
-          {!client && <Link to="/group" className="btn quiet wide">Results of the group</Link>}
-          {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
-          <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
-          {client && <button type="button" className="btn quiet wide alert" onClick={() => setOpen('stop')}>Stop training with {me.coach}</button>}
-          <p className="muted detail">{client ? 'Client' : 'Coach'} in {me.workspace}. <a href="/privacy">Privacy</a></p>
-        </section>
+        {!client && <section><UsualRule /><Coaches /></section>}
+        {client ? <><section>{lifts}</section><section className="members">{notices}</section><section className="stack">{account}</section></> : <div className="own"><section>{lifts}</section><section className="members">{notices}</section><section className="stack">{account}</section></div>}
       </div>
       {open === 'password' && email && <Sheet label="Change your password" onClose={() => setOpen(null)}><ChangePassword email={email} /></Sheet>}
       {open === 'answers' && <AnswersSheet onClose={() => setOpen(null)} />}

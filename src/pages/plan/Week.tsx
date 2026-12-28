@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { dayNumber, shortWeekday, today } from '../../lib/days.ts';
 import type { PhaseOf } from '../../lib/phases.ts';
 import type { Part } from '../../lib/workout.ts';
@@ -21,7 +21,7 @@ type Props = {
   loading: boolean;
   loads: (number | null)[];
   view: CardView;
-  /** The line above the days, and the phase that each day is in. A program has none. */
+  /** The line on the columns of the days, and the phase that each day is in. A program has no phase, and a phone has the line above the week. */
   phase?: ReactNode;
   phaseOf?: PhaseOf;
   /** Shown in a week without sections. */
@@ -42,10 +42,12 @@ export function Week({ day, days, parts, loading, loads, view, phase, phaseOf, e
   // In a light week a single easy day would fill the bar.
   const top = Math.max(500, ...loads.map((n) => n ?? 0));
   const none = !loading && !parts.length && !onPaste;
-  // Back from a day, a phone shows that day again. The router goes to the top of a new page first.
+  // Back from a day, a phone shows that day again, but another week starts at its top. The router goes to the top of a new page first.
+  const arrived = useRef(false);
   useEffect(() => {
-    if (!phone || loading || !day) return;
+    if (!phone || loading || arrived.current) return;
     const frame = requestAnimationFrame(() => {
+      arrived.current = true;
       const el = document.getElementById(`day-${day}`);
       if (el && el.getBoundingClientRect().top > window.innerHeight / 2) el.scrollIntoView({ block: 'start' });
     });
@@ -60,10 +62,9 @@ export function Week({ day, days, parts, loading, loads, view, phase, phaseOf, e
   if (phone && loading) return <Loading />;
   return (
     <>
-      {phone && phase}
       {phone && none && empty}
       <div className="week" data-empty={none}>
-        {!phone && phase}
+        {phase}
         {days.map((d, i) => {
           const on = parts.filter((p) => p.day === d);
           const later = view.forCoach ? '' : laterWords(on);
@@ -84,7 +85,7 @@ export function Week({ day, days, parts, loading, loads, view, phase, phaseOf, e
                 {phone && !ticks.on && add}
               </div>
               {later && <Later words={later} />}
-              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} mixed={!on.every((x) => isHidden(x))} view={view} />)}
+              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} someLater={!on.every((x) => isHidden(x))} view={view} />)}
               {!phone && !ticks.on && add}
             </section>
           );
