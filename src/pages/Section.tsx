@@ -8,6 +8,7 @@ import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualU
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
+import { Pick } from '../ui/Pick.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Toggle } from '../ui/Segment.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -180,9 +181,7 @@ function Amount({ item, units, usual, onChange }: { item: Item; units: AmountUni
   return (
     <div className="amount">
       <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, 30)} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
-      <select aria-label={`Count ${item.name} in`} value={by} onChange={(e) => { const next = e.target.value as AmountUnit; setLast(next); if (unit) onChange({ reps: withUnit(amount, next) }); }}>
-        {(units.includes(by) ? units : [by, ...units]).map((u) => <option key={u} value={u}>{u}</option>)}
-      </select>
+      <Pick label={`Count ${item.name} in`} value={by} options={units.includes(by) ? units : [by, ...units]} names={UNIT_LABELS} onPick={(next) => { setLast(next); if (unit) onChange({ reps: withUnit(amount, next) }); }} />
     </div>
   );
 }
