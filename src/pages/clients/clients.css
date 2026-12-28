@@ -30,3 +30,5 @@
   .client-lines .goes { flex: 0 1 auto; max-width: 46%; display: grid; justify-items: end; text-align: right } .client-lines .check { margin-left: var(--space-2) }
   .client-about { margin: 0 0 var(--space-4) }
 }
+
+.many { max-height: 96px; overflow: auto; overflow-wrap: anywhere }

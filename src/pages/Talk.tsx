@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { dayMonth, iso, today, addDays, weekday } from '../lib/days.ts';
-import { useMarkRead, useMessages, useReads, useSendMessage, type Message } from '../lib/social.ts';
+import { useMarkRead, useMessages, useReads, useSendMessage, useUnsent, type Message } from '../lib/social.ts';
 import { usePartsOf } from '../lib/training.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
+import './talk.css';
 
 export const clockTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const dayName = (d: string) => (d === today() ? 'Today' : d === addDays(today(), -1) ? 'Yesterday' : dayMonth(d));
@@ -16,7 +17,7 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   const me = useMember();
   const messages = useMessages(me, true);
   const { reads } = useReads(me);
-  const end = useRef<HTMLDivElement>(null);
+  const unsent = useUnsent(me, 'messages');
   const mine = (messages.data ?? []).filter((m) => m.client_id === clientId);
   const last = mine.at(-1);
   const theirs = mine.findLast((m) => m.sender_id !== me.userId);
@@ -24,7 +25,6 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   const parts = usePartsOf(mine.map((m) => m.part_id));
 
   useMarkRead(me, clientId, theirs && reads && (!seen || Date.parse(theirs.created_at) > Date.parse(seen)) ? theirs.created_at : null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [last?.id]);
 
   if (messages.isError && !messages.data) return <Failed retry={() => void messages.refetch()} />;
   if (messages.isPending) return <Loading />;
@@ -40,14 +40,31 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
               {first && <p className="muted detail when">{dayName(day)}</p>}
               {m.part_id && <About message={m} part={parts.data?.get(m.part_id)} known={parts.isSuccess && !parts.isPlaceholderData} />}
               <p className="bubble" title={clockTime.format(new Date(m.created_at))}>{m.body}</p>
+              {unsent.has(m.id) && <Unsent />}
             </li>
           );
         })}
       </ol>
       <WriteTo clientId={clientId} to={to} />
-      <div ref={end} />
+      <End of={last?.id} />
     </div>
   );
+}
+
+/** Keeps the newest message in sight. */
+export function End({ of }: { of: string | undefined }) {
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [of]);
+  return <div ref={end} />;
+}
+/** Under a message that waits for a signal. It comes a moment later, so nothing jumps when a message goes out at once. */
+export function Unsent() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  return late && <p className="muted detail unsent">Not sent yet</p>;
 }
 
 /** The section a comment is about, which it opens: the day for a coach, the session for the client. */
@@ -62,16 +79,19 @@ function About({ message, part, known }: { message: Message; part: Part | undefi
 }
 
 /** A box to write in, with ready answers when there are any. */
-export function WriteTo({ clientId, to, partId = null, replies = [], onSent }: { clientId: string; to: string; /** The section it is about, for a comment on a result. */ partId?: string | null; replies?: string[]; onSent?: () => void }) {
-  const me = useMember();
-  const send = useSendMessage(me);
+export function WriteTo({ clientId, to, partId = null, replies, onSent }: { clientId: string; to: string; /** The section it is about, for a comment on a result. */ partId?: string | null; replies?: string[]; onSent?: () => void }) {
+  const send = useSendMessage(useMember());
+  return <WriteBox to={to} replies={replies} onSend={(text) => { send(clientId, text, partId); onSent?.(); }} />;
+}
+
+/** The box itself, for a person or for a team. */
+export function WriteBox({ to, replies = [], onSend }: { to: string; replies?: string[]; onSend: (text: string) => void }) {
   const [text, setText] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   function go() {
     if (!text.trim()) return;
-    send(clientId, text, partId);
+    onSend(text);
     setText('');
-    onSent?.();
   }
   return (
     <form className="write" onSubmit={(e) => { e.preventDefault(); go(); }}>

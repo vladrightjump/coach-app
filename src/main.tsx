@@ -93,9 +93,15 @@ const inbox = createRoute({
   getParentRoute: () => shell,
   path: '/inbox',
   component: forCoach(Inbox),
-  validateSearch: (search): { who?: string } => (typeof search.who === 'string' ? { who: search.who } : {}),
+  validateSearch: (search): { who?: string; team?: string } => (typeof search.team === 'string' ? { team: search.team } : typeof search.who === 'string' ? { who: search.who } : {}),
 });
-const messages = createRoute({ getParentRoute: () => shell, path: '/messages', component: forClient(Messages) });
+const messages = createRoute({
+  getParentRoute: () => shell,
+  path: '/messages',
+  component: forClient(Messages),
+  // With a team chat there is a list first, and the talk with the coach opens from it.
+  validateSearch: (search): { team?: string; open?: 'coach' } => (typeof search.team === 'string' ? { team: search.team } : search.open === 'coach' ? { open: 'coach' } : {}),
+});
 const group = createRoute({
   getParentRoute: () => shell,
   path: '/group',

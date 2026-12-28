@@ -29,6 +29,11 @@ export function useTalk<T extends { id: string }>(me: Me, table: 'messages' | 't
   }, [data, waiting, table, me.workspaceId]);
   return { ...query, data: all };
 }
+/** The ids of what this phone hasn't sent yet. */
+export function useUnsent(me: Me, table: 'messages' | 'team_messages'): Set<string> {
+  const box = outboxFor(me.userId);
+  return new Set(useSyncExternalStore(box.watch, box.waiting).filter((o) => o.table === table).map((o) => String(o.row.id)));
+}
 /** The latest messages this person may read: their own talk, or every talk for a coach. */
 export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', 'id, workspace_id, client_id, sender_id, body, created_at, part_id', often);
 

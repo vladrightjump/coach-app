@@ -7,6 +7,7 @@ import { allowNotices, noticesAllowed, type Allowed } from '../lib/push.ts';
 import { useRules } from '../lib/publish.ts';
 import { useSession } from '../lib/session.ts';
 import { useBody, useSettings } from '../lib/social.ts';
+import { useTeamTalks } from '../lib/teamChat.ts';
 import { supabase } from '../lib/supabase.ts';
 import type { Settings } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -29,7 +30,7 @@ const WHY_NOT: Record<Exclude<Allowed, 'on'>, string> = {
   blocked: "This device blocks the app's notices. Allow them in its settings, then try again.",
   failed: "That didn't work. Check your connection, then try again.",
 };
-type Notice = 'remind' | 'cheer_notes' | 'message_notes';
+type Notice = 'remind' | 'cheer_notes' | 'message_notes' | 'team_notes';
 
 export function You() {
   const me = useMember();
@@ -43,6 +44,7 @@ export function You() {
   const [allowed, setAllowed] = useState(noticesAllowed);
   const email = session?.user.email;
   const client = me.role === 'client';
+  const chats = useTeamTalks(me).talks.some((t) => t.team.chat);
   // Someone who only uses Google has no password here.
   const providers = session?.user.app_metadata.providers as string[] | undefined;
   const hasPassword = !providers || providers.includes('email');
@@ -60,7 +62,7 @@ export function You() {
     if (on && !(await allow())) return;
     save({ [key]: on });
   }
-  const anyNotice = me.settings.remind || me.settings.cheer_notes || me.settings.message_notes;
+  const anyNotice = me.settings.remind || me.settings.cheer_notes || me.settings.message_notes || me.settings.team_notes;
   const toggle = (key: Notice, label: string, detail?: string) => <Toggle label={label} detail={detail} checked={me.settings[key]} disabled={asking} onChange={(on) => void notice(key, on)} />;
   return (
     <>
@@ -85,6 +87,7 @@ export function You() {
           <h2 className="sub">Notices</h2>
           {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
           {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
+          {(!client || chats || me.settings.team_notes) && toggle('team_notes', 'Tell me when someone writes in a team chat')}
           {toggle('cheer_notes', 'Tell me when someone cheers')}
           {anyNotice && !allowed && <p className="muted detail" style={{ marginTop: 12 }}>This device doesn't get them yet. <button type="button" className="see small" disabled={asking} onClick={() => void allow()}>Allow them here</button></p>}
           <h2 className="sub" style={{ marginTop: 28 }}>The group</h2>

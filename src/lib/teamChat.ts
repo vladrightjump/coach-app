@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { must } from './data.ts';
+import { must, useTeams, type Team } from './data.ts';
 import { outboxFor, type Op } from './outbox.ts';
 import { useTalk, whenSeen } from './social.ts';
 import { supabase } from './supabase.ts';
@@ -62,6 +62,25 @@ export function newestUnread(messages: TeamMessage[] | undefined, teamId: string
 /** The teams with something new in their chat. */
 export const unreadTeams = (messages: TeamMessage[] | undefined, reads: TeamRead[] | undefined, me: Pick<Me, 'userId'>): Set<string> =>
   new Set((messages ?? []).map((m) => m.team_id).filter((t) => newestUnread(messages, t, reads, me)));
+export type TeamTalk = { team: Team; last: TeamMessage | undefined; isNew: boolean };
+/** The chats to show: the ones that are on, and the ones that are off with something in them, which stays to read. */
+export function talksOf(teams: Team[], messages: TeamMessage[] | undefined, reads: TeamRead[] | undefined, me: Pick<Me, 'userId'>): TeamTalk[] {
+  const news = unreadTeams(messages, reads, me);
+  return teams.map((team) => ({ team, last: inChat(messages, team.id).at(-1), isNew: news.has(team.id) })).filter((t) => t.team.chat || t.last);
+}
+export function useTeamTalks(me: Me, often = false) {
+  const teams = useTeams(me.workspaceId);
+  // Most groups have no team, and then there is nothing to ask for.
+  const any = Boolean(teams.data?.length);
+  const messages = useTeamMessages(me, often, any);
+  const { reads } = useTeamReads(me, any);
+  return {
+    talks: talksOf(teams.data ?? [], messages.data, reads, me),
+    isPending: teams.isPending || (any && messages.isPending),
+    isError: (teams.isError && !teams.data) || (messages.isError && !messages.data),
+    refetch: () => { void teams.refetch(); if (any) void messages.refetch(); },
+  };
+}
 /** Marks a chat as read up to a moment, but only while someone looks at it. */
 export function useMarkTeamRead(me: Me, teamId: string, at: string | null) {
   const { mark } = useTeamReads(me);

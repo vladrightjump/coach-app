@@ -20,8 +20,9 @@ import './clients/clients.css';
 import { findChoices } from './plan/choices.ts';
 import { useMember } from './Shell.tsx';
 import { TeamSheet } from './TeamSheet.tsx';
+import { WriteToMany } from './WriteToMany.tsx';
 
-type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; id: string } | { at: 'label' };
+type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; id: string } | { at: 'label' } | { at: 'write' };
 /** With more people than this, a search is quicker than looking. */
 const MANY = 10;
 
@@ -88,7 +89,7 @@ export function Clients() {
           )}
           {ticked && (
             <ActionBar label="Ticked people" count={count} stop="Stop ticking" onStop={stop}
-              actions={[{ name: 'Add a label', icon: 'plus', disabled: !chosen.length, onPick: () => setOpen({ at: 'label' }) }]} />
+              actions={[{ name: 'Write to', icon: 'chat', disabled: !chosen.length, onPick: () => setOpen({ at: 'write' }) }, { name: 'Add a label', icon: 'plus', disabled: !chosen.length, onPick: () => setOpen({ at: 'label' }) }]} />
           )}
           {invites.length > 0 && (
             <section className="below">
@@ -119,6 +120,7 @@ export function Clients() {
       )}
       {open?.at === 'team' && <TeamSheet ws={me.workspaceId} team={open.team} members={people.data?.members ?? []} me={me.userId} onClose={shut} />}
       {open?.at === 'label' && <LabelSheet title={`Labels for ${count}`} people={chosen} onClose={shut} />}
+      {open?.at === 'write' && <WriteToMany people={rows.filter((r) => chosen.includes(r.user_id))} onSent={stop} onClose={shut} />}
       {open?.at === 'new' && <NewInvite onClose={shut} />}
       {invited && <Waiting key={invited.id} invite={invited} onClose={shut} />}
     </>

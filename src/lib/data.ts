@@ -297,6 +297,7 @@ export function useTeamActions(ws: string) {
       const gone = team?.people.filter((p) => !people.includes(p)) ?? [];
       if (added.length) must(await supabase.from('team_members').insert(added.map((user_id) => ({ workspace_id: ws, team_id: id, user_id }))).select('user_id'));
       if (gone.length) must(await supabase.from('team_members').delete().eq('team_id', id).in('user_id', gone).select('user_id'));
+      return id;
     },
     onSettled: refresh,
   });

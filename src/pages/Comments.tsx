@@ -1,8 +1,6 @@
-import { useSyncExternalStore } from 'react';
 import { usePeople } from '../lib/data.ts';
 import { dayMonth, iso, today, weekday } from '../lib/days.ts';
-import { outboxFor } from '../lib/outbox.ts';
-import { commentsOn, readBeside, useMarkRead, useMessages, useReads, type Message } from '../lib/social.ts';
+import { commentsOn, readBeside, useMarkRead, useMessages, useReads, useUnsent, type Message } from '../lib/social.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -25,14 +23,13 @@ export function Comments({ me, ws, clientId, partId }: Props) {
   const messages = useMessages(member, true);
   const { reads } = useReads(member);
   const nameOf = useNames(ws);
-  const box = outboxFor(me);
-  const waiting = useSyncExternalStore(box.watch, box.waiting);
+  const unsent = useUnsent(member, 'messages');
   useMarkRead(member, clientId, readBeside(messages.data ?? [], partId, clientId, reads, member));
   // A coach's own training has nobody to talk to.
   if (clientId === me && member.role === 'coach') return null;
   const at = (m: Message) => {
     const day = iso(new Date(m.created_at));
-    if (waiting.some((o) => o.table === 'messages' && o.row.id === m.id)) return 'not sent yet';
+    if (unsent.has(m.id)) return 'not sent yet';
     return day === today() ? clockTime.format(new Date(m.created_at)) : dayName(day);
   };
   const said = commentsOn(messages.data, partId, clientId);
