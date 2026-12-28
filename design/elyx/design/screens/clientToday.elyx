@@ -1,0 +1,149 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/blocks/tabBar.elyx" as tabBar
+import "design/blocks/weekStrip.elyx" as weekStrip
+import "design/blocks/workoutCard.elyx" as cards
+import "design/controls/iconButton.elyx" as iconButton
+
+// Client: today. The day's workout is a stack of cards; the next one to do is open.
+export clientToday = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, spacing.spacing.space-4],
+    children: [topBar, week, workout]
+  }
+
+  topBar = frame {
+    width: 100%,
+    height: spacing.size.tap,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    padding: [0px, 6px],
+    children: [title, tools],
+
+    title = text {
+      fill: colors.theme.text,
+      contents: "Thursday",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+
+    tools = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-1}},
+      children: [length, messages, person]
+    }
+
+    length = frame {
+      layout: {stack: {}},
+      padding-right: spacing.spacing.space-2,
+      children: minutes,
+
+      minutes = text {
+        fill: colors.theme.text-muted,
+        contents: "60 min",
+        font-size: 14,
+        font-family: "Onest"
+      }
+    }
+
+    messages = frame : iconButton.messages {}
+
+    person = frame : iconButton.person {}
+  }
+
+  week = frame {
+    width: 100%,
+    layout: {stack: {}},
+    padding: [18px, 0px, 22px],
+    children: strip,
+
+    strip = frame : weekStrip.weekStrip {}
+  }
+
+  workout = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    children: [warmUp, squat, engine, core, feedback]
+  }
+
+  warmUp = frame : cards.done {}
+
+  squat = frame : cards.open {}
+
+  engine = frame : cards.folded {
+    fill[0].color: colors.theme.card-engine,
+
+    heading {
+      title {
+        contents: "Engine"
+      }
+
+      summary {
+        detail {
+          contents: "20 min"
+        }
+      }
+    }
+  }
+
+  core = frame : cards.folded {
+    fill[0].color: colors.theme.card-easy,
+
+    heading {
+      title {
+        contents: "Core"
+      }
+
+      summary {
+        detail {
+          contents: "10 min"
+        }
+      }
+    }
+  }
+
+  feedback = frame : cards.folded {
+    fill[0].color: colors.theme.action,
+
+    heading {
+      title {
+        fill[0].color: colors.theme.on-action,
+        contents: "How did it go?"
+      }
+
+      summary {
+        detail {
+          fill[0].color: opacity(colors.theme.on-action, 78%),
+          contents: "For Ana"
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}
+
+@with-context(appearance="dark")
+clientTodayDark = frame : clientToday {
+  left: 470px,
+  top: 0px
+}

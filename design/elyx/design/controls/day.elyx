@@ -1,0 +1,100 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+
+// One day in the week strip. Each dot is a card planned for that day, in the color of its training.
+@variants(selected)
+export day = frame {
+  left: 0px,
+  top: 0px,
+  width: 45px,
+  height: spacing.size.tall,
+  layout: {
+    stack: {
+      direction: .column,
+      justify-content: .center,
+      align-items: .center,
+      item-gap: 3px
+    }
+  },
+  corner-radius: radius.radius.control,
+  children: [weekday, date, dots],
+
+  weekday = text {
+    fill: colors.theme.text,
+    contents: "Mon",
+    font-size: 12,
+    font-family: "Onest"
+  }
+
+  date = text {
+    fill: colors.theme.text,
+    contents: "11",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  dots = frame {
+    height: 5px,
+    layout: {stack: {item-gap: 3px}}
+  }
+}
+
+export selected = frame : day {
+  left: 77px,
+  top: 0px,
+  fill[0].color: colors.theme.action,
+
+  date {
+    fill[0].color: colors.theme.on-action
+  }
+
+  weekday {
+    fill[0].color: colors.theme.on-action
+  }
+}
+
+export warmUpDot = shape {
+  left: 0px,
+  top: 96px,
+  width: 5px,
+  height: 5px,
+  fill: colors.theme.card-warm-up,
+  type: .rect,
+  corner-radius: 3px
+}
+
+export strengthDot = shape {
+  left: 17px,
+  top: 96px,
+  width: 5px,
+  height: 5px,
+  fill: colors.theme.card-strength,
+  type: .rect,
+  corner-radius: 3px
+}
+
+export engineDot = shape {
+  left: 34px,
+  top: 96px,
+  width: 5px,
+  height: 5px,
+  fill: colors.theme.card-engine,
+  type: .rect,
+  corner-radius: 3px
+}
+
+export easyDot = shape {
+  left: 51px,
+  top: 96px,
+  width: 5px,
+  height: 5px,
+  fill: colors.theme.card-easy,
+  type: .rect,
+  corner-radius: 3px
+}

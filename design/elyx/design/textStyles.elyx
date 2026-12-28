@@ -1,0 +1,303 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+
+// Every text style, each shown with the words it was made for.
+export textStyles = frame {
+  left: 0px,
+  top: 0px,
+  width: 720px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-6}},
+  fill: colors.theme.ground,
+  padding: spacing.spacing.space-8,
+  children: [
+    titleHeroRow,
+    titleScreenRow,
+    titleTabRow,
+    titleCardRow,
+    bodyRow,
+    bodyStrongRow,
+    labelRow,
+    detailRow,
+    smallRow,
+    numberHeroRow,
+    numberCardRow,
+    numberUnitRow
+  ],
+
+  titleHeroRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [titleHeroSample, titleHeroUse]
+  }
+
+  titleHeroSample = text {
+    fill: colors.theme.text,
+    contents: "Ana invited you",
+    font-size: typography.fontSize.title-hero,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.title-hero,
+    letter-spacing: typography.tracking.title-hero
+  }
+
+  titleHeroUse = text {
+    fill: colors.theme.text-muted,
+    contents: "title-hero. The first screen a new person sees.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  titleScreenRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [titleScreenSample, titleScreenUse]
+  }
+
+  titleScreenSample = text {
+    fill: colors.theme.text,
+    contents: "How did it go?",
+    font-size: typography.fontSize.title-screen,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.title-screen,
+    letter-spacing: typography.tracking.title-screen
+  }
+
+  titleScreenUse = text {
+    fill: colors.theme.text-muted,
+    contents: "title-screen. Logging, feedback and coach pages.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  titleTabRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [titleTabSample, titleTabUse]
+  }
+
+  titleTabSample = text {
+    fill: colors.theme.text,
+    contents: "Thursday",
+    font-size: typography.fontSize.title-tab,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.title-tab,
+    letter-spacing: typography.tracking.title-tab
+  }
+
+  titleTabUse = text {
+    fill: colors.theme.text-muted,
+    contents: "title-tab. The three tabs of the client app.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  titleCardRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [titleCardSample, titleCardUse]
+  }
+
+  titleCardSample = text {
+    fill: colors.theme.text,
+    contents: "Back squat",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.title-card,
+    letter-spacing: typography.tracking.title-card
+  }
+
+  titleCardUse = text {
+    fill: colors.theme.text-muted,
+    contents: "title-card. The name of a card.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  bodyRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [bodySample, bodyUse]
+  }
+
+  bodySample = text {
+    fill: colors.theme.text,
+    contents: "3 rounds, 200 m easy run",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body,
+    letter-spacing: typography.tracking.body
+  }
+
+  bodyUse = text {
+    fill: colors.theme.text-muted,
+    contents: "body. Workout text, answers and field labels.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  bodyStrongRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [bodyStrongSample, bodyStrongUse]
+  }
+
+  bodyStrongSample = text {
+    fill: colors.theme.text,
+    contents: "Elena",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.body-strong,
+    letter-spacing: typography.tracking.body-strong
+  }
+
+  bodyStrongUse = text {
+    fill: colors.theme.text-muted,
+    contents: "body-strong. Names in lists, the value beside a slider.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  labelRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [labelSample, labelUse]
+  }
+
+  labelSample = text {
+    fill: colors.theme.text,
+    contents: "Most improved",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.label,
+    letter-spacing: typography.tracking.label
+  }
+
+  labelUse = text {
+    fill: colors.theme.text-muted,
+    contents: "label. Buttons in tracks, choices and short links.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  detailRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [detailSample, detailUse]
+  }
+
+  detailSample = text {
+    fill: colors.theme.text,
+    contents: "Last week 77.5 kg",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail,
+    letter-spacing: typography.tracking.detail
+  }
+
+  detailUse = text {
+    fill: colors.theme.text-muted,
+    contents: "detail. What supports the line above it.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  smallRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [smallSample, smallUse]
+  }
+
+  smallSample = text {
+    fill: colors.theme.text,
+    contents: "Set 3",
+    font-size: typography.fontSize.small,
+    font-family: "Onest",
+    line-height: typography.lineHeight.small,
+    letter-spacing: typography.tracking.small
+  }
+
+  smallUse = text {
+    fill: colors.theme.text-muted,
+    contents: "small. Table heads and set names. The smallest size.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  numberHeroRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [numberHeroSample, numberHeroUse]
+  }
+
+  numberHeroSample = text {
+    fill: colors.theme.text,
+    contents: "82.5",
+    font-size: typography.fontSize.number-hero,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.number-hero,
+    letter-spacing: typography.tracking.number-hero
+  }
+
+  numberHeroUse = text {
+    fill: colors.theme.text-muted,
+    contents: "number-hero. The one number being changed or watched.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  numberCardRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [numberCardSample, numberCardUse]
+  }
+
+  numberCardSample = text {
+    fill: colors.theme.text,
+    contents: "80",
+    font-size: typography.fontSize.number-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.number-card,
+    letter-spacing: typography.tracking.number-card
+  }
+
+  numberCardUse = text {
+    fill: colors.theme.text-muted,
+    contents: "number-card. The target on an open card.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  numberUnitRow = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+    children: [numberUnitSample, numberUnitUse]
+  }
+
+  numberUnitSample = text {
+    fill: colors.theme.text,
+    contents: "kg",
+    font-size: typography.fontSize.number-unit,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    line-height: typography.lineHeight.number-unit,
+    letter-spacing: typography.tracking.number-unit
+  }
+
+  numberUnitUse = text {
+    fill: colors.theme.text-muted,
+    contents: "number-unit. The unit beside a number, on the same baseline.",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+}

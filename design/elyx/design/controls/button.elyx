@@ -1,0 +1,31 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+
+// The one main button of a view or an open card. On a card it uses on-card, so it stays black in the dark theme.
+export onCard = frame {
+  left: 0px,
+  top: 0px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.on-card,
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.card-paper,
+    contents: "Log sets",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
