@@ -212,7 +212,6 @@ export function usePeople(ws: string) {
           .select('id, name, expires_at')
           .eq('workspace_id', ws)
           .is('used_at', null)
-          .gt('expires_at', new Date().toISOString())
           .order('created_at'),
       ]);
       const members = must(people) as Person[];

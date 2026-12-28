@@ -21,6 +21,6 @@ export function useSetDue(ws: string) {
       const { error } = await supabase.from('coach_notes').upsert({ workspace_id: ws, user_id: userId, due_on: due, planned_to: due && last }, { onConflict: 'workspace_id,user_id' });
       if (error) throw error;
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['reach', ws] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['reach', ws] }),
   });
 }
