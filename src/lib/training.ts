@@ -4,7 +4,7 @@ import { everyRow, must, useLibrary } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
-import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type Result, type SetLog, withoutOldPlan } from './workout.ts';
+import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays } from './days.ts';
 
 const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, own_day, visible_from';
@@ -206,19 +206,5 @@ export function useLastTime(me: string, part: Part) {
       (must(
         await supabase.from('part_logs').select('seconds, day, workout_parts!inner(name)').eq('workspace_id', part.workspace_id).eq('user_id', me).lt('day', part.day).not('seconds', 'is', null).eq('workout_parts.name', part.name).order('day', { ascending: false }).limit(1),
       ) as unknown as { seconds: number }[])[0]?.seconds ?? null,
-  });
-}
-
-/** Results of tests that are one workout, the latest first. */
-export function useWholeTests(ws: string, user: string) {
-  return useQuery({
-    queryKey: ['rows', 'part_logs', ws, 'tests', user],
-    staleTime: 30_000,
-    queryFn: async () =>
-      (must(
-        await supabase.from('part_logs').select('seconds, rounds, reps, day, workout_parts!inner(name, kind)').eq('workspace_id', ws).eq('user_id', user).eq('workout_parts.kind', 'test').order('day', { ascending: false }).limit(200),
-      ) as unknown as (Result & { day: string; workout_parts: { name: string } })[])
-        .filter((l) => l.seconds || l.rounds !== null)
-        .map(({ workout_parts, ...l }) => ({ ...l, name: workout_parts.name })),
   });
 }

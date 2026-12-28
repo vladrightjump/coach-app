@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow } from './data.ts';
-import { apply, outboxFor, type Row } from './outbox.ts';
+import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { bestFrom, ONE_REP, withTests, type Rec } from './records.ts';
 import { supabase } from './supabase.ts';
 import { useLog } from './training.ts';
-import { newId, type Best } from './workout.ts';
+import { newId, type Best, type SetLog } from './workout.ts';
 
 /** The records of one person, or of everyone for a coach. Includes what this phone hasn't sent yet. Adding and deleting also work without a signal. */
 export function useRecords(me: string, ws: string, user: string | null) {
@@ -28,8 +28,7 @@ export function useRecords(me: string, ws: string, user: string | null) {
     return data && withTests(apply('records', data as unknown as Row[], waiting, fits) as unknown as Rec[], waiting, fits);
   }, [data, waiting, ws, user]);
   /** Percentages in the plan follow at once. The database does the same when it gets the record. */
-  const follow = ({ user_id, exercise_id, key }: Rec, next: Rec[]) => {
-    if (key !== ONE_REP) return;
+  const follow = ({ user_id, exercise_id }: Pick<Rec, 'user_id' | 'exercise_id'>, next: Rec[]) => {
     const kg = bestFrom(next.filter((r) => r.user_id === user_id && r.exercise_id === exercise_id));
     void client.cancelQueries({ queryKey: ['rows', 'best_lifts', ws] });
     for (const [at, old] of client.getQueriesData<Best[]>({ queryKey: ['rows', 'best_lifts', ws] })) {
@@ -37,15 +36,22 @@ export function useRecords(me: string, ws: string, user: string | null) {
       const rest = old.filter((b) => b.user_id !== user_id || b.exercise_id !== exercise_id);
       client.setQueryData<Best[]>(at, kg === null ? rest : [...rest, { workspace_id: ws, user_id, exercise_id, kg, updated_at: new Date().toISOString() }]);
     }
+    return kg;
   };
   const add = (r: Pick<Rec, 'user_id' | 'exercise_id' | 'key' | 'value' | 'day'>) => {
     const row: Rec = { ...r, id: newId(), workspace_id: ws, part_id: null, item_id: null, set_no: null, set_best: false, created_at: new Date().toISOString() };
     log({ table: 'records', kind: 'save', row });
-    follow(row, [...(records ?? []), row]);
+    if (row.key === ONE_REP) follow(row, [...(records ?? []), row]);
   };
   const remove = (r: Rec) => {
     log({ table: 'records', kind: 'remove', row: { ...r } });
-    follow(r, (records ?? []).filter((x) => x.id !== r.id));
+    if (r.key === ONE_REP) follow(r, (records ?? []).filter((x) => x.id !== r.id));
   };
-  return { ...query, data: records, add, remove };
+  /** Call it after a 1 rep max test was logged or removed. Returns the best it leaves. `best` stands in for a history that didn't load. */
+  const tested = (op: Op, best: number | undefined) => {
+    const s = op.row as SetLog;
+    const said: Rec[] = best ? [{ ...s, id: '', key: ONE_REP, value: best, part_id: null, item_id: null, set_no: null, set_best: true, created_at: new Date(0).toISOString() }] : [];
+    return follow(s, withTests(records ?? said, [op], () => true));
+  };
+  return { ...query, data: records, add, remove, tested };
 }

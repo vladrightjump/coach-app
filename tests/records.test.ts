@@ -47,6 +47,15 @@ describe('the history', () => {
     expect(values(op('save', set(484, 'q')), op('save', set(null, 'x')))).toEqual([492, 484]);
     expect(values(op('remove', set(492)))).toEqual([]);
     expect(withTests(known, [op('remove', set(492))], () => false)).toHaveLength(1);
+    // Its record can go too, and stays gone until the test changes again.
+    const gone: Op = { table: 'records', kind: 'remove', row: { ...withTests([], [op('save', set(484))], () => true)[0]! } };
+    expect(values(op('save', set(484)), gone)).toEqual([]);
+    expect(values(gone, op('save', set(480)))).toEqual([480]);
+  });
+  it('counts a corrected test from when it was first told, like the database', () => {
+    const set: SetLog = { workspace_id: 'w', part_id: 'p', user_id: 'u', item_id: 'i', set_no: 1, exercise_id: 'e', day: '2026-12-01', kg: null, reps: 1, planned_kg: null, done_at: '2026-12-28T10:00:00Z', test: ONE_REP, value: 95 };
+    const known = [rec(ONE_REP, 100, '2026-12-01', { part_id: 'p', item_id: 'i', set_no: 1 }), rec(ONE_REP, 90, '2026-12-10', { set_best: true })];
+    expect(bestFrom(withTests(known, [{ table: 'set_logs', kind: 'save', row: { ...set } }], () => true))).toBe(90);
   });
 });
 

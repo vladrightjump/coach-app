@@ -336,6 +336,7 @@ test('a client saves test results and sees what changed', async ({ page }) => {
   const old = { workspace_id: 'ws-1', user_id: 'user-1', part_id: 't0', day: '2026-11-02', set_no: 1, planned_kg: null, done_at: '2026-11-02T10:00:00Z' };
   state.set_logs.push({ ...old, item_id: 'a', exercise_id: 'e1', kg: 100, reps: 1, test: 'weight|1||', value: 100 }, { ...old, item_id: 'b', exercise_id: 'e4', kg: null, reps: null, test: 'hold|||', value: 60 });
   state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-1', exercise_id: 'e1', kg: 100, updated_at: '2026-11-02T10:00:00Z' });
+  state.records.push({ id: 'r0', workspace_id: 'ws-1', user_id: 'user-1', part_id: 't0', item_id: 'b', set_no: 1, exercise_id: 'e4', key: 'hold|||', value: 60, day: '2026-11-02', set_best: false, created_at: '2026-11-02T10:00:00Z' });
   await signIn(page, `/today?day=${DAY}`);
   await expect(page.getByText('1 rep max, last time 100 kg')).toBeVisible();
   await page.getByRole('button', { name: 'Save your results' }).click();
@@ -355,9 +356,9 @@ test('a client saves test results and sees what changed', async ({ page }) => {
   await expect(page.getByText('2 results')).toBeVisible();
   await expect.poll(() => state.set_logs.filter((s) => s.part_id === 't1').map((s) => [s.test, s.value, s.kg])).toEqual([['weight|1||', 102.5, 102.5], ['hold|||', 75, null]]);
   await page.goto('/progress');
-  const tests = page.getByRole('region', { name: 'Tests' });
-  await expect(tests.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
-  await expect(tests.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('0:15 longer');
+  const records = page.getByRole('region', { name: 'Records' });
+  await expect(records.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
+  await expect(records.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('0:15 longer');
   await shot(page, 'progress-tests');
 });
 
@@ -485,12 +486,12 @@ test('a coach sees what a client did and how it felt', async ({ page }) => {
   await expect(page.getByText('Left knee from the third set')).toBeVisible();
   await shot(page, 'client');
   await noSideScroll(page);
-  await page.getByRole('button', { name: 'Add a lift' }).click();
+  await page.getByRole('button', { name: 'Add their first record' }).click();
   await page.getByRole('combobox').fill('front squat');
   await page.getByRole('option', { name: /Front Squat/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'More kilograms' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('button', { name: /Front Squat 62.5 kg/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save 62.5 kg' }).click();
+  await expect(page.getByRole('button', { name: /Front Squat.*62.5 kg/ })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByLabel(/Your notes/).fill('Old knee injury');
   await page.getByLabel(/Your notes/).blur();
