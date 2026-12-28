@@ -6,6 +6,8 @@ import { Check } from '../../ui/Check.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { LoadBar } from '../../ui/LoadBars.tsx';
 import { Loading } from '../../ui/State.tsx';
+import { isHidden } from '../../lib/when.ts';
+import { Later, laterWords } from './Later.tsx';
 import { PartCard, type CardView } from './PartCard.tsx';
 
 type Props = {
@@ -29,7 +31,9 @@ type Props = {
 export function Week({ day, days, parts, loading, loads, view, empty, onPaste, pasting, onDrop }: Props) {
   const { ticks, who, phone } = view;
   const [over, setOver] = useState<string | null>(null);
-  const top = Math.max(0, ...loads.map((n) => n ?? 0));
+  const planned = loads.some((n) => n !== null);
+  // In a light week a single easy day would fill the bar.
+  const top = Math.max(500, ...loads.map((n) => n ?? 0));
   const none = !loading && !parts.length && !onPaste;
   // Back from a day, a phone shows that day again. The router goes to the top of a new page first.
   useEffect(() => {
@@ -53,10 +57,11 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
       <div className="week" data-empty={none}>
         {days.map((d, i) => {
           const on = parts.filter((p) => p.day === d);
+          const later = view.forCoach ? '' : laterWords(on);
           const add = onPaste
-            ? <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)}`} disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{phone ? 'Paste' : 'Paste here'}</button>
+            ? <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)}`} aria-disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{phone ? 'Paste' : 'Paste here'}</button>
             : <Link to="/day" search={{ day: d, who }} className="ic add" aria-label={`Write ${weekday(d)}`}><Icon name="plus" size={20} /></Link>;
-          const bar = view.load && top > 0 && <LoadBar load={loads[i]!} top={top} />;
+          const bar = view.load && planned && <LoadBar load={loads[i]!} top={top} none={on.length > 0 && !on.some((p) => p.effort) ? 'No effort' : ''} />;
           return (
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dragging is a shortcut, the day is also in the settings of a section
             <section key={d} id={`day-${d}`} aria-label={weekday(d)} data-over={over === d} onDragOver={(e) => { e.preventDefault(); if (over !== d) setOver(d); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }} onDrop={(e) => drop(e, d)}>
@@ -68,7 +73,8 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
                 {bar}
                 {phone && !ticks.on && add}
               </div>
-              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} view={view} />)}
+              {later && <Later words={later} />}
+              {on.map((p, n) => <PartCard key={p.id} part={p} n={n} mixed={!on.every((x) => isHidden(x))} view={view} />)}
               {!phone && !ticks.on && add}
             </section>
           );

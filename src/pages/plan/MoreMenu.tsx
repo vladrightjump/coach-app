@@ -6,10 +6,10 @@ import { Menu, type MenuItem } from '../../ui/Menu.tsx';
 import { layerItems } from './ShowMenu.tsx';
 
 /** What can be done with the shown week. An action that is left out can't be used now, so it isn't in the menu. */
-export type Actions = { onToday?: (() => void) | false; onSelect?: (() => void) | false; onAdd: () => void; onKeep?: (() => void) | false; onCopyLast?: (() => void) | false };
-type Props = { actions: Actions; month: boolean; onView: (view: 'week' | 'month') => void; layers: Layers };
+export type Actions = { onToday?: (() => void) | false; onSelect?: (() => void) | false; onAdd: () => void; onKeep?: (() => void) | false; onCopyLast?: (() => void) | false; onWhen?: (() => void) | false; /** What is set for it, in a few words. */ when?: string };
+type Props = { actions: Actions; loading: boolean; month: boolean; onView: (view: 'week' | 'month') => void; layers: Layers };
 
-export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onCopyLast }, month, onView, layers }: Props) {
+export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onCopyLast, onWhen, when }, loading, month, onView, layers }: Props) {
   const phone = usePhone();
   const lines: (MenuItem | false | undefined)[] = [
     // On a phone the title row has no room for it.
@@ -18,9 +18,10 @@ export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onCopyLa
     { name: 'Add a template', icon: 'plus', onPick: onAdd },
     onKeep && { name: 'Save this week as a template', icon: 'library', onPick: onKeep },
     onCopyLast && { name: 'Copy last week here', icon: 'copy', onPick: onCopyLast },
+    onWhen && { name: 'When they see it', icon: 'clock', detail: when, onPick: onWhen },
     ...(phone ? layerItems(layers, month).map((l, i) => ({ ...l, divider: i === 0 })) : []),
   ];
-  return <Menu name="More" icon="more" small items={lines.filter((l) => l !== undefined && l !== false)} top={<ViewChoice month={month} onView={onView} />} />;
+  return <Menu name="More" icon="more" small disabled={loading} items={lines.filter((l) => l !== undefined && l !== false)} top={<ViewChoice month={month} onView={onView} />} />;
 }
 
 /** Closes the sheet it stands in, if there is one. */

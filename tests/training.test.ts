@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, sameOf, setsOf, setTarget, target, titleOf, typedSets, withPlan, withSame, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, sameOf, setsOf, setTarget, target, titleOf, typedSets, withoutOldPlan, withPlan, withSame, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
 import { stateOf, type Week } from '../src/lib/needs.ts';
 import type { Exercise } from '../src/lib/types.ts';
 
@@ -139,7 +139,27 @@ describe('a plan for each set', () => {
     expect(typedSets(squat, '5@60% 3@75% 1@RPE8')).toEqual(withPlan(squat, [set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8)]));
     expect(typedSets({ ...squat, reps: '5@60%' }, '5@60%')).toEqual({ ...squat, pct: 60 });
     expect(typedSets(squat, '3x8 60 kg')).toEqual({ ...squat, sets: 3, reps: '8', pct: null, kg: 60 });
+    // One amount without a number of sets is for all of them.
+    expect(typedSets({ ...squat, sets: 4 }, '5@RPE8')).toEqual(withPlan(squat, Array.from({ length: 4 }, () => set('5', 'rpe', 8))));
+    expect(typedSets({ ...squat, sets: 20 }, '5 rir 2')!.plan).toHaveLength(12);
+    expect(typedSets({ ...squat, sets: 4 }, '1x5@RPE8')!.plan).toHaveLength(1);
     expect(['5', '8-10', '500 m', 'max', 'slow 5@60%'].map((t) => typedSets(squat, t))).toEqual([null, null, null, null, null]);
+  });
+  it('keeps counting in meters', () => {
+    const row: Item = { ...squat, sets: 5, reps: '500 m', pct: null };
+    expect(typedSets(row, '4x500', 'm')).toMatchObject({ sets: 4, reps: '500 m' });
+    expect(typedSets(row, '500@RPE8 250@RPE9', 'm')!.plan!.map((s) => s.reps)).toEqual(['500 m', '250 m']);
+    const found = itemFrom({ id: 'e', name: 'Row', measure: 'distance_time' }, parseLine('row 4x1000@RPE8'));
+    expect(found).toMatchObject({ sets: 4, reps: '1000 m', plan: Array.from({ length: 4 }, () => set('1000 m', 'rpe', 8)) });
+  });
+  it('gives way when an older copy of the app changed the sum of it', () => {
+    const { plan: _, ...sum } = wave;
+    for (const change of [{ sets: 4 }, { reps: '5' }, { pct: 80 }, { kg: 60 }]) expect(withoutOldPlan({ ...wave, ...change })).toEqual({ ...sum, ...change });
+    expect(withoutOldPlan({ ...wave, rest: 60 })).toEqual({ ...wave, rest: 60 });
+    // The box for the sets was left empty, with a plan for one.
+    const empty = withSame(squat, { sets: null, reps: '5', by: 'rpe', load: 8 });
+    expect(withoutOldPlan(empty)).toBe(empty);
+    expect(withoutOldPlan(squat)).toBe(squat);
   });
   it('does not count warm-up sets as off the plan', () => {
     const week = (set_no: number) => stateOf({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [{ id: 'p', day: '2026-12-28', items: [wave] }], logs: [], sets: [{ part_id: 'p', item_id: 'i', set_no, day: '2026-12-28', kg: 80, planned_kg: 60, done_at: '2026-12-28T10:00:00Z' }], feedback: [], messages: [], reach: { last: '2027-01-10', due: null, plannedTo: null }, unit: 'kg' } as unknown as Week, '2026-12-28').text;

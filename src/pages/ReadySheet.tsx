@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
+import { Gone } from './TemplatesSheet.tsx';
 import './section.css';
 
 /** Known tests, added to a section the coach can still change. */
@@ -18,8 +19,8 @@ export function ReadySheet({ title, all, onPick, onClose }: { title: string; all
   );
 }
 
-function Row({ name, about, warn, onPick }: { name: string; about: string; warn?: string; onPick: () => void }) {
-  return <button type="button" onClick={onPick}><span><b>{name}</b><span className="muted detail">{about}</span>{warn && <span className="muted detail">{warn}</span>}</span><Icon name="plus" size={20} /></button>;
+function Row({ name, about, gone = [], onPick }: { name: string; about: string; gone?: string[]; onPick: () => void }) {
+  return <button type="button" onClick={onPick}><span><b>{name}</b><span className="muted detail">{about}</span><Gone names={gone} /></span><Icon name="plus" size={20} /></button>;
 }
 
 type LibraryProps = {
@@ -41,10 +42,7 @@ export function LibrarySheet({ onTemplate, onReady, onKeep, onClose }: LibraryPr
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const fits = (r: Ready) => { const all = `${r.name} ${r.about} ${r.moves.map((m) => m[0]).join(' ')}`.toLowerCase(); return words.every((w) => all.includes(w)); };
   const groups = [
-    ...mine.map(({ name, rows }) => ({ name, rows: findTemplates(rows, text).map((t) => {
-      const gone = library ? goneFrom(t, library) : [];
-      return <Row key={t.id} name={t.name} about={aboutOf(t)} warn={gone.length ? `${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} no longer in your library` : undefined} onPick={() => onTemplate(t)} />;
-    }) })),
+    ...mine.map(({ name, rows }) => ({ name, rows: findTemplates(rows, text).map((t) => <Row key={t.id} name={t.name} about={aboutOf(t)} gone={library && goneFrom(t, library)} onPick={() => onTemplate(t)} />) })),
     // The exercises of a known workout come from the coach's own library, so that has to be here first.
     ...READY.map(({ name, all }) => ({ name, rows: library ? all.filter(fits).map((r) => <Row key={r.name} name={r.name} about={r.about} onPick={() => onReady(r)} />) : [] })),
   ].filter((g) => g.rows.length && (!only || g.name === only));

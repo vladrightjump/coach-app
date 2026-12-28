@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { calm } from '../../lib/device.ts';
 import type { Way } from '../../lib/format.ts';
 import type { Exercise, SectionKind } from '../../lib/types.ts';
-import { allSame, loadsOf, MOST_SETS, sameOf, setsOf, typedSets, unitsOf, usualUnit, withPlan, withSame, type Item, type Same } from '../../lib/workout.ts';
+import { allSame, loadsOf, MOST_SETS, sameOf, setsOf, typedSets, unitsOf, usualUnit, withPlan, withSame, type AmountUnit, type Item, type Same } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Mark } from '../../ui/Mark.tsx';
 import { Amount, Weight } from './Amount.tsx';
@@ -26,12 +26,14 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
   /** A whole new version of the exercise, also without a plan it had before. */
   const replace = (next: Item) => onChange({ plan: undefined, ...next });
   const all = (patch: Partial<Same>) => replace(withSame(item, { ...same!, ...patch }));
-  function line(text: string) {
-    const next = typedSets(item, text);
+  function line(text: string, unit: AmountUnit) {
+    const next = typedSets(item, text, unit);
     if (!next) return all({ reps: text.slice(0, 30) });
     setOpened(!sameOf(next));
     replace(next);
   }
+  /** With more sets than this they can't be set one by one, and how hard they feel is kept for each one. */
+  const few = way === 'sets' && (item.sets ?? 1) <= MOST_SETS;
   /** Outside sets only shown for what already has them, and kept while the box is empty. */
   const [had] = useState({ sets: way === 'sets' || item.sets !== null, rest: way === 'sets' || item.rest !== null });
   return (
@@ -45,9 +47,9 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
         {had.sets && <Box label="Sets" value={item.sets} read={whole(item.plan ? MOST_SETS : 50)} onValue={(sets) => all({ sets })} />}
         {way !== 'tabata' && <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onLine={way === 'sets' ? line : undefined} onChange={all} />}
         {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
-        {loads.length > 0 && <Weight item={item} loads={loads} sets={way === 'sets'} onChange={(by, load) => all({ by, load })} />}
+        {loads.length > 0 && <Weight item={item} loads={loads} sets={few} onChange={(by, load) => all({ by, load })} />}
       </div>}
-      {way === 'sets' && !item.test && !each && <button type="button" className="see small each each-toggle" onClick={() => { setOpened(true); onChange(withPlan(item, setsOf(item).slice(0, MOST_SETS))); }}>Set each one</button>}
+      {few && !item.test && !each && <button type="button" className="see small each each-toggle" onClick={() => { setOpened(true); onChange(withPlan(item, setsOf(item))); }}>Set each one</button>}
     </li>
   );
 }

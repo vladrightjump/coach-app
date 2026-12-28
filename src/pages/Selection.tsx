@@ -3,7 +3,7 @@ import { addDays, daysBetween, monday, weekday } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { loosen, type Target } from '../lib/spread.ts';
 import { draftOf, loggedOf, nextPlaces, usePartActions, type DaySave } from '../lib/training.ts';
-import { titleOf, type Part } from '../lib/workout.ts';
+import { many, titleOf, type Part } from '../lib/workout.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { setCopied } from './plan/copied.ts';
@@ -53,7 +53,8 @@ export function useTicks() {
 }
 export type Ticks = ReturnType<typeof useTicks>;
 
-const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** Gives the focus to what takes the place of a button that goes away, once it is drawn. */
+export const focusSoon = (where: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(where)?.focus({ preventScroll: true }));
 /** "5 sections, 2 days", or whole weeks in a month. */
 export function countOf(chosen: Part[], month: boolean) {
   const sections = many(chosen.length, 'section');
@@ -81,6 +82,7 @@ export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
   function copy() {
     setCopied({ ws: me.workspaceId, sections: loosen(chosen, first!) });
     onStop();
+    focusSoon('.paste');
   }
   function remove() {
     const ids = chosen.map((p) => p.id);

@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { explain } from '../lib/errors.ts';
 import { useLeave } from '../lib/leave.ts';
 import { allowNotices, noticesAllowed, type Allowed } from '../lib/push.ts';
+import { useRules } from '../lib/publish.ts';
 import { useSession } from '../lib/session.ts';
 import { useBody, useSettings } from '../lib/social.ts';
 import { supabase } from '../lib/supabase.ts';
 import type { Settings } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { SettingRow } from '../ui/SettingRow.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Segment, Toggle } from '../ui/Segment.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
@@ -17,6 +19,7 @@ import { ChangePassword } from './ChangePassword.tsx';
 import { weight } from '../lib/units.ts';
 import { BodySheet } from './Best.tsx';
 import { BestLifts } from './Results.tsx';
+import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { useMember } from './Shell.tsx';
 
 const WHY_NOT: Record<Exclude<Allowed, 'on'>, string> = {
@@ -75,6 +78,7 @@ export function You() {
           <div className="between"><span>Body weight{body.data ? `: ${weight(body.data, me.settings.unit)}` : ''}</span><button type="button" className="see small" disabled={!body.isSuccess} onClick={() => setOpen('body')}>{body.data ? 'Change' : 'Add'}</button></div>
         </section>
         <section className="members">
+          {!client && <UsualRule />}
           <h2 className="sub">Notices</h2>
           {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
           {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
@@ -98,6 +102,21 @@ export function You() {
       {open === 'body' && <BodySheet start={body.data ?? null} onClose={() => setOpen(null)} />}
       {open === 'stop' && <Sheet label={`Stop training with ${me.coach}?`} onClose={() => setOpen(null)}><Stop /></Sheet>}
     </>
+  );
+}
+
+/** When people see what the coach writes, unless a team or a person has a rule of their own. */
+function UsualRule() {
+  const me = useMember();
+  const rules = useRules(me.workspaceId);
+  const [open, setOpen] = useState(false);
+  const everyone = { user_id: null, team_id: null };
+  return (
+    <div className="usual-rule" style={{ marginBottom: 28 }}>
+      <h2 className="sub">Plans</h2>
+      <SettingRow name="When clients see plans" value={rules.data ? modeName(ruleNow(rules.data, everyone)) : ''} onOpen={() => setOpen(true)} />
+      {open && <PublishSheet to={everyone} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 

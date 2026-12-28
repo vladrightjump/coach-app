@@ -3,7 +3,7 @@ import { must } from './data.ts';
 import type { Loose } from './spread.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise, SectionKind } from './types.ts';
-import { titleOf } from './workout.ts';
+import { many, titleOf } from './workout.ts';
 
 export type TemplateKind = 'section' | 'day' | 'week';
 export type Template = { id: string; kind: TemplateKind; name: string; /** In days. */ length: number; parts: Loose[]; tags: string[] };
@@ -14,11 +14,10 @@ export const kindOf = (parts: Loose[]): TemplateKind => (parts.length === 1 ? 's
 export const lengthOf = (kind: TemplateKind, parts: Loose[]) => Math.max(kind === 'week' ? 7 : 1, ...parts.map((p) => p.offset + 1));
 
 type Content = Pick<Template, 'kind' | 'parts'>;
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** How much it is: "Day, 3 sections, 65 min". */
 export function sizeOf({ kind, parts }: Content): string {
   const minutes = parts.reduce((n, p) => n + (p.minutes ?? 0), 0);
-  const much = { section: '', day: count(parts.length, 'section'), week: count(new Set(parts.map((p) => p.offset)).size, 'day') }[kind];
+  const much = { section: '', day: many(parts.length, 'section'), week: many(new Set(parts.map((p) => p.offset)).size, 'day') }[kind];
   return [{ section: 'Section', day: 'Day', week: 'Week' }[kind], much, minutes && `${minutes} min`].filter(Boolean).join(', ');
 }
 /** What is in it, for a list. A single section names its exercises, the rest is told by its size. */

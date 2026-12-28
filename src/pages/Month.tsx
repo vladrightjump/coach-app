@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { dayMonth, dayNumber, monthOf, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
+import { isHidden } from '../lib/when.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Check } from '../ui/Check.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { laterWords } from './plan/Later.tsx';
 import type { CardView } from './plan/PartCard.tsx';
 
 type Props = { day: string; parts: Part[]; view: CardView; /** Something is copied, so each day can take it. */ onPaste: ((day: string) => void) | undefined; pasting: boolean };
 
 /** A month at once: what each day has, by name on a laptop and by color on a phone. Each week can be ticked. */
-export function Month({ day, parts, view: { phone, who, ticks, load }, onPaste, pasting }: Props) {
+export function Month({ day, parts, view: { phone, who, ticks, load, forCoach }, onPaste, pasting }: Props) {
   const weeks = monthOf(day);
   const most = phone ? 5 : 3;
   return (
@@ -26,14 +28,15 @@ export function Month({ day, parts, view: { phone, who, ticks, load }, onPaste, 
             </div>
             {days.map((d) => {
               const on = inWeek.filter((p) => p.day === d);
+              const later = forCoach ? '' : laterWords(on);
               return (
                 <div key={d} className="month-day" data-out={d.slice(0, 7) !== day.slice(0, 7)} data-today={d === today()}>
-                  <Link to="/day" search={{ day: d, who }} aria-label={`${weekday(d)} ${dayMonth(d)}: ${on.map(titleOf).join(', ') || 'nothing'}`}>
-                    <b>{dayNumber(d)}</b>
-                    {on.slice(0, most).map((p) => <span key={p.id} className={`card ${p.kind}`}>{!phone && titleOf(p)}</span>)}
+                  <Link to="/day" search={{ day: d, who }} aria-label={`${weekday(d)} ${dayMonth(d)}: ${on.map(titleOf).join(', ') || 'nothing'}${later && `. ${later}`}`} title={later || undefined}>
+                    <span className="month-date"><b>{dayNumber(d)}</b>{later && <Icon name="clock" size={phone ? 14 : 16} />}</span>
+                    {on.slice(0, most).map((p) => <span key={p.id} className={`card ${p.kind}`} data-later={!forCoach && isHidden(p)}>{!phone && titleOf(p)}</span>)}
                     {on.length > most && <small className="muted">{phone ? `+${on.length - most}` : `${on.length - most} more`}</small>}
                   </Link>
-                  {onPaste && <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)} ${dayMonth(d)}`} disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{!phone && 'Paste'}</button>}
+                  {onPaste && <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)} ${dayMonth(d)}`} aria-disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{!phone && 'Paste'}</button>}
                 </div>
               );
             })}

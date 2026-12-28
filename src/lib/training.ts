@@ -4,7 +4,7 @@ import { everyRow, must } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
-import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type Result, type SetLog } from './workout.ts';
+import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type Result, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays } from './days.ts';
 
 const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, format, items, own_day, visible_from';
@@ -14,6 +14,7 @@ const hidePart = async (id: string, archived: boolean) =>
 
 export const draftOf = ({ id: _id, workspace_id: _ws, visible_from: _at, ...draft }: Part): PartDraft => draft;
 
+const read = (part: Part): Part => ({ ...part, items: part.items.map(withoutOldPlan) });
 /** Everything planned between two days that the signed-in person may see. */
 export function useParts(ws: string, from: string, to: string) {
   return useQuery({
@@ -21,9 +22,9 @@ export function useParts(ws: string, from: string, to: string) {
     staleTime: 30_000,
     queryFn: async () =>
       inOrder(
-        await everyRow<Part>((a, b) =>
+        (await everyRow<Part>((a, b) =>
           supabase.from('workout_parts').select(PART).eq('workspace_id', ws).is('archived_at', null).gte('day', from).lte('day', to).order('day').order('position').order('id').range(a, b),
-        ),
+        )).map(read),
       ),
   });
 }
@@ -33,7 +34,7 @@ export function usePart(id: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ['parts', 'one', id],
     enabled: enabled && Boolean(id),
-    queryFn: async () => (must(await supabase.from('workout_parts').select(PART).eq('id', id!).is('archived_at', null)) as Part[])[0] ?? null,
+    queryFn: async () => (must(await supabase.from('workout_parts').select(PART).eq('id', id!).is('archived_at', null)) as Part[]).map(read)[0] ?? null,
   });
 }
 
@@ -49,7 +50,7 @@ export function usePartsOf(ids: (string | null)[]) {
       // A long talk has more ids than fit in one address.
       const pages = Array.from({ length: Math.ceil(wanted.length / 100) }, (_, i) => wanted.slice(i * 100, i * 100 + 100));
       const found = await Promise.all(pages.map(async (some) => must(await supabase.from('workout_parts').select(PART).in('id', some).is('archived_at', null)) as Part[]));
-      return new Map(found.flat().map((p) => [p.id, p]));
+      return new Map(found.flat().map((p) => [p.id, read(p)]));
     },
   });
 }
