@@ -40,7 +40,7 @@ export const READY: { name: string; all: Ready[] }[] = [
       { name: 'Annie', about: '50-40-30-20-10 double unders and sit-ups', format: time(), moves: [['Double Under', '50-40-30-20-10'], ['Sit-Up', '50-40-30-20-10']], note: '50 of each, then 40, 30, 20 and 10.' },
       { name: 'Murph', about: 'Run, 100 pull-ups, 200 push-ups, 300 squats, run', format: time(), moves: [['Run', '1600 m'], ['Pull-Up', '100'], ['Push-Up', '200'], ['Air Squat', '300'], ['Run', '1600 m']], note: 'Split the pull-ups, push-ups and squats any way you like.\nWith a vest: 9 kg, women 6 kg.' },
       { name: 'Chelsea', about: 'EMOM 30 min: 5 pull-ups, 10 push-ups, 15 squats', format: { type: 'emom', every: 1, minutes: 30, turns: false }, moves: [['Pull-Up', '5'], ['Push-Up', '10'], ['Air Squat', '15']], note: '' },
-      { name: 'Tabata squats', about: '8 rounds: 20 s work, 10 s rest', format: { type: 'tabata', rounds: 8, work: 20, rest: 10 }, moves: [['Air Squat', 'max']], note: '' },
+      { name: 'Tabata squats', about: '8 rounds: 20 s work, 10 s rest', format: { type: 'tabata', rounds: 8, work: 20, rest: 10 }, moves: [['Air Squat', '']], note: '' },
     ],
   },
 ];
@@ -56,7 +56,7 @@ export function fill(ready: Ready, library: Pick<Exercise, 'id' | 'name' | 'syno
   for (const [name, reps, kg = null] of ready.moves) {
     const e = find(name);
     if (e) items.push({ id: newId(), exercise_id: e.id, name: e.name, sets: null, reps, pct: null, kg, rest: null });
-    else missing.push(`${reps} ${name}${kg ? ` at ${kg} kg` : ''}`);
+    else missing.push(`${reps ? `${reps} ` : ''}${name}${kg ? ` at ${kg} kg` : ''}`);
   }
   return { items, note: [missing.length ? `Also: ${missing.join(', ')}.` : '', ready.note].filter(Boolean).join('\n') };
 }

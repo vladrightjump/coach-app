@@ -99,13 +99,13 @@ test('a coach moves, deletes and orders exercises, and can undo', async ({ page 
   // Saved earlier with the name of its first exercise, and shown as the section it is.
   await card(page, 'Strength').click();
   const strength = section(page, 'Strength');
-  await expect(strength.getByRole('listitem')).toHaveText([/^Back Squat/, /^Front Squat/]);
+  await expect(strength.getByRole('listitem')).toHaveText([/^.1 Back Squat/, /^.2 Front Squat/]);
   await strength.getByRole('button', { name: 'Move Front Squat up' }).click();
-  await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
+  await expect(strength.getByRole('listitem')).toHaveText([/^.1 Front Squat/, /^.2 Back Squat/]);
   await strength.getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(strength.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
+  await expect(strength.getByRole('listitem')).toHaveText([/^.1 Front Squat/, /^.2 Back Squat/]);
   // Nothing is saved before Done.
   expect(state.workout_parts[1]!.items).toMatchObject([{ id: 'a' }, { id: 'c' }]);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -150,7 +150,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await more('Engine');
   await sheet.getByLabel('Name').fill('Race pace');
   await sheet.getByRole('button', { name: 'Move up' }).click();
-  await expect(page.locator('.sections > section h2')).toHaveText(['Warm-up', 'Race pace', 'Strength']);
+  await expect(page.locator('.sections > section h2')).toHaveText(['A Warm-up', 'B Race pace', 'C Strength']);
   await section(page, 'Strength').getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(sheet).toHaveCount(0);
   await shot(page, 'day-away');
@@ -180,7 +180,7 @@ test('a coach drags a part to another day', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x + 20, from.y + 10, { steps: 8 });
   await page.mouse.up();
-  await expect(page.getByRole('region', { name: 'Thursday' }).getByRole('link', { name: /^Core/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Thursday' }).getByRole('link', { name: /^. Core/ })).toBeVisible();
   await expect.poll(() => state.workout_parts.find((p) => p.id === 'p4')?.day).toBe('2026-12-31');
 });
 
@@ -233,6 +233,10 @@ test('a coach picks how a section runs and adds a ready-made workout', async ({ 
   await run('Strength', 'Sets');
   await expect(squat.getByRole('textbox', { name: 'Sets' })).toHaveValue('3');
   await expect(squat.getByRole('textbox', { name: 'Rest, s' })).toHaveValue('60');
+  // The clock says how much in a Tabata, so only the weight is left.
+  await run('Strength', 'Tabata');
+  await expect(squat.getByRole('textbox')).toHaveCount(1);
+  await expect(squat.getByRole('textbox', { name: 'Weight' })).toHaveValue('80');
   await run('Strength', 'EMOM');
   await strength.getByRole('textbox', { name: 'Every, min' }).fill('2');
   await strength.getByRole('textbox', { name: 'Total, min' }).fill('16');
@@ -333,7 +337,7 @@ test('sets logged without a connection are kept and sent later', async ({ page }
   const state = await serve(page, 'client');
   plan(state);
   await signIn(page);
-  await page.getByRole('button', { name: /^Strength/ }).click();
+  await page.getByRole('button', { name: /^. Strength/ }).click();
   await page.getByRole('button', { name: 'Log sets' }).click();
   state.offline = true;
   await page.getByRole('button', { name: 'Log set 1' }).click();
@@ -345,7 +349,7 @@ test('sets logged without a connection are kept and sent later', async ({ page }
   await expect(page.getByRole('heading', { name: 'Wednesday' })).toBeVisible();
   await page.clock.runFor(16_000);
   await expect.poll(() => state.set_logs.filter((s) => s.part_id === 'p2').length).toBe(1);
-  await page.getByRole('button', { name: /^Strength/ }).click();
+  await page.getByRole('button', { name: /^. Strength/ }).click();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 

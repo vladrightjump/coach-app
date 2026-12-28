@@ -6,7 +6,8 @@ import { addDays, dayNumber, shortWeekday, today, weekday, weekName, weekOf } fr
 import { explain } from '../lib/errors.ts';
 import { bestOf, useOwnDays, usePartActions, useParts, useRows } from '../lib/training.ts';
 import { formatLine } from '../lib/format.ts';
-import { isFor, ownDay, prescription, titleOf, type Part } from '../lib/workout.ts';
+import { isFor, letterOf, markOf, ownDay, prescription, titleOf, type Part } from '../lib/workout.ts';
+import { Mark } from '../ui/Mark.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -52,11 +53,11 @@ export function Plan() {
     const part = parts.find((p) => p.id === e.dataTransfer.getData('text/plain'));
     if (part && part.day !== d) change.mutate({ id: part.id, patch: { day: d, position: nextPosition(d) } }, { onError: (err) => toast({ text: explain(err) }) });
   }
-  const card = (p: Part) => (
+  const card = (p: Part, n: number) => (
     <Link key={p.id} to="/day" search={{ day: p.day, who: search.who, part: p.id }} className={`card part ${p.kind}`} draggable={!phone} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
-      <span className="part-top"><b>{titleOf(p)}</b>{p.minutes && <span className="muted detail">{p.minutes} min</span>}</span>
+      <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b>{p.minutes && <span className="muted detail">{p.minutes} min</span>}</span>
       {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
-      {p.items.map((i) => <span key={i.id} className="line"><span>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit)}</span></span>)}
+      {p.items.map((i, at, all) => <span key={i.id} className="line"><span><Mark>{markOf(letterOf(n), at, all.length)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit)}</span></span>)}
       {p.note && <span className="detail muted steps">{p.note}</span>}
       {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${teams.data?.find((t) => t.id === p.team_id)?.name ?? 'a team'}` : 'For everyone'}</span>}
     </Link>

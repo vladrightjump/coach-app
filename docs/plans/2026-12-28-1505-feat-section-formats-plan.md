@@ -25,6 +25,8 @@ Vlad picked one choice at the top of the section (2026-12-28). Not picked: block
 - R5 Clients log their time for a For time, and rounds and extra reps for an AMRAP. The rest is marked as done.
 - R6 Parts saved earlier with "They log their time" show as For time, without a migration.
 - R7 Ready-made HYROX and CrossFit workouts are added in one tap, matched to the coach's library, and can be changed like any section.
+- R8 A Tabata asks nothing of an exercise but its weight, because the clock says how much. (Added after Vlad tried it.)
+- R9 Sections are lettered in the order of the day, and their exercises numbered: B, B1, B2. The coach and the clients see the same marks. They follow the order, so nothing is stored. (Added after Vlad tried it.)
 
 ## Not now
 

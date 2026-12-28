@@ -9,9 +9,10 @@ import { fill, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { KINDS, type Kind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { finished, inOrder, isEmpty, isFor, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { finished, inOrder, isEmpty, isFor, letterOf, markOf, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Mark } from '../ui/Mark.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -183,15 +184,15 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       </p>
       <div className="day">
         <div className="sections" inert={saving}>
-          {here.map((c) => (
+          {here.map((c, n) => (
             <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`}>
               {canEdit(c.draft)
-                ? <Section value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} />
+                ? <Section letter={letterOf(n)} value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} />
                 : (
                   <>
-                    <div className="section-top"><h2>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
+                    <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
                     {formatLine(c.draft) && <p className="line"><b>{formatLine(c.draft)}</b></p>}
-                    {c.draft.items.map((i) => <p key={i.id} className="line"><span>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
+                    {c.draft.items.map((i, at, all) => <p key={i.id} className="line"><span><Mark>{markOf(letterOf(n), at, all.length)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
                     {c.draft.note && <p className="steps detail muted">{c.draft.note}</p>}
                   </>
                 )}
@@ -263,7 +264,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
         </div>
       )}
       <div className="pile still">
-        {parts.map((p) => <Seen key={p.id} part={p} best={best} unit={unit} />)}
+        {parts.map((p, n) => <Seen key={p.id} letter={letterOf(n)} part={p} best={best} unit={unit} />)}
         {!parts.length && <p className="muted">Rest day</p>}
       </div>
       {!person && others.length > 0 && <p className="muted detail" style={{ marginTop: 16 }}>{others.map((m) => m.name).join(', ')} {others.length > 1 ? 'have' : 'has'} a different plan that day.</p>}
@@ -271,17 +272,17 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
   );
 }
 
-function Seen({ part, best, unit }: { part: Part; best: Map<string, number>; unit: Unit }) {
+function Seen({ letter, part, best, unit }: { letter: string; part: Part; best: Map<string, number>; unit: Unit }) {
   return (
     <section className={`card ${part.kind}`}>
-      <div className="card-top"><b>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
+      <div className="card-top"><b><Mark>{letter}</Mark>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
       <div className="card-body">
         <FormatLine part={part} />
-        {part.items.map((i) => {
+        {part.items.map((i, n, all) => {
           const kg = target(i, best.get(i.exercise_id), unit);
           return (
             <div key={i.id} className="todo">
-              <div><b>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, undefined, unit)}</span></div>
+              <div><b><Mark>{markOf(letter, n, all.length)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, undefined, unit)}</span></div>
               {kg !== null ? <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p> : i.pct !== null && <p className="kg">{i.pct}<small>%</small></p>}
             </div>
           );

@@ -50,11 +50,17 @@ export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   minutes: (format && minutesOf(format, p.items.length)) ?? p.minutes,
 });
 
-export type Kept = Map<string, Pick<Item, 'sets' | 'rest'>>;
-/** Another way to run it. Only sets have sets and rest, so those are kept aside for coming back. */
+export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps'>>>;
+/** Remembers what the next way to run it may take away. */
+export function keep(p: PartDraft, kept: Kept) {
+  const type = formatOf(p)?.type;
+  for (const { id, sets, rest, reps } of p.items) kept.set(id, { ...kept.get(id), ...(type ? {} : { sets, rest }), ...(type === 'tabata' ? {} : { reps }) });
+}
+/** Another way to run it. Only sets have sets and rest, and in a Tabata the clock says how much, so what was kept comes back later. */
 export function runAs(p: PartDraft, way: Way, kept: Kept): PartDraft {
   if (way === 'sets') return { ...withFormat(p, null), items: p.items.map((i) => ({ ...i, ...kept.get(i.id) })) };
-  return withFormat({ ...p, items: p.items.map((i) => ({ ...i, sets: null, rest: null })) }, START[way]);
+  const back = (i: Item) => (formatOf(p)?.type === 'tabata' ? (kept.get(i.id)?.reps ?? i.reps) : i.reps);
+  return withFormat({ ...p, items: p.items.map((i) => ({ ...i, sets: null, rest: null, reps: way === 'tabata' ? '' : back(i) })) }, START[way]);
 }
 
 /** One line, such as "For time, 3 rounds, 20 min cap". Nothing for sets. */

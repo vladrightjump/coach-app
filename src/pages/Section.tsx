@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
-import { FIELDS, formatOf, FORMATS, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
+import { FIELDS, formatOf, FORMATS, keep, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
+import { amountOf, isEmpty, itemFrom, loadsOf, markOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
+import { Mark } from '../ui/Mark.tsx';
 import { Pick } from '../ui/Pick.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -31,6 +32,7 @@ export const moved = <T,>(all: T[], at: number, by: -1 | 1): T[] => (all[at] ===
 
 export type Change = (change: (old: PartDraft) => PartDraft) => void;
 type SectionProps = {
+  letter: string;
   value: PartDraft;
   /** Just added, so the coach can type at once. */
   fresh: boolean;
@@ -39,7 +41,7 @@ type SectionProps = {
 };
 
 /** One section of a day: a card for each exercise, and a way to add the next one. */
-export function Section({ value, fresh, onChange, onMore }: SectionProps) {
+export function Section({ letter, value, fresh, onChange, onMore }: SectionProps) {
   const me = useMember();
   const phone = usePhone();
   const toast = useToast();
@@ -52,11 +54,11 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
   const title = titleOf(value);
   const format = formatOf(value);
   const way: Way = format?.type ?? 'sets';
-  /** Sets and rest from before the format was picked. */
+  /** What the exercises had before another way to run it was picked. */
   const kept = useRef<Kept>(new Map());
   function run(next: Way) {
     if (next === way) return;
-    if (way === 'sets') kept.current = new Map(value.items.map((i) => [i.id, { sets: i.sets, rest: i.rest }]));
+    keep(value, kept.current);
     setAdded(null);
     onChange((old) => runAs(old, next, kept.current));
   }
@@ -71,6 +73,7 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
         const item = itemFrom(e, line);
         // Rounds take the place of sets, unless the coach typed them.
         if (format && !line.sets) item.sets = null;
+        if (way === 'tabata') item.reps = '';
         items((all) => [...all, item]);
         setAdded(item.id);
         setFinding(false);
@@ -79,7 +82,7 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
   return (
     <>
       <div className="section-top">
-        <h2>{title}</h2>
+        <h2><Mark>{letter}</Mark>{title}</h2>
         {value.minutes && <span className="muted detail">{value.minutes} min</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
@@ -93,7 +96,7 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
       {value.items.length > 0 && (
         <ul className="moves">
           {value.items.map((i, n) => (
-            <ExerciseCard key={`${i.id} ${way}`} item={i} inSets={!format} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
+            <ExerciseCard key={`${i.id} ${way}`} item={i} mark={markOf(letter, n, value.items.length)} way={way} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
               onUp={() => items((all) => moved(all, n, -1))} onDelete={() => remove(i, n)} />
           ))}
         </ul>
@@ -122,27 +125,27 @@ function Numbers({ format, several, onChange }: { format: Format; several: boole
   );
 }
 
-type CardProps = { item: Item; inSets: boolean; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
+type CardProps = { item: Item; mark: string; way: Way; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
 /** One exercise with everything a coach sets for it. */
-function ExerciseCard({ item, inSets, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
+function ExerciseCard({ item, mark, way, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (added) ref.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, [added]);
   const loads = loadsOf(item, exercise);
   /** Outside sets only shown for what already has them, and kept while the box is empty. */
-  const [had] = useState({ sets: inSets || item.sets !== null, rest: inSets || item.rest !== null });
+  const [had] = useState({ sets: way === 'sets' || item.sets !== null, rest: way === 'sets' || item.rest !== null });
   return (
     <li ref={ref}>
       <div className="move-top">
-        <b>{item.name}</b>
+        <b><Mark>{mark}</Mark>{item.name}</b>
         {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={onUp}><Icon name="up" size={20} /></button>}
         <button type="button" className="ic" aria-label={`Delete ${item.name}`} onClick={onDelete}><Icon name="trash" size={20} /></button>
       </div>
-      <div className="boxes" data-few={!had.sets && !had.rest}>
+      {(way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
         {had.sets && <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />}
-        <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />
+        {way !== 'tabata' && <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />}
         {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
-      </div>
+      </div>}
     </li>
   );
 }

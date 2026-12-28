@@ -47,6 +47,10 @@ export function ownName({ kind, name, items, score }: Named): string {
 const kindName = (kind: Kind) => KINDS.find((k) => k.id === kind)!.name;
 /** What a section is called: its own name, or its kind. */
 export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
+/** The letter of a section in its day. It follows the order, so it isn't stored. */
+export const letterOf = (at: number) => String.fromCharCode(65 + (at % 26));
+/** "B2", the second exercise of section B. One exercise alone is just the section. */
+export const markOf = (letter: string, at: number, all: number) => (all > 1 ? `${letter}${at + 1}` : '');
 export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !ownName(d);
 export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 

@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { clock, firstNumber, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
+import { clock, firstNumber, isLogged, markOf, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Mark } from '../ui/Mark.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 
 type Props = {
+  letter: string;
   part: Part;
   byId: Map<string, Exercise>;
   best: Map<string, number>;
@@ -57,7 +59,7 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ part, byId, best, sets, result, userId, unit, onFinish }: Props) {
+function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish }: Props) {
   const items = part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
   const whole = part.score !== 'done';
@@ -84,7 +86,7 @@ function Steps({ part, byId, best, sets, result, userId, unit, onFinish }: Props
       <SheetHead title={item?.name ?? titleOf(part)} />
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
-          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
+          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(letter, part.items.indexOf(i), part.items.length)}</Mark>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
         </div>
       )}
@@ -92,7 +94,7 @@ function Steps({ part, byId, best, sets, result, userId, unit, onFinish }: Props
         ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={target(item, best.get(item.exercise_id), unit)} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
         : (
           <>
-            <Work part={part} best={best} unit={unit} />
+            <Work letter={letter} part={part} best={best} unit={unit} />
             {part.score === 'rounds' ? <Rounds start={before} onSave={save} /> : <Time start={before.seconds} part={part} me={userId} onSave={(seconds) => save({ seconds })} />}
           </>
         )}
@@ -101,11 +103,11 @@ function Steps({ part, byId, best, sets, result, userId, unit, onFinish }: Props
 }
 
 /** What to do, to look at between two exercises. */
-function Work({ part, best, unit }: Pick<Props, 'part' | 'best' | 'unit'>) {
+function Work({ letter, part, best, unit }: Pick<Props, 'letter' | 'part' | 'best' | 'unit'>) {
   return (
     <div className="work">
       <FormatLine part={part} />
-      {part.items.length > 0 && <ul>{part.items.map((i) => <li key={i.id}><b>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
+      {part.items.length > 0 && <ul>{part.items.map((i, n, all) => <li key={i.id}><b><Mark>{markOf(letter, n, all.length)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
       {part.note && <p className="steps">{part.note}</p>}
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLine, formatOf, minutesOf, runAs, withFormat, type Format, type Kept } from '../src/lib/format.ts';
+import { formatLine, formatOf, keep, minutesOf, runAs, withFormat, type Format, type Kept } from '../src/lib/format.ts';
 import { fill, READY } from '../src/lib/ready.ts';
 import { resultText, type Item, type PartDraft } from '../src/lib/workout.ts';
 import starters from './practice/exercises.json';
@@ -23,11 +23,18 @@ describe('how a section runs', () => {
   });
   it('sets what is logged and the minutes, and gives sets back', () => {
     const before = part();
-    const kept: Kept = new Map(before.items.map((i) => [i.id, { sets: i.sets, rest: i.rest }]));
+    const kept: Kept = new Map();
+    keep(before, kept);
     const amrap = runAs(before, 'amrap', kept);
     expect(amrap).toMatchObject({ score: 'rounds', minutes: 12, items: [{ sets: null, rest: null, reps: '5', pct: 80 }, {}] });
     expect(runAs(amrap, 'for_time', kept)).toMatchObject({ score: 'time', minutes: 12 });
     expect(runAs(amrap, 'sets', kept)).toMatchObject({ score: 'done', format: null, items: before.items });
+    // The clock says how much in a Tabata. The reps are back after it.
+    const tabata = runAs(amrap, 'tabata', kept);
+    expect(tabata.items[0]).toMatchObject({ reps: '', pct: 80 });
+    keep(tabata, kept);
+    expect(runAs(tabata, 'emom', kept).items[0]).toMatchObject({ reps: '5', sets: null });
+    expect(runAs(tabata, 'sets', kept).items).toEqual(before.items);
     expect(withFormat(before, { type: 'for_time', cap: 15 }).minutes).toBe(15);
     expect(minutesOf({ type: 'tabata', rounds: 8, work: 20, rest: 10 }, 2)).toBe(8);
   });

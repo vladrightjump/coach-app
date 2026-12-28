@@ -6,11 +6,12 @@ import { outboxFor } from '../lib/outbox.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { ENERGY, FEEL, isFor, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
+import { ENERGY, FEEL, isFor, isLogged, letterOf, markOf, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
+import { Mark } from '../ui/Mark.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { BestSheet } from './Best.tsx';
@@ -112,7 +113,8 @@ export function Today() {
         </section>
       ) : (
         <div className="pile" key={day}>
-          {parts.map((p) => {
+          {parts.map((p, n) => {
+            const letter = letterOf(n);
             const done = logOf(p);
             const open = p.id === openId;
             const logged = p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
@@ -121,7 +123,7 @@ export function Today() {
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
-                  <span className="what"><b>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
+                  <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
                   <span className="muted detail">
                     {done ? result(p, done) : p.minutes ? `${p.minutes} min` : ''}
                     {done && <span className="done"><Icon name="check" size={16} /><span className="hide">Done</span></span>}
@@ -131,14 +133,15 @@ export function Today() {
                   <div>
                     <div className="card-body">
                       <FormatLine part={p} />
-                      {p.items.map((i) => {
+                      {p.items.map((i, at, all) => {
                         const exercise = byId.get(i.exercise_id);
+                        const mark = <Mark>{markOf(letter, at, all.length)}</Mark>;
                         const kg = target(i, best.get(i.exercise_id), unit);
                         const last = i.kg === null && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (
                           <div key={i.id} className="todo">
                             <div>
-                              {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{i.name}</b>}
+                              {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{mark}{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{mark}{i.name}</b>}
                               <span className="muted detail">{[kg !== null ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : ''].filter(Boolean).join(', ')}</span>
                               {i.pct !== null && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
                             </div>
@@ -168,7 +171,7 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+        <Session letter={letterOf(parts.indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
           onFinish={(r) => finish(running, r)} onClose={() => setSession(null)} />
       )}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
