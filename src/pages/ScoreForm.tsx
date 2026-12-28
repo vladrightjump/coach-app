@@ -35,9 +35,11 @@ export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: P
   const ready = !main || (value !== null && value !== undefined && (value !== 0 || main === 'time'));
   const wrong = [...answers].filter(([, v]) => v === null).map(([k]) => k);
   const says = main && ready && main !== 'words' && main !== 'feel' ? scoreText(main, value!, unit) : '';
-  function save() {
-    if (!ready || wrong.length) return;
-    saveScore(part, Object.fromEntries([...answers].filter(([, v]) => v !== undefined)) as Partial<Record<Kind, Value>>, out, version, result);
+  const beside = wrong.filter((k) => k !== main);
+  /** Without the main score the section is only done, with whatever else was filled in. */
+  function save(whole = true) {
+    if (whole ? !ready || wrong.length : beside.length) return;
+    saveScore(part, Object.fromEntries([...answers].filter(([k, v]) => v !== undefined && (whole || k !== main))) as Partial<Record<Kind, Value>>, whole && out, version, result);
     onSaved();
   }
   return (
@@ -54,6 +56,7 @@ export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: P
       )}
       <div className="foot">
         <button className="btn wide tall" disabled={!ready || wrong.length > 0}>{!main ? 'Mark as done' : says ? `Save ${says}` : ready ? 'Save' : `Save your ${yourScore(main)}`}</button>
+        {main && !old && <button type="button" className="see small without" disabled={beside.length > 0} onClick={() => save(false)}>Finish without it</button>}
       </div>
     </form>
   );

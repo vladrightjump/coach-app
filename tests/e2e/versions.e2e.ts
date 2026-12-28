@@ -226,3 +226,15 @@ test('one section is for two teams, and a change is for both', async ({ page }) 
   await expect(page.locator('.week').getByRole('link', { name: /Own/ })).toBeVisible();
   await expect(page.locator('.week').getByRole('link', { name: /Heavy squats/ })).toHaveCount(0);
 });
+
+test('someone finishes without the main score', async ({ page }) => {
+  const state = await serve(page, 'client');
+  state.workout_parts.push(part('p1', { versions: [], kind: 'engine', name: 'Easy run', score: 'heart_rate', also: ['feel'], items: [] }));
+  await signIn(page, '/today');
+  await card(page).getByRole('button', { name: 'Save your score' }).click();
+  await sheet(page).getByRole('group', { name: 'How it felt' }).getByRole('button', { name: /Hard/ }).click();
+  await shot(page, 'finish-without');
+  await sheet(page).getByRole('button', { name: 'Finish without it' }).click();
+  await expect.poll(() => state.part_logs[0]).toMatchObject({ part_id: 'p1', score: null, value: null, seconds: null, more: { feel: 4 } });
+  await expect(page.locator('.card-top').first()).toContainText('Done');
+});
