@@ -1,0 +1,188 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/iconButton.elyx" as iconButton
+import "design/blocks/workoutCard.elyx" as cards
+import "design/blocks/tabBar.elyx" as tabBar
+import "design/blocks/weekStrip.elyx" as weekStrip
+
+// Client: no connection. Logging still works; the notice pushes the cards down and leaves when the phone is back online.
+export clientOffline = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, notice, space, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, tools],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      tools = frame {
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-1}
+        },
+        children: [length, messages, person],
+
+        length = frame {
+          layout: {stack: {}},
+          padding: [0px, 8px, 0px, 0px],
+          children: minutes,
+
+          minutes = text {
+            fill: colors.theme.text-muted,
+            contents: "60 min",
+            font-size: 14,
+            font-family: "Onest"
+          }
+        }
+
+        messages = frame : iconButton.messages {}
+
+        person = frame : iconButton.person {}
+      }
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {}
+    }
+
+    notice = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.large,
+      padding: [12px, 12px, 12px, 18px],
+      children: [words, retryButton],
+
+      words = text {
+        width: 210px,
+        fill: colors.theme.text,
+        contents: "No connection. What you log is kept on this phone.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      retryButton = frame : button.small {
+        fill[0].color: colors.theme.surface-raised,
+
+        label {
+          contents: "Try again"
+        }
+      }
+    }
+
+    space = frame {
+      width: 1px,
+      height: 20px
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squat, engine, core],
+
+      warmUp = frame : cards.done {
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squat = frame : cards.open {
+        fill[0].color: colors.theme.card-strength,
+
+        heading {
+          title {
+            contents: "Back squat"
+          }
+
+          summary {
+            detail {
+              contents: "20 min"
+            }
+          }
+        }
+      }
+
+      engine = frame : cards.folded {
+        fill[0].color: colors.theme.card-engine,
+
+        heading {
+          title {
+            contents: "Engine"
+          }
+
+          summary {
+            detail {
+              contents: "20 min"
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}

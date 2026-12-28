@@ -1,0 +1,330 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientSent.elyx" as clientSent
+import "design/screens/clientFeedback.elyx" as clientFeedback
+import "design/screens/clientEngine.elyx" as clientEngine
+import "design/screens/clientToday.elyx" as clientToday
+import "design/screens/clientTodayNext.elyx" as clientTodayNext
+import "design/screens/clientGroup.elyx" as clientGroup
+import "design/screens/clientRest.elyx" as clientRest
+import "design/screens/clientSession.elyx" as clientSession
+import "design/screens/clientVideo.elyx" as clientVideo
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Client: a training day"
+  }
+
+  about {
+    contents: "Open the day, log the work, tell the coach how it went."
+  }
+}
+
+clientTodayStepNote = frame : note.step {
+  left: 0px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "1. Today"
+    }
+  }
+
+  what {
+    contents: "Warm-up is checked. Back squat is open with the weight worked out."
+  }
+
+  motion {
+    contents: "Motion: tap a card and it unfolds in 500 ms. The others slide down with it."
+  }
+}
+
+clientTodayStep = frame : clientToday.clientToday {
+  left: 0px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  page {
+    workout {
+      squat {
+        body {
+          action {
+            connections[0].target: clientSessionStep,
+            connections[0].label: "Log sets"
+          }
+        }
+      }
+    }
+  }
+}
+
+clientSessionStepNote = frame : note.step {
+  left: 590px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "2. Log a set"
+    }
+  }
+
+  what {
+    contents: "One tap logs the set as planned. Plus and minus change the weight."
+  }
+
+  motion {
+    contents: "Motion: the blue card grows to fill the screen in 620 ms. Title and number travel with it."
+  }
+}
+
+clientSessionStep = frame : clientSession.clientSession {
+  left: 590px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  logButton {
+    connections[0].target: clientRestStep,
+    connections[0].label: "Log set 3"
+  }
+
+  heading {
+    videoButton {
+      connections[0].target: clientVideoStep,
+      connections[0].label: "Video",
+      connections[0].route: [{x: 260px}]
+    }
+  }
+}
+
+clientRestStepNote = frame : note.step {
+  left: 1180px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "3. Rest"
+    }
+  }
+
+  what {
+    contents: "The button turns into the timer. Tap it to go on early."
+  }
+
+  motion {
+    contents: "Motion: the tile fills black from the bottom in 500 ms. The button then empties with the clock."
+  }
+}
+
+clientRestStep = frame : clientRest.clientRest {
+  left: 1180px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  skipButton {
+    connections[0].target: clientTodayNextStep,
+    connections[0].label: "After set 5"
+  }
+}
+
+clientTodayNextStepNote = frame : note.step {
+  left: 1770px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "4. Next part"
+    }
+  }
+
+  what {
+    contents: "The squat shows its result. Engine is open."
+  }
+
+  motion {
+    contents: "Motion: the card closes in 340 ms, the check draws, and Engine unfolds just before it ends."
+  }
+}
+
+clientTodayNextStep = frame : clientTodayNext.clientTodayNext {
+  left: 1770px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  page {
+    workout {
+      engine {
+        body {
+          action {
+            connections[0].target: clientEngineStep,
+            connections[0].label: "Save your time"
+          }
+        }
+      }
+    }
+  }
+}
+
+clientEngineStepNote = frame : note.step {
+  left: 2360px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "5. Save a time"
+    }
+  }
+
+  what {
+    contents: "Minutes and seconds, starting from the last time."
+  }
+
+  motion {
+    contents: "Motion: each digit rolls up or down in 300 ms, in the direction of the tap."
+  }
+}
+
+clientEngineStep = frame : clientEngine.clientEngine {
+  left: 2360px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  saveButton {
+    connections[0].target: clientFeedbackStep,
+    connections[1].target: clientGroupStep,
+    connections[0].label: "Then Core",
+    connections[1].label: "See the group"
+  }
+}
+
+clientFeedbackStepNote = frame : note.step {
+  left: 2950px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "6. How did it go?"
+    }
+  }
+
+  what {
+    contents: "Two sliders, one tap for pain, a note if needed."
+  }
+
+  motion {
+    contents: "Motion: the black card opens upward. The slider follows the finger with no delay."
+  }
+}
+
+clientFeedbackStep = frame : clientFeedback.clientFeedback {
+  left: 2950px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  actions {
+    sendButton {
+      connections[0].target: clientSentStep,
+      connections[0].label: "Send to Ana"
+    }
+  }
+}
+
+clientSentStepNote = frame : note.step {
+  left: 3540px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "7. Done"
+    }
+  }
+
+  what {
+    contents: "Every card is folded. The black card says the note arrived."
+  }
+
+  motion {
+    contents: "Motion: cards fold at the same moment. Only the last line fades in after them."
+  }
+}
+
+clientSentStep = frame : clientSent.clientSent {
+  left: 3540px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientVideoStepNote = frame : note.step {
+  left: 590px,
+  top: 2378px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "How to do it"
+    }
+  }
+
+  what {
+    contents: "A sheet over logging, so the set is never lost."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises in 400 ms and follows the finger down. The page behind only dims."
+  }
+}
+
+clientVideoStep = frame : clientVideo.clientVideo {
+  left: 590px,
+  top: 1510px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientGroupStepNote = frame : note.later {
+  left: 2360px,
+  top: 2378px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "The group"
+    }
+  }
+
+  what {
+    contents: "Times of the same level. A thumb is a cheer."
+  }
+
+  motion {
+    contents: "Motion: your row slides to its place in 560 ms. The other rows move aside together."
+  }
+}
+
+clientGroupStep = frame : clientGroup.clientGroup {
+  left: 2360px,
+  top: 1510px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}

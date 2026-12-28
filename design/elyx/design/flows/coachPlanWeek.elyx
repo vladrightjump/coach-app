@@ -1,0 +1,297 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachPlanEmpty.elyx" as coachPlanEmpty
+import "design/screens/coachPlan.elyx" as coachPlan
+import "design/screens/coachTeam.elyx" as coachTeam
+import "design/screens/coachClients.elyx" as coachClients
+import "design/screens/coachPlanSaved.elyx" as coachPlanSaved
+import "design/screens/coachDay.elyx" as coachDay
+import "design/screens/coachNewPart.elyx" as coachNewPart
+import "design/screens/coachExercises.elyx" as coachExercises
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Coach: plan a week"
+  }
+
+  about {
+    contents: "Start from last week, change what needs changing, save."
+  }
+}
+
+coachPlanEmptyStepNote = frame : note.step {
+  left: 0px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "1. An empty week"
+    }
+  }
+
+  what {
+    contents: "One button brings last week in. The plus starts from nothing."
+  }
+
+  motion {
+    contents: "Motion: the week slides left for next and right for back."
+  }
+}
+
+coachPlanEmptyStep = frame : coachPlanEmpty.coachPlanEmpty {
+  left: 0px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  heading {
+    rightSide {
+      copyButton {
+        connections[0].target: coachPlanStep,
+        connections[0].label: "Copy last week"
+      }
+    }
+  }
+}
+
+coachPlanStepNote = frame : note.step {
+  left: 1500px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "2. The week"
+    }
+  }
+
+  what {
+    contents: "Seven columns, colored by the kind of training."
+  }
+
+  motion {
+    contents: "Motion: the days fill from the left, 30 ms apart, under 300 ms in all. A dragged card lifts and tilts 2 degrees."
+  }
+}
+
+coachPlanStep = frame : coachPlan.coachPlan {
+  left: 1500px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  days {
+    sunDay {
+      addPart {
+        connections[0].target: coachNewPartStep,
+        connections[0].label: "Add a part"
+      }
+    }
+
+    thuDay {
+      connections[0].target: coachDayStep,
+      connections[0].label: "Opens Thursday"
+    }
+  }
+}
+
+coachNewPartStepNote = frame : note.step {
+  left: 3000px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "3. A new part"
+    }
+  }
+
+  what {
+    contents: "Typing “Back squat 5x5 80%” fills in the sets, reps and load."
+  }
+
+  motion {
+    contents: "Motion: picking a kind only changes the color, in 200 ms."
+  }
+}
+
+coachNewPartStep = frame : coachNewPart.coachNewPart {
+  left: 3000px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  dialog {
+    connections[0].target: coachExercisesStep,
+
+    saveButton {
+      connections[0].target: coachPlanSavedStep,
+      connections[0].label: "Save"
+    }
+
+    connections[0].label: "Looks for more"
+  }
+}
+
+coachPlanSavedStepNote = frame : note.step {
+  left: 4500px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "4. Saved"
+    }
+  }
+
+  what {
+    contents: "Everyone has it. Undo stays for a few seconds."
+  }
+
+  motion {
+    contents: "Motion: the dialog closes and the card lands where the plus was, 340 ms."
+  }
+}
+
+coachPlanSavedStep = frame : coachPlanSaved.coachPlanSaved {
+  left: 4500px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}
+
+coachDayStepNote = frame : note.later {
+  left: 1500px,
+  top: 2204px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "One day, opened"
+    }
+  }
+
+  what {
+    contents: "The right side shows the client’s phone while you write."
+  }
+
+  motion {
+    contents: "Motion: the slider moves with the pointer, and the number on the phone rolls with it."
+  }
+}
+
+coachDayStep = frame : coachDay.coachDay {
+  left: 1500px,
+  top: 1380px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}
+
+coachExercisesStepNote = frame : note.step {
+  left: 3000px,
+  top: 2204px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "Exercises"
+    }
+  }
+
+  what {
+    contents: "The library, with the video and the words to say."
+  }
+
+  motion {
+    contents: "Motion: the panel crossfades. The list never moves while you read it."
+  }
+}
+
+coachExercisesStep = frame : coachExercises.coachExercises {
+  left: 3000px,
+  top: 1380px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}
+
+coachTeamStepNote = frame : note.step {
+  left: 0px,
+  top: 1262px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "A team"
+    }
+  }
+
+  what {
+    contents: "Who is in it. Then one week for all of them."
+  }
+
+  motion {
+    contents: "Motion: the switch thumb slides in 200 ms."
+  }
+}
+
+coachTeamStep = frame : coachTeam.coachTeam {
+  left: 0px,
+  top: 1380px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  dialog {
+    actions {
+      writeButton {
+        connections[0].target: coachPlanStep,
+        connections[0].label: "Write their week",
+        connections[0].route: [{x: -50px}]
+      }
+    }
+  }
+}
+
+coachClientsStepNote = frame : note.step {
+  left: 0px,
+  top: 3224px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "Clients"
+    }
+  }
+
+  what {
+    contents: "Teams are made here."
+  }
+
+  motion {
+    contents: "Motion: the page stays still. Only the dialog moves."
+  }
+}
+
+coachClientsStep = frame : coachClients.coachClients {
+  left: 0px,
+  top: 2400px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  heading {
+    rightSide {
+      teamsButton {
+        connections[0].target: coachTeamStep,
+        connections[0].label: "Teams"
+      }
+    }
+  }
+}

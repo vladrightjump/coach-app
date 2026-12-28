@@ -1,0 +1,42 @@
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+
+// On.
+export switchOn = frame {
+  left: 0px,
+  top: 0px,
+  width: 60px,
+  height: 36px,
+  layout: {stack: {justify-content: .end, align-items: .center}},
+  fill: colors.theme.action,
+  corner-radius: radius.radius.choice,
+  padding: 4px,
+  children: thumb,
+
+  thumb = frame {
+    width: 28px,
+    height: 28px,
+    fill: colors.theme.on-action,
+    corner-radius: 10px
+  }
+}
+
+// Off.
+export switchOff = frame {
+  left: 0px,
+  top: 52px,
+  width: 60px,
+  height: 36px,
+  layout: {stack: {align-items: .center}},
+  fill: colors.theme.text-muted,
+  corner-radius: radius.radius.choice,
+  padding: 4px,
+  children: thumb,
+
+  thumb = frame {
+    width: 28px,
+    height: 28px,
+    fill: colors.theme.surface-raised,
+    corner-radius: 10px
+  }
+}

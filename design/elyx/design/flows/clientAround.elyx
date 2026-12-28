@@ -1,0 +1,253 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientRestDay.elyx" as clientRestDay
+import "design/screens/clientYou.elyx" as clientYou
+import "design/screens/clientToday.elyx" as clientToday
+import "design/screens/clientLoading.elyx" as clientLoading
+import "design/screens/clientOffline.elyx" as clientOffline
+import "design/screens/clientProgress.elyx" as clientProgress
+import "design/screens/clientMessages.elyx" as clientMessages
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Client: around the app"
+  }
+
+  about {
+    contents: "The tabs, the messages, and the days when something is different."
+  }
+}
+
+clientLoadingStepNote = frame : note.step {
+  left: 0px,
+  top: 1338px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Opening the app"
+    }
+  }
+
+  what {
+    contents: "Empty cards stand where the real ones land."
+  }
+
+  motion {
+    contents: "Motion: no shimmer. The colors fade in over the gray cards in 200 ms."
+  }
+}
+
+clientLoadingStep = frame : clientLoading.clientLoading {
+  left: 0px,
+  top: 1510px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+  connections[0].label: "Loaded",
+  connections[0].target: clientTodayStep,
+  connections[1].label: "No signal",
+  connections[1].target: clientOfflineStep
+}
+
+clientTodayStepNote = frame : note.step {
+  left: 590px,
+  top: 2378px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Today"
+    }
+  }
+
+  what {
+    contents: "The start of everything. One tap reaches any other screen."
+  }
+
+  motion {
+    contents: "Motion: the white thumb slides to the chosen tab in 450 ms. The page itself only fades."
+  }
+}
+
+clientTodayStep = frame : clientToday.clientToday {
+  left: 590px,
+  top: 1510px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  tabs {
+    progress {
+      connections[0].target: clientProgressStep,
+      connections[0].label: "Progress"
+    }
+  }
+
+  page {
+    week {
+      strip {
+        wed {
+          connections[0].target: clientRestDayStep,
+          connections[0].label: "Taps Wednesday",
+          connections[0].route: [{x: -290px}, {y: 565px}]
+        }
+      }
+    }
+
+    topBar {
+      tools {
+        person {
+          connections[0].target: clientYouStep,
+          connections[0].label: "You"
+        }
+
+        messages {
+          connections[0].target: clientMessagesStep,
+          connections[0].label: "Messages"
+        }
+      }
+    }
+  }
+}
+
+clientMessagesStepNote = frame : note.later {
+  left: 590px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Messages"
+    }
+  }
+
+  what {
+    contents: "Short talk with the coach, by day."
+  }
+
+  motion {
+    contents: "Motion: a sent message rises from the box in 200 ms."
+  }
+}
+
+clientMessagesStep = frame : clientMessages.clientMessages {
+  left: 590px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientYouStepNote = frame : note.step {
+  left: 1180px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "You"
+    }
+  }
+
+  what {
+    contents: "The approved page. The app keeps best lifts under Progress for now, and the switches are not in it yet."
+  }
+
+  motion {
+    contents: "Motion: comes in from the right and leaves to the right."
+  }
+}
+
+clientYouStep = frame : clientYou.clientYou {
+  left: 1180px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientProgressStepNote = frame : note.step {
+  left: 1180px,
+  top: 2378px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Progress"
+    }
+  }
+
+  what {
+    contents: "One open card per lift. The black bar is this week."
+  }
+
+  motion {
+    contents: "Motion: bars grow from the floor in 400 ms, the black one last."
+  }
+}
+
+clientProgressStep = frame : clientProgress.clientProgress {
+  left: 1180px,
+  top: 1510px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientOfflineStepNote = frame : note.step {
+  left: 0px,
+  top: 3508px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "No connection"
+    }
+  }
+
+  what {
+    contents: "Logging goes on. The notice says where the work is kept."
+  }
+
+  motion {
+    contents: "Motion: the notice opens a gap in 300 ms, and the cards move down with it."
+  }
+}
+
+clientOfflineStep = frame : clientOffline.clientOffline {
+  left: 0px,
+  top: 2640px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientRestDayStepNote = frame : note.step {
+  left: 590px,
+  top: 3508px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Rest day"
+    }
+  }
+
+  what {
+    contents: "A calm page for an empty day."
+  }
+
+  motion {
+    contents: "Motion: the black day tile slides to Wednesday. The stack fades to one green card."
+  }
+}
+
+clientRestDayStep = frame : clientRestDay.clientRestDay {
+  left: 590px,
+  top: 2640px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}

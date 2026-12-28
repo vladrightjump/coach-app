@@ -1,0 +1,421 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "icons/plus.svg" as plusIcon
+import "design/controls/chip.elyx" as chip
+import "design/blocks/topNav.elyx" as topNav
+import "icons/copy.svg" as copyIcon
+
+// Coach: an empty week. The fastest start is last week.
+export coachPlanEmpty = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, people, heading, days],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    plan {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  people = frame {
+    left: 790px,
+    top: 26px,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-1}},
+    children: [everyone, morning, evening, maria, dan],
+
+    everyone = frame : chip.choice {
+      label {
+        contents: "Everyone"
+      }
+    }
+
+    morning = frame : chip.plain {
+      label {
+        contents: "Morning"
+      }
+    }
+
+    evening = frame : chip.plain {
+      label {
+        contents: "Evening"
+      }
+    }
+
+    maria = frame : chip.plain {
+      label {
+        contents: "Maria"
+      }
+    }
+
+    dan = frame : chip.plain {
+      label {
+        contents: "Dan"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "18 to 24 January",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      children: copyButton,
+
+      copyButton = frame : button.add {
+        width: 230px,
+
+        glyph {
+          contents: copyIcon
+        }
+
+        label {
+          contents: "Copy last week here"
+        }
+      }
+    }
+  }
+
+  days = frame {
+    left: 32px,
+    top: 168px,
+    width: 1216px,
+    layout: {stack: {justify-content: .space-between}},
+    children: [monDay, tueDay, wedDay, thuDay, friDay, satDay, sunDay],
+
+    monDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Mon",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "18",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    tueDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Tue",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "19",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    wedDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Wed",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "20",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    thuDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Thu",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "21",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    friDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Fri",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "22",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    satDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Sat",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "23",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    sunDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Sun",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "24",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+  }
+}

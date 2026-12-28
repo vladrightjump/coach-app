@@ -1,0 +1,108 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+
+// One client in the coach list: who, what they need, workouts done, how it felt, energy.
+export clientRow = frame {
+  left: 0px,
+  top: 0px,
+  width: 824px,
+  height: 68px,
+  layout: {stack: {align-items: .center}},
+  corner-radius: radius.radius.large,
+  padding: [0px, spacing.spacing.space-3],
+  children: [who, need, done, felt, energy],
+
+  who = frame {
+    width: 220px,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+    children: [picture, person],
+
+    picture = frame : avatar.avatar {}
+
+    person = text {
+      fill: colors.theme.text,
+      contents: "Maria",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  need = frame {
+    width: 264px,
+    layout: {stack: {align-items: .center}},
+    children: says,
+
+    says = text {
+      fill: colors.theme.text,
+      contents: "Knee pain after squats",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  done = frame {
+    width: 110px,
+    layout: {stack: {align-items: .center}},
+    children: count,
+
+    count = text {
+      fill: colors.theme.text,
+      contents: "3 of 4",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  felt = frame {
+    width: 98px,
+    layout: {stack: {align-items: .center}},
+    children: feltBarTrack,
+
+    feltBarTrack = frame {
+      width: 56px,
+      height: 14px,
+      fill: colors.theme.surface,
+      corner-radius: 5px,
+      children: feltBar,
+
+      feltBar = frame {
+        left: 0px,
+        top: 0px,
+        width: 24px,
+        height: 14px,
+        fill: colors.theme.text,
+        corner-radius: 5px
+      }
+    }
+  }
+
+  energy = frame {
+    width: 98px,
+    layout: {stack: {align-items: .center}},
+    children: energyBarTrack,
+
+    energyBarTrack = frame {
+      width: 56px,
+      height: 14px,
+      fill: colors.theme.surface,
+      corner-radius: 5px,
+      children: energyBar,
+
+      energyBar = frame {
+        left: 0px,
+        top: 0px,
+        width: 24px,
+        height: 14px,
+        fill: colors.theme.text,
+        corner-radius: 5px
+      }
+    }
+  }
+}

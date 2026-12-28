@@ -1,0 +1,310 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "icons/again.svg" as againIcon
+import "icons/down.svg" as downIcon
+
+// Client: resting. The button is the timer: the light part shrinks as the rest runs out, and a tap skips it.
+export clientRest = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-strength,
+  overflow: .clip,
+  children: [topBar, heading, sets, restTime, skipButton],
+
+  topBar = frame {
+    left: 20px,
+    top: 48px,
+    width: 350px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [closeButton, plan, undoButton],
+
+    closeButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      children: glyph,
+
+      glyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.on-card,
+        contents: downIcon
+      }
+    }
+
+    plan = text {
+      fill: colors.theme.on-card-muted,
+      contents: "5 sets of 5 at 80%",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    undoButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {justify-content: .end, align-items: .center}},
+      children: glyph,
+
+      glyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.on-card,
+        contents: againIcon
+      }
+    }
+  }
+
+  heading = frame {
+    left: 20px,
+    top: 104px,
+    width: 350px,
+    height: 48px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [title, videoButton],
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Back squat",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    videoButton = frame : button.onCardQuiet {
+      width: 78px,
+      height: 44px,
+
+      label {
+        contents: "Video"
+      }
+    }
+  }
+
+  sets = frame {
+    left: 20px,
+    top: 290px,
+    width: 350px,
+    height: 330px,
+    layout: {stack: {justify-content: .space-between, align-items: .end}},
+    children: [set1, set2, set3, set4, set5],
+
+    set1 = frame {
+      width: 63px,
+      height: 330px,
+      layout: {
+        stack: {
+          direction: .column,
+          justify-content: .space-between,
+          align-items: .center
+        }
+      },
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      padding: [14px, 0px],
+      children: [weight, label],
+
+      weight = text {
+        fill: colors.theme.card-paper,
+        contents: "80",
+        font-size: typography.fontSize.body-strong,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Set 1",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+
+    set2 = frame {
+      width: 63px,
+      height: 330px,
+      layout: {
+        stack: {
+          direction: .column,
+          justify-content: .space-between,
+          align-items: .center
+        }
+      },
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      padding: [14px, 0px],
+      children: [weight, label],
+
+      weight = text {
+        fill: colors.theme.card-paper,
+        contents: "80",
+        font-size: typography.fontSize.body-strong,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Set 2",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+
+    set3 = frame {
+      width: 63px,
+      height: 330px,
+      layout: {
+        stack: {
+          direction: .column,
+          justify-content: .space-between,
+          align-items: .center
+        }
+      },
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      padding: [14px, 0px],
+      children: [weight, label],
+
+      weight = text {
+        fill: colors.theme.card-paper,
+        contents: "80",
+        font-size: typography.fontSize.body-strong,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Set 3",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+
+    set4 = frame {
+      width: 63px,
+      height: 110px,
+      layout: {
+        stack: {
+          direction: .column,
+          justify-content: .space-between,
+          align-items: .center
+        }
+      },
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      padding: [14px, 0px],
+      children: [noWeight, label],
+
+      noWeight = frame {
+        width: 1px,
+        height: 1px
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Set 4",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+
+    set5 = frame {
+      width: 63px,
+      height: 110px,
+      layout: {
+        stack: {
+          direction: .column,
+          justify-content: .space-between,
+          align-items: .center
+        }
+      },
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      padding: [14px, 0px],
+      children: [noWeight, label],
+
+      noWeight = frame {
+        width: 1px,
+        height: 1px
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Set 5",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  restTime = frame {
+    left: 20px,
+    top: 652px,
+    width: 350px,
+    height: 80px,
+    layout: {
+      stack: {
+        direction: .column,
+        justify-content: .center,
+        align-items: .center
+      }
+    },
+    children: count,
+
+    count = text {
+      fill: colors.theme.on-card,
+      contents: "1:12",
+      font-size: typography.fontSize.number-hero,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.number-hero
+    }
+  }
+
+  skipButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 64px,
+    fill: colors.theme.on-card-muted,
+    corner-radius: radius.radius.large,
+    overflow: .clip,
+    children: [timeLeft, words],
+
+    timeLeft = frame {
+      left: 0px,
+      top: 0px,
+      width: 280px,
+      height: 64px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.large
+    }
+
+    words = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Rest, tap to skip",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}

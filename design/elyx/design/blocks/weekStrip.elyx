@@ -1,3 +1,4 @@
+import "tokens/colors.elyx" as colors
 import "design/controls/day.elyx" as days
 
 // Seven days. The chosen one is black; tapping another slides the black tile there.
@@ -72,13 +73,21 @@ export weekStrip = frame {
       ]
     }
 
-    dot1 = shape : days.warmUpDot {}
+    dot1 = shape : days.warmUpDot {
+      fill[0].color: colors.theme.mark-warm-up-on-action
+    }
 
-    dot2 = shape : days.strengthDot {}
+    dot2 = shape : days.strengthDot {
+      fill[0].color: colors.theme.mark-strength-on-action
+    }
 
-    dot3 = shape : days.engineDot {}
+    dot3 = shape : days.engineDot {
+      fill[0].color: colors.theme.mark-engine-on-action
+    }
 
-    dot4 = shape : days.easyDot {}
+    dot4 = shape : days.easyDot {
+      fill[0].color: colors.theme.mark-easy-on-action
+    }
   }
 
   fri = frame : days.day {

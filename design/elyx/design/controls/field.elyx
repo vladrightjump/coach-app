@@ -1,0 +1,111 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "icons/search.svg" as searchIcon
+
+// A label over one line to fill in.
+export field = frame {
+  left: 0px,
+  top: 0px,
+  width: 350px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+  children: [caption, entry],
+
+  caption = text {
+    fill: colors.theme.text,
+    contents: "Email",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  entry = frame {
+    width: 100%,
+    height: spacing.size.control,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: [0px, spacing.spacing.space-4],
+    children: value,
+
+    value = text {
+      fill: colors.theme.text,
+      contents: "mihai@example.com",
+      font-size: typography.fontSize.body,
+      font-family: "Onest"
+    }
+  }
+}
+
+// Password: Show turns the dots into letters.
+export password = frame {
+  left: 0px,
+  top: 110px,
+  width: 350px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+  children: [caption, entry],
+
+  caption = text {
+    fill: colors.theme.text,
+    contents: "Choose a password",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  entry = frame {
+    width: 100%,
+    height: spacing.size.control,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: [0px, spacing.spacing.space-4],
+    children: [value, show],
+
+    value = text {
+      fill: colors.theme.text,
+      contents: "••••••••••••",
+      font-size: typography.fontSize.body,
+      font-family: "Onest"
+    }
+
+    show = text {
+      fill: colors.theme.text,
+      contents: "Show",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+// Search, on a page or in a dialog.
+export search = frame {
+  left: 0px,
+  top: 220px,
+  width: 480px,
+  height: 52px,
+  layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  padding: [0px, spacing.spacing.space-4],
+  children: [glyph, value],
+
+  glyph = asset {
+    width: 22px,
+    height: 22px,
+    fill: colors.theme.text-muted,
+    contents: searchIcon
+  }
+
+  value = text {
+    fill: colors.theme.text-muted,
+    contents: "Back squat, wall balls, RDL",
+    font-size: typography.fontSize.body,
+    font-family: "Onest"
+  }
+}

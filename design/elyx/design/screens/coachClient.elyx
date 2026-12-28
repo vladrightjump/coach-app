@@ -1,0 +1,525 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/chip.elyx" as chip
+import "design/controls/stepper.elyx" as stepper
+import "design/blocks/workoutCard.elyx" as cards
+import "design/blocks/topNav.elyx" as topNav
+import "icons/left.svg" as leftIcon
+
+// Coach: one client. What was done against the plan, in one look.
+export coachClient = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, week, lift, best],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    clients {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: [backButton, title, space, need, gap, team],
+
+      backButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: leftIcon
+        }
+      }
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Maria",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+
+      space = frame {
+        width: 16px,
+        height: 1px,
+        layout: {stack: {}}
+      }
+
+      need = frame : chip.tag {
+        label {
+          contents: "Knee pain after squats"
+        }
+      }
+
+      gap = frame {
+        width: 12px,
+        height: 1px,
+        layout: {stack: {}}
+      }
+
+      team = text {
+        fill: colors.theme.text-muted,
+        contents: "Morning team",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {item-gap: spacing.spacing.space-2}},
+      children: [writeButton, planButton],
+
+      writeButton = frame : button.quiet {
+        width: 160px,
+
+        label {
+          contents: "Write to Maria"
+        }
+      }
+
+      planButton = frame : button.main {
+        width: 170px,
+
+        label {
+          contents: "Change the plan"
+        }
+      }
+    }
+  }
+
+  week = frame {
+    left: 32px,
+    top: 176px,
+    width: 376px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    children: [caption, stack, quote],
+
+    caption = text {
+      fill: colors.theme.text,
+      contents: "This week",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    stack = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [monday, tuesday, thursday, saturday],
+
+      monday = frame : cards.done {
+        width: 100%,
+        fill[0].color: colors.theme.card-strength,
+
+        heading {
+          title {
+            contents: "Monday"
+          }
+
+          summary {
+            detail {
+              contents: "Hard"
+            }
+          }
+        }
+      }
+
+      tuesday = frame : cards.done {
+        width: 100%,
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Tuesday"
+          }
+
+          summary {
+            detail {
+              contents: "Easy"
+            }
+          }
+        }
+      }
+
+      thursday = frame : cards.done {
+        width: 100%,
+        fill[0].color: colors.theme.card-engine,
+
+        heading {
+          title {
+            contents: "Thursday"
+          }
+
+          summary {
+            detail {
+              contents: "Knee pain"
+            }
+          }
+        }
+      }
+
+      saturday = frame : cards.folded {
+        width: 100%,
+        fill[0].color: colors.theme.surface,
+
+        heading {
+          title {
+            contents: "Saturday"
+          }
+
+          summary {
+            detail {
+              contents: "To come"
+            }
+          }
+        }
+      }
+    }
+
+    quote = text {
+      width: 100%,
+      fill: colors.theme.text,
+      contents: "“My left knee hurt from the third set. I stopped at 50 kg.”",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  lift = frame {
+    left: 440px,
+    top: 176px,
+    width: 420px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    children: [caption, liftCard],
+
+    caption = text {
+      fill: colors.theme.text,
+      contents: "Back squat",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    liftCard = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.card,
+      padding: 20px,
+      children: [top, weeks, legend],
+
+      top = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .end}},
+        children: [amount, planned],
+
+        amount = frame {
+          layout: {stack: {align-items: .end, item-gap: 4px}},
+          children: [value, unit],
+
+          value = text {
+            fill: colors.theme.on-card,
+            contents: "50",
+            font-size: typography.fontSize.number-card,
+            font-family: "Onest",
+            font-style: "SemiBold",
+            line-height: 1,
+            letter-spacing: typography.tracking.number-card
+          }
+
+          unit = text {
+            fill: colors.theme.on-card,
+            contents: "kg",
+            font-size: typography.fontSize.number-unit,
+            font-family: "Onest",
+            font-style: "SemiBold",
+            line-height: 1.7
+          }
+        }
+
+        planned = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Planned 57.5 kg",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: 2
+        }
+      }
+
+      weeks = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .end}},
+        children: [one, two, three, now],
+
+        one = frame {
+          width: 82px,
+          height: 220px,
+          layout: {stack: {direction: .column, justify-content: .end}},
+          children: [planLine, gap, column],
+
+          planLine = frame {
+            width: 100%,
+            height: 2px,
+            fill: colors.theme.on-card
+          }
+
+          gap = frame {
+            width: 1px,
+            height: 4px
+          }
+
+          column = frame {
+            width: 100%,
+            height: 190px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.choice
+          }
+        }
+
+        two = frame {
+          width: 82px,
+          height: 220px,
+          layout: {stack: {direction: .column, justify-content: .end}},
+          children: [planLine, gap, column],
+
+          planLine = frame {
+            width: 100%,
+            height: 2px,
+            fill: colors.theme.on-card
+          }
+
+          gap = frame {
+            width: 1px,
+            height: 4px
+          }
+
+          column = frame {
+            width: 100%,
+            height: 200px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.choice
+          }
+        }
+
+        three = frame {
+          width: 82px,
+          height: 220px,
+          layout: {stack: {direction: .column, justify-content: .end}},
+          children: [planLine, gap, column],
+
+          planLine = frame {
+            width: 100%,
+            height: 2px,
+            fill: colors.theme.on-card
+          }
+
+          gap = frame {
+            width: 1px,
+            height: 4px
+          }
+
+          column = frame {
+            width: 100%,
+            height: 200px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.choice
+          }
+        }
+
+        now = frame {
+          width: 82px,
+          height: 220px,
+          layout: {stack: {direction: .column, justify-content: .end}},
+          children: [planLine, gap, column],
+
+          planLine = frame {
+            width: 100%,
+            height: 2px,
+            fill: colors.theme.on-card
+          }
+
+          gap = frame {
+            width: 1px,
+            height: 32px
+          }
+
+          column = frame {
+            width: 100%,
+            height: 182px,
+            fill: colors.theme.on-card,
+            corner-radius: radius.radius.choice
+          }
+        }
+      }
+
+      legend = text {
+        fill: colors.theme.on-card-muted,
+        contents: "The line is the plan.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  best = frame {
+    left: 892px,
+    top: 176px,
+    width: 356px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    children: [caption, lifts, notesHeading, notes],
+
+    caption = text {
+      fill: colors.theme.text,
+      contents: "Best lifts",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    lifts = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      children: [squat, deadlift, press],
+
+      squat = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        border: {color: colors.theme.line, sides: .bottom},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Back squat",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.stepper {
+          middle {
+            value {
+              contents: "70"
+            }
+          }
+        }
+      }
+
+      deadlift = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        border: {color: colors.theme.line, sides: .bottom},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Deadlift",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.stepper {
+          middle {
+            value {
+              contents: "87.5"
+            }
+          }
+        }
+      }
+
+      press = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        border: {color: colors.theme.line, sides: .bottom},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Shoulder press",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.stepper {
+          middle {
+            value {
+              contents: "37.5"
+            }
+          }
+        }
+      }
+    }
+
+    notesHeading = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-2}},
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Your notes",
+        font-size: typography.fontSize.body-strong,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      about = text {
+        fill: colors.theme.text-muted,
+        contents: "Only you see these",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    notes = frame {
+      width: 100%,
+      height: 128px,
+      layout: {stack: {}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.large,
+      padding: 16px,
+      children: value,
+
+      value = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Old knee injury from skiing. Likes box squats.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+  }
+}

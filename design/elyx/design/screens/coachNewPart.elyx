@@ -1,0 +1,286 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/field.elyx" as field
+import "design/controls/stepper.elyx" as stepper
+import "design/screens/coachPlan.elyx" as coachPlan
+import "icons/check.svg" as checkIcon
+import "icons/x.svg" as xIcon
+
+// Coach: a new part. Typing an exercise fills sets, reps and load; the color follows the kind.
+export coachNewPart = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : coachPlan.coachPlan {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 360px,
+    top: 70px,
+    width: 560px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.ground,
+    shadow: {
+      drop-shadow: {
+        color: #0c0c0d33,
+        offset: point(0px, 24px),
+        blur-radius: 64px,
+        spread: 0px
+      }
+    },
+    corner-radius: radius.radius.panel,
+    padding: 28px,
+    children: [heading, kinds, nameField, exercise, minutes, saveButton],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, closeButton],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "New for everyone",
+        font-size: 26,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    kinds = frame {
+      layout: {stack: {item-gap: spacing.spacing.space-2}},
+      children: [warmUp, strength, engine, easy],
+
+      warmUp = frame {
+        height: 48px,
+        layout: {
+          stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+        },
+        fill: colors.theme.card-warm-up,
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Warm-up",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      strength = frame {
+        height: 48px,
+        layout: {
+          stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+        },
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Strength",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      engine = frame {
+        height: 48px,
+        layout: {
+          stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+        },
+        fill: colors.theme.card-engine,
+        border: {color: colors.theme.text, width: 2px},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [label, glyph],
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Engine",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.theme.on-card,
+          contents: checkIcon
+        }
+      }
+
+      easy = frame {
+        height: 48px,
+        layout: {
+          stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+        },
+        fill: colors.theme.card-easy,
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Easy and core",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    nameField = frame : field.field {
+      width: 100%,
+
+      caption {
+        contents: "Name"
+      }
+
+      entry {
+        value {
+          contents: "Bike intervals"
+        }
+      }
+    }
+
+    exercise = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [caption, picked, addExercise],
+
+      caption = text {
+        fill: colors.theme.text,
+        contents: "Exercises",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      picked = frame {
+        width: 100%,
+        height: 64px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.large,
+        padding: [0px, 16px, 0px, 12px],
+        children: [who, removeGlyph],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [thumbnail, words],
+
+          thumbnail = frame {
+            width: 52px,
+            height: 40px,
+            fill: colors.theme.card-engine,
+            corner-radius: radius.radius.thumb
+          }
+
+          words = frame {
+            layout: {stack: {direction: .column, item-gap: 2px}},
+            children: [person, detail],
+
+            person = text {
+              fill: colors.theme.text,
+              contents: "Assault bike",
+              font-size: typography.fontSize.body-strong,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            detail = text {
+              fill: colors.theme.text-muted,
+              contents: "8 × 1 min hard, 1 min easy",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+
+        removeGlyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: xIcon
+        }
+      }
+
+      addExercise = frame : field.search {
+        width: 100%,
+
+        value {
+          contents: "Add an exercise, like Back squat 5x5 80%"
+        }
+      }
+    }
+
+    minutes = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [caption, amount],
+
+      caption = text {
+        fill: colors.theme.text,
+        contents: "Minutes",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+
+      amount = frame : stepper.stepper {}
+    }
+
+    saveButton = frame : button.main {
+      width: 100%,
+
+      label {
+        contents: "Save"
+      }
+    }
+  }
+}

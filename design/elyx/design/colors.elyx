@@ -14,7 +14,7 @@ export palette = frame {
   layout: {stack: {direction: .column, item-gap: spacing.spacing.space-7}},
   fill: colors.theme.ground,
   padding: spacing.spacing.space-8,
-  children: [heading, group0, group1, group2, group3, group4],
+  children: [heading, group0, group1, group2, group3, groupMarks, group4],
 
   heading = text {
     fill: colors.theme.text,
@@ -614,6 +614,178 @@ export palette = frame {
     width: 100%,
     fill: colors.theme.text-muted,
     contents: "Easy runs, core and recovery.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  groupMarks = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [
+      nameMarks,
+      markWarmUpRow,
+      markStrengthRow,
+      markEngineRow,
+      markEasyRow
+    ]
+  }
+
+  nameMarks = text {
+    fill: colors.theme.text,
+    contents: "Marks for each kind",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markWarmUpRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markWarmUpSwatch, markWarmUpWords]
+  }
+
+  markWarmUpSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-warm-up,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markWarmUpWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markWarmUpName, markWarmUpUse]
+  }
+
+  markWarmUpName = text {
+    fill: colors.theme.text,
+    contents: "mark-warm-up",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markWarmUpUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Dots and small marks for warm-ups on white.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markStrengthRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markStrengthSwatch, markStrengthWords]
+  }
+
+  markStrengthSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-strength,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markStrengthWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markStrengthName, markStrengthUse]
+  }
+
+  markStrengthName = text {
+    fill: colors.theme.text,
+    contents: "mark-strength",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markStrengthUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for strength.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markEngineRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markEngineSwatch, markEngineWords]
+  }
+
+  markEngineSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-engine,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markEngineWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markEngineName, markEngineUse]
+  }
+
+  markEngineName = text {
+    fill: colors.theme.text,
+    contents: "mark-engine",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markEngineUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for engine.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markEasyRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markEasySwatch, markEasyWords]
+  }
+
+  markEasySwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-easy,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markEasyWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markEasyName, markEasyUse]
+  }
+
+  markEasyName = text {
+    fill: colors.theme.text,
+    contents: "mark-easy",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markEasyUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for easy runs and core.",
     font-size: typography.fontSize.detail,
     font-family: "Onest",
     line-height: typography.lineHeight.detail

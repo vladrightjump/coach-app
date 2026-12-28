@@ -33,6 +33,18 @@ export theme = tokens {
   card-engine: #ffd9cc,
   // Easy runs, core and recovery.
   card-easy: #d2efd9,
+  // The deeper step of each training color, for small marks on ground and surface where a card color would be too faint.
+  mark-warm-up: #b07d00,
+  mark-strength: #4a78dd,
+  mark-engine: #dd5f3c,
+  mark-easy: #2f9654,
+  // The same marks on an action tile, such as the chosen day.
+  mark-warm-up-on-action: #ffeaa6,
+  mark-strength-on-action: #cfe0ff,
+  mark-engine-on-action: #ffd9cc,
+  mark-easy-on-action: #d2efd9,
+  // What dims the page behind a sheet or a dialog.
+  scrim: #0c0c0d73,
   // Text on every card color, in both themes. Also the button and the logged set on a card.
   on-card: #0c0c0d,
   // Details on every card color.

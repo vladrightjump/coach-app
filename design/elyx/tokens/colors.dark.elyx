@@ -24,5 +24,16 @@ export darkTheme = tokens : base.theme {
   // Text and icons on action and action-hover.
   on-action: #0c0c0d,
   // Deleting, errors and a cheer you gave. Text on ground and surface, always with a word or an icon.
-  alert: #ffa28d
+  alert: #ffa28d,
+  // Marks swap: light on the dark page, deep on the white action tile.
+  mark-warm-up: #ffeaa6,
+  mark-strength: #cfe0ff,
+  mark-engine: #ffd9cc,
+  mark-easy: #d2efd9,
+  mark-warm-up-on-action: #b07d00,
+  mark-strength-on-action: #4a78dd,
+  mark-engine-on-action: #dd5f3c,
+  mark-easy-on-action: #2f9654,
+  // What dims the page behind a sheet or a dialog.
+  scrim: #000000a6
 }

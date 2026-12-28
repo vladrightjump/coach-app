@@ -1,0 +1,116 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/field.elyx" as field
+import "design/screens/coachClients.elyx" as coachClients
+import "icons/x.svg" as xIcon
+
+// Coach: invite, step one. Only a name; the client picks their own password.
+export coachInvite = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : coachClients.coachClients {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 420px,
+    top: 220px,
+    width: 440px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.ground,
+    shadow: {
+      drop-shadow: {
+        color: #0c0c0d33,
+        offset: point(0px, 24px),
+        blur-radius: 64px,
+        spread: 0px
+      }
+    },
+    corner-radius: radius.radius.panel,
+    padding: 28px,
+    children: [heading, about, nameField, makeButton],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, closeButton],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Invite someone",
+        font-size: 26,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    about = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "They open the link, choose how to sign in and show up in your list.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    nameField = frame : field.field {
+      width: 100%,
+
+      caption {
+        contents: "Their name"
+      }
+
+      entry {
+        value {
+          contents: "Mihai"
+        }
+      }
+    }
+
+    makeButton = frame : button.main {
+      width: 100%,
+
+      label {
+        contents: "Make a link"
+      }
+    }
+  }
+}

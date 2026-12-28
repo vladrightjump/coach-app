@@ -64,7 +64,7 @@ export warmUpDot = shape {
   top: 96px,
   width: 5px,
   height: 5px,
-  fill: colors.theme.card-warm-up,
+  fill: colors.theme.mark-warm-up,
   type: .rect,
   corner-radius: 3px
 }
@@ -74,7 +74,7 @@ export strengthDot = shape {
   top: 96px,
   width: 5px,
   height: 5px,
-  fill: colors.theme.card-strength,
+  fill: colors.theme.mark-strength,
   type: .rect,
   corner-radius: 3px
 }
@@ -84,7 +84,7 @@ export engineDot = shape {
   top: 96px,
   width: 5px,
   height: 5px,
-  fill: colors.theme.card-engine,
+  fill: colors.theme.mark-engine,
   type: .rect,
   corner-radius: 3px
 }
@@ -94,7 +94,7 @@ export easyDot = shape {
   top: 96px,
   width: 5px,
   height: 5px,
-  fill: colors.theme.card-easy,
+  fill: colors.theme.mark-easy,
   type: .rect,
   corner-radius: 3px
 }

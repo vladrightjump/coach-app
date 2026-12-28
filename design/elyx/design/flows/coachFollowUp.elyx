@@ -1,0 +1,159 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachMariaDay.elyx" as coachMariaDay
+import "design/screens/coachClients.elyx" as coachClients
+import "design/screens/coachClient.elyx" as coachClient
+import "design/screens/coachInbox.elyx" as coachInbox
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Coach: follow up"
+  }
+
+  about {
+    contents: "From a note about pain to a changed plan."
+  }
+}
+
+coachClientsStepNote = frame : note.step {
+  left: 0px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "1. Who needs you"
+    }
+  }
+
+  what {
+    contents: "Maria stopped at 50 kg. The reason is in the coach’s own list."
+  }
+
+  motion {
+    contents: "Motion: rows change places in 560 ms when someone is answered."
+  }
+}
+
+coachClientsStep = frame : coachClients.coachClients {
+  left: 0px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  mariaPanel {
+    heading {
+      openButton {
+        connections[0].target: coachClientStep,
+        connections[0].label: "Open page"
+      }
+    }
+  }
+}
+
+coachClientStepNote = frame : note.step {
+  left: 1500px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "2. One client"
+    }
+  }
+
+  what {
+    contents: "The black bar is under the line, so the week went below plan."
+  }
+
+  motion {
+    contents: "Motion: bars grow in 400 ms. The plan lines are there from the start."
+  }
+}
+
+coachClientStep = frame : coachClient.coachClient {
+  left: 1500px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  heading {
+    rightSide {
+      planButton {
+        connections[0].target: coachMariaDayStep,
+        connections[0].label: "Change the plan"
+      }
+    }
+  }
+}
+
+coachMariaDayStepNote = frame : note.later {
+  left: 3000px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "3. A plan only for Maria"
+    }
+  }
+
+  what {
+    contents: "Box squats at 60%. The group’s Thursday stays as it was."
+  }
+
+  motion {
+    contents: "Motion: the phone on the right updates as you type, with no movement."
+  }
+}
+
+coachMariaDayStep = frame : coachMariaDay.coachMariaDay {
+  left: 3000px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  heading {
+    rightSide {
+      sendButton {
+        connections[0].target: coachInboxStep,
+        connections[0].label: "Send to Maria"
+      }
+    }
+  }
+}
+
+coachInboxStepNote = frame : note.later {
+  left: 4500px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "4. Tell Maria why"
+    }
+  }
+
+  what {
+    contents: "The note and the answer in one place."
+  }
+
+  motion {
+    contents: "Motion: the answer rises from the box in 200 ms and the unread dot fades."
+  }
+}
+
+coachInboxStep = frame : coachInbox.coachInbox {
+  left: 4500px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}

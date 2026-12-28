@@ -1,0 +1,227 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/chip.elyx" as chip
+import "design/controls/avatar.elyx" as avatar
+import "design/blocks/workoutCard.elyx" as cards
+
+// Client: four answers before the first week. One card is open at a time; an answered card shows the answer.
+export clientQuestions = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [intro, questions, actions],
+
+  intro = frame {
+    left: 0px,
+    top: 64px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    padding: [0px, 20px],
+    children: [coach, title, about],
+
+    coach = frame : avatar.avatar {
+      width: 56px,
+      height: 56px,
+      fill[0].color: colors.theme.card-engine,
+
+      initial {
+        contents: "A"
+      }
+    }
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.text,
+      contents: "Ana invited you",
+      font-size: typography.fontSize.title-hero,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.title-hero,
+      letter-spacing: typography.tracking.title-hero
+    }
+
+    about = text {
+      width: 280px,
+      fill: colors.theme.text-muted,
+      contents: "Four answers, then Ana writes your first week.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  questions = frame {
+    left: 0px,
+    top: 272px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    padding: [0px, 16px],
+    children: [wantCard, whenCard, bestCard, hurtCard],
+
+    wantCard = frame : cards.folded {
+      fill[0].color: colors.theme.card-warm-up,
+
+      heading {
+        title {
+          contents: "What do you want most?"
+        }
+
+        summary {
+          detail {
+            contents: "First race"
+          }
+        }
+      }
+    }
+
+    whenCard = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      fill: colors.theme.card-strength,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card,
+      padding: [0px, 20px, 14px],
+      children: [heading, answers],
+
+      heading = frame {
+        width: 100%,
+        height: 62px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: title,
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "When can you train?",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+      }
+
+      answers = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+        padding: [2px, 0px, 14px],
+        children: [firstDays, lastDays],
+
+        firstDays = frame {
+          layout: {stack: {item-gap: spacing.spacing.space-2}},
+          children: [mon, tue, wed, thu],
+
+          mon = frame : chip.chosenOnCard {
+            label {
+              contents: "Mon"
+            }
+          }
+
+          tue = frame : chip.onCard {
+            label {
+              contents: "Tue"
+            }
+          }
+
+          wed = frame : chip.chosenOnCard {
+            label {
+              contents: "Wed"
+            }
+          }
+
+          thu = frame : chip.onCard {
+            label {
+              contents: "Thu"
+            }
+          }
+        }
+
+        lastDays = frame {
+          layout: {stack: {item-gap: spacing.spacing.space-2}},
+          children: [fri, sat, sun],
+
+          fri = frame : chip.chosenOnCard {
+            label {
+              contents: "Fri"
+            }
+          }
+
+          sat = frame : chip.onCard {
+            label {
+              contents: "Sat"
+            }
+          }
+
+          sun = frame : chip.onCard {
+            label {
+              contents: "Sun"
+            }
+          }
+        }
+      }
+    }
+
+    bestCard = frame : cards.folded {
+      fill[0].color: colors.theme.card-engine,
+
+      heading {
+        title {
+          contents: "Best back squat?"
+        }
+
+        summary {
+          detail {
+            contents: ""
+          }
+        }
+      }
+    }
+
+    hurtCard = frame : cards.folded {
+      fill[0].color: colors.theme.card-easy,
+
+      heading {
+        title {
+          contents: "Does anything hurt?"
+        }
+
+        summary {
+          detail {
+            contents: ""
+          }
+        }
+      }
+    }
+  }
+
+  actions = frame {
+    left: 0px,
+    top: 756px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 20px],
+    children: sendButton,
+
+    sendButton = frame : button.waiting {
+      width: 100%,
+
+      label {
+        contents: "3 answers left"
+      }
+    }
+  }
+}

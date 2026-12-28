@@ -1,0 +1,140 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/screens/coachClients.elyx" as coachClients
+import "icons/link.svg" as linkIcon
+import "icons/x.svg" as xIcon
+
+// Coach: invite, step two. The dialog stays in place and only its inside changes.
+export coachInviteLink = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : coachClients.coachClients {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 420px,
+    top: 210px,
+    width: 440px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.ground,
+    shadow: {
+      drop-shadow: {
+        color: #0c0c0d33,
+        offset: point(0px, 24px),
+        blur-radius: 64px,
+        spread: 0px
+      }
+    },
+    corner-radius: radius.radius.panel,
+    padding: 28px,
+    children: [heading, about, address, actions],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, closeButton],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Send this to Mihai",
+        font-size: 26,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    about = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "The link works once, for 14 days.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    address = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.control,
+      padding: [0px, 16px],
+      children: [glyph, value],
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.text-muted,
+        contents: linkIcon
+      }
+
+      value = text {
+        fill: colors.theme.text,
+        contents: "coach.example/join/7Kq2",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+    }
+
+    actions = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [sendButton, copyButton],
+
+      sendButton = frame : button.main {
+        width: 100%,
+
+        label {
+          contents: "Send the link"
+        }
+      }
+
+      copyButton = frame : button.quiet {
+        width: 100%,
+
+        label {
+          contents: "Copy link"
+        }
+      }
+    }
+  }
+}
