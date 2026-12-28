@@ -202,7 +202,7 @@ function Weight({ item, loads, onChange }: { item: Item; loads: Load[]; onChange
   const names: Record<Load, [short: string, long: string]> = { pct: ['%', '% of best'], kg: [mine, UNIT_NAMES[mine]], body: ['Body weight', 'Body weight'] };
   return (
     <div className="weight" data-by={by}>
-      {by === 'pct' && <Box key="pct" label="Weight, % of best" value={item.pct} read={(t) => number(t, 150)} onValue={(pct) => { setPicked('pct'); onChange({ pct, kg: null }); }} />}
+      {by === 'pct' && <Box key="pct" label="Weight" value={item.pct} read={(t) => number(t, 150)} onValue={(pct) => { setPicked('pct'); onChange({ pct, kg: null }); }} />}
       {by === 'kg' && <Box key="kg" label={loads.length > 1 ? 'Weight' : `Weight, ${mine}`} value={item.kg === null ? null : toUnit(item.kg, mine)} read={(t) => number(t, toUnit(1000, mine))} onValue={(v) => { setPicked('kg'); onChange({ pct: null, kg: v === null ? null : toKg(v, mine) }); }} />}
       {by === 'body' && <small>Weight</small>}
       {loads.length > 1 && (
