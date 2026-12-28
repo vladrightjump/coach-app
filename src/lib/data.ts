@@ -9,6 +9,8 @@ export function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
   if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code });
   return res.data as NonNullable<T>;
 }
+/** An error that a function of the database raised by name, such as `phase_overlaps`, with that name as its code. */
+export const said = (error: NonNullable<Failure>) => Object.assign(new Error(error.message), { code: error.code === 'P0001' ? error.message : error.code });
 
 const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false, time_zone: '', usual_team: null, usual_person: null };
 type MeRow = {
@@ -200,7 +202,7 @@ export async function recheckVideos(library: Exercise[]): Promise<boolean> {
 }
 
 export type Person = { user_id: string; name: string; role: Role; joined_at: string; level: number };
-export type Invite = { id: string; name: string; expires_at: string };
+export type Invite = { id: string; name: string; expires_at: string; /** The plan that waits for them. */ program_id: string | null };
 
 export function usePeople(ws: string) {
   return useQuery({
@@ -210,7 +212,7 @@ export function usePeople(ws: string) {
         supabase.from('members').select('user_id, name, role, joined_at, level').eq('workspace_id', ws).order('name'),
         supabase
           .from('invites')
-          .select('id, name, expires_at')
+          .select('id, name, expires_at, program_id')
           .eq('workspace_id', ws)
           .is('used_at', null)
           .order('created_at'),
@@ -225,7 +227,17 @@ export function usePeopleActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ['people', ws] });
   const invite = useMutation({
-    mutationFn: async (person: string) => must(await supabase.rpc('create_invite', { ws, person })) as string,
+    mutationFn: async ({ person, program = null }: { person: string; /** A program that waits for them. */ program?: string | null }) => must(await supabase.rpc('create_invite', { ws, person, program })) as string,
+    onSuccess: refresh,
+  });
+  /** A new link for the same invite, with its plan. The old link stops working. */
+  const renew = useMutation({
+    mutationFn: async (invite: string) => must(await supabase.rpc('renew_invite', { invite })) as string,
+    onSuccess: refresh,
+  });
+  /** Puts a program on an invite that wasn't used yet, or takes it off with null. One written only for them is archived when its last invite lets go of it. */
+  const setPlan = useMutation({
+    mutationFn: async ({ invite, program }: { invite: string; program: string | null }) => void must(await supabase.from('invites').update({ program_id: program }).eq('id', invite).select('id').single()),
     onSuccess: refresh,
   });
   const cancel = useMutation({
@@ -249,7 +261,7 @@ export function usePeopleActions(ws: string) {
   const newPassword = useMutation({
     mutationFn: async (person: string) => must(await supabase.rpc('create_password_reset', { ws, person })) as string,
   });
-  return { invite, cancel, remove, setLevel, newPassword };
+  return { invite, renew, setPlan, cancel, remove, setLevel, newPassword };
 }
 
 export type Team = { id: string; name: string; people: string[] };
