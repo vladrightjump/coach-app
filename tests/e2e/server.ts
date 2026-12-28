@@ -7,7 +7,7 @@ const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email:
 
 type Row = Record<string, unknown>;
 export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean } & Record<Results, Row[]>;
-const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days'] as const;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates'] as const;
 type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
@@ -36,6 +36,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     intake: [],
     coach_notes: [],
     own_days: [],
+    templates: [],
     group: [],
     asked: true,
     exercises: [

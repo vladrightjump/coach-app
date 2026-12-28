@@ -4,7 +4,7 @@ import { isTest } from '../lib/test.ts';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { clock, firstNumber, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
+import { clock, effortHint, firstNumber, isLogged, loadText, prescription, resultText, setTarget, target, titleOf, type Item, type Part, type PlanSet, type Result, type SetLog } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -18,6 +18,8 @@ type Props = {
   part: Part;
   byId: Map<string, Exercise>;
   best: Map<string, number>;
+  /** What they weigh, when they told. */
+  body: number | null | undefined;
   sets: SetLog[];
   /** What was logged for the whole part before. */
   result: Result | null;
@@ -63,7 +65,7 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish }: Props) {
+function Steps({ letter, part, byId, best, body, sets, result, userId, unit, onFinish }: Props) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
@@ -99,10 +101,10 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
       )}
       {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} />}
       {testing ? null : item
-        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={target(item, best.get(item.exercise_id), unit)} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
+        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={(n) => (item.plan ? setTarget(item.plan[n - 1]!, best.get(item.exercise_id), unit, body) : target(item, best.get(item.exercise_id), unit))} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
         : (
           <>
-            <Work letter={letter} part={part} best={best} unit={unit} />
+            <Work letter={letter} part={part} best={best} body={body} unit={unit} />
             {part.score === 'rounds' ? <Rounds start={before} onSave={save} /> : <Time start={before.seconds} part={part} me={userId} onSave={(seconds) => save({ seconds })} />}
           </>
         )}
@@ -111,11 +113,11 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
 }
 
 /** What to do, to look at between two exercises. */
-function Work({ letter, part, best, unit }: Pick<Props, 'letter' | 'part' | 'best' | 'unit'>) {
+function Work({ letter, part, best, body, unit }: Pick<Props, 'letter' | 'part' | 'best' | 'body' | 'unit'>) {
   return (
     <div className="work">
       <FormatLine part={part} />
-      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
+      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></li>)}</ul>}
       {part.note && <p className="steps">{part.note}</p>}
     </div>
   );
@@ -133,11 +135,12 @@ function Rounds({ start, onSave }: { start: Result; onSave: (r: Pick<Result, 'ro
   );
 }
 
-type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; goal: number | null; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void };
+type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; /** The planned weight of a set. */ goal: (set: number) => number | null; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void };
 
 function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onNext }: SetsProps) {
   const total = item.sets!;
-  const lifts = item.kg !== null || item.pct !== null || exercise?.measure !== 'reps';
+  const { plan } = item;
+  const lifts = item.kg !== null || item.pct !== null || Boolean(plan?.some((s) => s.by && s.by !== 'rpe' && s.by !== 'rir')) || exercise?.measure !== 'reps';
   const log = useLog(userId);
   const taken = new Map(done.map((s) => [s.set_no, s]));
   const free = Array.from({ length: total }, (_, i) => i + 1).find((n) => !taken.has(n));
@@ -148,18 +151,28 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
   const [load, setLoad] = useState(() => {
     const here = done.toSorted((a, b) => b.set_no - a.set_no)[0]?.kg;
     const before = all.filter((s) => s.exercise_id === item.exercise_id && s.kg && !s.test && s.day < part.day).toSorted((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0]?.kg;
-    return toUnit(here ?? goal ?? before ?? 20, unit);
+    const planned = goal(free ?? total);
+    return toUnit((plan ? (planned ?? here) : (here ?? planned)) ?? before ?? 20, unit);
   });
-  const [reps, setReps] = useState(() => firstNumber(item.reps) || 5);
+  const [reps, setReps] = useState(() => firstNumber(plan?.[(free ?? total) - 1]?.reps ?? item.reps) || 5);
   const rest = useRest();
-  const top = Math.max(lifts ? load : 1, 1, ...done.map((s) => (lifts ? toUnit(s.kg ?? 0, unit) : (s.reps ?? 0))), lifts ? 0 : reps);
+  const top = Math.max(lifts ? load : 1, 1, ...(plan && lifts ? plan.map((_, i) => toUnit(goal(i + 1) ?? 0, unit)) : []), ...done.map((s) => (lifts ? toUnit(s.kg ?? 0, unit) : (s.reps ?? 0))), lifts ? 0 : reps);
 
   function save() {
     if (current === null) return onNext();
     if (rest.left && again === null) return rest.stop();
-    log({ table: 'set_logs', kind: 'save', row: { workspace_id: part.workspace_id, part_id: part.id, user_id: userId, item_id: item.id, set_no: current, exercise_id: item.exercise_id, day: part.day, kg: lifts ? toKg(load, unit) : null, reps, planned_kg: !lifts ? null : again !== null ? (taken.get(again)?.planned_kg ?? null) : goal, done_at: new Date().toISOString() } });
+    log({ table: 'set_logs', kind: 'save', row: { workspace_id: part.workspace_id, part_id: part.id, user_id: userId, item_id: item.id, set_no: current, exercise_id: item.exercise_id, day: part.day, kg: lifts ? toKg(load, unit) : null, reps, planned_kg: !lifts ? null : again !== null ? (taken.get(again)?.planned_kg ?? null) : goal(current), done_at: new Date().toISOString() } });
     if (again === null && done.length + 1 < total) rest.start(item.rest ?? 90);
     setAgain(null);
+    ready(Array.from({ length: total }, (_, i) => i + 1).find((n) => n !== current && !taken.has(n)));
+  }
+  /** A set with its own plan starts from that. Otherwise the last weight and reps stay. */
+  function ready(n: number | undefined) {
+    const next = n && plan?.[n - 1];
+    if (!next) return;
+    const planned = goal(n);
+    if (planned !== null) setLoad(toUnit(planned, unit));
+    setReps((old) => firstNumber(next.reps) || old);
   }
   function open(n: number) {
     const s = taken.get(n);
@@ -175,19 +188,21 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
     rest.stop();
     setAgain(null);
     log({ table: 'set_logs', kind: 'remove', row: { ...last } });
+    ready(last.set_no);
   }
   const text = current === null ? (isLast ? 'Finish' : 'Next exercise') : again !== null ? `Change set ${again}` : rest.left ? `Rest ${clock(rest.left)}, tap to skip` : `Log set ${current}`;
   return (
     <>
       <div className="between">
-        <p className="muted">{prescription(item, undefined, unit) || `${total} sets`}{goal !== null && item.pct !== null ? `, so ${weight(goal, unit)}` : ''}</p>
+        {plan ? <SetLine set={plan[(current ?? total) - 1]!} kg={goal(current ?? total)} unit={unit} /> : <p className="muted">{prescription(item, undefined, unit) || `${total} sets`}{goal(1) !== null && item.pct !== null ? `, so ${weight(goal(1)!, unit)}` : ''}</p>}
         <button type="button" className="ic" aria-label="Undo the last set" disabled={!done.length} onClick={undo}><Icon name="again" /></button>
       </div>
       <div className="tiles" style={{ '--n': total } as React.CSSProperties}>
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
           const s = taken.get(n);
           const now = n === current;
-          const value = now ? (lifts ? load : reps) : s ? (lifts ? toUnit(s.kg ?? 0, unit) : s.reps) : null;
+          const planned = plan && lifts && !s ? goal(n) : null;
+          const value = now ? (lifts ? load : reps) : s ? (lifts ? toUnit(s.kg ?? 0, unit) : s.reps) : planned !== null ? toUnit(planned, unit) : null;
           return (
             <button key={n} type="button" className="tile" data-state={now ? 'now' : s ? 'done' : 'next'} disabled={!s} aria-label={`Set ${n}${s ? `, ${lifts ? `${weight(s.kg ?? 0, unit)}, ` : ''}${s.reps} reps, change it` : ''}`}
               style={{ height: `${value === null ? 34 : 34 + 66 * Math.max(0, 1 - ((top - value) / top) * 2.5)}%` }} onClick={() => open(n)}>
@@ -212,6 +227,14 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
       </div>
     </>
   );
+}
+
+/** What the plan says about the set that is next. */
+function SetLine({ set, kg, unit }: { set: PlanSet; kg: number | null; unit: Unit }) {
+  const said = loadText(set, undefined, unit);
+  const line = [set.reps.trim(), said].filter(Boolean).join(' at ');
+  const hint = effortHint(set);
+  return <p className="muted">{set.warm ? 'Warm-up: ' : ''}{line || 'As the last one'}{kg !== null && set.by !== 'kg' ? `, so ${weight(kg, unit)}` : ''}{hint && `. ${hint}`}</p>;
 }
 
 /** Counts down from a point in time, so it stays right when the phone was locked. */

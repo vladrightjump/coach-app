@@ -10,6 +10,7 @@ export function addDays(day: string, n: number): string {
   d.setDate(d.getDate() + n);
   return iso(d);
 }
+export const daysBetween = (from: string, to: string) => Math.round((at(to).getTime() - at(from).getTime()) / 86_400_000);
 export const monday = (day: string) => addDays(day, -((at(day).getDay() + 6) % 7));
 export const weekOf = (day: string) => Array.from({ length: 7 }, (_, i) => addDays(monday(day), i));
 
@@ -20,8 +21,18 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 export const weekday = format({ weekday: 'long' });
 export const shortWeekday = format({ weekday: 'short' });
 export const dayMonth = format({ day: 'numeric', month: 'long' });
+export const monthName = format({ month: 'long', year: 'numeric' });
 export const shortDate = format({ day: 'numeric', month: 'short' });
 export const dayNumber = (day: string) => String(Number(day.slice(8)));
+
+/** The whole weeks that show a month, from Monday to Sunday. */
+export function monthOf(day: string): string[][] {
+  const first = `${day.slice(0, 7)}-01`;
+  const next = addMonths(first, 1);
+  return Array.from({ length: Math.ceil(daysBetween(monday(first), next) / 7) }, (_, i) => weekOf(addDays(first, i * 7)));
+}
+/** The first day of a month some months away. */
+export const addMonths = (day: string, n: number) => iso(new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + n, 1, 12));
 
 export function weekName(day: string): string {
   const [first, last] = [monday(day), addDays(monday(day), 6)];

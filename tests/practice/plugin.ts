@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Page, Route } from '@playwright/test';
 import type { Plugin } from 'vite';
 import { addDays, today, weekOf } from '../../src/lib/days.ts';
+import { loosen } from '../../src/lib/spread.ts';
+import type { Part, PlanSet } from '../../src/lib/workout.ts';
 import { serve, type State } from '../e2e/server.ts';
 
 const HOST = 'https://practice.supabase.co';
@@ -40,13 +42,15 @@ const starters = () => (JSON.parse(readFileSync(new URL('./exercises.json', impo
 function fill(state: State) {
   const idOf = (name: string) => state.exercises.find((e) => e.name === name)?.id;
   let n = 0;
-  const item = (name: string, sets: number | null, reps: string, load: { pct?: number; kg?: number } = {}, rest: number | null = null, test?: string) => {
+  const item = (name: string, sets: number | null, reps: string, load: { pct?: number; kg?: number } = {}, rest: number | null = null, test?: string, plan?: PlanSet[]) => {
     const exercise_id = idOf(name);
     if (!exercise_id) throw new Error(`${name} isn't in the starter list`);
-    return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest, ...(test ? { test } : {}) };
+    return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest, ...(test ? { test } : {}), ...(plan ? { plan } : {}) };
   };
   const part = (day: string, position: number, kind: string, minutes: number, items: object[], more = {}) =>
-    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Core', cooldown: 'Cooldown', test: 'Test' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
+    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Core', cooldown: 'Cooldown', test: 'Test' }[kind], note: '', minutes, effort: { warm_up: 3, strength: 7, engine: 8, easy: 5, cooldown: 2 }[kind] ?? null, score: 'done', items, own_day: false, archived_at: null, ...more });
+  // A warm-up, two sets that get heavier, a hard single and a lighter one to finish.
+  const ramp: PlanSet[] = [{ reps: '8', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 70 }, { reps: '3', by: 'pct', load: 80 }, { reps: '1', by: 'rpe', load: 8 }, { reps: '8', by: 'pct', load: 65 }];
   const monday = weekOf(today())[0]!;
   for (const start of [monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
@@ -55,7 +59,7 @@ function fill(state: State) {
     part(start, 4, 'easy', 8, [item('Sit-Up', null, '15'), item('Push-Up', null, '10')], { score: 'rounds', format: { type: 'amrap', minutes: 8 } });
     part(start, 5, 'cooldown', 10, [item('Easy Run', null, '5 min'), item('90/90 Hamstring', 2, '30 s')]);
     part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
-    part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);
+    part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 5, '8-5-3-1-8', {}, 120, undefined, ramp), item('Push Press', 4, '6', { pct: 70 })]);
     part(addDays(start, 4), 1, 'easy', 10, [item('Plank', 3, '45 s'), item('Toes to Bar', 3, '10')]);
   }
   const tests = () => [item('Back Squat', null, '1', {}, null, 'weight'), item('RowErg', null, '2000 m', {}, null, 'time'), item('Pull-Up', null, '', {}, null, 'reps')];
@@ -78,6 +82,11 @@ function fill(state: State) {
       state.part_logs.push({ ...log, part_id: one.id, seconds: null, rounds: null, reps: null }, { ...log, part_id: all.id, seconds: whole, rounds: null, reps: null });
     }
   }
+  // Two templates made from the plan above.
+  const written = state.workout_parts.filter((p) => String(p.day) >= monday && String(p.day) <= addDays(monday, 4)) as unknown as Part[];
+  const template = (kind: string, name: string, length: number, parts: Part[]) => state.templates.push({ id: `t${n++}`, workspace_id: 'ws-1', kind, name, length, parts: loosen(parts, parts[0]!.day), archived_at: null });
+  template('week', 'Base week', 7, written);
+  template('section', 'Bench day', 1, written.filter((p) => p.day === addDays(monday, 2) && p.kind === 'strength'));
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
 }

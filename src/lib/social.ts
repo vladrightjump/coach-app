@@ -124,6 +124,25 @@ export function useIntake(ws: string, userId: string) {
     queryFn: async () => (must(await supabase.from('intake').select('goal, days, hurts').eq('workspace_id', ws).eq('user_id', userId)) as Intake[])[0] ?? null,
   });
 }
+/** What someone weighs, for plans that ask for a part of it. Only they and their coaches can read it. */
+export function useBody(ws: string, userId: string | null) {
+  return useQuery({
+    queryKey: ['body', ws, userId],
+    enabled: userId !== null,
+    staleTime: 5 * 60_000,
+    queryFn: async () => (must(await supabase.from('intake').select('body_kg').eq('workspace_id', ws).eq('user_id', userId!)) as { body_kg: number | null }[])[0]?.body_kg ?? null,
+  });
+}
+export function useSaveBody(me: Me) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (kg: number) => {
+      const { error } = await supabase.from('intake').upsert({ workspace_id: me.workspaceId, user_id: me.userId, body_kg: kg }, { onConflict: 'workspace_id,user_id' });
+      if (error) throw error;
+      client.setQueryData(['body', me.workspaceId, me.userId], kg);
+    },
+  });
+}
 
 /** What a coach writes down for themselves. */
 export function useCoachNote(ws: string, userId: string, onDone: (error: unknown) => void) {

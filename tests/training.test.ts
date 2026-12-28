@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { amountOf, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, setsOf, setTarget, target, titleOf, withPlan, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
 import type { Exercise } from '../src/lib/types.ts';
+
+const set = (reps: string, by: PlanSet['by'], load: number | null, warm?: boolean): PlanSet => ({ reps, by, load, ...(warm ? { warm } : {}) });
 
 describe('days', () => {
   it('starts weeks on Monday and crosses years', () => {
@@ -29,6 +31,10 @@ describe('reading a typed line', () => {
     ['thruster 21-15-9 43kg', { query: 'thruster', sets: null, reps: '21-15-9', pct: null, kg: 43 }],
     ['wall ball', { query: 'wall ball', sets: null, reps: null, pct: null, kg: null }],
     ['90 90 hamstring', { query: '90 90 hamstring', sets: null, reps: null, pct: null, kg: null }],
+    ['back squat 5@60% 3@75% 1@rpe8', { query: 'back squat', sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8)] }],
+    ['bench 2x5@80kg, 3 rir 2', { query: 'bench', sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'kg', 80), set('5', 'kg', 80), set('3', 'rir', 2)] }],
+    ['squat 5x5@80%', { query: 'squat', sets: 5, reps: '5', pct: 80, kg: null }],
+    ['squat 5@60% 3@200%', { query: 'squat 5 3@200%', sets: null, reps: null, pct: 60, kg: null }],
     ['squat 200%', { query: 'squat 200%', sets: null, reps: null, pct: null, kg: null }],
   ])('%s', (text, line) => expect(parseLine(text)).toEqual(line));
 });
@@ -90,6 +96,34 @@ describe('loads', () => {
       { day: '2026-12-21', kg: 75, reps: 5, planned: null },
       { day: '2026-12-28', kg: 82.5, reps: 3, planned: null },
     ]);
+  });
+});
+
+describe('a plan for each set', () => {
+  const squat: Item = { id: 'i', exercise_id: 'e', name: 'Back Squat', sets: 5, reps: '5', pct: 80, kg: null, rest: 120 };
+  const wave = withPlan(squat, [set('5', 'pct', 40, true), set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8), set('1', 'rpe', 8)]);
+  it('is told in one line, with the weights once the best is known', () => {
+    expect(prescription(wave)).toBe('Warm-up 5 at 40%, then 5 at 60%, 3 at 75%, 2 × 1 at RPE 8');
+    expect(prescription(wave, 100)).toBe('Warm-up 5 at 40 kg, then 5 at 60 kg, 3 at 75 kg, 2 × 1 at RPE 8');
+    expect(target(wave, 100)).toBeNull();
+    expect(prescription(withPlan(squat, [set('5', 'body', 50), set('', null, null), set('8', null, null)]), undefined, 'kg', 81)).toBe('5 at 40 kg, 1 set, 8 reps');
+  });
+  it('gives each set its own weight, and none where only the feeling counts', () => {
+    expect(wave.plan!.map((s) => setTarget(s, 100))).toEqual([40, 60, 75, null, null]);
+    expect(setTarget(set('5', 'body', 50), 100)).toBeNull();
+    expect([effortHint(set('1', 'rpe', 8)), effortHint(set('1', 'rir', 0)), effortHint(set('5', 'pct', 80))]).toEqual(['Stop when you could do 2 more', 'Nothing left at the end', '']);
+  });
+  it('is summed up for older copies of the app', () => {
+    expect(wave).toMatchObject({ sets: 5, reps: '5-5-3-1-1', pct: null, kg: null, rest: 120 });
+    expect(isLogged(wave, { measure: 'weight_reps' } as Exercise)).toBe(true);
+    expect(isLogged(withPlan(squat, [set('30 s', null, null)]), { measure: 'reps' } as Exercise)).toBe(false);
+  });
+  it('comes from equal sets and goes back to them', () => {
+    expect(setsOf(squat)).toEqual(Array.from({ length: 5 }, () => set('5', 'pct', 80)));
+    expect(allSame(withPlan(squat, setsOf(squat)))).toEqual(squat);
+    expect(allSame(wave)).toEqual({ ...squat, sets: 4, pct: 60 });
+    // How hard it feels only fits sets one by one.
+    expect(allSame(withPlan(squat, [set('5', 'rpe', 8), set('3', 'pct', 80)])).plan).toEqual([set('5', 'rpe', 8), set('5', 'rpe', 8)]);
   });
 });
 

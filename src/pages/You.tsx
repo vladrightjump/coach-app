@@ -5,7 +5,7 @@ import { explain } from '../lib/errors.ts';
 import { useLeave } from '../lib/leave.ts';
 import { allowNotices, noticesAllowed, type Allowed } from '../lib/push.ts';
 import { useSession } from '../lib/session.ts';
-import { useSettings } from '../lib/social.ts';
+import { useBody, useSettings } from '../lib/social.ts';
 import { supabase } from '../lib/supabase.ts';
 import type { Settings } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -14,6 +14,8 @@ import { Segment, Toggle } from '../ui/Segment.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { ChangePassword } from './ChangePassword.tsx';
+import { weight } from '../lib/units.ts';
+import { BodySheet } from './Best.tsx';
 import { BestLifts } from './Results.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -30,7 +32,8 @@ export function You() {
   const leave = useLeave();
   const toast = useToast();
   const settings = useSettings(me);
-  const [open, setOpen] = useState<'password' | 'stop' | null>(null);
+  const [open, setOpen] = useState<'password' | 'stop' | 'body' | null>(null);
+  const body = useBody(me.workspaceId, me.userId);
   const [asking, setAsking] = useState(false);
   const [allowed, setAllowed] = useState(noticesAllowed);
   const email = session?.user.email;
@@ -69,6 +72,7 @@ export function You() {
             <Segment label="Weights in" options={[{ value: 'kg', name: 'kg' }, { value: 'lb', name: 'lb' }]} value={me.settings.unit} onChange={(unit) => save({ unit })} />
           </div>
           <BestLifts userId={me.userId} />
+          <div className="between"><span>Body weight{body.data ? `: ${weight(body.data, me.settings.unit)}` : ''}</span><button type="button" className="see small" disabled={!body.isSuccess} onClick={() => setOpen('body')}>{body.data ? 'Change' : 'Add'}</button></div>
         </section>
         <section className="members">
           <h2 className="sub">Notices</h2>
@@ -91,6 +95,7 @@ export function You() {
         </section>
       </div>
       {open === 'password' && email && <Sheet label="Change your password" onClose={() => setOpen(null)}><ChangePassword email={email} /></Sheet>}
+      {open === 'body' && <BodySheet start={body.data ?? null} onClose={() => setOpen(null)} />}
       {open === 'stop' && <Sheet label={`Stop training with ${me.coach}?`} onClose={() => setOpen(null)}><Stop /></Sheet>}
     </>
   );

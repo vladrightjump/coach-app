@@ -4,11 +4,12 @@ import { useLibrary, useTeams } from '../lib/data.ts';
 import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
 import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
+import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { ENERGY, FEEL, isFor, isLogged, letterOf, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
+import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescription, resultText, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -16,7 +17,7 @@ import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
-import { BestSheet } from './Best.tsx';
+import { BestSheet, BodySheet } from './Best.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
 import { Session } from './Session.tsx';
@@ -50,6 +51,8 @@ export function Today() {
   const [asking, setAsking] = useState(false);
   const [watch, setWatch] = useState<Exercise | null>(null);
   const [lift, setLift] = useState<Item | null>(null);
+  const [weighing, setWeighing] = useState(false);
+  const body = useBody(me.workspaceId, me.userId).data;
   const cards = useRef(new Map<string, HTMLElement>());
   const place = (id: string) => () => cards.current.get(id)?.getBoundingClientRect();
 
@@ -131,7 +134,7 @@ export function Today() {
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
                   <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
                   <span className="muted detail">
-                    {done ? result(p, done) : p.minutes ? `${p.minutes} min` : ''}
+                    {done ? result(p, done) : timeAndEffort(p)}
                     {done && <span className="done"><Icon name="check" size={16} /><span className="hide">Done</span></span>}
                   </span>
                 </button>
@@ -145,13 +148,14 @@ export function Today() {
                         const kg = target(i, best.get(i.exercise_id), unit);
                         const own = testing ? (sets.data ?? []).find((s) => s.part_id === p.id && s.item_id === i.id) : undefined;
                         const before = i.test ? lastResult(sets.data ?? [], i.exercise_id, keyOf({ ...i, test: i.test }), day) : null;
-                        const last = i.kg === null && isLogged(i, exercise) ? lastTime(i) : undefined;
+                        const last = i.kg === null && (!i.plan || i.plan.some((s) => s.by === 'rpe' || s.by === 'rir' || !s.by)) && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (
                           <div key={i.id} className="todo">
                             <div>
                               {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{mark}{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{mark}{i.name}</b>}
-                              <span className="muted detail">{[kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
-                              {i.pct !== null && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
+                              <span className="muted detail">{[i.plan ? prescription(i, best.get(i.exercise_id), unit, body) : kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
+                              {needsBody(i) && !body && <button type="button" className="see small" onClick={() => setWeighing(true)}>Add your body weight to see the weight</button>}
+                              {needsBest(i) && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
                             </div>
                             {own ? <p className="kg">{testValue(own)}</p> : kg !== null && <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p>}
                           </div>
@@ -179,11 +183,12 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session letter={letterOf(parts.indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+        <Session letter={letterOf(parts.indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
           onFinish={(r) => finish(running, r)} onClose={() => setSession(null)} />
       )}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}
+      {weighing && <BodySheet start={body ?? null} onClose={() => setWeighing(false)} />}
       {lift && <BestSheet ws={me.workspaceId} userId={me.userId} me={me.userId} exercise={{ id: lift.exercise_id, name: lift.name }} start={best.get(lift.exercise_id)} onClose={() => setLift(null)} />}
     </div>
   );

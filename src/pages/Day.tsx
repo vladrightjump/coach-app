@@ -7,10 +7,12 @@ import { formatLine, markOf, withFormat } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
 import { fill, READY, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
+import { loosen, spread, type Loose } from '../lib/spread.ts';
+import { useBody } from '../lib/social.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { finished, inOrder, isEmpty, isFor, letterOf, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { finished, inOrder, isEmpty, isFor, letterOf, newId, ownDay, ownName, prescription, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -18,6 +20,7 @@ import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { ReadySheet } from './ReadySheet.tsx';
+import { SaveTemplate, TemplatesSheet } from './TemplatesSheet.tsx';
 import { MINUTES, MOST_ITEMS, Section, SectionSheet, type Change } from './Section.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -69,6 +72,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [showing, setShowing] = useState(false);
   /** Where a ready-made one goes: a new section, or the test with this key. */
   const [choosing, setChoosing] = useState<'new' | { key: string } | null>(null);
+  /** The list of templates, or the sections that are being saved as one. */
+  const [templates, setTemplates] = useState<'open' | { parts: Loose[]; kind: 'section' | 'day'; name: string } | null>(null);
   const [said, setSaid] = useState('');
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
@@ -101,6 +106,15 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     const key = add('engine', (draft) => withFormat({ ...draft, name: ready.name, minutes: null, ...fill(ready, library.data ?? []) }, ready.format));
     setChoosing(null);
     requestAnimationFrame(() => document.getElementById(`part-${key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
+  }
+  /** Every section of the template lands on this day, after what is there. */
+  function addTemplate(parts: Loose[]) {
+    const from = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position));
+    const all = spread(parts.map((p) => ({ ...p, offset: 0 })), [{ user_id: who, team_id: teamId }], day, { next: () => from + 1, own: () => isOwn });
+    const added = all.map(({ id, draft }): Card => ({ key: id, copy: id, part: null, draft: { ...draft, name: ownName(draft) } }));
+    setCards((old) => [...old, ...added]);
+    setTemplates(null);
+    requestAnimationFrame(() => document.getElementById(`part-${added[0]!.key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
   }
   /** A whole test names its section. The others are added to what is there. */
   function addTest(key: string, ready: Ready) {
@@ -228,7 +242,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           <div className="adds" role="group" aria-label="Add a section">
             <b>Add a section</b>
             <div className="wrap">{SECTIONS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => setFresh(add(k.id))}><Icon name="plus" size={18} />{k.name}</button>)}</div>
-            <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing('new')}>HYROX and CrossFit workouts</button>
+            <div className="wrap">
+              <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing('new')}>HYROX and CrossFit workouts</button>
+              <button type="button" className="btn quiet" onClick={() => setTemplates('open')}>Your templates</button>
+            </div>
           </div>
         </div>
         {!phone && <aside className="sees" aria-label="What they see">{preview}</aside>}
@@ -243,8 +260,13 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
-          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
+          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setTemplates({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
+      {templates === 'open' && (
+        <TemplatesSheet kinds={['section', 'day']} onPick={(t) => addTemplate(t.parts)} onClose={() => setTemplates(null)}
+          keep={kept.some((c) => isHere(c) && canEdit(c.draft)) ? { label: 'Save this day as a template', onKeep: () => setTemplates({ parts: loosen(kept.filter((c) => isHere(c) && canEdit(c.draft)).map((c) => finished(c.draft)), day), kind: 'day', name: '' }) } : undefined} />
+      )}
+      {templates !== null && templates !== 'open' && <SaveTemplate {...templates} onClose={() => setTemplates(null)} />}
       {choosing === 'new' && <ReadySheet title="Ready-made workouts" groups={READY} onPick={addReady} onClose={() => setChoosing(null)} />}
       {filling && <ReadySheet title="Fitness tests" groups={[{ name: 'Fitness tests', all: TESTS.filter((t) => !t.format || !filling.draft.items.length) }]} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
@@ -272,6 +294,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
   const [picked, setPicked] = useState<string | null>(null);
   const reader = person ?? readers.find((m) => m.user_id === picked) ?? null;
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);
+  const body = useBody(me.workspaceId, reader?.user_id ?? null).data;
   const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || p.team_id === team?.id))) : [];
   const parts = inOrder([...shown, ...extra]);
   const others = members.filter((m) => m.role === 'client' && ownDays.has(ownDay(m.user_id, day)));
@@ -285,7 +308,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
         </div>
       )}
       <div className="pile still">
-        {parts.map((p, n) => <Seen key={p.id} letter={letterOf(n)} part={p} best={best} unit={unit} />)}
+        {parts.map((p, n) => <Seen key={p.id} letter={letterOf(n)} part={p} best={best} body={body} unit={unit} />)}
         {!parts.length && <p className="muted">Rest day</p>}
       </div>
       {!person && others.length > 0 && <p className="muted detail" style={{ marginTop: 16 }}>{others.map((m) => m.name).join(', ')} {others.length > 1 ? 'have' : 'has'} a different plan that day.</p>}
@@ -293,17 +316,17 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
   );
 }
 
-function Seen({ letter, part, best, unit }: { letter: string; part: Part; best: Map<string, number>; unit: Unit }) {
+function Seen({ letter, part, best, body, unit }: { letter: string; part: Part; best: Map<string, number>; body: number | null | undefined; unit: Unit }) {
   return (
     <section className={`card ${part.kind}`}>
-      <div className="card-top"><b><Mark>{letter}</Mark>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
+      <div className="card-top"><b><Mark>{letter}</Mark>{titleOf(part)}</b><span className="muted detail">{timeAndEffort(part)}</span></div>
       <div className="card-body">
         <FormatLine part={part} />
         {part.items.map((i, n) => {
           const kg = target(i, best.get(i.exercise_id), unit);
           return (
             <div key={i.id} className="todo">
-              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, undefined, unit)}</span></div>
+              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, best.get(i.exercise_id), unit, body)}</span></div>
               {kg !== null ? <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p> : i.pct !== null && <p className="kg">{i.pct}<small>%</small></p>}
             </div>
           );

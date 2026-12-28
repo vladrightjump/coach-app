@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
-import { FIELDS, formatOf, FORMATS, keep, markOf, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
+import { FIELDS, formatOf, FORMATS, keep, markOf, oneAmount, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { GOAL_HINTS, GOAL_NAMES, goalsOf, hasLoad, testFrom, withGoal, type Goal } from '../lib/test.ts';
 import { SECTIONS, type Exercise, type SectionKind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Line, type Load, type PartDraft } from '../lib/workout.ts';
+import { allSame, amountOf, isEmpty, itemFrom, loadsOf, MOST_LOAD, MOST_SETS, ownName, setsOf, timeAndEffort, titleOf, unitsOf, usualUnit, withPlan, withUnit, type AmountUnit, type Item, type Line, type Load, type PartDraft, type PlanSet, type SetBy } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -48,6 +48,8 @@ type SectionProps = {
 const TEST_WAYS: Way[] = ['sets', 'for_time', 'amrap'];
 const TEST_NAMES = { ...WAY_NAMES, sets: 'One by one' };
 const TEST_HINTS = { ...WAY_HINTS, sets: 'A result for each exercise', for_time: 'One time for all of it', amrap: 'Rounds in a set time' };
+/** What each effort feels like, by its number. */
+const EFFORTS = ['Not set', 'Very easy', 'Easy', 'Easy', 'Steady', 'Steady', 'Hard', 'Hard', 'Very hard', 'Nearly all out', 'All out'];
 const NO_LINE: Line = { query: '', sets: null, reps: null, pct: null, kg: null };
 
 /** One section of a day: a card for each exercise, and a way to add the next one. */
@@ -87,9 +89,10 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
   const search = (
     <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" make={single ? testFrom : undefined} create={{ ws: me.workspaceId, kind: value.kind === 'test' ? 'strength' : value.kind }}
       onPick={(e, line) => {
-        const item = single ? testFrom(e, line) : itemFrom(e, line);
+        let item = single ? testFrom(e, line) : itemFrom(e, line);
         // Rounds take the place of sets, unless the coach typed them.
-        if (format && !line.sets) item.sets = null;
+        if (format && line.plan) item = { ...oneAmount(item), sets: null };
+        else if (format && !line.sets) item.sets = null;
         if (way === 'tabata') item.reps = '';
         items((all) => [...all, item]);
         setAdded(item.id);
@@ -101,7 +104,7 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
       <div className="section-top">
         {handle}
         <h2><Mark>{letter}</Mark>{title}</h2>
-        {value.minutes && <span className="muted detail">{value.minutes} min</span>}
+        {timeAndEffort(value) && <span className="muted detail">{timeAndEffort(value)}</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
       <div className="run">
@@ -159,13 +162,56 @@ function ExerciseCard({ item, mark, way, exercise, section, first, added, onChan
         {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={onUp}><Icon name="up" size={20} /></button>}
         <button type="button" className="ic" aria-label={`Delete ${item.name}`} onClick={onDelete}><Icon name="trash" size={20} /></button>
       </div>
-      {item.test ? <Trial item={item} test={item.test} exercise={exercise} loads={loads} onChange={onChange} /> : (way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
+      {item.plan ? <EachSet item={item} loads={loads} onChange={onChange} /> : item.test ? <Trial item={item} test={item.test} exercise={exercise} loads={loads} onChange={onChange} /> : (way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
         {had.sets && <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />}
         {way !== 'tabata' && <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />}
         {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>}
+      {way === 'sets' && !item.test && !item.plan && <button type="button" className="see small each" onClick={() => onChange(withPlan(item, setsOf(item).slice(0, MOST_SETS)))}>Set each one</button>}
     </li>
+  );
+}
+
+type By = SetBy | 'none';
+const BY_NAMES: Record<By, string> = { pct: '% of best', kg: 'Kilograms', rpe: 'RPE', rir: 'RIR', body: '% of body weight', none: 'No weight' };
+const BY_HINTS: Record<By, string> = { pct: 'Each person gets their own weight', kg: 'The same for everyone', rpe: 'How hard it feels, 10 is the most', rir: 'Reps left at the end of the set', body: 'Each person gets their own weight', none: 'Only the reps count' };
+/** A row for each set, when they aren't all the same. */
+function EachSet({ item, loads, onChange }: { item: Item; loads: Load[]; onChange: (p: Partial<Item>) => void }) {
+  const mine = useMember().settings.unit;
+  const plan = item.plan!;
+  const save = (next: PlanSet[]) => onChange(withPlan(item, next));
+  const set = (n: number, patch: Partial<PlanSet>) => save(plan.map((s, i) => (i === n ? { ...s, ...patch } : s)));
+  const ways: By[] = [...(loads.includes('pct') ? (['pct'] as const) : []), 'kg', 'rpe', 'rir', 'body', 'none'];
+  const shown: Record<By, string> = { pct: '%', kg: mine, rpe: 'RPE', rir: 'RIR', body: '% body', none: 'None' };
+  return (
+    <div className="each-set">
+      <ol aria-label={`Sets of ${item.name}`}>
+        {plan.map((s, n) => {
+          const by = s.by ?? 'none';
+          return (
+            // Sets have no name of their own, only a place.
+            // oxlint-disable-next-line react/no-array-index-key
+            <li key={n} data-warm={Boolean(s.warm)}>
+              <button type="button" className="nth" aria-pressed={Boolean(s.warm)} aria-label={`Set ${n + 1} is a warm-up`} onClick={() => set(n, { warm: s.warm ? undefined : true })}>{s.warm ? 'W' : n + 1}</button>
+              <Box label={n ? '' : 'Reps'} name={`Reps of set ${n + 1}`} text value={s.reps} read={(t) => t.slice(0, 30)} onValue={(reps) => set(n, { reps })} />
+              <div className="amount">
+                {by === 'none' ? <small aria-hidden="true">{n ? '' : 'Weight'}</small> : <Box key={by} label={n ? '' : 'Weight'} name={`Weight of set ${n + 1}`} value={by === 'kg' && s.load !== null ? toUnit(s.load, mine) : s.load}
+                  read={(t) => (by === 'rir' && t.trim() === '0' ? 0 : number(t, by === 'kg' ? toUnit(MOST_LOAD.kg, mine) : MOST_LOAD[by]))} onValue={(v) => set(n, { load: v !== null && by === 'kg' ? toKg(v, mine) : v })} />}
+                <Pick label={`Weight of set ${n + 1} in`} value={by} options={ways.includes(by) ? ways : [by, ...ways]} names={{ ...BY_NAMES, kg: UNIT_NAMES[mine].replace(/^./, (c) => c.toUpperCase()) }} hints={BY_HINTS} shown={shown[by]} onPick={(next) => { if (next !== by) set(n, { by: next === 'none' ? null : next, load: null }); }} />
+              </div>
+              <button type="button" className="ic" aria-label={`Delete set ${n + 1}`} disabled={plan.length === 1} onClick={() => save(plan.toSpliced(n, 1))}><Icon name="x" size={18} /></button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="each-foot">
+        <button type="button" className="btn quiet" disabled={plan.length >= MOST_SETS} onClick={() => save([...plan, { ...plan.at(-1)! }])}><Icon name="plus" size={18} />Add a set</button>
+        <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />
+        <button type="button" className="see small" onClick={() => onChange({ plan: undefined, ...allSame(item) })}>All the same</button>
+      </div>
+      <p className="muted detail">Tap a number to make that set a warm-up.</p>
+    </div>
   );
 }
 
@@ -201,6 +247,8 @@ type SettingsProps = {
   onChange: Change;
   onMove: (by: -1 | 1) => void;
   onCopy: () => void;
+  /** Saves it as a template. */
+  onKeep: () => void;
   onDelete: () => void;
   onClose: () => void;
 };
@@ -209,7 +257,7 @@ export function SectionSheet(props: SettingsProps) {
   return <Sheet label={`${titleOf(props.value)} settings`} onClose={props.onClose}><Settings {...props} /></Sheet>;
 }
 
-function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onDelete }: SettingsProps) {
+function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onKeep, onDelete }: SettingsProps) {
   const close = useClose();
   const set = (patch: Partial<PartDraft>) => onChange((old) => ({ ...old, ...patch }));
   const [name, setName] = useState(() => ownName(value));
@@ -222,6 +270,7 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
         {/* What a test asks for doesn't fit another kind. */}
         {value.kind !== 'test' && <KindPicker start={value.kind} onChange={(kind) => onChange((old) => ({ ...old, kind, ...(fresh && old.minutes === MINUTES[old.kind] ? { minutes: MINUTES[kind] } : {}) }))} />}
         <div className="between"><b>Minutes</b><Stepper label="minutes" value={value.minutes ?? 0} onChange={(v) => set({ minutes: Math.round(v) || null })} step={5} min={0} max={600} /></div>
+        <div className="between"><span><b>Effort</b><small className="muted detail effort">{EFFORTS[value.effort ?? 0]}</small></span><Stepper label="effort" value={value.effort ?? 0} onChange={(v) => set({ effort: Math.round(v) || null })} step={1} min={0} max={10} /></div>
         {days.length > 0 && (
           <fieldset className="pickday"><legend>Day</legend>
             {days.map((d) => <button key={d} type="button" aria-pressed={d === value.day} aria-label={weekday(d)} onClick={then(() => set({ day: d }))}><small>{shortWeekday(d)}</small><b>{dayNumber(d)}</b></button>)}
@@ -231,6 +280,7 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
           <button type="button" className="btn quiet" disabled={first} onClick={then(() => onMove(-1))}><Icon name="up" size={20} />Move up</button>
           <button type="button" className="btn quiet turn" disabled={last} onClick={then(() => onMove(1))}><Icon name="up" size={20} />Move down</button>
           <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={then(onCopy)}><Icon name="copy" size={20} />Copy to {weekday(next)}</button>
+          <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={onKeep}><Icon name="plus" size={20} />Save as template</button>
           <button type="button" className="btn quiet alert" onClick={onDelete}><Icon name="trash" size={20} />Delete section</button>
         </div>
       </div>
@@ -238,13 +288,13 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
   );
 }
 
-type BoxProps<T> = { label: string; value: T; read: (text: string) => T; onValue: (value: T) => void; text?: boolean };
-function Box<T extends string | number | null>({ label, value, read, onValue, text = false }: BoxProps<T>) {
+type BoxProps<T> = { label: string; /** Said instead of the label, when the label alone isn't clear. */ name?: string; value: T; read: (text: string) => T; onValue: (value: T) => void; text?: boolean };
+function Box<T extends string | number | null>({ label, name, value, read, onValue, text = false }: BoxProps<T>) {
   const [typed, setTyped] = useState('');
   // Keeps what is typed, such as "62," on the way to 62,5, until the value changes in another way.
   const shown = read(typed) === value ? typed : String(value ?? '');
   return (
-    <label><small>{label}</small><input type="text" inputMode={text ? 'text' : 'decimal'} autoCapitalize="none" autoComplete="off" value={shown} onFocus={(e) => e.target.select()} onChange={(e) => { setTyped(e.target.value); onValue(read(e.target.value)); }} /></label>
+    <label><small>{label}</small><input type="text" aria-label={name} inputMode={text ? 'text' : 'decimal'} autoCapitalize="none" autoComplete="off" value={shown} onFocus={(e) => e.target.select()} onChange={(e) => { setTyped(e.target.value); onValue(read(e.target.value)); }} /></label>
   );
 }
 

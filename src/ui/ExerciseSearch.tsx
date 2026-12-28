@@ -60,7 +60,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
     if (exercise) return pick(exercise);
     if (!create || !canCreate || save.isPending) return;
     const name = line.query.charAt(0).toUpperCase() + line.query.slice(1);
-    const measure = line.pct !== null || line.kg !== null ? 'weight_reps' : MEASURE[create.kind];
+    const measure = line.pct !== null || line.kg !== null || line.plan ? 'weight_reps' : MEASURE[create.kind];
     save.mutate({ id: null, draft: { name, kind: create.kind, measure, synonyms: [], equipment: '', muscles: [], instructions: '' } }, { onSuccess: (newId) => pick({ id: newId, name, measure }) });
   }
   function keys(e: KeyboardEvent) {

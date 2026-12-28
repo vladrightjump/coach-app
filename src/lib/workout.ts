@@ -4,6 +4,10 @@ import type { Goal } from './test.ts';
 import { SECTIONS, type Exercise, type SectionKind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
 
+/** What a set is measured by: a part of a best, kilograms, how hard it feels, the reps left at the end, or a part of someone's body weight. */
+export type SetBy = 'pct' | 'kg' | 'rpe' | 'rir' | 'body';
+export type PlanSet = { reps: string; by: SetBy | null; load: number | null; /** Warm-up sets don't count as off the plan. */ warm?: boolean };
+
 export type Item = {
   id: string;
   exercise_id: string;
@@ -17,6 +21,8 @@ export type Item = {
   rest: number | null;
   /** Only in a test: what it finds out. */
   test?: Goal;
+  /** Each set on its own, when they aren't all the same. `sets` and `reps` then only sum it up, and `pct` and `kg` are null. */
+  plan?: PlanSet[];
 };
 export type Score = 'done' | 'time' | 'rounds';
 export type Part = {
@@ -31,6 +37,8 @@ export type Part = {
   name: string;
   note: string;
   minutes: number | null;
+  /** How hard it should feel, from 1 to 10. */
+  effort?: number | null;
   score: Score;
   /** How it runs. Null for sets. */
   format: Format | null;
@@ -40,7 +48,7 @@ export type Part = {
 };
 export type PartDraft = Omit<Part, 'id' | 'workspace_id'>;
 
-type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
+export type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
 /** The name a coach gave, or nothing. Parts used to be called after their first exercise, which isn't a name for all of them. Timed ones keep it, because results are compared by name. */
 export function ownName({ kind, name, items, score }: Named): string {
   const given = name.trim();
@@ -50,6 +58,8 @@ export function ownName({ kind, name, items, score }: Named): string {
 const kindName = (kind: SectionKind) => SECTIONS.find((k) => k.id === kind)!.name;
 /** What a section is called: its own name, or its kind. */
 export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
+/** "20 min, effort 8", or what there is of it. */
+export const timeAndEffort = ({ minutes, effort }: Pick<Part, 'minutes' | 'effort'>) => [minutes && `${minutes} min`, effort && `${minutes ? 'effort' : 'Effort'} ${effort}`].filter(Boolean).join(', ');
 /** The letter of a section in its day. It follows the order, so it isn't stored. */
 export const letterOf = (at: number) => String.fromCharCode(65 + (at % 26));
 export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !ownName(d);
@@ -65,8 +75,54 @@ export type Best = { workspace_id: string; user_id: string; exercise_id: string;
 export const FEEL = ['Very easy', 'Easy', 'About right', 'Hard', 'All out'];
 export const ENERGY = ['Empty', 'Low', 'Okay', 'Good', 'Full'];
 
-/** What someone should lift in kilograms, or null when it depends on a best they haven't set. */
+/** The most sets an exercise can have one by one. */
+export const MOST_SETS = 12;
+/** Every set of an exercise, also when they are all the same. */
+export function setsOf(item: Pick<Item, 'sets' | 'reps' | 'pct' | 'kg' | 'plan'>): PlanSet[] {
+  if (item.plan) return item.plan;
+  const by = item.kg !== null ? 'kg' : item.pct !== null ? 'pct' : null;
+  return Array.from({ length: item.sets ?? 1 }, () => ({ reps: item.reps, by, load: item.kg ?? item.pct }));
+}
+/** The exercise with a plan for each set. Older copies of the app only read the sum of it. */
+export const withPlan = (item: Item, plan: PlanSet[]): Item => ({ ...item, plan, sets: plan.length, reps: new Set(plan.map((s) => s.reps)).size > 1 ? plan.map((s) => s.reps).join('-').slice(0, 30) : plan[0]!.reps, pct: null, kg: null });
+const sameSet = (a: PlanSet, b: PlanSet) => a.reps === b.reps && a.by === b.by && a.load === b.load && Boolean(a.warm) === Boolean(b.warm);
+/** The same exercise with every set like the first one that counts. How hard it feels can only be said for each set. */
+export function allSame(item: Item): Item {
+  if (!item.plan) return item;
+  const { plan, ...rest } = item;
+  const { by, load, reps } = plan.find((s) => !s.warm) ?? plan[0]!;
+  const sets = plan.filter((s) => !s.warm).length || plan.length;
+  if (load !== null && by !== null && by !== 'pct' && by !== 'kg') return withPlan(item, Array.from({ length: sets }, () => ({ reps, by, load })));
+  return { ...rest, sets, reps, pct: by === 'pct' ? load : null, kg: by === 'kg' ? load : null };
+}
+
+/** What someone should lift in one set, in kilograms. Null when it depends on something they haven't told, or on how it feels. */
+export function setTarget({ by, load }: PlanSet, best: number | undefined, unit: Unit = 'kg', body?: number | null): number | null {
+  if (load === null) return null;
+  if (by === 'kg') return load;
+  const of = by === 'pct' ? best : by === 'body' ? body : null;
+  return of ? toPlates((of * load) / 100, unit) : null;
+}
+/** Says how heavy one set is: "80 kg", "75%" or "RPE 8". */
+export function loadText(set: PlanSet, best?: number, unit: Unit = 'kg', body?: number | null): string {
+  const kg = setTarget(set, best, unit, body);
+  if (kg !== null) return weight(kg, unit);
+  if (set.load === null || !set.by) return '';
+  return { pct: `${set.load}%`, kg: '', rpe: `RPE ${set.load}`, rir: `RIR ${set.load}`, body: `${set.load}% of body weight` }[set.by];
+}
+/** What the short names mean, for people who don't know them. */
+export function effortHint({ by, load }: PlanSet): string {
+  if (load === null || (by !== 'rpe' && by !== 'rir')) return '';
+  const left = by === 'rir' ? load : 10 - load;
+  return left <= 0 ? 'Nothing left at the end' : left <= 5 ? `Stop when you could do ${left} more` : 'Easy, with many reps left';
+}
+/** Something in it needs a best, or the body weight, before the app can say how heavy. */
+export const needsBest = (item: Item) => item.pct !== null || Boolean(item.plan?.some((s) => s.by === 'pct' && s.load !== null));
+export const needsBody = (item: Item) => Boolean(item.plan?.some((s) => s.by === 'body' && s.load !== null));
+
+/** What someone should lift in kilograms, or null when it depends on a best they haven't set or changes from set to set. */
 export function target(item: Item, best: number | undefined, unit: Unit = 'kg'): number | null {
+  if (item.plan) return null;
   if (item.kg !== null) return item.kg;
   return item.pct !== null && best ? toPlates((best * item.pct) / 100, unit) : null;
 }
@@ -86,8 +142,24 @@ export function scheme(item: Pick<Item, 'sets' | 'reps'> & Partial<Item>): strin
   if (item.sets) return item.sets === 1 ? '1 set' : `${item.sets} sets`;
   return amountOf(reps).unit === 'reps' ? `${reps} ${reps === '1' ? 'rep' : 'reps'}` : reps;
 }
+/** "5 at 60 kg, 3 at 75 kg, 2 × 1 at RPE 8". Sets that are the same and next to each other are told once. */
+function planLine(plan: PlanSet[], best?: number, unit: Unit = 'kg', body?: number | null): string {
+  const groups: { set: PlanSet; times: number }[] = [];
+  for (const set of plan) {
+    const last = groups.at(-1);
+    if (last && sameSet(last.set, set)) last.times++;
+    else groups.push({ set, times: 1 });
+  }
+  const line = groups.map(({ set, times }, n) => {
+    const load = loadText(set, best, unit, body);
+    const amount = times === 1 && load && set.reps.trim() ? set.reps.trim() : scheme({ sets: times === 1 && set.reps.trim() ? null : times, reps: set.reps });
+    return `${set.warm && !groups[n - 1]?.set.warm ? 'warm-up ' : !set.warm && groups[n - 1]?.set.warm ? 'then ' : ''}${amount}${load ? ` at ${load}` : ''}`;
+  }).join(', ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
 /** One line for an item, such as "5 × 5 at 80%" or "5 × 5 at 80 kg". */
-export function prescription(item: Item, best?: number, unit: Unit = 'kg'): string {
+export function prescription(item: Item, best?: number, unit: Unit = 'kg', body?: number | null): string {
+  if (item.plan) return planLine(item.plan, best, unit, body);
   const kg = target(item, best, unit);
   const load = kg !== null ? weight(kg, unit) : item.pct !== null ? `${item.pct}%` : '';
   return [scheme(item), load].filter(Boolean).join(scheme(item) ? ' at ' : '');
@@ -102,7 +174,7 @@ export function resultText({ seconds, rounds, reps }: Result): string {
 }
 export const firstNumber = (s: string) => Number(/\d+/.exec(s)?.[0] ?? 0);
 
-export type Line = { query: string; sets: number | null; reps: string | null; pct: number | null; kg: number | null };
+export type Line = { query: string; sets: number | null; reps: string | null; pct: number | null; kg: number | null; /** Each set on its own, when they aren't the same. */ plan?: PlanSet[] };
 /** Reads what a coach types in one go: "back squat 5x5 80%". What is left is the exercise to look for. */
 export function parseLine(text: string): Line {
   // "4,000 m" is four thousand.
@@ -118,6 +190,8 @@ export function parseLine(text: string): Line {
     const { amount, unit: counted } = amountOf(`${n.replace(/\s/g, '')} ${u}`);
     return withUnit(amount, counted!);
   };
+  const plan = takePlan(line.query, number);
+  if (plan) return { ...line, ...plan };
   take(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*[x×*]\\s*${amount}(?:\\s*${unit})?(?=[\\s@]|$)`, 'i'), (m) => {
     line.sets = Number(m[1]);
     line.reps = say(m[2]!, m[3]);
@@ -143,10 +217,26 @@ export function parseLine(text: string): Line {
   return line;
 }
 
+/** "5@60% 3@75% 1@RPE8": reps and a load for each set. Sets that are all the same with a plain weight are read in the usual way. */
+function takePlan(text: string, number: (s: string) => number): Pick<Line, 'query' | 'sets' | 'reps' | 'plan'> | null {
+  const one = /(?:^|[\s,]+)(?:(\d{1,2})\s*[x×*]\s*)?(\d{1,3}(?:-\d{1,3})?)\s*(?:@\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(%|kg|lb)|@?\s*(rpe|rir)\s*(\d{1,2}(?:[.,]5)?))(?=[\s,]|$)/gi;
+  const found = [...text.matchAll(one)];
+  const plan = found.flatMap(([, times, reps, load, unit, feel, much]): PlanSet[] => {
+    const by = (feel?.toLowerCase() ?? (unit === '%' ? 'pct' : 'kg')) as SetBy;
+    const n = number((much ?? load)!);
+    return Array.from({ length: Number(times ?? 1) }, () => ({ reps: reps!, by, load: unit?.toLowerCase() === 'lb' ? toKg(n, 'lb') : n }));
+  });
+  if (!plan.length || plan.length > MOST_SETS || plan.some((s) => !fitsLoad(s.by, s.load!)) || (found.length === 1 && !found[0]![5])) return null;
+  return { query: text.replace(one, ' ').replace(/\s+/g, ' ').trim(), sets: plan.length, reps: plan[0]!.reps, plan };
+}
+/** The most each way to say a load can go to. Nothing left in the tank is a real answer, the rest starts above zero. */
+export const MOST_LOAD: Record<SetBy, number> = { pct: 150, kg: 1000, rpe: 10, rir: 10, body: 300 };
+const fitsLoad = (by: SetBy | null, load: number) => by !== null && load <= MOST_LOAD[by] && (by === 'rir' ? load >= 0 : by === 'kg' ? load > 0 : load >= 1);
+
 export const newId = () => crypto.randomUUID();
 export function itemFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, line: Line): Item {
   const lift = exercise.measure === 'weight_reps';
-  return {
+  const item: Item = {
     id: newId(),
     exercise_id: exercise.id,
     name: exercise.name,
@@ -157,6 +247,7 @@ export function itemFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, li
     kg: line.kg,
     rest: null,
   };
+  return line.plan ? withPlan(item, line.plan) : item;
 }
 
 export type Load = 'pct' | 'kg' | 'body';
@@ -195,6 +286,7 @@ export function usualUnit(exercise: Pick<Exercise, 'measure'> | undefined, secti
 
 /** Items people log set by set. The rest is done or not done. */
 export function isLogged(item: Item, exercise: Exercise | undefined): boolean {
+  if (item.plan) return exercise?.measure !== 'time' && exercise?.measure !== 'distance_time' && item.plan.every((s) => ['reps', null].includes(amountOf(s.reps).unit));
   const { unit } = amountOf(item.reps);
   if (!item.sets || exercise?.measure === 'time' || exercise?.measure === 'distance_time' || (unit && unit !== 'reps')) return false;
   return item.pct !== null || item.kg !== null || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps));
