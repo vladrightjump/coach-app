@@ -114,7 +114,8 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 ### Sources
 
 - Strivee's coach side, seen in a trial account: [study](https://claude.ai/artifact/9sVbkMn1sSinPwjwwgu8LT). FITR: [study](https://claude.ai/artifact/S5HstWay4XZLaHfs89XdwY). Hevy Coach and the comparison: [study](https://claude.ai/artifact/9ZTC2mnxgT4bR8VzW5Aucb).
-- Strivee's client app was not seen in use. What clients can do there comes from its help pages: [records](https://intercom.help/strivee-faq/en/articles/7182371-log-a-pr), [barbell](https://intercom.help/strivee-faq/en/articles/7182375-prepare-my-barbell-easily), [video with a result](https://intercom.help/strivee-faq/en/articles/9065121-send-a-video-to-my-coach-along-with-my-results-1-1-programs), [score types](https://intercom.help/strivee-faq/en/articles/7182382-choose-the-right-type-of-scoring), [variants](https://intercom.help/strivee-faq/en/articles/17781919-use-program-variants), [challenges](https://intercom.help/strivee-faq/en/articles/12257642-add-a-challenge-system-to-a-block), [own benchmarks](https://intercom.help/strivee-faq/en/articles/8374610-set-your-own-benchmarks), [Fit Level](https://intercom.help/strivee-faq/en/articles/7182378-calculate-my-fit-level).
+- Strivee's client website, seen on 2026-12-28 with a connected 1:1 client: a week in seven columns with the same colored blocks the coach writes, Today and arrows, and a block with tips opens in a window. It is only for reading: no results, notes or messages there, and a percent stays a percent.
+- Strivee's phone app was not seen in use. What clients can do there comes from its help pages: [records](https://intercom.help/strivee-faq/en/articles/7182371-log-a-pr), [barbell](https://intercom.help/strivee-faq/en/articles/7182375-prepare-my-barbell-easily), [video with a result](https://intercom.help/strivee-faq/en/articles/9065121-send-a-video-to-my-coach-along-with-my-results-1-1-programs), [score types](https://intercom.help/strivee-faq/en/articles/7182382-choose-the-right-type-of-scoring), [variants](https://intercom.help/strivee-faq/en/articles/17781919-use-program-variants), [challenges](https://intercom.help/strivee-faq/en/articles/12257642-add-a-challenge-system-to-a-block), [own benchmarks](https://intercom.help/strivee-faq/en/articles/8374610-set-your-own-benchmarks), [Fit Level](https://intercom.help/strivee-faq/en/articles/7182378-calculate-my-fit-level).
 - Upload limits: [Supabase](https://supabase.com/docs/guides/storage/uploads/file-limits).
 
 ---
@@ -530,7 +531,7 @@ stateDiagram-v2
 ## Open Questions
 
 - Fit Level needs its own formula if Vlad wants it. Decide after stage 3, when records exist.
-- The Strivee client app hasn't been seen. If Vlad opens it, compare it with stages 3 and 4 before building them.
+- The Strivee phone app hasn't been seen, only its website for clients. If Vlad opens it, compare it with stages 3 and 4 before building them.
 
 ## Definition of Done
 
