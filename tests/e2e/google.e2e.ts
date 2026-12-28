@@ -40,6 +40,14 @@ test('Google without an invite opens nothing', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
 });
 
+test('anyone can read the privacy page', async ({ page }) => {
+  await serve(page, 'client');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'Who sees it' })).toBeVisible();
+  await shot(page, 'google-privacy');
+});
+
 test('Google is hidden until it is switched on', async ({ page }) => {
   await serve(page, 'coach');
   const asked = page.waitForResponse(/auth\/v1\/settings/);
