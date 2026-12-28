@@ -6,7 +6,7 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; offline: boolean } & Record<Results, Row[]>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -19,6 +19,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     member,
     offline: false,
     joined: [],
+    resets: [],
+    password: 'correct-password',
     workout_parts: [],
     part_logs: [],
     set_logs: [],
@@ -55,19 +57,28 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     const give = (rows: Row[]) => json(route, single ? rows[0] : rows);
 
     if (path === '/auth/v1/token') {
-      if (body.password === 'wrong-password') return json(route, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+      if (body.password !== state.password) return json(route, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
       const payload = Buffer.from(JSON.stringify({ sub: USER.id, exp: 4102444800 })).toString('base64url');
       return json(route, { access_token: `e30.${payload}.sig`, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: USER });
     }
+    if (path === '/auth/v1/user' && method === 'PUT') state.password = String(body.password);
     if (path.startsWith('/auth/v1/')) return json(route, method === 'GET' ? USER : {});
     if (path === '/functions/v1/join') {
       state.joined.push(body);
+      state.password = String(body.password);
       return json(route, { ok: true });
     }
     if (path === '/functions/v1/video-info') {
       return json(route, { videos: (body.ids as string[]).map((v) => (v === 'ggggggggggg' ? { id: v, status: 'unavailable', title: '' } : { id: v, status: 'ok', title: `Video ${v}` })) });
     }
     if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Mihai', role: 'client' }] : []);
+    if (path === '/functions/v1/reset-password') {
+      state.resets.push(body);
+      state.password = String(body.password);
+      return json(route, { ok: true });
+    }
+    if (path === '/rest/v1/rpc/create_password_reset') return json(route, 'b'.repeat(64));
+    if (path === '/rest/v1/rpc/password_reset_preview') return json(route, body.token === 'b'.repeat(64) ? [{ person: 'Mihai', email: 'mihai@example.com' }] : []);
     if (path === '/rest/v1/rpc/accept_invite') {
       state.member = true;
       return json(route, 'ws-1');

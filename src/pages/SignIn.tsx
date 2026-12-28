@@ -27,7 +27,7 @@ export function SignIn() {
         {error && <p className="alert detail" role="alert">{error}</p>}
         <button className="btn wide" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button>
       </form>
-      <p className="muted detail">New here? Open the invite link your coach sent you.</p>
+      <p className="muted detail">New here? Open the invite link your coach sent you. Forgot your password? Ask your coach for a new password link.</p>
     </main>
   );
 }

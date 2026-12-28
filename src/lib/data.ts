@@ -214,7 +214,10 @@ export function usePeopleActions(ws: string) {
     },
     onSuccess: refresh,
   });
-  return { invite, cancel, remove };
+  const newPassword = useMutation({
+    mutationFn: async (person: string) => must(await supabase.rpc('create_password_reset', { ws, person })) as string,
+  });
+  return { invite, cancel, remove, newPassword };
 }
 
 export type Team = { id: string; name: string; people: string[] };

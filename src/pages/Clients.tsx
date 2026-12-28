@@ -106,7 +106,7 @@ function NewInvite({ ws, workspace }: { ws: string; workspace: string }) {
     e.preventDefault();
     invite.mutate(String(new FormData(e.currentTarget).get('name')).trim());
   }
-  if (invite.data) return <SendLink token={invite.data} name={invite.variables} workspace={workspace} />;
+  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={invite.variables} text={`Hi ${invite.variables}, join ${workspace} here:`} />;
   return (
     <>
       <SheetHead title="Invite someone" />
@@ -119,9 +119,9 @@ function NewInvite({ ws, workspace }: { ws: string; workspace: string }) {
   );
 }
 
-function SendLink({ token, name, workspace }: { token: string; name: string; workspace: string }) {
+function SendLink({ path, name, text, note = 'The link works once, for 14 days.' }: { path: string; name: string; text: string; note?: string }) {
   const [copied, setCopied] = useState(false);
-  const link = `${location.origin}/join/${token}`;
+  const link = `${location.origin}${path}`;
   const canShare = typeof navigator.share === 'function';
   async function copy() {
     try {
@@ -132,12 +132,12 @@ function SendLink({ token, name, workspace }: { token: string; name: string; wor
     }
   }
   // Closing the phone's share menu without choosing anything is not a failure.
-  const share = () => navigator.share({ text: `Hi ${name}, join ${workspace} here:`, url: link }).catch(() => undefined);
+  const share = () => navigator.share({ text, url: link }).catch(() => undefined);
   return (
     <>
       <SheetHead title={`Send this to ${name}`} />
       <div className="stack">
-        <p className="muted">The link works once, for 14 days.</p>
+        <p className="muted">{note}</p>
         <p className="link" data-testid="invite-link">{link}</p>
         {canShare && <button type="button" className="btn wide tall" onClick={() => void share()}><Icon name="send" size={20} />Send the link</button>}
         <button type="button" className={`btn wide ${canShare ? 'quiet' : ''}`} onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} size={20} />{copied ? 'Copied' : 'Copy link'}</button>
@@ -151,7 +151,7 @@ function Waiting({ ws, workspace, invite: old }: { ws: string; workspace: string
   const close = useClose();
   const toast = useToast();
   const failed = (e: unknown) => toast({ text: explain(e) });
-  if (invite.data) return <SendLink token={invite.data} name={old.name} workspace={workspace} />;
+  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={old.name} text={`Hi ${old.name}, join ${workspace} here:`} />;
   const busy = cancel.isPending || invite.isPending;
   return (
     <>
@@ -166,6 +166,24 @@ function Waiting({ ws, workspace, invite: old }: { ws: string; workspace: string
           onClick={() => cancel.mutate(old.id, { onSuccess: () => { toast({ text: `${old.name}'s invite is cancelled` }); close(); }, onError: failed })}>
           Cancel the invite
         </button>
+      </div>
+    </>
+  );
+}
+
+export function NewPassword({ ws, person }: { ws: string; person: Person }) {
+  const { newPassword } = usePeopleActions(ws);
+  const { name } = person;
+  if (newPassword.data) {
+    return <SendLink path={`/reset/${newPassword.data}`} name={name} text={`Hi ${name}, choose a new password here:`} note="The link works once, until this time tomorrow. Anyone who has it can open their account, so send it only to them." />;
+  }
+  return (
+    <>
+      <SheetHead title="New password link" />
+      <div className="stack">
+        <p>{name} opens the link and chooses a new password. Their old password works until then.</p>
+        {newPassword.isError && <p className="alert detail" role="alert">{newPassword.error.message === 'in_other_group' ? `${name} is also in another group, so you can't replace their password.` : explain(newPassword.error)}</p>}
+        <button type="button" className="btn wide tall" disabled={newPassword.isPending} onClick={() => newPassword.mutate(person.user_id)}>Make a link</button>
       </div>
     </>
   );

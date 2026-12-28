@@ -36,9 +36,10 @@ beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; grant usage on schema auth, public to anon, authenticated;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, email text);
+    create table auth.sessions (id serial, user_id uuid);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-    insert into auth.users values ('${COACH}'), ('${DAN}'), ('${EVA}'), ('${OTHER_COACH}');
+    insert into auth.users (id) values ('${COACH}'), ('${DAN}'), ('${EVA}'), ('${OTHER_COACH}');
   `);
   for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
   await db.exec(`insert into private.starter_exercises (name, kind, measure) values ('Back Squat', 'strength', 'weight_reps')`);

@@ -27,6 +27,7 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - `supabase/migrations`: tables, access rules and invites
 - `supabase/seed/starter_exercises.sql`: the starter list, run once per database, before the first workspace
 - `supabase/functions/join`: creates an account for someone with a valid invite link
+- `supabase/functions/reset-password`: sets a new password for someone with a valid new password link
 - `supabase/functions/video-info`: asks YouTube for titles and checks that videos still play
 - `src/lib`: data, search and YouTube links. `workout.ts` reads lines like "back squat 5x5 80%", `outbox.ts` keeps results until there is a connection
 - `src/pages`: the screens
@@ -40,3 +41,4 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - Invite links work once, for 14 days. Only a hash of the link is stored.
 - YouTube asks apps to refresh titles within 30 days, so the app checks older ones when a coach opens the library.
 - The starter exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.
+- A coach makes a new password link on a client's page. It works once, for a day. If a coach forgot their own password, make a link in the database with `select private.new_password_reset('<workspace id>', '<user id>')` and open `/reset/<token>`.

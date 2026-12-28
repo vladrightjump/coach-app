@@ -26,9 +26,10 @@ beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; grant usage on schema auth, public to anon, authenticated;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, email text);
+    create table auth.sessions (id serial, user_id uuid);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-    insert into auth.users values ('${COACH}'), ('${CLIENT}'), ('${OTHER_COACH}'), ('${NEWCOMER}');
+    insert into auth.users (id) values ('${COACH}'), ('${CLIENT}'), ('${OTHER_COACH}'), ('${NEWCOMER}');
   `);
   for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
   await db.exec(`insert into private.starter_exercises (name, kind, measure) values ('Back Squat', 'strength', 'weight_reps')`);
@@ -106,6 +107,78 @@ describe('invites', () => {
     await expect(as(OTHER_COACH, `select create_invite($1, 'X')`, [ws])).rejects.toThrow(/not_allowed/);
     await expect(as(COACH, 'select token_hash from invites')).rejects.toThrow(/permission denied/);
     expect(await as(CLIENT, 'select id from invites')).toEqual([]);
+  });
+});
+
+describe('new password links', () => {
+  const PERSON = '00000000-0000-0000-0000-000000000005';
+  const make = (by: string, workspace = ws, person = PERSON) => as(by, 'select create_password_reset($1, $2) token', [workspace, person]).then((r) => String(r[0]!.token));
+  const preview = (token: string) => as(null, 'select * from password_reset_preview($1)', [token]);
+  /** What the edge function does, which signs in as the service role. */
+  const service = (sql: string, token: string) =>
+    db.transaction(async (tx) => {
+      await tx.exec('set local role service_role');
+      return (await tx.query<Row>(sql, [token])).rows;
+    });
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users values ('${PERSON}', 'ion@example.com')`);
+    await db.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'client', 'Ion')`, [ws, PERSON]);
+  });
+
+  it('work once and sign the person out everywhere', async () => {
+    await db.exec(`insert into auth.sessions (user_id) values ('${PERSON}'), ('${PERSON}'), ('${COACH}')`);
+    const token = await make(COACH);
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(await preview(token)).toEqual([{ person: 'Ion', email: 'ion@example.com' }]);
+    expect(await service('select password_reset_user($1) id', token)).toEqual([{ id: PERSON }]);
+    await service('select finish_password_reset($1)', token);
+    expect(await preview(token)).toEqual([]);
+    expect(await service('select password_reset_user($1) id', token)).toEqual([{ id: null }]);
+    expect((await db.query('select user_id from auth.sessions')).rows).toEqual([{ user_id: COACH }]);
+    // An ended link touches nobody.
+    await service('select finish_password_reset($1)', token);
+    expect((await db.query('select user_id from auth.sessions')).rows).toHaveLength(1);
+  });
+
+  it('stop working after a day, and when a newer one is made', async () => {
+    const first = await make(COACH);
+    const second = await make(COACH);
+    expect(await preview(first)).toEqual([]);
+    expect(await preview(second)).toHaveLength(1);
+    await db.exec(`update private.password_resets set expires_at = now() - interval '1 minute'`);
+    expect(await preview(second)).toEqual([]);
+    expect(await service('select password_reset_user($1) id', second)).toEqual([{ id: null }]);
+  });
+
+  it('are only made by a coach, for their own clients', async () => {
+    await expect(make(PERSON)).rejects.toThrow(/not_allowed/);
+    await expect(make(OTHER_COACH)).rejects.toThrow(/not_allowed/);
+    await expect(make(OTHER_COACH, otherWs)).rejects.toThrow(/not_allowed/);
+    await expect(make(COACH, ws, COACH)).rejects.toThrow(/not_allowed/);
+    await expect(as(null, 'select create_password_reset($1, $2)', [ws, PERSON])).rejects.toThrow(/permission denied/);
+  });
+
+  it('are never made for someone who is also in another group', async () => {
+    await db.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'client', 'Ion')`, [otherWs, PERSON]);
+    await expect(make(COACH)).rejects.toThrow(/in_other_group/);
+    await db.query('delete from members where workspace_id = $1 and user_id = $2', [otherWs, PERSON]);
+  });
+
+  it('keep their steps and secrets out of reach', async () => {
+    const token = await make(COACH);
+    for (const who of [null, PERSON, COACH]) {
+      await expect(as(who, 'select password_reset_user($1)', [token])).rejects.toThrow(/permission denied/);
+      await expect(as(who, 'select finish_password_reset($1)', [token])).rejects.toThrow(/permission denied/);
+      await expect(as(who, 'select private.new_password_reset($1, $2)', [ws, PERSON])).rejects.toThrow(/permission denied/);
+      await expect(as(who, 'select * from private.password_resets')).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it('end when the person is removed', async () => {
+    const token = await make(COACH);
+    await as(COACH, 'delete from members where user_id = $1', [PERSON]);
+    expect(await preview(token)).toEqual([]);
+    expect(await service('select password_reset_user($1) id', token)).toEqual([{ id: null }]);
   });
 });
 
