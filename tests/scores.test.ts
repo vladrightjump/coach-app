@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { benchmarkLines, readyBenchmarks, sectionOf, type BenchmarkResult } from '../src/lib/benchmarks.ts';
 import { withFormat } from '../src/lib/format.ts';
 import { loosen, spread } from '../src/lib/spread.ts';
-import { answersOf, asksOf, bestLogged, compare, headOf, improvedBy, inPlaces, loggedText, mainOf, moreText, sinceText, toLog, usualScore, wasStopped, withAlso, withScore, type Logged } from '../src/lib/scores.ts';
+import { ALL, answersOf, asksOf, bestLogged, compare, fromTexts, hasTwoWays, headOf, improvedBy, inPlaces, loggedText, mainOf, moreText, scoreLine, sinceText, textsOf, toLog, usualScore, wasStopped, withAlso, withScore, type Kind, type Logged, type Value } from '../src/lib/scores.ts';
 import type { PartDraft } from '../src/lib/workout.ts';
 
 const draft = (more: Partial<PartDraft> = {}): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-28', position: 1, kind: 'engine', name: 'Engine', note: '', minutes: 20, score: 'done', format: null, items: [], own_day: false, ...more });
@@ -28,6 +28,16 @@ describe('what a section asks for', () => {
   it('starts with the usual one of the coach, unless how it runs brings its own', () => {
     const usual = { usual_team: 'time', usual_person: 'weight' } as const;
     expect([usualScore({ user_id: null }, usual, null), usualScore({ user_id: 'u' }, usual, null), usualScore({ user_id: 'u' }, usual, { type: 'amrap', minutes: 10 }), usualScore({ user_id: 'u' }, { usual_team: null, usual_person: null }, null)]).toEqual(['time', 'weight', 'rounds', 'done']);
+  });
+  it('leaves tests alone, because they ask for a result of each exercise', () => {
+    expect(usualScore({ user_id: 'u', kind: 'test' }, { usual_team: null, usual_person: 'weight' }, null)).toBe('done');
+  });
+  it('is told in a few words, and turns around only where that makes sense', () => {
+    expect([scoreLine(draft({ score: 'time' })), scoreLine(draft({ score: 'time', also: ['calories'] })), scoreLine(CAPPED)]).toEqual(['Time', 'Time, and calories', 'Time, and 2 more']);
+    expect(ALL.filter(hasTwoWays)).toEqual(['time', 'reps', 'centimeters', 'cadence']);
+  });
+  it('is never asked twice after another way to run it', () => {
+    expect(withFormat(draft({ score: 'time', also: ['rounds', 'feel'] }), { type: 'amrap', minutes: 10 }).also).toEqual(['feel']);
   });
   it('travels with a copy, and stays the usual one in old templates', () => {
     const [copy] = spread(loosen([{ ...CAPPED, better: 'less', benchmark: 'b' }], '2026-12-28'), [{ user_id: 'u', team_id: null }], '2027-01-04', { next: () => 1, own: () => false });
@@ -58,6 +68,20 @@ describe('a result', () => {
     expect(loggedText(counted('calories', 212), 'kg')).toBe('212 cal');
     expect(mainOf(time(60))).toEqual({ kind: 'time', value: 60 });
     expect(answersOf(draft({ score: 'meters' }), counted('calories', 212))).toEqual({});
+  });
+});
+
+describe('what is typed', () => {
+  it('is read back for every kind as it was shown', () => {
+    const all: Record<Kind, Value> = { time: 978, rounds: { rounds: 3, reps: 10 }, weight: 82.5, reps: 144, calories: 212, meters: 5000, centimeters: 45.5, watts: 210, cadence: 28, heart_rate: 168, feel: 4, words: 'Legs were heavy' };
+    expect(Object.keys(all)).toEqual(ALL);
+    for (const k of ALL) expect([k, fromTexts(k, textsOf(k, all[k], 'kg'), 'kg')]).toEqual([k, all[k]]);
+    expect([textsOf('time', 65, 'kg'), textsOf('weight', 82.5, 'lb'), fromTexts('weight', ['182'], 'lb'), fromTexts('weight', ['82,5'], 'kg')]).toEqual([['1', '05'], ['182'], 82.55, 82.5]);
+  });
+  it('is nothing while empty, and wrong when it can not be true', () => {
+    for (const k of ALL) expect([k, fromTexts(k, ['', ''], 'kg')]).toEqual([k, undefined]);
+    expect([fromTexts('rounds', ['0', ''], 'kg'), fromTexts('rounds', ['', '12'], 'kg'), fromTexts('time', ['', '40'], 'kg')]).toEqual([undefined, { rounds: 0, reps: 12 }, 40]);
+    expect([fromTexts('time', ['1', '75'], 'kg'), fromTexts('time', ['0', '00'], 'kg'), fromTexts('heart_rate', ['0'], 'kg'), fromTexts('feel', ['6'], 'kg'), fromTexts('calories', ['99999'], 'kg'), fromTexts('weight', ['8,5,1'], 'kg')]).toEqual([null, null, null, null, null, null]);
   });
 });
 

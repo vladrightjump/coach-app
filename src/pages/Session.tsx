@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { calm } from '../lib/device.ts';
 import { markOf } from '../lib/format.ts';
+import { useSaveScore } from '../lib/ranking.ts';
+import { asksOf, yourScore } from '../lib/scores.ts';
 import { isTest } from '../lib/test.ts';
-import { useLastTime, useLog } from '../lib/training.ts';
+import { useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, prescription, resultText, setsOf, setTarget, target, titleOf, type Item, type Part, type PlanSet, type Result, type SetLog } from '../lib/workout.ts';
+import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, prescription, setsOf, setTarget, target, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
-import { TimeForm } from '../ui/TimeForm.tsx';
 import { SessionComments } from './Comments.tsx';
+import { ScoreForm } from './ScoreForm.tsx';
 import { TestResult } from './TestResult.tsx';
 import './session.css';
 
@@ -27,12 +29,13 @@ type Props = {
   onWeigh: () => void;
   sets: SetLog[];
   /** What was logged for the whole part before. */
-  result: Result | null;
+  result: PartLog | null;
   userId: string;
   unit: Unit;
   /** The card it grows out of. */
   from: () => DOMRect | undefined;
-  onFinish: (result: Result) => void;
+  /** Its result was saved, so it is done. */
+  onDone: () => void;
   /** Takes back that a section is done. */
   onUndo: () => void;
   onClose: () => void;
@@ -73,11 +76,11 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onFinish, onUndo }: Props) {
+function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onDone, onUndo }: Props) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
-  const whole = part.score !== 'done';
+  const whole = asksOf(part).length > 0;
   const count = items.length + (whole ? 1 : 0);
   /** Without what was logged in a set the coach took away since. */
   const logged = (i: Item) => sets.filter((s) => s.part_id === part.id && s.item_id === i.id && (testing || s.set_no <= setsOf(i).length));
@@ -88,23 +91,24 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
     return next >= 0 ? next : whole ? items.length : 0;
   });
   const close = useClose();
-  const before = { seconds: result?.seconds ?? null, rounds: result?.rounds ?? null, reps: result?.reps ?? null };
-  const next = () => {
-    if (at + 1 < count) return setAt(at + 1);
-    onFinish(before);
+  const saveScore = useSaveScore(userId);
+  const over = () => {
+    onDone();
     close();
   };
-  const save = (r: Partial<Result>) => {
-    onFinish({ seconds: null, rounds: null, reps: null, ...r });
-    close();
+  const finish = () => {
+    // What was logged for all of it stays when only a set changes.
+    if (!result) saveScore(part);
+    over();
   };
+  const next = () => (at + 1 < count ? setAt(at + 1) : finish());
   const item = items[at];
   if (!count) return (
     <>
       <SheetHead title={titleOf(part)} />
       <Work letter={letter} part={part} best={best} body={body} unit={unit} />
       <div className="foot">
-        {result ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={() => save({})}>Mark as done</button>}
+        {result ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
       </div>
     </>
   );
@@ -114,7 +118,7 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{isDone(i) && <Icon name="check" size={16} />}</button>)}
-          {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
+          {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>Your {yourScore(part.score)}</button>}
         </div>
       )}
       {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} />}
@@ -123,7 +127,7 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
         : (
           <>
             <Work letter={letter} part={part} best={best} body={body} unit={unit} />
-            {part.score === 'rounds' ? <Rounds start={before} onSave={save} /> : <Time start={before.seconds} part={part} me={userId} onSave={(seconds) => save({ seconds })} />}
+            <ScoreForm part={part} result={result} me={userId} unit={unit} onSaved={over} />
           </>
         )}
     </>
@@ -137,18 +141,6 @@ function Work({ letter, part, best, body, unit }: Pick<Props, 'letter' | 'part' 
       <FormatLine part={part} />
       {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></li>)}</ul>}
       {part.note && <p className="steps">{part.note}</p>}
-    </div>
-  );
-}
-
-function Rounds({ start, onSave }: { start: Result; onSave: (r: Pick<Result, 'rounds' | 'reps'>) => void }) {
-  const [rounds, setRounds] = useState(start.rounds ?? 0);
-  const [reps, setReps] = useState(start.reps ?? 0);
-  return (
-    <div className="foot">
-      <Stepper big label="full rounds" unit="rounds" value={rounds} onChange={(v) => setRounds(Math.round(v))} step={1} min={0} max={1000} />
-      <Stepper label="extra reps" unit="extra reps" value={reps} onChange={(v) => setReps(Math.round(v))} step={1} min={0} max={10_000} />
-      <button type="button" className="btn wide tall" disabled={!rounds && !reps} onClick={() => onSave({ rounds, reps })}>{rounds || reps ? `Save ${resultText({ seconds: null, rounds, reps })}` : 'Save your rounds'}</button>
     </div>
   );
 }
@@ -326,9 +318,4 @@ function useRest() {
     },
     stop: () => setUntil(0),
   };
-}
-
-function Time({ start, part, me, onSave }: { start: number | null; part: Part; me: string; onSave: (seconds: number) => void }) {
-  const last = useLastTime(me, part);
-  return <TimeForm start={start} last={last.data ?? null} onSave={onSave} />;
 }

@@ -371,8 +371,8 @@ test('a client logs the rounds of an AMRAP', async ({ page }) => {
   await page.getByRole('button', { name: 'Save your rounds' }).click();
   const session = page.getByRole('dialog', { name: 'Engine' });
   await expect(session.getByText('15 reps at 9 kg')).toBeVisible();
-  await session.getByRole('spinbutton', { name: 'full rounds' }).fill('7');
-  await session.getByRole('spinbutton', { name: 'extra reps' }).fill('12');
+  await session.getByRole('textbox', { name: 'full rounds' }).fill('7');
+  await session.getByRole('textbox', { name: 'extra reps' }).fill('12');
   await shot(page, 'rounds');
   await session.getByRole('button', { name: 'Save 7 rounds + 12' }).click();
   await expect(page.getByRole('button', { name: /Engine.*7 rounds \+ 12/ })).toBeVisible();

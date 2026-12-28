@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { FIELDS, formatOf, FORMATS, keep, markOf, oneAmount, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
+import { usualScore, withScore } from '../lib/scores.ts';
 import { testFrom } from '../lib/test.ts';
 import { itemFrom, timeAndEffort, titleOf, type Item, type Line, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
@@ -64,8 +65,9 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
     setAdded(null);
     onChange((old) => {
       const ran = runAs(old, next, kept.current);
-      if (!test || next !== 'sets') return ran;
-      return { ...ran, items: ran.items.map((i) => (i.test ? i : { ...testFrom(byId.get(i.exercise_id) ?? { id: i.exercise_id, name: i.name, measure: 'weight_reps' }, { ...NO_LINE, reps: i.reps || null }), id: i.id })) };
+      if (!test) return withScore(ran, usualScore(ran, me.settings, ran.format));
+      if (next !== 'sets') return ran;
+      return { ...ran, also: [], items: ran.items.map((i) => (i.test ? i : { ...testFrom(byId.get(i.exercise_id) ?? { id: i.exercise_id, name: i.name, measure: 'weight_reps' }, { ...NO_LINE, reps: i.reps || null }), id: i.id })) };
     });
   }
   const items = (change: (all: Item[]) => Item[]) => onChange((old) => ({ ...old, items: change(old.items) }));
@@ -99,7 +101,7 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
           <small aria-hidden="true">How it runs</small>
           <Pick label={`How ${title} runs`} value={way} options={test ? TEST_WAYS : ['sets', ...FORMATS]} names={test ? TEST_NAMES : WAY_NAMES} hints={test ? TEST_HINTS : WAY_HINTS} shown={(test ? TEST_NAMES : WAY_NAMES)[way]} onPick={run} />
         </div>
-        {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => ({ ...withFormat(old, f), score: old.score }))} />}
+        {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => ({ ...withFormat(old, f), score: old.score, better: old.better, also: old.also }))} />}
       </div>
       {value.items.length > 0 && (
         <ul className="moves">

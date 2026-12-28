@@ -1,7 +1,7 @@
 import { formatOf, usualOf, type Format } from './format.ts';
 import type { Target } from './spread.ts';
 import type { Settings } from './types.ts';
-import { toUnit, weight, type Unit } from './units.ts';
+import { toKg, toUnit, weight, type Unit } from './units.ts';
 import { clock, FEEL, many, type Part, type PartDraft, type PartLog, type Score } from './workout.ts';
 
 /** What people can log for a whole section. "Done" is the tick, so nothing is entered for it. */
@@ -31,12 +31,22 @@ export const SCORE_NAMES = { done: 'Only that it is done', ...Object.fromEntries
 export const MOST_ALSO = 4;
 
 export const canRank = (score: Score): score is Kind => score !== 'done' && SCORES[score].ranked;
+/** Where less can be as good as more, such as the fewest strokes. More weight or more rounds are always better. */
+export const hasTwoWays = (score: Score) => (['time', 'reps', 'centimeters', 'cadence'] as Score[]).includes(score);
 type Scored = Pick<Part, 'score' | 'better' | 'also'>;
 export const betterOf = ({ score, better }: Pick<Part, 'score' | 'better'>): Better => better ?? (score === 'time' ? 'less' : 'more');
 /** Everything a section asks for, the main one first. Nothing when it is only done or not. */
 export const asksOf = ({ score, also = [] }: Scored): Kind[] => [...new Set([score, ...also])].filter((k) => k !== 'done');
 /** "Time, less is better", or only the name when it isn't ranked. */
 export const headOf = (p: Pick<Part, 'score' | 'better'>) => SCORE_NAMES[p.score] + (canRank(p.score) ? `, ${betterOf(p)} is better` : '');
+
+/** "Time", "Time, and calories" or "Time, and 2 more". */
+export function scoreLine(p: Pick<Part, 'score' | 'also'>): string {
+  const [one, ...rest] = asksOf(p).filter((k) => k !== p.score);
+  return SCORE_NAMES[p.score] + (rest.length ? `, and ${rest.length + 1} more` : one ? `, and ${SCORE_NAMES[one].toLowerCase()}` : '');
+}
+/** What the button and the step of the whole section call it: "Your time". */
+export const yourScore = (score: Score) => (score === 'time' || score === 'rounds' ? score : 'score');
 
 /** Another main score. What it was asked beside can't be asked twice, and less or more starts from the usual one. */
 export const withScore = (p: PartDraft, score: Score): PartDraft => ({ ...p, format: formatOf(p), score, better: null, also: (p.also ?? []).filter((k) => k !== score) });
@@ -45,10 +55,10 @@ export function withAlso(p: PartDraft, kind: Kind, on: boolean): PartDraft {
   const rest = (p.also ?? []).filter((k) => k !== kind);
   return { ...p, also: !on ? rest : kind === p.score || rest.length >= MOST_ALSO ? (p.also ?? []) : [...rest, kind] };
 }
-/** The score a new section starts with: the one of how it runs, or the usual one of the coach when that brings none. */
-export function usualScore({ user_id }: Pick<Target, 'user_id'>, { usual_team, usual_person }: Pick<Settings, 'usual_team' | 'usual_person'>, format: Format | null): Score {
+/** The score a new section starts with: the one of how it runs, or the usual one of the coach when that brings none. A test asks for a result of each exercise already. */
+export function usualScore({ user_id, kind }: Pick<Target, 'user_id'> & Partial<Pick<Part, 'kind'>>, { usual_team, usual_person }: Pick<Settings, 'usual_team' | 'usual_person'>, format: Format | null): Score {
   const own = usualOf(format);
-  return own === 'done' ? ((user_id ? usual_person : usual_team) ?? own) : own;
+  return own === 'done' && kind !== 'test' ? ((user_id ? usual_person : usual_team) ?? own) : own;
 }
 
 /** True when the database takes it too. */
@@ -57,6 +67,22 @@ export function fits(kind: Kind, v: Value): boolean {
   if (kind === 'words') return typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
   if (kind === 'rounds') return typeof v === 'object' && v.rounds >= min && v.rounds <= max && v.reps >= 0 && v.reps <= SCORES.reps.max;
   return typeof v === 'number' && v >= min && v <= max && (kind !== 'feel' || Number.isInteger(v));
+}
+
+/** A result as the boxes of a form show it: minutes and seconds, rounds and reps, or one text. */
+export function textsOf(kind: Kind, v: Value | undefined, unit: Unit): string[] {
+  if (v === undefined) return ['', ''];
+  if (typeof v === 'object') return [String(v.rounds), v.reps ? String(v.reps) : ''];
+  if (kind === 'time') return [String(Math.floor(Number(v) / 60)), String(Number(v) % 60).padStart(2, '0')];
+  return [String(kind === 'weight' ? toUnit(Number(v), unit) : v)];
+}
+/** What was typed. Undefined while there is nothing, and null when it can't be true. */
+export function fromTexts(kind: Kind, [a = '', b = '']: string[], unit: Unit): Value | undefined | null {
+  if (!a.trim() && !b.trim()) return undefined;
+  const n = Number(a.replace(',', '.'));
+  if (kind === 'rounds' && !n && !Number(b)) return undefined;
+  const v = kind === 'words' ? a : kind === 'rounds' ? { rounds: n, reps: Number(b) } : kind === 'time' ? (Number(b) < 60 ? n * 60 + Number(b) : 0) : kind === 'weight' ? toKg(n, unit) : n;
+  return fits(kind, v) ? v : null;
 }
 
 /** How a whole section went, as it is stored. Results from before there were more scores have only the first three. */
