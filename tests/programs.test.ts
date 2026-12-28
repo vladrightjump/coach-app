@@ -317,6 +317,14 @@ describe('a plan before someone joins', () => {
   });
 });
 
+it('keeps a plan that was only for an invite once someone has it', async () => {
+  const own = await program({ personal: true });
+  await as(COACH, `select create_invite($1, 'Radu', $2)`, [ws, own]);
+  await give(own, [DAN]);
+  await as(COACH, 'delete from invites where program_id = $1', [own]);
+  expect(await all('select archived_at from templates where id = $1', [own])).toEqual([{ archived_at: null }]);
+});
+
 describe('versions of a section', () => {
   const versions = [{ id: MAIN, name: 'As written', about: '' }, { id: 'v1', name: 'Easier', about: 'New to barbells', items: [item('b')] }, { id: 'v2', name: 'Hardest', about: '', items: [item('c')] }];
   it('are three at most, each with its own exercises', async () => {
@@ -358,6 +366,24 @@ describe('one section for several teams', () => {
     await expect(plan({ also_teams: [MORNING] })).rejects.toThrow(/check/);
     await expect(plan({ team_id: MORNING, also_teams: [MORNING] })).rejects.toThrow(/check/);
     await expect(plan({ user_id: DAN, also_teams: [MORNING] })).rejects.toThrow(/check/);
+  });
+  it('goes to the next team when its team is deleted, with its results', async () => {
+    const mine = (who: string, part: string) => as(who, 'select team_id, also_teams from workout_parts where id = $1', [part]);
+    const [part, only] = [await plan({ team_id: MORNING, also_teams: [NIGHT, EVENING] }), await plan({ team_id: MORNING })];
+    await log(DAN, part, { seconds: 600 });
+    await log(EVA, part, { seconds: 500 });
+    const archive = (team: string, on: boolean) => as(COACH, `update teams set archived_at = ${on ? 'now()' : 'null'} where id = $1`, [team]);
+    await archive(NIGHT, true);
+    expect((await mine(COACH, part))[0]).toMatchObject({ team_id: MORNING });
+    await archive(MORNING, true);
+    // The deleted one stays among the others, so it is back when that was a mistake.
+    expect(await mine(COACH, part)).toEqual([{ team_id: EVENING, also_teams: [NIGHT, MORNING] }]);
+    expect((await mine(COACH, only))[0]).toMatchObject({ team_id: MORNING });
+    expect([await sees(EVA, part), await sees(DAN, part)]).toEqual([true, false]);
+    expect((await as(EVA, 'select name from ranking($1)', [part])).map((r) => r.name)).toEqual(['Eva', 'Dan']);
+    await archive(MORNING, false);
+    expect([await sees(DAN, part), await sees(DAN, only)]).toEqual([true, true]);
+    await archive(NIGHT, false);
   });
   it('has one ranking, also for cheers and older phones', async () => {
     const part = await both();

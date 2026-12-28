@@ -85,6 +85,13 @@ beforeAll(async () => {
   await log(DAN, old.amrap, { rounds: 17, reps: 4 }, '2026-10-07');
   old.done = await plan({ day: '2026-10-07', kind: 'strength', name: 'Strength', score: 'done' });
   await log(DAN, old.done, {}, '2026-10-07');
+  // What is locked when it starts to copy tests and bests, so one that is saved at that moment is copied or followed, never missed.
+  const sql = readFileSync(`supabase/migrations/${files[at]}`, 'utf8');
+  await db.transaction(async (tx) => {
+    await tx.exec(sql.slice(0, sql.indexOf('insert into public.records')));
+    old.locked = (await tx.query<Row>(`select relation::regclass::text t from pg_locks where mode = 'ShareRowExclusiveLock' and relation in ('set_logs'::regclass, 'best_lifts'::regclass) order by 1`)).rows.map((r) => r.t).join();
+    await tx.rollback();
+  });
   for (const f of files.slice(at)) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
 });
 
@@ -97,6 +104,9 @@ describe('what was there before', () => {
     // Told by the test already, so it isn't there twice.
     expect(await all('select key, value::float, set_best from records where user_id = $1 and exercise_id = $2', [EVA, squat])).toEqual([{ key: MAX, value: 80, set_best: false }]);
     await sameAsApp(DAN);
+  });
+  it('can not change while it is copied', () => {
+    expect(old.locked).toBe('best_lifts,set_logs');
   });
   it('asks for the same results as before', async () => {
     expect(await as(DAN, 'select score, better, also, benchmark from workout_parts where id = any ($1) order by score', [[old.timed, old.amrap, old.done]])).toEqual([
@@ -185,6 +195,21 @@ describe('records', () => {
     await tested(ION, test, 3, { test: 'something else', item: 'b' });
     expect(await as(ION, 'select value::float from set_logs where part_id = $1 order by value', [test])).toEqual([{ value: 3 }, { value: 2000 }]);
     expect(await best(ION)).toBeNull();
+  });
+  it('are counted for one person and exercise at a time, so two phones at once give the right best', async () => {
+    const test = await plan({ kind: 'test', name: 'Test', score: 'done' });
+    // One connection can't show the second phone waiting, only the lock it waits for.
+    const locks = (sql: string, params: unknown[]) => db.transaction(async (tx) => {
+      await tx.query(sql, params);
+      const held = (await tx.query<Row>(`select objid from pg_locks where locktype = 'advisory'`)).rows.map((r) => r.objid);
+      await tx.rollback();
+      return held;
+    });
+    const tests = (person: string) => locks(`insert into set_logs (workspace_id, part_id, user_id, item_id, set_no, exercise_id, day, test, value) values ($1, $2, $3, 'a', 1, $4, '2026-12-28', $5, 300)`, [ws, test, person, squat, MAX]);
+    const said = (person: string) => locks('insert into best_lifts (workspace_id, user_id, exercise_id, kg) values ($1, $2, $3, 301) on conflict (workspace_id, user_id, exercise_id) do update set kg = excluded.kg', [ws, person, squat]);
+    const dans = await tests(DAN);
+    expect([dans.length, await said(DAN)]).toEqual([1, dans]);
+    expect(await tests(EVA)).not.toEqual(dans);
   });
   it('go with an account that is deleted', async () => {
     await all('delete from auth.users where id = $1', [LEFT]);
@@ -340,6 +365,22 @@ describe('the ranking', () => {
     const wide = await plan({ name: 'Race', day: '2026-12-31' });
     await log(DAN, wide, { seconds: 680 }, '2026-12-31');
     expect(await before(wide)).toBeNull();
+  });
+  it('shows a client only times from sections they have too', async () => {
+    const evening = String((await insert(COACH, 'teams', { workspace_id: ws, name: 'Evening', id: id(8).replace('-0000-', '-1111-') }, 'returning id'))[0]!.id);
+    for (const user_id of [DAN, OUT]) await as(COACH, 'insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, evening, user_id]);
+    const alone = await plan({ team_id: evening, name: 'Ladder', day: '2026-12-01' });
+    await log(DAN, alone, { seconds: 500 }, '2026-12-01');
+    const both = await plan({ team_id: evening, also_teams: [team], name: 'Ladder', day: '2026-12-08' });
+    await log(DAN, both, { seconds: 480 }, '2026-12-08');
+    const before = async (who: string, part = both) => ((await ranking(who, part)).find((r) => r.name === 'Dan')!.before as Row | null)?.seconds ?? null;
+    const better = async (who: string) => (await as(who, `select better_by from group_results($1) where name = 'Dan'`, [both]))[0]!.better_by;
+    // Eva is only in the morning. Dan did it with the evening.
+    expect([await before(EVA), await before(OUT), await before(DAN), await before(COACH)]).toEqual([null, 500, 500, 500]);
+    expect([await better(EVA), await better(OUT), await better(DAN), await better(COACH)]).toEqual([null, 20, 20, 20]);
+    // An earlier one they do have, but that they can't see yet.
+    await db.query(`update workout_parts set visible_from = now() + interval '1 day' where id = $1`, [alone]);
+    expect([await before(OUT), await before(DAN), await before(COACH)]).toEqual([null, 500, 500]);
   });
 });
 

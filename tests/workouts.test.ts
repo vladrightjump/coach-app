@@ -136,10 +136,69 @@ it('hides a deleted part but keeps its results', async () => {
   expect(await as(DAN, 'select kg from set_logs')).toHaveLength(1);
 });
 
+it('takes what was done without a signal before the coach withdrew the section, and shows it nowhere new', async () => {
+  const [team] = await as(COACH, `insert into teams (id, workspace_id, name) values (gen_random_uuid(), $1, 'Offline') returning id`, [ws]);
+  const add = (person: string) => as(COACH, 'insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, team!.id, person]);
+  const make = async (columns: Row = {}) => {
+    const row: Row = { workspace_id: ws, day: '2026-12-29', kind: 'engine', name: 'Withdrawn', score: 'time', ...columns };
+    return String((await as(COACH, `insert into workout_parts (${Object.keys(row).join()}) values (${Object.keys(row).map((_, i) => `$${i + 1}`).join()}) returning id`, Object.values(row)))[0]!.id);
+  };
+  const withdraw = (p: string) => as(COACH, 'update workout_parts set archived_at = now() where id = $1', [p]);
+  const comment = (user: string, p: string) => as(user, `insert into messages (workspace_id, client_id, sender_id, body, part_id) values ($1, $2, $2, 'Hard', $3)`, [ws, user, p]);
+  /** As the app sends it: again when the answer got lost. */
+  const send = async (user: string, p: string) => {
+    for (const seconds of [600, 590]) await as(user, `insert into part_logs (workspace_id, part_id, user_id, day, seconds) values ($1, $2, $3, '2026-12-29', $4) on conflict (part_id, user_id) do update set seconds = excluded.seconds`, [ws, p, user, seconds]);
+    await set(user, p, 60);
+    await set(user, p, 62.5);
+    await comment(user, p);
+  };
+  const refused = async (user: string, p: string) => { for (const write of [done(user, user, p), set(user, p, 1), comment(user, p)]) await expect(write).rejects.toThrow(/row-level security/); };
+  await add(DAN);
+
+  const [own, all, teams] = [await make({ user_id: DAN }), await make(), await make({ team_id: team!.id })];
+  for (const p of [own, all, teams]) {
+    await withdraw(p);
+    await send(DAN, p);
+  }
+  // Nothing of it comes back into the plan, the ranking or another person's view.
+  for (const p of [own, all, teams]) {
+    expect(await as(DAN, 'select id from workout_parts where id = $1', [p])).toEqual([]);
+    for (const who of [DAN, EVA, COACH]) expect([...await as(who, 'select name from ranking($1)', [p]), ...await as(who, 'select name from group_results($1)', [p])]).toEqual([]);
+    expect(await as(EVA, 'select part_id from part_logs where part_id = $1', [p])).toEqual([]);
+    expect(await as(COACH, 'select seconds from part_logs where part_id = $1', [p])).toEqual([{ seconds: 590 }]);
+  }
+  // It was never theirs: somebody else's, another team's, another group's, or one that was still hidden.
+  for (const p of [own, teams]) await refused(EVA, p);
+  for (const p of [own, all, teams]) await expect(done(OTHER_COACH, OTHER_COACH, p)).rejects.toThrow(/row-level security/);
+  const hidden = await make({ user_id: DAN });
+  await db.query(`update workout_parts set visible_from = now() + interval '1 hour', archived_at = now() where id = $1`, [hidden]);
+  await refused(DAN, hidden);
+  // Its hour passes, but by then it was gone.
+  await db.query(`update workout_parts set visible_from = now() - interval '1 minute', archived_at = now() - interval '1 hour' where id = $1`, [hidden]);
+  await refused(DAN, hidden);
+  // It was gone before they came.
+  await db.query(`update workout_parts set archived_at = now() - interval '1 day' where id = $1`, [teams]);
+  await add(EVA);
+  await refused(EVA, teams);
+
+  // The whole team was deleted, or they were taken out of it halfway through.
+  const [later, half] = [await make({ team_id: team!.id }), await make({ team_id: team!.id })];
+  await set(DAN, half, 50);
+  await as(COACH, 'delete from team_members where team_id = $1 and user_id = $2', [team!.id, DAN]);
+  await send(DAN, half);
+  await refused(DAN, later);
+  await as(COACH, 'update teams set archived_at = now() where id = $1', [team!.id]);
+  await send(EVA, later);
+  expect(await as(EVA, 'select id from workout_parts where id = $1', [later])).toEqual([]);
+  await db.query('delete from set_logs where part_id = any ($1)', [[own, all, teams, half, later]]);
+  await db.query('delete from part_logs where part_id = any ($1)', [[own, all, teams, half, later]]);
+});
+
 it('keeps results when someone leaves, but closes their access', async () => {
   await as(COACH, 'delete from members where user_id = $1', [DAN]);
   expect(await as(DAN, 'select * from set_logs')).toEqual([]);
   expect(await as(DAN, 'select * from workout_parts')).toEqual([]);
+  await expect(as(DAN, `insert into set_logs (workspace_id, part_id, user_id, item_id, set_no, exercise_id, day) values ($1, $2, $3, 'late', 1, $4, '2026-12-28')`, [ws, part.dan, DAN, squat])).rejects.toThrow(/row-level security/);
   expect(await as(COACH, 'select kg from set_logs')).toHaveLength(1);
 });
 

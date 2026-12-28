@@ -232,12 +232,62 @@ drop trigger workout_parts_visible_from on public.workout_parts;
 create trigger workout_parts_visible_from before insert or update of day, also_teams on public.workout_parts
   for each row execute function private.set_visible_from();
 
-create or replace function private.recount_visible_from(ws uuid) returns void
+create or replace function private.recount_visible_from(ws uuid, person uuid default null) returns void
 language sql security definer set search_path = '' as $$
   update public.workout_parts p set visible_from = private.visible_from(p.workspace_id, p.user_id, p.team_id, p.also_teams, p.day)
-  where p.workspace_id = ws and p.visible_from > now();
+  where p.workspace_id = ws and p.visible_from > now() and (person is null or p.user_id = person);
 $$;
 drop function private.visible_from(uuid, uuid, uuid, date);
+
+-- What a deleted team shares with others goes to the next of them, with the results in it. The deleted one stays among
+-- the others, where it doesn't count, so it has its sections again when it is brought back.
+create function private.team_archived() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.archived_at is not null then
+    update public.workout_parts p set team_id = n.id, also_teams = array_append(array_remove(p.also_teams, n.id), new.id)
+    from public.workout_parts q
+    cross join lateral (
+      select t.id from unnest(q.also_teams) with ordinality x(id, at) join public.teams t on t.id = x.id
+      where t.workspace_id = q.workspace_id and t.archived_at is null order by x.at limit 1
+    ) n
+    where q.workspace_id = new.workspace_id and q.team_id = new.id and q.also_teams <> '{}' and p.id = q.id;
+  end if;
+  -- Its rule for when people see their plan ends, or counts again.
+  perform private.recount_visible_from(new.workspace_id);
+  return null;
+end;
+$$;
+create trigger teams_archived after update of archived_at on public.teams
+  for each row when ((old.archived_at is null) <> (new.archived_at is null)) execute function private.team_archived();
+
+-- The same as before, for sections of several teams too, and fast with a whole year of plans: what is for one person is
+-- found by the person, and the rule for who a section is for is asked once for each group of teams, not for each section.
+create or replace function public.plan_reach(ws uuid) returns table (user_id uuid, last_day date, due_on date, planned_to date)
+language sql stable security definer set search_path = '' as $$
+  with own as (
+    select p.user_id, max(p.day) as day from public.workout_parts p
+    where p.workspace_id = ws and p.user_id is not null and p.archived_at is null group by p.user_id
+  ), shared as materialized (
+    select distinct p.team_id, p.also_teams, p.day from public.workout_parts p
+    where p.workspace_id = ws and p.user_id is null and p.archived_at is null
+  ), groups as materialized (
+    select m.user_id, g.team_id, g.also_teams
+    from public.members m join (select distinct s.team_id, s.also_teams from shared s) g on private.reaches(ws, null, g.team_id, g.also_teams, m.user_id)
+    where m.workspace_id = ws and m.role = 'client'
+  ), together as (
+    select g.user_id, max(s.day) as day
+    from groups g join shared s on s.also_teams = g.also_teams and s.team_id is not distinct from g.team_id
+    where not exists (select 1 from public.own_days o where o.workspace_id = ws and o.user_id = g.user_id and o.day = s.day)
+    group by g.user_id
+  )
+  select m.user_id, greatest(a.day, t.day), n.due_on, n.planned_to
+  from public.members m
+  left join own a on a.user_id = m.user_id
+  left join together t on t.user_id = m.user_id
+  left join public.coach_notes n on n.workspace_id = m.workspace_id and n.user_id = m.user_id
+  where m.workspace_id = ws and m.role = 'client' and (select private.is_coach(ws));
+$$;
 
 -- The same as before, with the other teams and the versions. A phone with an older copy of the app sends a section
 -- without the new columns, and then they stay as they are.
@@ -277,7 +327,7 @@ begin
     case when e ? 'better' then x.better when now.score = x.score then now.better end,
     coalesce(case when e ? 'also' then x.also else now.also end, '{}'),
     case when e ? 'benchmark' then x.benchmark else now.benchmark end,
-    nullif(x.format, 'null'), x.items, coalesce(case when e ? 'versions' then x.versions else now.versions end, '[]'), coalesce(x.own_day, false)
+    case when e ? 'format' then nullif(x.format, 'null') else now.format end, x.items, coalesce(case when e ? 'versions' then x.versions else now.versions end, '[]'), coalesce(x.own_day, false)
   from jsonb_array_elements(parts) e
   cross join lateral jsonb_to_record(e) as x(id uuid, user_id uuid, team_id uuid, also_teams uuid[], day date, position integer, kind text, name text, note text, minutes integer, effort integer, score text, better text, also text[], benchmark text, format jsonb, items jsonb, versions jsonb, own_day boolean)
   left join public.workout_parts now on now.id = x.id and now.workspace_id = ws
@@ -365,13 +415,15 @@ begin
     raise exception 'not_allowed' using errcode = '42501';
   end if;
   foreach person in array people loop
-    start := null;
-    if first is not null then
+    -- The one that waits first. When they are starting it at this moment, this waits for them, and then it is the one they started.
+    select s.id into start from public.program_starts s where s.user_id = person and s.program_id = program and s.first_day is null;
+    select s.id into start from public.program_starts s where s.id = start for update;
+    if first is not null and exists (select 1 from public.program_starts s where s.user_id = person and s.program_id = program and s.first_day = first and s.stopped_on is null) then
       select s.id into start from public.program_starts s where s.user_id = person and s.program_id = program and s.first_day = first and s.stopped_on is null;
-    end if;
-    if start is null then
-      insert into public.program_starts (workspace_id, user_id, program_id) values (ws, person, program) on conflict do nothing;
-      select s.id into start from public.program_starts s where s.user_id = person and s.program_id = program and s.first_day is null;
+    else
+      if start is null then
+        insert into public.program_starts (workspace_id, user_id, program_id) values (ws, person, program) returning id into start;
+      end if;
       if first is not null then
         perform public.start_program(start, first);
       end if;
@@ -490,6 +542,13 @@ $$;
 
 -- Rankings per version and for several teams ----------------------------------------------------------------------
 
+-- True when the person who asks may see that someone did this section: their own, or one they have in their plan too. Coaches see all.
+create function private.shows_result(p public.workout_parts, person uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select person = (select auth.uid()) or private.is_coach(p.workspace_id)
+    or ((p.visible_from is null or p.visible_from <= now()) and private.reaches(p.workspace_id, p.user_id, p.team_id, p.also_teams, (select auth.uid())));
+$$;
+
 -- For older copies of the app, which only show the main version.
 create or replace function public.group_results(part uuid)
 returns table (user_id uuid, name text, level integer, seconds integer, better_by integer, cheers integer, cheered boolean)
@@ -497,7 +556,7 @@ language sql stable security definer set search_path = '' as $$
   select l.user_id, m.name, m.level, l.seconds,
     (select b.seconds from public.part_logs b join public.workout_parts q on q.id = b.part_id
       where b.user_id = l.user_id and b.workspace_id = l.workspace_id and b.day < l.day and b.seconds is not null and b.version = 'main'
-        and q.user_id is null and q.team_id is not distinct from p.team_id
+        and q.user_id is null and q.team_id is not distinct from p.team_id and private.shows_result(q, l.user_id)
         and lower(btrim(q.name)) = lower(btrim(p.name))
       order by b.day desc limit 1) - l.seconds,
     (select count(*)::integer from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id and not c.taken_back),
@@ -536,12 +595,13 @@ language sql stable security definer set search_path = '' as $$
       case when not stopped and p.score = 'rounds' then p.way * coalesce(l.reps, 0) end,
       case when stopped then -l.rounds end, case when stopped then -coalesce(l.reps, 0) end)::integer as place,
     l.seconds, l.rounds, l.reps, l.value, stopped,
-    -- The last time they did the same version in one of the same groups: by the benchmark first, and by the name for the rest.
+    -- The last time they did the same version in one of the same groups, if the one who asks has that section too: by the benchmark first, and by the name for the rest.
     (select jsonb_build_object('seconds', b.seconds, 'rounds', b.rounds, 'reps', b.reps, 'value', b.value, 'capped', b.capped and b.seconds is null)
       from public.part_logs b join public.workout_parts q on q.id = b.part_id
       where b.user_id = l.user_id and b.workspace_id = l.workspace_id and b.day < l.day and private.counted(b) = p.score
         and (b.version = l.version or lower(btrim(b.version_name)) = lower(btrim(l.version_name)))
         and q.user_id is null and (q.team_id is not distinct from p.team_id or array_append(q.also_teams, q.team_id) && array_append(p.also_teams, p.team_id))
+        and private.shows_result(q, l.user_id)
         and (q.benchmark = p.benchmark or ((q.benchmark is null or p.benchmark is null) and lower(btrim(q.name)) = lower(btrim(p.name))))
       order by q.benchmark is not null and q.benchmark = p.benchmark desc, b.day desc limit 1),
     (select count(*)::integer from public.cheers c where c.part_id = l.part_id and c.user_id = l.user_id and not c.taken_back),
@@ -639,7 +699,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function private.reaches(uuid, uuid, uuid, uuid[], uuid), private.fits_versions(jsonb), private.fits_focus(jsonb),
-  private.visible_from(uuid, uuid, uuid, uuid[], date), private.fresh_items(jsonb), private.plan_withdrawn(), private.no_overlap() from public;
+  private.visible_from(uuid, uuid, uuid, uuid[], date), private.team_archived(), private.shows_result(public.workout_parts, uuid), private.fresh_items(jsonb), private.plan_withdrawn(), private.no_overlap() from public;
 revoke all on function public.programs_of(uuid, uuid), public.start_program(uuid, date), public.give_program(uuid, uuid, uuid[], date), public.stop_program(uuid, date),
   public.create_invite(uuid, text, uuid), public.renew_invite(uuid), public.ranking(uuid), public.benchmark_results(uuid, uuid), public.own_phases(uuid) from public, anon, authenticated;
 grant execute on function public.programs_of(uuid, uuid), public.start_program(uuid, date), public.give_program(uuid, uuid, uuid[], date), public.stop_program(uuid, date),

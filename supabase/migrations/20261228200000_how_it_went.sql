@@ -128,11 +128,11 @@ $$;
 create trigger workout_parts_visible_from before insert or update of day on public.workout_parts
   for each row execute function private.set_visible_from();
 
--- After a rule changed: only what is still hidden moves, so nothing people have seen goes away.
-create function private.recount_visible_from(ws uuid) returns void
+-- After a rule changed: only what is still hidden moves, so nothing people have seen goes away. With a person, only what is for them alone.
+create function private.recount_visible_from(ws uuid, person uuid default null) returns void
 language sql security definer set search_path = '' as $$
   update public.workout_parts p set visible_from = private.visible_from(p.workspace_id, p.user_id, p.team_id, p.day)
-  where p.workspace_id = ws and p.visible_from > now();
+  where p.workspace_id = ws and p.visible_from > now() and (person is null or p.user_id = person);
 $$;
 create function private.rule_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -143,6 +143,20 @@ end;
 $$;
 create trigger publish_rules_changed after insert or update or delete on public.publish_rules
   for each row execute function private.rule_changed();
+-- The rules of someone's teams count for what is for them alone.
+create function private.team_changed() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    perform private.recount_visible_from(old.workspace_id, old.user_id);
+  else
+    perform private.recount_visible_from(new.workspace_id, new.user_id);
+  end if;
+  return null;
+end;
+$$;
+create trigger team_members_changed after insert or delete on public.team_members
+  for each row execute function private.team_changed();
 create function private.zone_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -397,7 +411,7 @@ create policy "coaches take labels off" on public.label_people
   for delete to authenticated using (private.is_coach(workspace_id));
 
 revoke all on function private.coach_zone(uuid), private.shows_at(public.publish_rules, date, text), private.visible_from(uuid, uuid, uuid, date),
-  private.set_visible_from(), private.recount_visible_from(uuid), private.rule_changed(), private.zone_changed(), private.days_and_slots(),
+  private.set_visible_from(), private.recount_visible_from(uuid, uuid), private.rule_changed(), private.team_changed(), private.zone_changed(), private.days_and_slots(),
   private.is_for(uuid, uuid), private.has_part(uuid, uuid) from public;
 grant execute on function private.is_for(uuid, uuid), private.has_part(uuid, uuid) to authenticated;
 revoke all on function public.show_parts(uuid, uuid[]), public.next_plan(uuid, date, date), public.plan_reach(uuid) from public, anon, authenticated;

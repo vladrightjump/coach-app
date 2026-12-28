@@ -127,7 +127,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     const rows = state.part_logs.filter((l) => l.part_id === p.id && countedOf(l) === p.score).flatMap((l) => {
       const who = state.people.find((x) => x.user_id === l.user_id);
       const earlier = state.part_logs.filter((b) => b.user_id === l.user_id && String(b.day) < String(l.day) && countedOf(b) === p.score && sameVersion(b, l)).toSorted((a, b) => String(b.day).localeCompare(String(a.day)))
-        .find((b) => state.workout_parts.some((q) => q.id === b.part_id && !q.user_id && teamsOf(q).some((t) => teamsOf(p as unknown as Row).includes(t)) && sameWork(q, p as unknown as Row)));
+        .find((b) => state.workout_parts.some((q) => q.id === b.part_id && !q.user_id && (role === 'coach' || l.user_id === 'user-1' || (!isLater(q) && isFor(q as unknown as Part, 'user-1', teams()))) && teamsOf(q).some((t) => teamsOf(p as unknown as Row).includes(t)) && sameWork(q, p as unknown as Row)));
       const cheers = state.cheers.filter((c) => c.part_id === p.id && c.user_id === l.user_id);
       return who ? [{ user_id: String(who.user_id), name: String(who.name), level: Number(who.level), ...resultOf(l), ...versionOf(l), score: p.score, before: earlier ? resultOf(earlier) : null, cheers: cheers.length, cheered: cheers.some((c) => c.from_id === 'user-1') }] : [];
     });
@@ -334,7 +334,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         ...state.templates.filter((t) => !t.archived_at && (t.parts as Row[]).some(has)).map((t) => ({ id: t.id, kind: t.kind, name: t.name, day: null, user_id: null, team_id: null })),
       ]);
     }
-    if (path === '/rest/v1/rpc/team_sizes') return json(route, state.teams.filter((t) => t.chat && !t.archived_at && inTeam(t.id)).map((t) => ({ team_id: t.id, people: state.team_members.filter((m) => m.team_id === t.id).length })));
+    if (path === '/rest/v1/rpc/team_sizes') return json(route, state.teams.filter((t) => t.chat && !t.archived_at && inTeam(t.id)).map((t) => ({ team_id: t.id, people: state.team_members.filter((m) => m.team_id === t.id && !(m.user_id === 'user-1' ? role === 'coach' : state.people.some((p) => p.user_id === m.user_id && p.role === 'coach'))).length })));
     if (path === '/rest/v1/rpc/create_invite') {
       state.invites.push({ id: `i${state.invites.length + 1}`, name: body.person, role: body.role ?? 'client', expires_at: inTwoWeeks(), program_id: body.program ?? null, token: 'a'.repeat(64) });
       return json(route, 'a'.repeat(64));
@@ -422,7 +422,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
           }
           if (name === 'intake') inStep(old >= 0 ? rows[old]! : m, sent[i]!);
         }
-        if (name === 'publish_rules') recount();
+        if (name === 'publish_rules' || name === 'team_members') recount();
         if (name === 'set_logs') tested(made);
         if (name === 'best_lifts') said();
         if (name === 'records') { made.forEach((m) => Object.assign(m, { part_id: null, item_id: null, set_no: null, set_best: false, created_at: new Date().toISOString() })); made.forEach(follow); }
@@ -439,6 +439,12 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));
       }
       const hit = rows.filter((r) => test(r) && (method !== 'DELETE' || name !== 'program_starts' || !r.first_day) && (name !== 'workout_parts' || role === 'coach' || !isLater(r)) && (name !== 'media' || seesMedia(r)) && (name !== 'team_messages' || inTeam(r.team_id)));
+      // What a deleted team shares goes to the next team.
+      if (method === 'PATCH' && name === 'teams' && body.archived_at) hit.forEach((t) => state.workout_parts.filter((p) => p.team_id === t.id).forEach((p) => {
+        const others = (p.also_teams ?? []) as unknown[];
+        const next = others.find((o) => state.teams.some((x) => x.id === o && !x.archived_at));
+        if (next) Object.assign(p, { team_id: next, also_teams: [...others.filter((o) => o !== next), t.id] });
+      }));
       if (method === 'PATCH') hit.forEach((r) => {
         const moved = name === 'workout_parts' && body.day && body.day !== r.day;
         Object.assign(r, body);
@@ -448,7 +454,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (method === 'DELETE' && name === 'media') state.workout_parts.forEach((p) => { if (p.media) p.media = (p.media as string[]).filter((m) => !hit.some((h) => h.id === m)); });
       if (method === 'DELETE' && name === 'records') hit.forEach(follow);
       if (method === 'DELETE' && name === 'set_logs') tested(hit, true);
-      if (method === 'DELETE' && name === 'publish_rules') recount();
+      if ((method === 'DELETE' && (name === 'publish_rules' || name === 'team_members')) || (method === 'PATCH' && name === 'teams' && 'archived_at' in body)) recount();
       if (method === 'DELETE' && name === 'labels') state.label_people = state.label_people.filter((l) => !hit.some((h) => h.id === l.label_id));
       return give(hit);
     }

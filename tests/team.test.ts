@@ -119,11 +119,26 @@ describe('the chat of a team', () => {
     expect(await as(EVA, 'select user_id from team_reads')).toEqual([]);
     await expect(mark(DAN, MORNING, EVA)).rejects.toThrow(/row-level security/);
     await expect(mark(DAN, EVENING)).rejects.toThrow(/row-level security/);
+    // Each rule by itself, without the reading that an upsert does too.
+    const plain = (team: string) => as(DAN, 'insert into team_reads (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, team, DAN]);
+    await expect(plain(EVENING)).rejects.toThrow(/row-level security/);
+    await expect(as(DAN, 'update team_reads set team_id = $1', [EVENING])).rejects.toThrow(/row-level security/);
+    const at = () => all('select read_at from team_reads where user_id = $1', [DAN]);
+    const before = await at();
+    await leave(DAN);
+    await as(DAN, `update team_reads set read_at = '2020-01-01'`);
+    await join(DAN);
+    expect(await at()).toEqual(before);
   });
   it('says how many are in it, to those who are', async () => {
     const sizes = (who: string) => as(who, 'select * from team_sizes($1)', [ws]);
     for (const who of [DAN, SECOND]) expect(await sizes(who)).toEqual([{ team_id: MORNING, people: 2 }]);
     for (const who of [OUT, OTHER_COACH]) expect(await sizes(who)).toEqual([]);
+  });
+  it('counts the coaches apart, also one who trains with the team', async () => {
+    await join(SECOND);
+    expect(await as(DAN, 'select * from team_sizes($1)', [ws])).toEqual([{ team_id: MORNING, people: 2 }]);
+    await leave(SECOND);
   });
   it('tells once, only those who asked, and never what was written', async () => {
     for (const who of [COACH, SECOND, DAN, EVA, OUT]) await as(who, `insert into settings (workspace_id, user_id, message_notes) values ($1, $2, true)`, [ws, who]);
@@ -191,7 +206,8 @@ describe('more coaches', () => {
     const tables = (await all(`select tablename t from pg_tables where schemaname = 'public'`)).map((r) => String(r.t));
     for (const t of tables) expect([t, await as(NEW, `select count(*)::int n from ${t}`).catch((e: Error) => { expect(e.message).toMatch(/permission denied/); return [{ n: 0 }]; })]).toEqual([t, [{ n: 0 }]]);
     await expect(link(NEW, 'client')).rejects.toThrow(/not_allowed/);
-    for (const token of [own, renewed, again]) await expect(as(NEW, 'select accept_invite($1)', [token])).rejects.toThrow(/invite_invalid/);
+    // Not even as a client, with a link they made for someone else.
+    for (const token of [own, renewed, again, clients]) await expect(as(NEW, 'select accept_invite($1)', [token])).rejects.toThrow(/invite_invalid/);
     // The links for clients still work, because those people wait for them.
     await as(NEWER, 'select accept_invite($1)', [clients]);
   });
@@ -201,5 +217,34 @@ describe('more coaches', () => {
     await db.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'coach', 'Tom')`, [fresh, THIRD]);
     await db.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'coach', 'Ana')`, [fresh, COACH]);
     expect(await all('select first_coach from workspaces where id = $1', [fresh])).toEqual([{ first_coach: THIRD }]);
+  });
+  it('take the password links of the group with them', async () => {
+    await as(NEWER, 'select accept_invite($1)', [await link(COACH, 'coach', 'Zoe')]).catch((e: Error) => expect(e.message).toMatch(/already_member/));
+    await db.query(`update members set role = 'coach' where workspace_id = $1 and user_id = $2`, [ws, NEWER]);
+    const token = (await as(NEWER, 'select create_password_reset($1, $2) t', [ws, OUT]))[0]!.t;
+    const opens = async () => (await run('service_role', '', 'select password_reset_user($1) p', [token]))[0]!.p;
+    expect(await opens()).toBe(OUT);
+    expect(await remove(COACH, NEWER)).toHaveLength(1);
+    expect(await opens()).toBeNull();
+  });
+  it('hand the place of the first to who is there longest, when the first deletes the account', async () => {
+    const [one, two, three, four] = [31, 32, 33, 34].map(id) as [string, string, string, string];
+    await db.query('insert into auth.users (id) select unnest($1::uuid[])', [[one, two, three, four]]);
+    const group = String((await all(`select private.new_workspace('Four') id`))[0]!.id);
+    const coach = (who: string, ago: string) => db.query(`insert into members (workspace_id, user_id, role, name, joined_at) values ($1, $2, 'coach', 'Coach', now() - $3::interval)`, [group, who, ago]);
+    const first = async () => (await all('select first_coach from workspaces where id = $1', [group]))[0]!.first_coach;
+    await coach(one, '3 days');
+    await coach(three, '1 day');
+    await coach(two, '2 days');
+    await db.query('delete from auth.users where id = $1', [one]);
+    expect(await first()).toBe(two);
+    await coach(four, '0 days');
+    expect(await first()).toBe(two);
+    expect(await as(three, 'delete from members where user_id = $1 returning name', [two])).toEqual([]);
+    // Several at once, and then nobody is left.
+    await db.query('delete from auth.users where id = any ($1)', [[two, three]]);
+    expect(await first()).toBe(four);
+    await db.query('delete from auth.users where id = $1', [four]);
+    expect(await first()).toBeNull();
   });
 });

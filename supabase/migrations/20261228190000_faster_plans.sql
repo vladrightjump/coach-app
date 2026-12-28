@@ -45,7 +45,7 @@ create policy "coaches save templates" on public.templates
 create policy "coaches change templates" on public.templates
   for update to authenticated using (private.is_coach(workspace_id)) with check (private.is_coach(workspace_id));
 
--- The same as before, with the effort. Older copies of the app don't send it, and then it stays as it is.
+-- The same as before, with the effort. Older copies of the app don't send it, or how the section runs, and then those stay as they are.
 create or replace function public.save_day(ws uuid, parts jsonb, hide uuid[] default '{}', show uuid[] default '{}',
   person uuid default null, on_day date default null, own text default null) returns void
 language plpgsql security invoker set search_path = '' as $$
@@ -79,7 +79,8 @@ begin
   select x.id, ws, x.user_id, x.team_id, x.day, x.position, x.kind, x.name, x.note, x.minutes, x.effort, x.score, nullif(x.format, 'null'), x.items, coalesce(x.own_day, false)
   from jsonb_to_recordset(parts) as x(id uuid, user_id uuid, team_id uuid, day date, position integer, kind text, name text, note text, minutes integer, effort integer, score text, format jsonb, items jsonb, own_day boolean)
   on conflict (id) do update set day = excluded.day, position = excluded.position, kind = excluded.kind, name = excluded.name,
-    note = excluded.note, minutes = excluded.minutes, score = excluded.score, format = excluded.format, items = excluded.items,
+    note = excluded.note, minutes = excluded.minutes, score = excluded.score, items = excluded.items,
+    format = case when exists (select 1 from jsonb_array_elements(save_day.parts) p where (p ->> 'id')::uuid = old.id and p ? 'format') then excluded.format else old.format end,
     effort = case when exists (select 1 from jsonb_array_elements(save_day.parts) p where (p ->> 'id')::uuid = old.id and p ? 'effort') then excluded.effort else old.effort end
   where old.workspace_id = ws;
 end;

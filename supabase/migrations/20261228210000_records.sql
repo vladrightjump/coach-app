@@ -2,6 +2,14 @@
 -- Only adds things. Older copies of the app keep writing best lifts, tests, times and rounds,
 -- and the old group results stay for them.
 
+-- A test or a best that is saved while this runs waits until it is done. Otherwise it would come too late to be copied
+-- into the records and too early for the triggers. In a block, because a lock on its own needs a transaction around it.
+do $$
+begin
+  lock table public.set_logs, public.best_lifts in share row exclusive mode;
+end;
+$$;
+
 -- True when a result fits its kind of score. For check constraints, so it reads no tables.
 create function private.fits_score(kind text, v jsonb) returns boolean
 language sql immutable set search_path = '' as $$
@@ -102,7 +110,7 @@ begin
     case when e ? 'better' then x.better when now.score = x.score then now.better end,
     coalesce(case when e ? 'also' then x.also else now.also end, '{}'),
     case when e ? 'benchmark' then x.benchmark else now.benchmark end,
-    nullif(x.format, 'null'), x.items, coalesce(x.own_day, false)
+    case when e ? 'format' then nullif(x.format, 'null') else now.format end, x.items, coalesce(x.own_day, false)
   from jsonb_array_elements(parts) e
   cross join lateral jsonb_to_record(e) as x(id uuid, user_id uuid, team_id uuid, day date, position integer, kind text, name text, note text, minutes integer, effort integer, score text, better text, also text[], benchmark text, format jsonb, items jsonb, own_day boolean)
   left join public.workout_parts now on now.id = x.id and now.workspace_id = ws
@@ -178,6 +186,22 @@ insert into public.records (workspace_id, user_id, exercise_id, key, value, day,
 select b.workspace_id, b.user_id, b.exercise_id, 'weight|1||', b.kg, (b.updated_at at time zone private.coach_zone(b.workspace_id))::date, true
 from public.best_lifts b where private.best_of(b.workspace_id, b.user_id, b.exercise_id) is distinct from b.kg;
 
+-- Two phones that save at once wait for each other here, until the first is done. Before anything is counted, and
+-- before the best itself is written, so they always wait in the same order.
+create function private.one_at_a_time(person uuid, exercise uuid) returns void
+language sql volatile set search_path = '' as $$
+  select pg_advisory_xact_lock(hashtextextended(person::text || exercise::text, 0));
+$$;
+create function private.best_coming() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.one_at_a_time(new.user_id, new.exercise_id);
+  return new;
+end;
+$$;
+create trigger best_lifts_coming before insert or update of kg on public.best_lifts
+  for each row execute function private.best_coming();
+
 -- A best that changed adds a record, also from an older copy of the app. When the history already
 -- gives this best, such as after a test, there is nothing to add.
 create function private.best_changed() returns trigger
@@ -217,8 +241,10 @@ create trigger set_logs_tested after insert or update on public.set_logs
 create function private.follow_records(ws uuid, person uuid, exercise uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  best numeric := private.best_of(ws, person, exercise);
+  best numeric;
 begin
+  perform private.one_at_a_time(person, exercise);
+  best := private.best_of(ws, person, exercise);
   if best is null then
     delete from public.best_lifts b where b.workspace_id = ws and b.user_id = person and b.exercise_id = exercise;
     return;
@@ -335,7 +361,7 @@ language sql stable security definer set search_path = '' as $$
   order by l.day, l.done_at, l.part_id, l.user_id;
 $$;
 
-revoke all on function private.fits_score(text, jsonb), private.fits_more(jsonb), private.best_of(uuid, uuid, uuid), private.record_key(text), private.best_changed(),
+revoke all on function private.fits_score(text, jsonb), private.fits_more(jsonb), private.best_of(uuid, uuid, uuid), private.record_key(text), private.one_at_a_time(uuid, uuid), private.best_coming(), private.best_changed(),
   private.test_logged(), private.follow_records(uuid, uuid, uuid), private.records_changed(), private.counted(public.part_logs) from public;
 -- The checks on results run as the person who logs.
 grant execute on function private.fits_score(text, jsonb), private.fits_more(jsonb) to authenticated;

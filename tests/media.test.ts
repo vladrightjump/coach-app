@@ -200,6 +200,15 @@ describe('a video with a result', () => {
   });
 });
 
+it('goes with a message ten times at most', async () => {
+  const message = await say(DAN, DAN);
+  for (let i = 0; i < 10; i++) await insert(DAN, 'media', video(DAN, message));
+  await expect(insert(DAN, 'media', video(DAN, message))).rejects.toThrow(/too_many_files/);
+  await insert(DAN, 'media', video(DAN, await say(DAN, DAN)));
+  // The library has no such end.
+  for (let i = 0; i < 11; i++) await insert(COACH, 'media', picture(COACH));
+});
+
 describe('sections', () => {
   it('from before have no tips and no media, and keep their notes', async () => {
     expect(await as(EVA, 'select note, tips, media from workout_parts where id = $1', [old.part])).toEqual([{ note: '**Hard** _today_', tips: '', media: [] }]);
@@ -214,6 +223,11 @@ describe('sections', () => {
     expect(await kept()).toEqual([{ name: 'New name', tips: 'Sit **back**', media: [b.id, a.id] }]);
     await save({ id: part, tips: '', media: [] });
     expect(await kept()).toEqual([{ name: 'Squat', tips: '', media: [] }]);
+  });
+  it('never take something from the library of another group', async () => {
+    const theirs = await add(OTHER_COACH, picture(OTHER_COACH, { workspace_id: other }));
+    const part = await plan({ media: [theirs.id] });
+    expect(await as(COACH, 'select media from workout_parts where id = $1', [part])).toEqual([{ media: [] }]);
   });
   it('bring them along when a program starts, without what was deleted since', async () => {
     const [a, gone] = [await add(COACH, picture(COACH)), await add(COACH, picture(COACH))];

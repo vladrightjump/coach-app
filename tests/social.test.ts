@@ -236,6 +236,23 @@ it('tells about a message once, only to people who asked', async () => {
   expect(await due('2027-01-05T06:00:00Z')).toEqual([]);
 });
 
+it('tells about a cheer once, and not while its section is hidden', async () => {
+  const [group] = await as(COACH, 'select team_id from workout_parts where id = $1', [part.team]);
+  const cheered = async () => {
+    const p = await plan({ team_id: group!.team_id, name: 'Row' });
+    await time(DAN, p, 600);
+    await as(EVA, 'select cheer($1, $2, true)', [p, DAN]);
+    return p;
+  };
+  const notice = async (p: string) => (await db.query<Row>('select * from cheer_notice($1, $2, $3)', [p, DAN, EVA])).rows;
+  await as(DAN, `insert into settings (workspace_id, user_id, cheer_notes) values ($1, $2, true) on conflict (workspace_id, user_id) do update set cheer_notes = true`, [ws, DAN]);
+  const [open, hidden] = [await cheered(), await cheered()];
+  await db.query(`update workout_parts set visible_from = now() + interval '1 hour' where id = $1`, [hidden]);
+  expect(await notice(hidden)).toEqual([]);
+  expect(await notice(open)).toEqual([{ user_id: DAN, title: 'Eva cheered your Row', path: `/group?part=${open}` }]);
+  expect(await notice(open)).toEqual([]);
+});
+
 it('puts a comment on a result, between the client and their coaches only', async () => {
   const say = (user: string, client: string, p: unknown, key = crypto.randomUUID()) => as(user, `insert into messages (id, workspace_id, client_id, sender_id, body, part_id) values ($1, $2, $3, $4, 'Last set was hard', $5) returning id`, [key, ws, client, user, p]);
   const own = await plan({ user_id: DAN, name: 'Back squat' });

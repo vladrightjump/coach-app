@@ -82,6 +82,20 @@ create policy "coaches name what is in the library" on public.media
 create policy "people delete what they sent, coaches delete everything" on public.media
   for delete to authenticated using (private.is_coach(workspace_id) or (message_id is not null and made_by = (select auth.uid()) and private.is_member(workspace_id)));
 
+-- After the rules above, so nobody learns about the message of someone else. Two at once wait for each other.
+create function private.few_files() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.messages m where m.id = new.message_id for no key update;
+  if (select count(*) from public.media m where m.message_id = new.message_id) > 10 then
+    raise exception 'too_many_files' using errcode = 'P0001';
+  end if;
+  return null;
+end;
+$$;
+create trigger media_few_files after insert on public.media
+  for each row when (new.message_id is not null) execute function private.few_files();
+
 -- Files whose picture or video is gone. SQL can't remove a file, so the hourly job does it. Nobody can open them meanwhile.
 create table private.gone_files (
   path text primary key,
@@ -196,7 +210,7 @@ begin
     case when e ? 'better' then x.better when now.score = x.score then now.better end,
     coalesce(case when e ? 'also' then x.also else now.also end, '{}'),
     case when e ? 'benchmark' then x.benchmark else now.benchmark end,
-    nullif(x.format, 'null'), x.items, coalesce(case when e ? 'versions' then x.versions else now.versions end, '[]'), coalesce(x.own_day, false)
+    case when e ? 'format' then nullif(x.format, 'null') else now.format end, x.items, coalesce(case when e ? 'versions' then x.versions else now.versions end, '[]'), coalesce(x.own_day, false)
   from jsonb_array_elements(parts) e
   cross join lateral jsonb_to_record(e) as x(id uuid, user_id uuid, team_id uuid, also_teams uuid[], day date, position integer, kind text, name text, note text, tips text, media uuid[], minutes integer, effort integer, score text, better text, also text[], benchmark text, format jsonb, items jsonb, versions jsonb, own_day boolean)
   left join public.workout_parts now on now.id = x.id and now.workspace_id = ws
@@ -259,6 +273,48 @@ grant update (chat) on public.teams to authenticated;
 alter table public.team_members add column joined_at timestamptz not null default now();
 revoke insert on public.team_members from authenticated;
 grant insert (workspace_id, team_id, user_id) on public.team_members to authenticated;
+
+-- What someone did without a signal can arrive after the coach took the section away -------------------------------------
+
+-- True when a section that is gone, or whose team is gone, was in the plan of this person until then, and they could see it.
+create function private.was_theirs(part uuid, person uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.workout_parts p
+    join public.members m on m.workspace_id = p.workspace_id and m.user_id = person
+    left join public.team_members i on i.user_id = person and p.user_id is null and (i.team_id = p.team_id or i.team_id = any (p.also_teams))
+    left join public.teams t on t.id = i.team_id and t.workspace_id = p.workspace_id
+    -- The first of the two that went away. Someone may have joined after that.
+    cross join lateral (select least(p.archived_at, t.archived_at) as at, greatest(m.joined_at, i.joined_at) as since) gone
+    where p.id = part and case when p.user_id is not null then p.user_id = person else p.team_id is null or t.id is not null end
+      and gone.since <= gone.at and (p.visible_from is null or p.visible_from <= gone.at)
+  );
+$$;
+
+-- True when someone did a section, has it in their plan and can see it, or had it until it was deleted.
+create or replace function private.has_part(part uuid, person uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.part_logs l where l.part_id = part and l.user_id = person)
+    or exists (select 1 from public.set_logs s where s.part_id = part and s.user_id = person)
+    or exists (select 1 from public.workout_parts p where p.id = part and p.archived_at is null and (p.visible_from is null or p.visible_from <= now()) and private.is_for(p.id, person))
+    or private.was_theirs(part, person);
+$$;
+
+-- As before in a section they can see, and now in one they had. The section itself stays out of sight.
+alter policy "people log their own parts" on public.part_logs
+  with check (user_id = (select auth.uid()) and private.is_member(workspace_id)
+    and (exists (select 1 from public.workout_parts p where p.id = part_id and p.workspace_id = part_logs.workspace_id) or private.has_part(part_id, (select auth.uid()))));
+alter policy "people change their own parts" on public.part_logs
+  with check (user_id = (select auth.uid()) and private.is_member(workspace_id)
+    and (exists (select 1 from public.workout_parts p where p.id = part_id and p.workspace_id = part_logs.workspace_id) or private.has_part(part_id, (select auth.uid()))));
+alter policy "people log their own sets" on public.set_logs
+  with check (user_id = (select auth.uid()) and private.is_member(workspace_id)
+    and (exists (select 1 from public.workout_parts p where p.id = part_id and p.workspace_id = set_logs.workspace_id) or private.has_part(part_id, (select auth.uid()))));
+alter policy "people change their own sets" on public.set_logs
+  with check (user_id = (select auth.uid()) and private.is_member(workspace_id)
+    and (exists (select 1 from public.workout_parts p where p.id = part_id and p.workspace_id = set_logs.workspace_id) or private.has_part(part_id, (select auth.uid()))));
+
+-- The chat ----------------------------------------------------------------------------------------------------------
 
 -- Apart from the talks between a client and their coaches, so the rules that keep those private don't change.
 create table public.team_messages (
@@ -332,10 +388,13 @@ create policy "people mark a chat read again" on public.team_reads
   for update to authenticated using (user_id = (select auth.uid()) and (private.is_coach(workspace_id) or private.in_team(team_id)))
   with check (user_id = (select auth.uid()) and (private.is_coach(workspace_id) or private.in_team(team_id)));
 
--- How many people are in each team with a chat, for its members. Not who they are.
+-- How many people are in each team with a chat, for its members. Not who they are. Without the coaches, who are in
+-- every chat: the app names them beside the number.
 create function public.team_sizes(ws uuid) returns table (team_id uuid, people integer)
 language sql stable security definer set search_path = '' as $$
-  select t.id, count(m.user_id)::integer from public.teams t left join public.team_members m on m.team_id = t.id
+  select t.id, count(p.user_id)::integer from public.teams t
+  left join public.team_members m on m.team_id = t.id
+  left join public.members p on p.workspace_id = m.workspace_id and p.user_id = m.user_id and p.role = 'client'
   where t.workspace_id = ws and t.chat and t.archived_at is null and (private.is_coach(ws) or private.in_team(t.id))
   group by t.id;
 $$;
@@ -377,11 +436,16 @@ create policy "coaches remove other coaches, never the first" on public.members
   for delete to authenticated
   using (role = 'coach' and private.is_coach(workspace_id) and exists (select 1 from public.workspaces w where w.id = members.workspace_id and w.first_coach <> members.user_id));
 
--- A coach who was removed can't come back with a link they made for a coach before.
+-- A coach who was removed can't come back with a link they made for a coach before, or into an account they made a new
+-- password link for. Nobody knows who made those links, so all of the group end. When the first coach leaves with
+-- their account, the one who is there longest takes that place.
 create function private.coach_left() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.invites i where i.workspace_id = old.workspace_id and i.created_by = old.user_id and i.role = 'coach' and i.used_at is null;
+  delete from private.password_resets r where r.workspace_id = old.workspace_id;
+  update public.workspaces w set first_coach = (select m.user_id from public.members m where m.workspace_id = w.id and m.role = 'coach' order by m.joined_at, m.user_id limit 1)
+  where w.id = old.workspace_id and (w.first_coach is null or w.first_coach = old.user_id);
   return null;
 end;
 $$;
@@ -422,7 +486,41 @@ begin
 end;
 $$;
 
-revoke all on function private.known_media(), private.parts_with(uuid), private.media_deleted(), private.sign_team_message(), private.team_since(uuid),
+-- The same as before, but nobody comes in with a link they made for someone else, such as a coach who was removed.
+create or replace function public.accept_invite(token text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  inv public.invites;
+begin
+  if me is null then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  select * into inv from public.invites i
+  where i.token_hash = private.hash_token(token)
+    and i.used_at is null and i.expires_at > now()
+  for update;
+  if not found then
+    raise exception 'invite_invalid' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.members m where m.workspace_id = inv.workspace_id and m.user_id = me) then
+    raise exception 'already_member' using errcode = 'P0001';
+  end if;
+  if inv.created_by = me then
+    raise exception 'invite_invalid' using errcode = 'P0001';
+  end if;
+  insert into public.members (workspace_id, user_id, role, name)
+  values (inv.workspace_id, me, inv.role, inv.name);
+  -- The plan that was waiting for them. They pick its first day.
+  if inv.program_id is not null then
+    insert into public.program_starts (workspace_id, user_id, program_id) values (inv.workspace_id, me, inv.program_id);
+  end if;
+  update public.invites set used_at = now(), used_by = me where id = inv.id;
+  return inv.workspace_id;
+end;
+$$;
+
+revoke all on function private.known_media(), private.few_files(), private.was_theirs(uuid, uuid), private.parts_with(uuid), private.media_deleted(), private.sign_team_message(), private.team_since(uuid),
   private.coach_came(), private.coach_left() from public;
 grant execute on function private.parts_with(uuid), private.team_since(uuid) to authenticated;
 revoke all on function public.files_to_remove(), public.files_removed(text[]), public.finish_media(uuid), public.media_uses(uuid), public.team_sizes(uuid),

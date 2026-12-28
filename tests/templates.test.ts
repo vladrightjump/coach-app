@@ -146,3 +146,33 @@ describe('in the database', () => {
     await expect(weigh(DAN, 5)).rejects.toThrow(/check/);
   });
 });
+
+it('keeps how a section runs when an older app leaves it out, in every version of saving a day', async () => {
+  const old = new PGlite();
+  await old.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
+    create schema auth; grant usage on schema auth, public to anon, authenticated;
+    create table auth.users (id uuid primary key, email text);
+    create table auth.sessions (id serial, user_id uuid);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    insert into auth.users (id) values ('${COACH}');
+  `);
+  const files = readdirSync('supabase/migrations').sort();
+  const at = files.findIndex((f) => f.endsWith('_faster_plans.sql'));
+  for (const f of files.slice(0, at)) await old.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
+  const group = String((await old.query<Row>(`select private.new_workspace('One') id`)).rows[0]!.id);
+  await old.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'coach', 'Ana')`, [group, COACH]);
+  const format = { type: 'amrap', minutes: 20 };
+  const save = async (more: Row) => {
+    await old.query(`select set_config('test.uid', $1, false)`, [COACH]);
+    await old.query('select save_day($1, $2)', [group, JSON.stringify([{ id: id(9), user_id: null, team_id: null, day: '2026-12-28', position: 1, kind: 'engine', name: 'Cindy', note: '', minutes: 20, score: 'rounds', items: [], ...more }])]);
+    return (await old.query<Row>('select name, format from workout_parts where id = $1', [id(9)])).rows[0];
+  };
+  for (const f of files.slice(at)) {
+    await old.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
+    expect([f, await save({ format })]).toEqual([f, { name: 'Cindy', format }]);
+    expect([f, await save({ name: 'Cindy again' })]).toEqual([f, { name: 'Cindy again', format }]);
+    expect([f, await save({ format: null })]).toEqual([f, { name: 'Cindy', format: null }]);
+  }
+});

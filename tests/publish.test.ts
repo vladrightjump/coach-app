@@ -12,6 +12,7 @@ const db = new PGlite();
 type Row = Record<string, unknown>;
 let ws = '';
 let team = '';
+let other = '';
 const old: Record<string, string> = {};
 
 const as = (user: string, sql: string, params: unknown[] = []): Promise<Row[]> =>
@@ -45,7 +46,7 @@ beforeAll(async () => {
   const at = files.findIndex((f) => f.endsWith('_how_it_went.sql'));
   for (const f of files.slice(0, at)) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
   ws = String((await db.query<Row>(`select private.new_workspace('One') id`)).rows[0]!.id);
-  const other = String((await db.query<Row>(`select private.new_workspace('Two') id`)).rows[0]!.id);
+  other = String((await db.query<Row>(`select private.new_workspace('Two') id`)).rows[0]!.id);
   await db.query(
     `insert into members (workspace_id, user_id, role, name) values ($1, $3, 'coach', 'Ana'), ($1, $4, 'client', 'Dan'), ($1, $5, 'client', 'Eva'), ($1, $6, 'client', 'Out'), ($2, $7, 'coach', 'Mia')`,
     [ws, other, COACH, DAN, EVA, OUT, OTHER_COACH],
@@ -143,6 +144,23 @@ describe('rules for when people see their plan', () => {
     await rule(COACH, { mode: 'at_once', user_id: DAN });
     expect([await at({ user_id: DAN, day: '2027-01-06' }), await at({ user_id: EVA })]).toEqual([null, '2027-01-01T10:00:00.000Z']);
   });
+  it('follow someone who joins or leaves a team, also when the team ends', async () => {
+    await clear();
+    await rule(COACH, SUNDAY);
+    await rule(COACH, { mode: 'week', weekday: 5, hour: 12, team_id: team });
+    const [hidden, open] = [await plan({ day: '2031-01-08', user_id: OUT }), await plan({ day: '2020-01-08', user_id: OUT })];
+    const shown = await seenAt(open);
+    const [sunday, friday] = ['2031-01-05T16:00:00.000Z', '2031-01-03T10:00:00.000Z'];
+    expect(await seenAt(hidden)).toBe(sunday);
+    await as(COACH, 'insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, team, OUT]);
+    expect(await seenAt(hidden)).toBe(friday);
+    await as(COACH, 'update teams set archived_at = now() where id = $1', [team]);
+    expect(await seenAt(hidden)).toBe(sunday);
+    await as(COACH, 'update teams set archived_at = null where id = $1', [team]);
+    expect(await seenAt(hidden)).toBe(friday);
+    await as(COACH, 'delete from team_members where user_id = $1', [OUT]);
+    expect([await seenAt(hidden), await seenAt(open)]).toEqual([sunday, shown]);
+  });
   it('change what is not visible yet, and never hide what was', async () => {
     await clear();
     const [open, hidden] = [await plan({ day: '2027-01-05' }), '2027-01-12'];
@@ -160,6 +178,9 @@ describe('rules for when people see their plan', () => {
     const [one, two] = [await plan({ day: '2031-01-08', team_id: team }), await plan({ day: '2031-01-09', team_id: team })];
     for (const who of [DAN, OTHER_COACH]) await expect(as(who, 'select show_parts($1, $2)', [ws, [one]])).rejects.toThrow(/not_allowed/);
     await expect(as(COACH, 'update workout_parts set visible_from = null where id = $1', [one])).rejects.toThrow(/permission denied/);
+    // Naming their own group doesn't open the plan of another.
+    await as(OTHER_COACH, 'select show_parts($1, $2)', [other, [one]]);
+    expect(await sees(DAN, one)).toBe(false);
     await as(COACH, 'select show_parts($1, $2)', [ws, [one]]);
     expect([await sees(DAN, one), await sees(DAN, two)]).toEqual([true, false]);
     await as(COACH, 'update publish_rules set hour = 20');
@@ -220,6 +241,9 @@ describe('rules for when people see their plan', () => {
     await plan({ day: '2031-01-08', user_id: DAN });
     expect(await next(DAN)).toEqual(new Date('2031-01-05T16:00:00Z'));
     expect([await next(EVA), await next(OUT), await next(OTHER_COACH)]).toEqual([null, null, null]);
+    // What is for everyone is only for everyone in the group.
+    await plan({ day: '2031-01-08' });
+    expect([await next(EVA), await next(OTHER_COACH)]).toEqual([new Date('2031-01-05T16:00:00Z'), null]);
   });
 });
 
@@ -238,6 +262,35 @@ describe('how far a plan goes', () => {
     // Dan rests on Monday instead of training with the team.
     await as(COACH, `insert into own_days (workspace_id, user_id, day) values ($1, $2, '2027-01-04')`, [ws, DAN]);
     expect((await reach())[DAN]).toEqual(['2027-01-02', null, null]);
+  });
+  it('says the same as asking the rule of the plan for each section', async () => {
+    await clear();
+    // Twenty people, four teams of which one was deleted, and sections of every kind. The numbers are the same each time.
+    let seed = 7;
+    const pick = <T,>(of: T[]) => of[(seed = (seed * 48271) % 2147483647) % of.length]!;
+    const [people, teams] = [Array.from({ length: 20 }, (_, i) => `10000000-0000-0000-0000-0000000000${String(i + 10)}`), Array.from({ length: 4 }, (_, i) => `20000000-0000-0000-0000-00000000000${i}`)];
+    await db.query('insert into auth.users (id) select unnest($1::uuid[])', [people]);
+    await db.query(`insert into members (workspace_id, user_id, role, name) select $1, unnest($2::uuid[]), 'client', 'Someone'`, [ws, people]);
+    for (const t of teams) await insert(COACH, 'teams', { id: t, workspace_id: ws, name: 'Team' });
+    for (const p of people) for (const t of teams) if (pick([0, 0, 1])) await db.query('insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, t, p]);
+    await db.query('update teams set archived_at = now() where id = $1', [teams[3]]);
+    const slow = async () => Object.fromEntries((await db.query<Row>(`select m.user_id, max(p.day)::text d from members m left join workout_parts p on p.workspace_id = m.workspace_id and p.archived_at is null and private.is_for(p.id, m.user_id) where m.workspace_id = $1 and m.role = 'client' group by 1`, [ws])).rows.map((r) => [r.user_id, r.d]));
+    const day = () => `2027-0${pick([1, 2, 3])}-${pick(['04', '11', '18', '25'])}`;
+    for (let round = 0; round < 12; round++) {
+      await clear();
+      for (let i = 0; i < 6 + round; i++) {
+        const [kind, first] = [pick(['person', 'team', 'teams', 'all']), pick(teams)];
+        await db.query('insert into workout_parts (workspace_id, day, kind, name, user_id, team_id, also_teams, archived_at) values ($1, $2, $3, $4, $5, $6, $7, $8)', [
+          ws, day(), 'easy', 'Core', kind === 'person' ? pick(people) : null, kind.startsWith('team') ? first : null, kind === 'teams' ? teams.filter((t) => t !== first && pick([0, 1])) : [], pick([null, null, null, '2026-12-01'])]);
+      }
+      for (let i = 0; i < 40; i++) await db.query('insert into own_days (workspace_id, user_id, day) values ($1, $2, $3) on conflict do nothing', [ws, pick(people), day()]);
+      const expected = await slow();
+      expect(Object.keys(expected)).toHaveLength(23);
+      expect(Object.fromEntries(Object.entries(await reach() as Record<string, unknown[]>).map(([who, r]) => [who, r[0]]))).toEqual(expected);
+    }
+    await clear();
+    await db.query('delete from teams where id = any ($1)', [teams]);
+    await db.query('delete from auth.users where id = any ($1)', [people]);
   });
   it('is for coaches, and so is the day the next plan is due', async () => {
     await as(COACH, `insert into coach_notes (workspace_id, user_id, due_on, planned_to) values ($1, $2, '2027-01-08', '2027-01-10') on conflict (workspace_id, user_id) do update set due_on = excluded.due_on, planned_to = excluded.planned_to`, [ws, DAN]);
