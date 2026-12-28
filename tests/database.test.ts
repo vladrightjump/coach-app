@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { STORAGE } from './storage.ts';
 
 const COACH = '00000000-0000-0000-0000-000000000001';
 const CLIENT = '00000000-0000-0000-0000-000000000002';
@@ -25,6 +26,7 @@ const addExercise = (user: string, workspace: string, name: string) =>
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
     create schema auth; grant usage on schema auth, public to anon, authenticated;
     create table auth.users (id uuid primary key, email text);
     create table auth.sessions (id serial, user_id uuid);

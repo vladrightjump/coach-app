@@ -13,20 +13,15 @@ import { setsOf, setTarget, type Part, type PlanSet } from '../../src/lib/workou
 import { serve, type State } from '../e2e/server.ts';
 
 const HOST = 'https://practice.supabase.co';
+/** Calls, pictures and videos go to this computer instead, by the name the page was opened with. */
 const HERE = '/practice-api';
 
-/** Runs in the page before the app: sends its calls to this computer and signs in. */
+/** Runs in the page before the app: signs in. */
 const start = () => `
-  const real = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const request = new Request(input, init);
-    if (!request.url.startsWith('${HOST}')) return real(input, init);
-    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text();
-    return real(request.url.replace('${HOST}', '${HERE}'), { method: request.method, headers: request.headers, body });
-  };
   // Phones on the same Wi-Fi open this without https, where browsers leave this out.
   crypto.randomUUID ??= () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
-  localStorage.setItem('sb-practice-auth-token', ${JSON.stringify(JSON.stringify(session))});
+  // The name Supabase gives it, from the address.
+  localStorage.setItem('sb-' + location.hostname.split('.')[0] + '-auth-token', ${JSON.stringify(JSON.stringify(session))});
 `;
 const token = `e30.${Buffer.from(JSON.stringify({ sub: 'user-1', exp: 4102444800 })).toString('base64url')}.sig`;
 const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'coach@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
@@ -103,6 +98,7 @@ function fill(state: State) {
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
   results(state, monday);
   programs(state, monday, part, item);
+  team(state, monday);
 }
 
 type MakePart = (day: string, position: number, kind: string, minutes: number, items: object[], more?: object) => void;
@@ -276,16 +272,57 @@ function programs(state: State, monday: string, part: MakePart, item: MakeItem) 
   phase('phase-3', 'Race build', addDays(monday, -14), 6, { user_id: MIHAI, weekly_load: 1800, focus: { 1: ['strength'], 2: ['run'], 5: ['run', 'wall balls'] } });
 }
 
+/** Tips, a library with every kind of thing in it, a video with a result, a chat that is on and one that is off, and a second coach. */
+function team(state: State, monday: string) {
+  const [MIHAI, ELENA] = ['user-2', 'user-3'];
+  const ws = { workspace_id: 'ws-1' };
+  const all = state.workout_parts as unknown as Part[];
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  state.people.push({ user_id: 'user-9', name: 'Leo', role: 'coach', level: 1, joined_at: '2026-03-01T00:00:00Z' });
+  state.invites.push({ id: 'i-coach', name: 'Sofia', role: 'coach', expires_at: `${addDays(today(), 10)}T10:00:00Z`, program_id: null });
+
+  const add = (id: string, kind: string, name: string, more: object = {}) => {
+    const file = { picture: { type: 'image/jpeg', size: 310_000 }, video: { type: 'video/quicktime', size: 18_400_000, seconds: 24 }, link: {} }[kind];
+    state.media.push({ id, ...ws, message_id: null, kind, name, url: null, type: null, size: null, seconds: null, path: kind === 'link' ? null : `ws-1/${id}`, arrived: kind !== 'link', made_by: 'user-1', created_at: ago(2000 - state.media.length), ...file, ...more });
+  };
+  add('depth', 'video', 'Squat depth');
+  add('lanes', 'picture', 'Sled lanes');
+  add('wall-ball', 'link', 'Wall ball tips', { url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' });
+  add('hips', 'video', 'Hip opener', { seconds: 70 });
+  add('boxes', 'picture', 'Box heights for everyone who trains in the morning');
+  add('rower', 'link', 'RowErg settings', { url: 'https://www.concept2.com/training/damper-setting-101' });
+
+  for (const p of all.filter((x) => !x.user_id && x.position < 4 && [-7, 0, 7].some((d) => x.day === addDays(monday, d)))) {
+    if (p.kind === 'strength') Object.assign(p, { tips: '**Sit between your heels**, not behind them.\n_Breathe in at the top._\n---\nWatch [how deep is deep enough](https://www.youtube.com/watch?v=aqz-KE-bpKQ).', media: ['depth', 'boxes'] });
+    if (p.kind === 'engine') Object.assign(p, { tips: 'Start slower than you want to.', media: ['lanes', 'wall-ball'] });
+  }
+  all.push({ ...all.find((p) => p.day === monday && p.kind === 'cooldown')!, id: 'only-media', position: 6, name: 'Hips', minutes: null, items: [], media: ['hips'] });
+  state.templates.find((t) => t.name === 'Bench day')!.parts = (state.templates.find((t) => t.name === 'Bench day')!.parts as Loose[]).map((p) => ({ ...p, tips: 'Feet stay on the floor.', media: ['boxes'] }));
+
+  const lift = state.messages.find((m) => m.client_id === ELENA && m.part_id)!;
+  add('elena-lift', 'video', '', { message_id: lift.id, made_by: ELENA, seconds: 18 });
+
+  state.teams.forEach((t) => { t.chat = t.id === 'team-1'; });
+  const says = (sender_id: string, sender_name: string, body: string, minutes: number) => state.team_messages.push({ id: `tm${state.team_messages.length}`, ...ws, team_id: 'team-1', sender_id, sender_name, body, created_at: ago(minutes) });
+  says('user-1', 'Ana', 'Tomorrow we test the squat. Sleep well.', 1500);
+  says(ELENA, 'Elena', 'Can I come at 8?', 1440);
+  says('user-1', 'Ana', 'Yes', 1430);
+  says(MIHAI, 'Mihai', 'See you at 7', 60);
+  state.team_reads.push({ ...ws, team_id: 'team-1', user_id: 'user-1', read_at: ago(1430) });
+}
+
 const read = async (req: IncomingMessage) => {
   const all: Buffer[] = [];
   for await (const piece of req) all.push(piece as Buffer);
-  return Buffer.concat(all).toString();
+  return Buffer.concat(all);
 };
 
 /** The app with made-up data, for trying changes. A restart brings the first data back. */
 export function practice(): Plugin {
   return {
     name: 'practice',
+    enforce: 'pre',
+    transform: (code, id) => (id.endsWith('/src/lib/supabase.ts') ? code.replace('import.meta.env.VITE_SUPABASE_URL', `location.origin + '${HERE}'`) : undefined),
     transformIndexHtml: () => [{ tag: 'script', children: start(), injectTo: 'head-prepend' }],
     async configureServer(server) {
       const { state, answer } = await standIn();
@@ -294,9 +331,10 @@ export function practice(): Plugin {
       fill(state);
       server.middlewares.use(HERE, async (req: IncomingMessage, res: ServerResponse) => {
         const body = await read(req);
-        const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body || null, postDataJSON: () => JSON.parse(body) as unknown };
-        const fulfill = async ({ status = 200, json }: { status?: number; json?: unknown }) => {
-          res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(json ?? null));
+        const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body.toString() || null, postDataBuffer: () => body, postDataJSON: () => JSON.parse(body.toString()) as unknown };
+        const fulfill = async ({ status = 200, json, body: file, contentType, headers }: { status?: number; json?: unknown; body?: Buffer | string; contentType?: string; headers?: Record<string, string> }) => {
+          const plain = file === undefined && !req.url?.startsWith('/storage/v1/upload');
+          res.writeHead(status, { 'content-type': contentType ?? 'application/json', ...headers }).end(plain ? JSON.stringify(json ?? null) : file);
         };
         try {
           await answer({ request: () => request, fulfill, abort: async () => void res.destroy() } as unknown as Route);

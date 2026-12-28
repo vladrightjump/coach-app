@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bestFrom, type Rec } from '../src/lib/records.ts';
 import { ALL, fits, inPlaces, type Kind, type Ranked, type Value } from '../src/lib/scores.ts';
+import { STORAGE } from './storage.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
 const [COACH, DAN, EVA, OUT, OTHER_COACH, LEFT, ION] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7)];
@@ -49,6 +50,7 @@ const places = async (user: string, part: string) => (await ranking(user, part))
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
     create schema auth; grant usage on schema auth, public to anon, authenticated;
     create table auth.users (id uuid primary key, email text);
     create table auth.sessions (id serial, user_id uuid);

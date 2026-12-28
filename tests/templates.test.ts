@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loosen, spread } from '../src/lib/spread.ts';
 import { aboutOf, ANY, findTemplates, goneFrom, kindOf, lengthOf, narrow, sizeOf, tagsFrom, tagsIn, type Template } from '../src/lib/templates.ts';
 import type { PartDraft } from '../src/lib/workout.ts';
+import { STORAGE } from './storage.ts';
 
 const squat = { id: 'i1', exercise_id: 'e1', name: 'Back Squat', sets: 3, reps: '5', pct: 80, kg: null, rest: null };
 const draft = (day: string, position: number, name: string, more: Partial<PartDraft> = {}): PartDraft => ({ user_id: null, team_id: null, day, position, kind: 'strength', name, note: '', minutes: 20, effort: 8, score: 'done', format: null, items: [squat], own_day: false, ...more });
@@ -87,6 +88,7 @@ describe('in the database', () => {
   beforeAll(async () => {
     await db.exec(`
       create role anon; create role authenticated; create role service_role bypassrls;
+      ${STORAGE}
       create schema auth; grant usage on schema auth, public to anon, authenticated;
       create table auth.users (id uuid primary key, email text);
       create table auth.sessions (id serial, user_id uuid);

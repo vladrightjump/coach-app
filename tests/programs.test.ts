@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { aboutProgram, addTo, asSections, dayLine, dayOf, fitLength, firstDays, lengthText, moveBy, stateOf, takeOut, toParts, weekLine, weeksIn, whoLine, withDay, type Start } from '../src/lib/programs.ts';
 import { loosen } from '../src/lib/spread.ts';
 import { MAIN } from '../src/lib/versions.ts';
+import { STORAGE } from './storage.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`;
 const [COACH, DAN, EVA, OUT, OTHER_COACH, NEW, NEWER, LEFT, SECOND] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9)];
@@ -33,7 +34,7 @@ const sees = async (user: string, part: string) => (await as(user, 'select id fr
 const save = (part: Row) => as(COACH, 'select save_day($1, $2)', [ws, JSON.stringify([{ user_id: null, team_id: null, day: '2031-01-06', position: 1, kind: 'engine', name: 'Engine', note: '', minutes: 20, score: 'time', items: [], ...part }])]);
 
 const item = (n: string) => ({ id: n, exercise_id: id(90), name: 'Back Squat', sets: 3, reps: '5', pct: 80, kg: null, rest: null });
-const section = (offset: number, name: string, more: Row = {}) => ({ offset, kind: 'strength', name, note: '', minutes: 20, effort: 7, score: 'done', better: null, also: [], benchmark: null, format: null, items: [item('a')], versions: [], ...more });
+const section = (offset: number, name: string, more: Row = {}) => ({ offset, kind: 'strength', name, note: '', tips: '', media: [], minutes: 20, effort: 7, score: 'done', better: null, also: [], benchmark: null, format: null, items: [item('a')], versions: [], ...more });
 /** Something to do on every day of four weeks, and two sections on the first. */
 const FOUR_WEEKS = [section(0, 'Warm-up'), ...Array.from({ length: 28 }, (_, i) => section(i, `Day ${i + 1}`))];
 const program = async (columns: Row = {}) => String((await insert(COACH, 'templates', { workspace_id: ws, kind: 'program', name: 'Base', length: 28, parts: JSON.stringify(FOUR_WEEKS), level: 'Has lifted a year', days_a_week: 7, minutes: 60, ...columns }, 'returning id'))[0]!.id);
@@ -46,6 +47,7 @@ const daysOf = async (given: string) => (await all('select day::text from workou
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
     create schema auth; grant usage on schema auth, public to anon, authenticated;
     create table auth.users (id uuid primary key, email text);
     create table auth.sessions (id serial, user_id uuid);

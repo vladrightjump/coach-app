@@ -1,4 +1,5 @@
-// Sends notices to phones: a message, a comment on a result, a cheer, or a training reminder.
+// Sends notices to phones: a message, a comment on a result, a word in a team's chat, a cheer, or a training reminder.
+// The hourly job also removes the files of pictures and videos that were deleted, because the database can't.
 // The database writes the words. For a comment they name the section, such as "Ana commented on your Back squat", and never what was written.
 // Callers prove who they are here: people with their sign-in, the hourly job with its secret.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
@@ -57,6 +58,15 @@ async function send(notices: Notice[]) {
   return results.reduce<number>((a, b) => a + b, 0);
 }
 
+/** Files stay on the list for two days, for an upload that was still on its way. Removing one again does no harm. */
+async function removeFiles() {
+  const paths = await rpc<string[]>('files_to_remove');
+  if (!paths.length) return;
+  const { error } = await admin.storage.from('media').remove(paths);
+  if (error) throw new Error(`media: ${error.message}`);
+  await rpc('files_removed', { paths });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply(405, { error: 'method' });
@@ -65,6 +75,8 @@ Deno.serve(async (req) => {
     if (body?.kind === 'remind') {
       const secret = req.headers.get('x-job-secret');
       if (!secret || !(await rpc<boolean>('is_job', { secret }))) return reply(401, { error: 'not_allowed' });
+      // Reminders go out also when the files can't be removed. The next hour tries again.
+      await removeFiles().catch((e) => console.error(String(e)));
       return reply(200, { sent: await send(await rpc<Notice[]>('due_reminders')) });
     }
     const token = req.headers.get('authorization')?.replace(/^Bearer /i, '') ?? '';
@@ -73,6 +85,7 @@ Deno.serve(async (req) => {
     if (!sender) return reply(401, { error: 'not_allowed' });
     if (body?.kind === 'key') return reply(200, { key: (await keys()).publicKey });
     if (body?.kind === 'message' && UUID.test(body.id)) return reply(200, { sent: await send(await rpc<Notice[]>('message_notice', { message: body.id, sender })) });
+    if (body?.kind === 'team_message' && UUID.test(body.id)) return reply(200, { sent: await send(await rpc<Notice[]>('team_message_notice', { message: body.id, sender })) });
     if (body?.kind === 'cheer' && UUID.test(body.part) && UUID.test(body.person)) {
       return reply(200, { sent: await send(await rpc<Notice[]>('cheer_notice', { part: body.part, person: body.person, sender })) });
     }
