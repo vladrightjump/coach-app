@@ -17,7 +17,7 @@ Vlad wants to reorder the sections of a day by dragging them, and to give client
 - Dragging uses a handle, not the whole card or a long press: a section is full of fields, and a finger on it usually wants to scroll.
 - The sections fold to one line while one is dragged. Without that a section can be taller than a phone.
 - A test is a kind of section, not a way to run any section. It has its own color, so a test day stands out in the week.
-- Open for Vlad: whether a higher 1 rep max becomes the client's best by itself. Built that way, as recommended.
+- Vlad picked that a higher 1 rep max becomes the client's best by itself (2026-12-28), so the percentages in the plan follow it.
 
 ## Requirements
 
