@@ -1,8 +1,9 @@
 import { addDays, dayMonth, daysBetween, iso, monday, today, weekday } from './days.ts';
+import type { Label } from './labels.ts';
 import type { Message } from './social.ts';
 import type { Kind } from './types.ts';
 import { toUnit, type Unit } from './units.ts';
-import type { Feedback, Part, PartLog, SetLog } from './workout.ts';
+import { ENERGY, FEEL, type Feedback, type Part, type PartLog, type SetLog } from './workout.ts';
 
 /** How far someone's plan goes: the last day with something in it, and the day the coach set by hand for the next plan. */
 export type Reach = {
@@ -24,6 +25,42 @@ export function runwayOf(reach: Reach, now = today()): RunwayState {
   if (end > tomorrow) return { state: 'good', words: due ? `Due ${end < addDays(now, 7) ? 'on ' : ''}${near(end, now)}` : `Until ${near(end, now)}` };
   if (end === tomorrow) return { state: 'soon', words: due ? 'Due tomorrow' : 'Until tomorrow' };
   return { state: 'out', words: due ? (end === now ? 'Due today' : `Was due ${dayMonth(end)}`) : end === now ? 'Runs out today' : 'Nothing after today' };
+}
+
+/** The same words for a narrow row, where the color next to them helps. */
+export const shortReach = (words: string) => ({ 'No plan yet': 'No plan', 'Nothing after today': 'Empty' })[words] ?? words.replace(/^Until (.)/, (_, c: string) => c.toUpperCase());
+
+/** How one day felt: what one person said, or the average of a team. */
+export type Felt = { feel: number; energy: number; said: number; pain: string[]; note: string };
+export function feltOn(rows: Feedback[], day: string): Felt | null {
+  const on = rows.filter((f) => f.day === day);
+  if (!on.length) return null;
+  const mean = (of: (f: Feedback) => number) => on.reduce((sum, f) => sum + of(f), 0) / on.length;
+  return { feel: mean((f) => f.feel), energy: mean((f) => f.energy), said: on.length, pain: [...new Set(on.filter((f) => f.pain).map((f) => f.pain.toLowerCase()))], note: on.length === 1 ? on[0]!.note : '' };
+}
+/** "Hard, energy low. Pain: knee". With the size of a team it says that it is an average, and of how many. */
+export function feltWords({ feel, energy, said, pain }: Felt, of?: number): string {
+  const words = `${FEEL[Math.round(feel) - 1]}${of ? ' on average' : ''}, energy ${ENERGY[Math.round(energy) - 1]!.toLowerCase()}${of ? `, ${said} of ${of} answered` : ''}`;
+  return pain.length ? `${words}. Pain: ${pain.join(', ')}` : words;
+}
+/** Today and the six days before it. */
+export const lastDays = (now = today()) => Array.from({ length: 7 }, (_, i) => addDays(now, i - 6));
+/** The last seven days for a screen reader. */
+export function answersOf(rows: Feedback[], now = today()): string {
+  const words = lastDays(now).flatMap((d) => {
+    const felt = feltOn(rows, d);
+    return felt ? [`${weekday(d)} ${FEEL[Math.round(felt.feel) - 1]!.toLowerCase()}${felt.pain.length ? ' with pain' : ''}`] : [];
+  });
+  return words.join(', ') || 'Nothing said';
+}
+
+type Listed = { user_id: string; state: Pick<State, 'needs' | 'runway'> };
+/** 'all', 'needs', 'out', or a team or label such as 'team:id'. */
+export function inFilter({ user_id, state }: Listed, filter: string, teams: { id: string; people: string[] }[], labels: Label[]): boolean {
+  if (filter === 'needs') return state.needs;
+  if (filter === 'out') return state.runway.state === 'soon' || state.runway.state === 'out';
+  const group = teams.find((t) => filter === `team:${t.id}`) ?? labels.find((l) => filter === `label:${l.id}`);
+  return !group || group.people.includes(user_id);
 }
 
 /** What one client did this week. Everything is already only theirs, except the messages. */
