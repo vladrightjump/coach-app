@@ -5,7 +5,7 @@ import './ui/parts.css';
 import './pages/templates.css';
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterProvider } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet, retainSearchParams, RouterProvider } from '@tanstack/react-router';
 import { StrictMode, useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDay } from './lib/days.ts';
@@ -19,6 +19,7 @@ import { Exercises } from './pages/Exercises.tsx';
 import { Group } from './pages/Group.tsx';
 import { Join } from './pages/Join.tsx';
 import { Inbox, Messages } from './pages/Messages.tsx';
+import { isTab, type Tab } from './pages/plan/Beside.tsx';
 import { Plan } from './pages/Plan.tsx';
 import { Privacy } from './pages/Privacy.tsx';
 import { Progress } from './pages/Results.tsx';
@@ -52,25 +53,31 @@ const templates = createRoute({ getParentRoute: () => shell, path: '/templates',
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
 const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
+/** What is open beside the plan stays in the address through a look at a day. */
+const keepBeside = retainSearchParams<{ beside?: Tab }>(['beside']);
 const plan = createRoute({
   getParentRoute: () => shell,
   path: '/plan',
   component: forCoach(Plan),
-  validateSearch: (search): { day?: string; who?: string; view?: 'month' } => ({
+  validateSearch: (search): { day?: string; who?: string; view?: 'month'; beside?: Tab } => ({
     ...(isDay(search.day) ? { day: search.day } : {}),
     ...(typeof search.who === 'string' ? { who: search.who } : {}),
     ...(search.view === 'month' ? { view: 'month' as const } : {}),
+    ...(isTab(search.beside) ? { beside: search.beside } : {}),
   }),
+  search: { middlewares: [keepBeside] },
 });
 const dayPage = createRoute({
   getParentRoute: () => shell,
   path: '/day',
   component: forCoach(Day),
-  validateSearch: (search): { day?: string; who?: string; part?: string } => ({
+  validateSearch: (search): { day?: string; who?: string; part?: string; beside?: Tab } => ({
     ...(isDay(search.day) ? { day: search.day } : {}),
     ...(typeof search.who === 'string' ? { who: search.who } : {}),
     ...(typeof search.part === 'string' ? { part: search.part } : {}),
+    ...(isTab(search.beside) ? { beside: search.beside } : {}),
   }),
+  search: { middlewares: [keepBeside] },
 });
 const inbox = createRoute({
   getParentRoute: () => shell,

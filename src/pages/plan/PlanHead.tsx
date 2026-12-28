@@ -3,11 +3,12 @@ import { addDays, addMonths, monday, monthName, today, weekName } from '../../li
 import { usePhone } from '../../lib/device.ts';
 import type { Layers } from '../../lib/layers.ts';
 import { Icon } from '../../ui/Icon.tsx';
+import type { Tab } from './Beside.tsx';
 import { MoreMenu, ViewChoice, type Actions } from './MoreMenu.tsx';
 import { ShowMenu } from './ShowMenu.tsx';
 
-/** What changes in the address: the day, whose plan it is, and week or month. */
-export type Go = (next: { day?: string; who?: string; view?: 'month' }) => void;
+/** What changes in the address: the day, whose plan it is, week or month, and what stands beside it. */
+export type Go = (next: { day?: string; who?: string; view?: 'month'; beside?: Tab }) => void;
 type Props = {
   day: string;
   month: boolean;

@@ -69,7 +69,6 @@ export function Plan() {
   const layers = useLayers();
   const results = !month && layers.shows('results');
   const went = useWent(me.userId, me.workspaceId, { user: who, from: shown[0]!, to: shown.at(-1)! }, { enabled: results && people.isSuccess && teams.isSuccess, sets: who !== null });
-  const [beside, setBeside] = useState(false);
   const ticks = useTicks();
   const copied = useCopied(me.workspaceId);
   /** What each copy saves, kept until it worked, so trying again never makes a second one. */
@@ -153,7 +152,7 @@ export function Plan() {
           onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)) }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
-        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: beside, onFlip: () => setBeside(!beside) }} />
+        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: Boolean(search.beside), onFlip: () => go({ beside: search.beside ? undefined : 'results' }) }} />
       <div className="beside">
         <div>
           <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
@@ -164,7 +163,7 @@ export function Plan() {
             : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={placing} />)
             : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
         </div>
-        {beside && <Beside day={day} month={month} person={person} team={team} onClose={() => setBeside(false)} />}
+        {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
