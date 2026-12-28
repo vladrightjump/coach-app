@@ -7,12 +7,16 @@ import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterPro
 import { StrictMode, useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDay } from './lib/days.ts';
+import { registerWorker } from './lib/push.ts';
 import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
 import { Client } from './pages/Client.tsx';
 import { Clients } from './pages/Clients.tsx';
+import { Day } from './pages/Day.tsx';
 import { Exercises } from './pages/Exercises.tsx';
+import { Group } from './pages/Group.tsx';
 import { Join } from './pages/Join.tsx';
+import { Inbox, Messages } from './pages/Messages.tsx';
 import { Plan } from './pages/Plan.tsx';
 import { Privacy } from './pages/Privacy.tsx';
 import { Progress } from './pages/Results.tsx';
@@ -27,6 +31,10 @@ const forCoach = (Page: ComponentType) =>
   function CoachOnly() {
     return useMember().role === 'coach' ? <Page /> : <Navigate to="/" replace />;
   };
+const forClient = (Page: ComponentType) =>
+  function ClientOnly() {
+    return useMember().role === 'client' ? <Page /> : <Navigate to="/inbox" replace />;
+  };
 
 const root = createRootRoute({ component: Outlet, notFoundComponent: () => <Navigate to="/" /> });
 const join = createRoute({ getParentRoute: () => root, path: '/join/$token', component: Join });
@@ -34,7 +42,7 @@ const privacy = createRoute({ getParentRoute: () => root, path: '/privacy', comp
 const reset = createRoute({ getParentRoute: () => root, path: '/reset/$token', component: Reset });
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: Shell });
 const home = createRoute({ getParentRoute: () => shell, path: '/', component: Home });
-const exercises = createRoute({ 
+const exercises = createRoute({
   getParentRoute: () => shell,
   path: '/exercises',
   component: Exercises,
@@ -53,6 +61,28 @@ const plan = createRoute({
     ...(typeof search.who === 'string' ? { who: search.who } : {}),
   }),
 });
+const dayPage = createRoute({
+  getParentRoute: () => shell,
+  path: '/day',
+  component: forCoach(Day),
+  validateSearch: (search): { day?: string; who?: string } => ({
+    ...(isDay(search.day) ? { day: search.day } : {}),
+    ...(typeof search.who === 'string' ? { who: search.who } : {}),
+  }),
+});
+const inbox = createRoute({
+  getParentRoute: () => shell,
+  path: '/inbox',
+  component: forCoach(Inbox),
+  validateSearch: (search): { who?: string } => (typeof search.who === 'string' ? { who: search.who } : {}),
+});
+const messages = createRoute({ getParentRoute: () => shell, path: '/messages', component: forClient(Messages) });
+const group = createRoute({
+  getParentRoute: () => shell,
+  path: '/group',
+  component: Group,
+  validateSearch: (search): { part?: string } => (typeof search.part === 'string' ? { part: search.part } : {}),
+});
 const now = createRoute({
   getParentRoute: () => shell,
   path: '/today',
@@ -60,7 +90,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string } => (isDay(search.day) ? { day: search.day } : {}),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, now, progress, exercises, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
@@ -68,6 +98,7 @@ declare module '@tanstack/react-router' {
 }
 
 const queries = new QueryClient();
+registerWorker();
 
 function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);

@@ -1,12 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow, must } from './data.ts';
-import { apply, outboxFor, type Op, type Row, type Table } from './outbox.ts';
+import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
-import { inOrder, newId, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog } from './workout.ts';
+import { inOrder, newId, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog } from './workout.ts';
 import { addDays } from './days.ts';
 
-const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, items';
+const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, items, own_day';
+
+async function savePart(ws: string, id: string | null, draft: PartDraft): Promise<string> {
+  const { user_id, team_id, own_day, ...rest } = draft;
+  const table = supabase.from('workout_parts');
+  return must(await (id ? table.update(rest).eq('id', id) : table.insert({ ...rest, user_id, team_id, own_day, workspace_id: ws })).select('id').single()).id as string;
+}
+const hidePart = async (id: string, archived: boolean) =>
+  void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
+
+export const draftOf = ({ id: _id, workspace_id: _ws, ...draft }: Part): PartDraft => draft;
 
 /** Everything planned between two days that the signed-in person may see. */
 export function useParts(ws: string, from: string, to: string) {
@@ -29,11 +39,7 @@ export function usePartActions(ws: string) {
   const show = (id: string, patch: Partial<Part>) =>
     client.setQueriesData<Part[]>({ queryKey: ['parts', ws] }, (old) => old && inOrder(old.map((p) => (p.id === id ? { ...p, ...patch } : p))));
   const save = useMutation({
-    mutationFn: async ({ id, draft }: { id: string | null; draft: PartDraft }) => {
-      const { user_id, team_id, ...rest } = draft;
-      if (id) must(await supabase.from('workout_parts').update(rest).eq('id', id).select('id').single());
-      else must(await supabase.from('workout_parts').insert({ ...rest, user_id, team_id, workspace_id: ws }).select('id').single());
-    },
+    mutationFn: async ({ id, draft }: { id: string | null; draft: PartDraft }) => savePart(ws, id, draft),
     onSettled: refresh,
   });
   const change = useMutation({
@@ -44,9 +50,7 @@ export function usePartActions(ws: string) {
     onSettled: refresh,
   });
   const archive = useMutation({
-    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
-      must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
-    },
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) => hidePart(id, archived),
     onSettled: refresh,
   });
   const copyWeek = useMutation({
@@ -59,17 +63,55 @@ export function usePartActions(ws: string) {
     },
     onSettled: refresh,
   });
-  return { save, change, archive, copyWeek };
+  /** Saves a whole day. Gives back a way to undo it. */
+  const saveDay = useMutation({
+    mutationFn: async ({ changes, own }: { changes: DayChange[]; own?: { person: string; day: string; parts: PartDraft[] } }): Promise<DayChange[]> => {
+      if (own) {
+        const { error } = await supabase.rpc('plan_own_day', { ws, person: own.person, on_day: own.day, parts: own.parts });
+        if (error) throw Object.assign(new Error(error.message), { code: error.message === 'already_logged' ? 'already_logged' : error.code });
+      }
+      const back: DayChange[] = [];
+      for (const c of changes) {
+        if (c.kind === 'save') {
+          const id = await savePart(ws, c.id, c.draft);
+          back.push(c.was ? { kind: 'save', id, draft: c.was, was: c.draft } : { kind: 'hide', id });
+        } else {
+          await hidePart(c.id, c.kind === 'hide');
+          back.push({ kind: c.kind === 'hide' ? 'show' : 'hide', id: c.id });
+        }
+      }
+      return back;
+    },
+    onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['own-days', ws] })]),
+  });
+  const endOwnDay = useMutation({
+    mutationFn: async ({ person, day }: { person: string; day: string }) => {
+      const { error } = await supabase.rpc('end_own_day', { ws, person, on_day: day });
+      if (error) throw error;
+    },
+    onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['own-days', ws] })]),
+  });
+  return { save, change, archive, copyWeek, saveDay, endOwnDay };
+}
+export type DayChange = { kind: 'save'; id: string | null; draft: PartDraft; was: PartDraft | null } | { kind: 'hide' | 'show'; id: string };
+
+/** Days that one person does differently, as "person|day". Clients get only their own. */
+export function useOwnDays(ws: string, from: string, to: string) {
+  return useQuery({
+    queryKey: ['own-days', ws, from, to],
+    staleTime: 30_000,
+    queryFn: async () => new Set((must(await supabase.from('own_days').select('user_id, day').eq('workspace_id', ws).gte('day', from).lte('day', to)) as { user_id: string; day: string }[]).map((d) => ownDay(d.user_id, d.day))),
+  });
 }
 
-type Rows = { set_logs: SetLog; part_logs: PartLog; feedback: Feedback; best_lifts: Best };
+export type Rows = { set_logs: SetLog; part_logs: PartLog; feedback: Feedback; best_lifts: Best };
 type Range = { user: string | null; from?: string; to?: string };
 
 const fits = (ws: string, { user, from, to }: Range) => (row: Row) =>
   row.workspace_id === ws && (!user || row.user_id === user) && (!from || String(row.day) >= from) && (!to || String(row.day) <= to);
 
 /** Results of one person, or of everyone for a coach. Includes what this phone hasn't sent yet. */
-export function useRows<T extends Table>(table: T, me: string, ws: string, range: Range) {
+export function useRows<T extends keyof Rows>(table: T, me: string, ws: string, range: Range) {
   const { user, from, to } = range;
   const box = outboxFor(me);
   const waiting = useSyncExternalStore(box.watch, box.waiting);
@@ -113,3 +155,25 @@ export function useWaiting(me: string) {
 }
 
 export const bestOf = (bests: Best[] | undefined, user: string) => new Map((bests ?? []).filter((b) => b.user_id === user).map((b) => [b.exercise_id, b.kg]));
+
+/** False while nothing was ever planned for this person. */
+export function useHasPlan(ws: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['parts', ws, 'any'],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async () => (must(await supabase.from('workout_parts').select('id').eq('workspace_id', ws).is('archived_at', null).limit(1)) as unknown[]).length > 0,
+  });
+}
+
+/** The time someone saved before in a part with the same name. */
+export function useLastTime(me: string, part: Part) {
+  return useQuery({
+    queryKey: ['last-time', me, part.id],
+    enabled: part.score === 'time',
+    queryFn: async () =>
+      (must(
+        await supabase.from('part_logs').select('seconds, day, workout_parts!inner(name)').eq('workspace_id', part.workspace_id).eq('user_id', me).lt('day', part.day).not('seconds', 'is', null).eq('workout_parts.name', part.name).order('day', { ascending: false }).limit(1),
+      ) as unknown as { seconds: number }[])[0]?.seconds ?? null,
+  });
+}

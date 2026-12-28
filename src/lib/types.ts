@@ -1,5 +1,19 @@
+import type { Unit } from './units.ts';
+
 export type Role = 'coach' | 'client';
-export type Me = { userId: string; workspaceId: string; workspace: string; role: Role; name: string };
+export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean };
+export type Me = {
+  userId: string;
+  workspaceId: string;
+  workspace: string;
+  role: Role;
+  name: string;
+  /** The name of the coach, for labels such as "For Ana". */
+  coach: string;
+  settings: Settings;
+  /** False until a client answered or skipped the questions after joining. */
+  asked: boolean;
+};
 
 export const KINDS = [
   { id: 'warm_up', name: 'Warm-up' },

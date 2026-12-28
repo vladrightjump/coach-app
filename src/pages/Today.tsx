@@ -1,10 +1,13 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useMemo, useRef, useState } from 'react';
 import { useLibrary, useTeams } from '../lib/data.ts';
-import { today, weekday, weekOf } from '../lib/days.ts';
-import { bestOf, useLog, useParts, useRows, useWaiting } from '../lib/training.ts';
+import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
+import { outboxFor } from '../lib/outbox.ts';
+import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
-import { clock, isFor, isLogged, prescription, target, type Item, type Part, type PartLog, type SetLog } from '../lib/workout.ts';
+import { toUnit, weight } from '../lib/units.ts';
+import { clock, ENERGY, FEEL, isFor, isLogged, prescription, target, type Item, type Part, type PartLog, type SetLog } from '../lib/workout.ts';
+import { Corner } from '../ui/Corner.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -27,6 +30,9 @@ export function Today() {
   const feedback = useRows('feedback', me.userId, me.workspaceId, range);
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: me.userId });
   const teams = useTeams(me.workspaceId);
+  const own = useOwnDays(me.workspaceId, range.from, range.to);
+  const planned = useHasPlan(me.workspaceId, me.role === 'client');
+  const { unit } = me.settings;
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
   const waiting = useWaiting(me.userId);
@@ -38,13 +44,20 @@ export function Today() {
   const [asking, setAsking] = useState(false);
   const [watch, setWatch] = useState<Exercise | null>(null);
   const [lift, setLift] = useState<Item | null>(null);
+  const cards = useRef(new Map<string, HTMLElement>());
+  const place = (id: string) => () => cards.current.get(id)?.getBoundingClientRect();
 
   // A coach also sees plans of other people. This page is only their own.
-  const mine = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data));
+  const mine = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
   const parts = mine.filter((p) => p.day === day);
   const logOf = (p: Part) => partLogs.data?.find((l) => l.part_id === p.id);
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
-  const minutes = parts.reduce((n, p) => n + (p.minutes ?? 0), 0);
+  const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
+  const toDo = parts.filter((p) => !logOf(p));
+  const sum = !parts.length ? 'Rest' : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
+  const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
+  const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map((p) => p.name);
+  const pick = (d: string) => { setPicked(null); void navigate({ to: '/today', search: d === today() ? {} : { day: d }, replace: true }); };
   const said = feedback.data?.find((f) => f.day === day);
   const running = parts.find((p) => p.id === session);
 
@@ -59,24 +72,41 @@ export function Today() {
   const lastTime = (i: Item): SetLog | undefined =>
     (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
 
-  const failed = [week, partLogs, sets, feedback, bests, teams].filter((q) => q.isError && !q.data);
-  const loading = week.isPending || partLogs.isPending || sets.isPending || teams.isPending;
+  /** What a finished part says when it is closed: the time, or the sets and the heaviest one. */
+  const result = (p: Part, l: PartLog): string => {
+    if (l.seconds) return clock(l.seconds);
+    const lifted = (sets.data ?? []).filter((s) => s.part_id === p.id);
+    const top = Math.max(0, ...lifted.map((s) => s.kg ?? 0));
+    return lifted.length ? `${lifted.length} ${lifted.length === 1 ? 'set' : 'sets'}${top ? `, ${weight(top, unit)}` : ''}` : '';
+  };
+
+  const failed = [week, partLogs, sets, feedback, bests, teams, own, planned].filter((q) => q.isError && !q.data);
+  const loading = week.isPending || partLogs.isPending || sets.isPending || teams.isPending || own.isPending || (me.role === 'client' && planned.isPending);
+  if (planned.data === false) return <Waiting />;
   return (
     <div className="narrow">
       <div className="head">
         <h1>{weekday(day)}</h1>
-        <WeekArrows day={day} onPick={(d) => { setPicked(null); void navigate({ to: '/today', search: d === today() ? {} : { day: d }, replace: true }); }} />
+        <span className="tools"><span className="muted detail sum">{!loading && sum}</span><Corner /></span>
       </div>
-      <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={(d) => { setPicked(null); void navigate({ to: '/today', search: d === today() ? {} : { day: d }, replace: true }); }} />
-      {waiting > 0 && <p className="offline detail" role="status">What you logged is kept on this phone. It will be sent when there's a connection.</p>}
-      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Loading /> : !parts.length ? (
-        <div className="empty">
-          <h2>Rest day</h2>
-          <p className="muted">Nothing planned. A walk counts, sleep counts more.</p>
+      <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
+      <div className="between under">
+        <p className="muted detail">{weekName(day)}</p>
+        <WeekArrows day={day} onPick={pick} />
+      </div>
+      {waiting > 0 && (
+        <div className="offline" role="status">
+          <p className="detail">No connection. What you log is kept on this phone.</p>
+          <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>
         </div>
+      )}
+      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Loading /> : !parts.length ? (
+        <section className="card easy note rest-day" key={day}>
+          <h2>Rest day</h2>
+          <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${mine.find((p) => p.day === nextDay && p.kind !== 'warm_up')?.name ?? 'a workout'}, so sleep well.` : 'A walk counts, sleep counts more.'}</p>
+        </section>
       ) : (
         <div className="pile" key={day}>
-          {minutes > 0 && <p className="muted detail pile-top">{minutes} min</p>}
           {parts.map((p) => {
             const done = logOf(p);
             const open = p.id === openId;
@@ -84,11 +114,11 @@ export function Today() {
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
             const needsSession = logged.length > 0 || p.score === 'time';
             return (
-              <section key={p.id} className={`card ${p.kind}`}>
+              <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
                   <b>{p.name}</b>
                   <span className="muted detail">
-                    {done ? (done.seconds ? clock(done.seconds) : '') : p.minutes ? `${p.minutes} min` : ''}
+                    {done ? result(p, done) : p.minutes ? `${p.minutes} min` : ''}
                     {done && <span className="done"><Icon name="check" size={16} /><span className="hide">Done</span></span>}
                   </span>
                 </button>
@@ -97,24 +127,25 @@ export function Today() {
                     <div className="card-body">
                       {p.items.map((i) => {
                         const exercise = byId.get(i.exercise_id);
-                        const kg = target(i, best.get(i.exercise_id));
+                        const kg = target(i, best.get(i.exercise_id), unit);
                         const last = i.kg === null && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (
                           <div key={i.id} className="todo">
                             <div>
                               {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{i.name}</b>}
-                              <span className="muted detail">{[kg !== null ? prescription({ ...i, pct: null, kg: null }) : prescription(i), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${last.kg} kg` : ''].filter(Boolean).join(', ')}</span>
+                              <span className="muted detail">{[kg !== null ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : ''].filter(Boolean).join(', ')}</span>
                               {i.pct !== null && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
                             </div>
-                            {kg !== null && <p className="kg">{kg}<small>kg</small></p>}
+                            {kg !== null && <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p>}
                           </div>
                         );
                       })}
                       {p.note && <p className="steps">{p.note}</p>}
                       <div className="inline">
                         {needsSession
-                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : logged.length ? 'Log sets' : 'Log your time'}</button>
+                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : logged.length ? 'Log sets' : 'Save your time'}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
+                        {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
                     </div>
                   </div>
@@ -123,19 +154,35 @@ export function Today() {
             );
           })}
           <button type="button" className="card ink" onClick={() => setAsking(true)}>
-            <b>How did it go?</b>
-            <span className="detail">{said ? 'Sent' : me.role === 'coach' ? 'For you' : 'For your coach'}{said && <span className="done"><Icon name="check" size={16} /></span>}</span>
+            <b>{said && me.role === 'client' ? `${me.coach} has your note` : 'How did it go?'}</b>
+            <span className="detail">{said ? `${FEEL[said.feel - 1]}, energy ${ENERGY[said.energy - 1]!.toLowerCase()}` : me.role === 'coach' ? 'For you' : `For ${me.coach}`}</span>
           </button>
+          {!toDo.length && tomorrow.length > 0 && <p className="muted detail tomorrow">Tomorrow: {tomorrow.join(', ')}</p>}
         </div>
       )}
       <InstallCard />
       {running && (
-        <Session part={running} byId={byId} best={best} sets={sets.data ?? []} seconds={logOf(running)?.seconds ?? null} userId={me.userId}
+        <Session part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} seconds={logOf(running)?.seconds ?? null} userId={me.userId}
           onFinish={(seconds) => finish(running, seconds)} onClose={() => setSession(null)} />
       )}
-      {asking && <FeedbackSheet day={day} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
+      {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}
       {lift && <BestSheet ws={me.workspaceId} userId={me.userId} me={me.userId} exercise={{ id: lift.exercise_id, name: lift.name }} start={best.get(lift.exercise_id)} onClose={() => setLift(null)} />}
+    </div>
+  );
+}
+
+/** After joining, until the coach has written something. */
+function Waiting() {
+  const me = useMember();
+  return (
+    <div className="narrow">
+      <div className="head"><span /><Corner /></div>
+      <div className="blank" aria-hidden="true"><i className="warm_up" /><i className="strength" /><i className="engine" /><i className="easy" /></div>
+      <h1>{me.coach} is writing your first week</h1>
+      <p className="muted lead">Your workouts show up here as soon as they're ready.</p>
+      <Link to="/messages" className="btn wide tall">Say hello to {me.coach}</Link>
+      <InstallCard />
     </div>
   );
 }

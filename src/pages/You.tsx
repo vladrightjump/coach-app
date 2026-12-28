@@ -1,38 +1,122 @@
 import { Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { explain } from '../lib/errors.ts';
 import { useLeave } from '../lib/leave.ts';
+import { allowNotices, noticesAllowed, type Allowed } from '../lib/push.ts';
 import { useSession } from '../lib/session.ts';
+import { useSettings } from '../lib/social.ts';
+import { supabase } from '../lib/supabase.ts';
+import type { Settings } from '../lib/types.ts';
+import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
-import { Sheet } from '../ui/Sheet.tsx';
+import { Segment, Toggle } from '../ui/Segment.tsx';
+import { Sheet, SheetHead } from '../ui/Sheet.tsx';
+import { useToast } from '../ui/Toast.tsx';
 import { ChangePassword } from './ChangePassword.tsx';
+import { BestLifts } from './Results.tsx';
 import { useMember } from './Shell.tsx';
+
+const WHY_NOT: Record<Exclude<Allowed, 'on'>, string> = {
+  impossible: 'Put the app on your home screen and open it from there. Then switch this on.',
+  blocked: "This device blocks the app's notices. Allow them in its settings, then try again.",
+  failed: "That didn't work. Check your connection, then try again.",
+};
+type Notice = 'remind' | 'cheer_notes' | 'message_notes';
 
 export function You() {
   const me = useMember();
   const session = useSession();
   const leave = useLeave();
-  const [changing, setChanging] = useState(false);
+  const toast = useToast();
+  const settings = useSettings(me);
+  const [open, setOpen] = useState<'password' | 'stop' | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [allowed, setAllowed] = useState(noticesAllowed);
   const email = session?.user.email;
+  const client = me.role === 'client';
+  // Someone who only uses Google has no password here.
+  const providers = session?.user.app_metadata.providers as string[] | undefined;
+  const hasPassword = !providers || providers.includes('email');
+  const save = (patch: Partial<Settings>) => settings.mutate(patch, { onError: (e) => toast({ text: explain(e) }) });
+
+  async function allow(): Promise<boolean> {
+    setAsking(true);
+    const answer = await allowNotices();
+    setAsking(false);
+    setAllowed(noticesAllowed());
+    if (answer !== 'on') toast({ text: WHY_NOT[answer] });
+    return answer === 'on';
+  }
+  async function notice(key: Notice, on: boolean) {
+    if (on && !(await allow())) return;
+    save({ [key]: on });
+  }
+  const anyNotice = me.settings.remind || me.settings.cheer_notes || me.settings.message_notes;
+  const toggle = (key: Notice, label: string, detail?: string) => <Toggle label={label} detail={detail} checked={me.settings[key]} disabled={asking} onChange={(on) => void notice(key, on)} />;
   return (
     <>
-      <div className="head"><h1>{me.name}</h1></div>
-      <div className="notes">
-        <InstallCard />
-        {me.role === 'coach' && (
-          <section className="card easy note">
-            <h2>Your own training</h2>
-            <p>See and log what's planned for everyone and for you.</p>
-            <Link to="/today" className="btn">Open today</Link>
-          </section>
-        )}
-        <section className="note">
-          <p>{me.role === 'coach' ? 'Coach' : 'Client'} in {me.workspace}</p>
-          <p className="muted" style={{ overflowWrap: 'anywhere' }}>{email}</p>
-          {email && <button type="button" className="btn quiet" onClick={() => setChanging(true)}>Change password</button>}
-          <button type="button" className="btn quiet" onClick={() => void leave()}>Sign out</button>
+      <div className="head">
+        <span className="tools title">
+          {client && <Link to="/today" className="ic back" aria-label="Back to today"><Icon name="left" size={26} /></Link>}
+          <h1>{client ? 'You' : me.name}</h1>
+        </span>
+        <span className="muted detail email">{email}</span>
+      </div>
+      <div className="notes you">
+        <section>
+          <div className="between"><h2 className="sub">{client ? 'Your best lifts' : 'Your training'}</h2>
+            <Segment label="Weights in" options={[{ value: 'kg', name: 'kg' }, { value: 'lb', name: 'lb' }]} value={me.settings.unit} onChange={(unit) => save({ unit })} />
+          </div>
+          {!client && <Link to="/today" className="btn quiet wide" style={{ marginBottom: 12 }}>Open today</Link>}
+          <BestLifts userId={me.userId} />
+        </section>
+        <section className="members">
+          <h2 className="sub">Notices</h2>
+          {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
+          {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
+          {toggle('cheer_notes', 'Tell me when someone cheers')}
+          {anyNotice && !allowed && <p className="muted detail" style={{ marginTop: 12 }}>This device doesn't get them yet. <button type="button" className="see small" disabled={asking} onClick={() => void allow()}>Allow them here</button></p>}
+          <h2 className="sub" style={{ marginTop: 28 }}>The group</h2>
+          <Toggle label="Hide my results from the group" detail={client ? `${me.coach} still sees them` : undefined} checked={me.settings.hidden} onChange={(hidden) => save({ hidden })} />
+        </section>
+        <section className="stack">
+          <InstallCard />
+          {client && <Link to="/exercises" className="btn quiet wide">All exercises and videos</Link>}
+          {!client && <Link to="/group" className="btn quiet wide">Times of the group</Link>}
+          {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
+          <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
+          {client && <button type="button" className="btn quiet wide alert" onClick={() => setOpen('stop')}>Stop training with {me.coach}</button>}
+          <p className="muted detail">{client ? 'Client' : 'Coach'} in {me.workspace}. <a href="/privacy">Privacy</a></p>
         </section>
       </div>
-      {changing && email && <Sheet label="Change your password" onClose={() => setChanging(false)}><ChangePassword email={email} /></Sheet>}
+      {open === 'password' && email && <Sheet label="Change your password" onClose={() => setOpen(null)}><ChangePassword email={email} /></Sheet>}
+      {open === 'stop' && <Sheet label={`Stop training with ${me.coach}?`} onClose={() => setOpen(null)}><Stop /></Sheet>}
+    </>
+  );
+}
+
+function Stop() {
+  const me = useMember();
+  const queries = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function stop() {
+    setBusy(true);
+    const { error: failure } = await supabase.from('members').delete().eq('workspace_id', me.workspaceId).eq('user_id', me.userId).select('user_id').single();
+    setBusy(false);
+    if (failure) return setError(explain(failure));
+    queries.clear();
+    location.assign('/');
+  }
+  return (
+    <>
+      <SheetHead title={`Stop training with ${me.coach}?`} />
+      <div className="stack">
+        <p>You leave {me.workspace} and can't open your workouts any more. Your messages and settings are deleted. {me.coach} keeps the results you logged until you ask to delete them. To come back, you need a new invite.</p>
+        {error && <p className="alert detail" role="alert">{error}</p>}
+        <button type="button" className="btn wide tall danger" disabled={busy} onClick={() => void stop()}>Stop training</button>
+      </div>
     </>
   );
 }

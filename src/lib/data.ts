@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase.ts';
-import type { Exercise, ExerciseDraft, Me, Role, Video } from './types.ts';
+import type { Exercise, ExerciseDraft, Me, Role, Settings, Video } from './types.ts';
 import type { VideoLink } from './youtube.ts';
 
 type Failure = { message: string; code?: string } | null;
@@ -10,6 +10,16 @@ export function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
   return res.data as NonNullable<T>;
 }
 
+const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false };
+type MeRow = {
+  workspace_id: string;
+  role: Role;
+  name: string;
+  workspaces: { name: string; members: { user_id: string; name: string; role: Role; joined_at: string }[] };
+  settings: Settings | null;
+  intake: { sent_at: string } | null;
+};
+
 export function useMe(userId: string | undefined) {
   return useQuery({
     queryKey: ['me', userId],
@@ -17,10 +27,26 @@ export function useMe(userId: string | undefined) {
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<Me | null> => {
       const rows = must(
-        await supabase.from('members').select('workspace_id, role, name, workspaces(name)').eq('user_id', userId!).order('joined_at').limit(1),
-      ) as unknown as { workspace_id: string; role: Role; name: string; workspaces: { name: string } }[];
+        await supabase
+          .from('members')
+          .select('workspace_id, role, name, workspaces(name, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes), intake(sent_at)')
+          .eq('user_id', userId!)
+          .order('joined_at')
+          .limit(1),
+      ) as unknown as MeRow[];
       const row = rows[0];
-      return row ? { userId: userId!, workspaceId: row.workspace_id, workspace: row.workspaces.name, role: row.role, name: row.name } : null;
+      if (!row) return null;
+      const coaches = row.workspaces.members.filter((m) => m.role === 'coach').sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+      return {
+        userId: userId!,
+        workspaceId: row.workspace_id,
+        workspace: row.workspaces.name,
+        role: row.role,
+        name: row.name,
+        coach: row.role === 'coach' ? row.name : (coaches[0]?.name ?? 'your coach'),
+        settings: { ...SETTINGS, ...row.settings },
+        asked: row.role === 'coach' || row.intake !== null,
+      };
     },
   });
 }
@@ -172,7 +198,7 @@ export async function recheckVideos(library: Exercise[]): Promise<boolean> {
   return known.length > 0;
 }
 
-export type Person = { user_id: string; name: string; role: Role; joined_at: string };
+export type Person = { user_id: string; name: string; role: Role; joined_at: string; level: number };
 export type Invite = { id: string; name: string; expires_at: string };
 
 export function usePeople(ws: string) {
@@ -180,7 +206,7 @@ export function usePeople(ws: string) {
     queryKey: ['people', ws],
     queryFn: async () => {
       const [people, invites] = await Promise.all([
-        supabase.from('members').select('user_id, name, role, joined_at').eq('workspace_id', ws).order('name'),
+        supabase.from('members').select('user_id, name, role, joined_at, level').eq('workspace_id', ws).order('name'),
         supabase
           .from('invites')
           .select('id, name, expires_at')
@@ -214,10 +240,16 @@ export function usePeopleActions(ws: string) {
     },
     onSuccess: refresh,
   });
+  const setLevel = useMutation({
+    mutationFn: async ({ userId, level }: { userId: string; level: number }) => {
+      must(await supabase.from('members').update({ level }).eq('workspace_id', ws).eq('user_id', userId).select('user_id').single());
+    },
+    onSuccess: refresh,
+  });
   const newPassword = useMutation({
     mutationFn: async (person: string) => must(await supabase.rpc('create_password_reset', { ws, person })) as string,
   });
-  return { invite, cancel, remove, newPassword };
+  return { invite, cancel, remove, setLevel, newPassword };
 }
 
 export type Team = { id: string; name: string; people: string[] };

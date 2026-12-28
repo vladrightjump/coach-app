@@ -4,13 +4,13 @@ import { ENERGY, FEEL, type Feedback } from '../lib/workout.ts';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 
 const PAINS = ['', 'Knee', 'Back', 'Shoulder', 'Somewhere else'];
-type Props = { day: string; ws: string; userId: string; sent: Feedback | undefined; onClose: () => void };
+type Props = { day: string; ws: string; userId: string; sent: Feedback | undefined; /** Who reads it, or null for the coach's own training. */ coach: string | null; onClose: () => void };
 
 export function FeedbackSheet(props: Props) {
   return <Sheet label="How did it go?" onClose={props.onClose} guard><Content {...props} /></Sheet>;
 }
 
-function Content({ day, ws, userId, sent }: Props) {
+function Content({ day, ws, userId, sent, coach }: Props) {
   const [feel, setFeel] = useState(sent?.feel ?? 3);
   const [energy, setEnergy] = useState(sent?.energy ?? 3);
   const [pain, setPain] = useState(sent?.pain ?? '');
@@ -30,8 +30,8 @@ function Content({ day, ws, userId, sent }: Props) {
         <fieldset className="plain"><legend>Any pain?</legend>
           <div className="wrap">{PAINS.map((p) => <button key={p} type="button" className="chip" aria-pressed={pain === p} onClick={() => setPain(p)}>{p || 'None'}</button>)}</div>
         </fieldset>
-        <label className="field">Note<textarea className="in" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Anything your coach should know" style={{ minHeight: 88 }} /></label>
-        <button className="btn wide tall pinned">{sent ? 'Send again' : 'Send'}</button>
+        <label className="field">{coach ? `Note for ${coach}` : 'Note'}<textarea className="in" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder={coach ? `Anything ${coach} should know` : 'Anything worth keeping'} style={{ minHeight: 88 }} /></label>
+        <button className="btn wide tall pinned">{coach ? `Send ${sent ? 'again ' : ''}to ${coach}` : 'Save'}</button>
       </form>
     </>
   );

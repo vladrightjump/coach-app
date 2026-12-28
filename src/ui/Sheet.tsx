@@ -7,36 +7,53 @@ const CloseContext = createContext<() => void>(() => {});
 /** Closes the sheet around this component, with its animation. */
 export const useClose = () => use(CloseContext);
 
+const inset = (card: DOMRect, el: Element) => {
+  const box = el.getBoundingClientRect();
+  const px = (n: number) => `${Math.max(0, n)}px`;
+  return `inset(${px(card.top - box.top)} ${px(box.right - card.right)} ${px(box.bottom - card.bottom)} ${px(card.left - box.left)} round 24px)`;
+};
+
 type Props = {
   label: string;
   onClose: () => void;
   className?: string;
   /** Holds typed text, so only the close button closes it, not a stray swipe or tap. */
   guard?: boolean;
+  /** The card it grows out of, and goes back into. */
+  from?: () => DOMRect | undefined;
   children: ReactNode;
 };
 
 /** Slides up from the bottom on phones, where a swipe down closes it. A centered dialog on desktop. */
-export function Sheet({ label, onClose, className = '', guard = false, children }: Props) {
+export function Sheet({ label, onClose, className = '', guard = false, from, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ y: number; at: number; moved: number } | null>(null);
   const leaving = useRef(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal();
+    if (!el || el.open) return;
+    el.showModal();
+    const card = isPhone() && !calm() ? from?.() : undefined;
+    if (!card) return;
+    el.style.animation = 'none'; // Instead of rising from the bottom.
+    el.animate([{ clipPath: inset(card, el) }, { clipPath: 'inset(0 round 28px 28px 0 0)' }], { duration: 620, easing: EASE });
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- it opens once
   }, []);
 
-  function close(from = 0) {
+  function close(dragged = 0) {
     const el = ref.current;
     if (!el || leaving.current) return;
     if (calm()) return el.close();
     leaving.current = true;
-    const frames = isPhone()
-      ? [{ transform: `translateY(${from}px)` }, { transform: 'translateY(100%)' }]
-      : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(10px)' }];
+    const card = isPhone() && !dragged ? from?.() : undefined;
+    const frames = card
+      ? [{ clipPath: 'inset(0 round 28px 28px 0 0)' }, { clipPath: inset(card, el) }]
+      : isPhone()
+      ? [{ transform: `translateY(${dragged}px)` }, { transform: 'translateY(100%)' }]
+      : [{ opacity: 1 }, { opacity: 0, transform: 'scale(0.96)' }];
     el.classList.add('leaving');
-    el.animate(frames, { duration: isPhone() ? 260 : 160, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.close(), () => el.close());
+    el.animate(frames, { duration: card ? 340 : isPhone() ? 260 : 150, easing: EASE, fill: 'forwards' }).finished.then(() => el.close(), () => el.close());
   }
 
   function down(e: PointerEvent<HTMLDialogElement>) {

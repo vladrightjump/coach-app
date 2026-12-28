@@ -1,4 +1,5 @@
 import type { Exercise, Kind } from './types.ts';
+import { toKg, toPlates, weight, type Unit } from './units.ts';
 
 export type Item = {
   id: string;
@@ -27,10 +28,12 @@ export type Part = {
   minutes: number | null;
   score: Score;
   items: Item[];
+  /** Replaces the shared parts of the day for one person. */
+  own_day: boolean;
 };
 export type PartDraft = Omit<Part, 'id' | 'workspace_id'>;
 
-export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; done_at: string };
+export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string };
 export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; done_at: string };
 export type Feedback = { workspace_id: string; user_id: string; day: string; feel: number; energy: number; pain: string; note: string; sent_at: string };
 export type Best = { workspace_id: string; user_id: string; exercise_id: string; kg: number; updated_at: string };
@@ -38,12 +41,10 @@ export type Best = { workspace_id: string; user_id: string; exercise_id: string;
 export const FEEL = ['Very easy', 'Easy', 'About right', 'Hard', 'All out'];
 export const ENERGY = ['Empty', 'Low', 'Okay', 'Good', 'Full'];
 
-/** The nearest weight you can build with the usual plates. */
-export const toPlates = (kg: number) => Math.round(kg / 2.5) * 2.5;
-/** What someone should lift, or null when it depends on a best they haven't set. */
-export function target(item: Item, best: number | undefined): number | null {
+/** What someone should lift in kilograms, or null when it depends on a best they haven't set. */
+export function target(item: Item, best: number | undefined, unit: Unit = 'kg'): number | null {
   if (item.kg !== null) return item.kg;
-  return item.pct !== null && best ? toPlates((best * item.pct) / 100) : null;
+  return item.pct !== null && best ? toPlates((best * item.pct) / 100, unit) : null;
 }
 
 export function scheme(item: Item): string {
@@ -53,9 +54,9 @@ export function scheme(item: Item): string {
   return reps;
 }
 /** One line for an item, such as "5 × 5 at 80%" or "5 × 5 at 80 kg". */
-export function prescription(item: Item, best?: number): string {
-  const kg = target(item, best);
-  const load = kg !== null ? `${kg} kg` : item.pct !== null ? `${item.pct}%` : '';
+export function prescription(item: Item, best?: number, unit: Unit = 'kg'): string {
+  const kg = target(item, best, unit);
+  const load = kg !== null ? weight(kg, unit) : item.pct !== null ? `${item.pct}%` : '';
   return [scheme(item), load].filter(Boolean).join(scheme(item) ? ' at ' : '');
 }
 
@@ -83,8 +84,8 @@ export function parseLine(text: string): Line {
     line.pct = pct;
     return true;
   });
-  take(/(?:(?:\s|^)(?:at|@)\s*|\s|^|@)(\d{1,3}(?:[.,]\d{1,2})?)\s*kg\b/i, (m) => {
-    line.kg = number(m[1]!);
+  take(/(?:(?:\s|^)(?:at|@)\s*|\s|^|@)(\d{1,4}(?:[.,]\d{1,2})?)\s*(kg|lb)s?\b/i, (m) => {
+    line.kg = m[2]!.toLowerCase() === 'lb' ? toKg(number(m[1]!), 'lb') : number(m[1]!);
     if (line.kg) line.pct = null;
     return true;
   });
@@ -111,18 +112,20 @@ export function itemFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, li
 export const isLogged = (item: Item, exercise: Exercise | undefined) =>
   Boolean(item.sets) && (item.pct !== null || item.kg !== null || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps)));
 
-/** True when a part is in someone's plan. */
-export const isFor = (part: Part, userId: string, teams: { id: string; people: string[] }[] = []) =>
-  part.team_id ? teams.some((t) => t.id === part.team_id && t.people.includes(userId)) : part.user_id === null || part.user_id === userId;
+export const ownDay = (userId: string, day: string) => `${userId}|${day}`;
+/** True when a part is in someone's plan. On a day changed for them, the shared parts are not. */
+export const isFor = (part: Part, userId: string, teams: { id: string; people: string[] }[] = [], ownDays?: Set<string>) =>
+  part.user_id === null && ownDays?.has(ownDay(userId, part.day)) ? false : part.team_id ? teams.some((t) => t.id === part.team_id && t.people.includes(userId)) : part.user_id === null || part.user_id === userId;
 
 export const inOrder = (parts: Part[]) => parts.slice().sort((a, b) => a.day.localeCompare(b.day) || a.position - b.position || a.id.localeCompare(b.id));
 
-/** The best set of each day for one exercise, oldest first. */
-export function history(sets: SetLog[], exerciseId: string): { day: string; kg: number; reps: number }[] {
-  const days = new Map<string, { day: string; kg: number; reps: number }>();
+export type Top = { day: string; kg: number; reps: number; planned: number | null };
+/** The best set of each day for one exercise, oldest first, with what the plan asked for. */
+export function history(sets: SetLog[], exerciseId: string): Top[] {
+  const days = new Map<string, Top>();
   for (const s of sets) {
     if (s.exercise_id !== exerciseId) continue;
-    const now = { day: s.day, kg: s.kg ?? 0, reps: s.reps ?? 0 };
+    const now = { day: s.day, kg: s.kg ?? 0, reps: s.reps ?? 0, planned: s.planned_kg ?? null };
     const top = days.get(s.day);
     if (!top || now.kg > top.kg || (now.kg === top.kg && now.reps > top.reps)) days.set(s.day, now);
   }

@@ -1,14 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { createContext, use, useEffect } from 'react';
+import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
+import { createContext, use, useEffect, type ReactNode } from 'react';
 import { useMe } from '../lib/data.ts';
 import { useLeave } from '../lib/leave.ts';
+import { allowNotices, noticesAllowed } from '../lib/push.ts';
 import { keepSending, outboxFor } from '../lib/outbox.ts';
 import { useSession } from '../lib/session.ts';
+import { unread, useMessages, useReads } from '../lib/social.ts';
 import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { Questions } from './Questions.tsx';
 import { SignIn } from './SignIn.tsx';
 
 const MeContext = createContext<Me | null>(null);
@@ -25,19 +28,37 @@ export function Shell() {
   const leave = useLeave();
   const toast = useToast();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
 
   // A tab starts at its top. Opening an exercise keeps the place in the list.
   useEffect(() => scrollTo(0, 0), [path]);
 
+  // A tapped notice opens its page here, when the app is already open.
+  useEffect(() => {
+    const open = (e: MessageEvent) => {
+      const to: unknown = e.data?.open;
+      if (typeof to === 'string' && to.startsWith('/')) router.history.push(to);
+    };
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, [router]);
+
   const userId = me.data?.userId;
   useEffect(() => {
     if (!userId) return;
-    return keepSending(outboxFor(userId), client, () => toast({ text: "Something you logged wasn't saved. Your coach may have changed the plan." }));
+    return keepSending(outboxFor(userId), client, () => toast({ text: "Something you sent wasn't saved. Your coach may have changed the plan." }));
   }, [userId, client, toast]);
+
+  // Signing out forgets the phone, and browsers change the address now and then.
+  const settings = me.data?.settings;
+  const wants = Boolean(userId && settings && (settings.remind || settings.cheer_notes || settings.message_notes));
+  useEffect(() => {
+    if (wants && noticesAllowed()) void allowNotices();
+  }, [wants]);
 
   if (session === null) return <SignIn />;
   if (session === undefined || me.isPending) return <main className="gate"><Loading /></main>;
-  if (me.isError) return <main className="gate"><Failed retry={() => void me.refetch()} /></main>;
+  if (me.isError && !me.data) return <main className="gate"><Failed retry={() => void me.refetch()} /></main>;
   if (!me.data) {
     return (
       <main className="gate">
@@ -47,25 +68,48 @@ export function Shell() {
       </main>
     );
   }
-  const tabs = me.data.role === 'coach'
-    ? [{ to: '/plan', name: 'Plan', icon: 'today' }, { to: '/clients', name: 'Clients', icon: 'people' }, { to: '/exercises', name: 'Exercises', icon: 'weights' }, { to: '/you', name: 'You', icon: 'person' }] as const
-    : [{ to: '/today', name: 'Today', icon: 'today' }, { to: '/progress', name: 'Progress', icon: 'chart' }, { to: '/exercises', name: 'Exercises', icon: 'weights' }, { to: '/you', name: 'You', icon: 'person' }] as const;
-  const found = tabs.findIndex((t) => path === t.to || path.startsWith(`${t.to}/`));
-  // A coach's own training opens from the You tab.
-  const at = found < 0 ? tabs.length - 1 : found;
+  if (!me.data.asked) return <MeContext value={me.data}><Questions /></MeContext>;
+  const page = <main key={path}><Outlet /></main>;
   return (
     <MeContext value={me.data}>
       <div className="shell">
-        <nav className="seg" style={{ '--at': at } as React.CSSProperties} aria-label="Main">
-          {tabs.map((t) => (
-            <Link key={t.to} to={t.to} activeOptions={{ includeSearch: false }}>
-              <Icon name={t.icon} />
-              {t.name}
-            </Link>
-          ))}
-        </nav>
-        <main key={path}><Outlet /></main>
+        {me.data.role === 'coach' ? <CoachTabs path={path} me={me.data} /> : (
+          <Tabs path={path} icons tabs={[{ to: '/today', name: 'Today', icon: 'today' }, { to: '/group', name: 'Group', icon: 'group' }, { to: '/progress', name: 'Progress', icon: 'chart' }]} />
+        )}
+        {page}
       </div>
     </MeContext>
+  );
+}
+
+function CoachTabs({ path, me }: { path: string; me: Me }) {
+  const messages = useMessages(me);
+  const { reads } = useReads(me);
+  const news = unread(messages.data, reads, me).size;
+  // A day opens from the plan, and a coach's own training from the You tab.
+  const at = path === '/day' ? '/plan' : path === '/today' || path === '/group' ? '/you' : path;
+  return (
+    <Tabs path={at} tabs={[
+      { to: '/plan', name: 'Plan', icon: 'today' },
+      { to: '/clients', name: 'Clients', icon: 'people' },
+      { to: '/exercises', name: 'Exercises', icon: 'weights' },
+      { to: '/inbox', name: 'Inbox', icon: 'chat', extra: news > 0 && <span className="number" aria-label={`${news} new`}>{news}</span> },
+      { to: '/you', name: 'You', icon: 'person' },
+    ]} />
+  );
+}
+
+type Tab = { to: string; name: string; icon: Parameters<typeof Icon>[0]['name']; extra?: ReactNode };
+function Tabs({ tabs, path, icons = false }: { tabs: Tab[]; path: string; icons?: boolean }) {
+  const at = tabs.findIndex((t) => path === t.to || path.startsWith(`${t.to}/`));
+  return (
+    <nav className={`seg ${icons ? 'icons' : ''}`} data-none={at < 0} style={{ '--at': Math.max(0, at), '--n': tabs.length } as React.CSSProperties} aria-label="Main">
+      {tabs.map((t, i) => (
+        <Link key={t.to} to={t.to} activeOptions={{ includeSearch: false }} aria-current={i === at ? 'page' : undefined}>
+          <Icon name={t.icon} />
+          <span>{t.name}{t.extra}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }

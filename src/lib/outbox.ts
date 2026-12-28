@@ -10,6 +10,7 @@ export const KEYS = {
   part_logs: ['part_id', 'user_id'],
   feedback: ['workspace_id', 'user_id', 'day'],
   best_lifts: ['workspace_id', 'user_id', 'exercise_id'],
+  messages: ['id'],
 } as const;
 export type Table = keyof typeof KEYS;
 export type Row = Record<string, unknown>;
@@ -92,16 +93,27 @@ export class Outbox {
   }
 }
 
+/** Asks the server to tell the other person's phone. The thing itself is already saved, so a failure stays quiet. */
+export const notify = (body: Record<string, string>) => void supabase.functions.invoke('notify', { body }).catch(() => undefined);
+
 async function send(op: Op): Promise<Result> {
   const table = supabase.from(op.table);
+  if (op.table === 'messages') {
+    // The server sets the time. An answer that got lost means the message is already there.
+    const { created_at: _, ...row } = op.row;
+    const { error, status } = await table.insert(row);
+    if (error && error.code !== '23505') return outcome(status);
+    notify({ kind: 'message', id: String(row.id) });
+    return 'sent';
+  }
   const res =
     op.kind === 'save'
       ? await table.upsert(op.row, { onConflict: KEYS[op.table].join(',') })
       : await table.delete().match(Object.fromEntries(KEYS[op.table].map((k) => [k, op.row[k]])));
-  if (!res.error) return 'sent';
-  // No answer, a server problem, an expired sign-in or too many requests: worth another try.
-  return res.status === 0 || res.status >= 500 || res.status === 401 || res.status === 429 ? 'later' : 'refused';
+  return res.error ? outcome(res.status) : 'sent';
 }
+/** No answer, a server problem, an expired sign-in or too many requests: worth another try. */
+const outcome = (status: number): Result => (status === 0 || status >= 500 || status === 401 || status === 429 ? 'later' : 'refused');
 
 const boxes = new Map<string, Outbox>();
 /** One per person, so one phone can hold two accounts without mixing them up. */

@@ -6,8 +6,8 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[] } & Record<Results, Row[]>;
-const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members'] as const;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean } & Record<Results, Row[]>;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days'] as const;
 type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
@@ -30,6 +30,14 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     best_lifts: [],
     teams: [],
     team_members: [],
+    messages: [],
+    message_reads: [],
+    settings: [],
+    intake: [],
+    coach_notes: [],
+    own_days: [],
+    group: [],
+    asked: true,
     exercises: [
       named('e1', 'Back Squat', 'strength', 'barbell', ['BS', 'genuflexiuni']),
       named('e2', 'Front Squat', 'strength', 'barbell', ['FS']),
@@ -39,7 +47,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     ],
     videos: [{ id: 'v1', exercise_id: 'e1', youtube_id: 'aaaaaaaaaaa', title: 'How to back squat', start_seconds: 0, position: 1, checked_at: now, unavailable: false }],
     invites: [],
-    people: [{ user_id: 'user-1', name: 'Ana', role: 'coach', joined_at: now }, { user_id: 'user-2', name: 'Mihai', role: 'client', joined_at: now }],
+    people: [{ user_id: 'user-1', name: 'Ana', role: 'coach', level: 1, joined_at: '2026-01-01T00:00:00Z' }, { user_id: 'user-2', name: 'Mihai', role: 'client', level: 1, joined_at: '2026-01-02T00:00:00Z' }],
   };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
@@ -93,13 +101,33 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       state.member = true;
       return json(route, 'ws-1');
     }
+    if (path === '/functions/v1/notify') return json(route, { ok: true });
+    if (path === '/rest/v1/rpc/group_results') return json(route, state.group);
+    if (path === '/rest/v1/rpc/cheer') {
+      Object.assign(state.group.find((p) => p.user_id === body.person)!, { cheered: body.on });
+      return json(route, null);
+    }
+    if (path === '/rest/v1/rpc/plan_own_day') {
+      state.own_days.push({ workspace_id: 'ws-1', user_id: body.person, day: body.on_day });
+      (body.parts as Row[]).forEach((p, i) => state.workout_parts.push({ ...p, id: `own-${i}`, workspace_id: 'ws-1', user_id: body.person, team_id: null, day: body.on_day, own_day: true, archived_at: null }));
+      return json(route, null);
+    }
+    if (path === '/rest/v1/rpc/end_own_day') {
+      state.own_days.splice(0);
+      state.workout_parts.filter((p) => p.own_day).forEach((p) => (p.archived_at = now));
+      return json(route, null);
+    }
     if (path === '/rest/v1/rpc/create_invite') {
       state.invites.push({ id: 'i1', name: body.person, expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString() });
       return json(route, 'a'.repeat(64));
     }
     if (path === '/rest/v1/members') {
+      if (method === 'PATCH') {
+        const person = state.people.find((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', ''))!;
+        return give([Object.assign(person, body)]);
+      }
       if (method === 'DELETE') return give(state.people.splice(1, 1));
-      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching" } }] : []);
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: now }] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') return give(method === 'DELETE' ? state.invites.splice(0, 1) : state.invites);
@@ -116,7 +144,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         });
       if (method === 'POST') {
         const sent = (Array.isArray(body) ? body : [body]) as Row[];
-        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...b }));
+        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: new Date().toISOString() } : {}), ...b }));
         for (const m of made as Row[]) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
           if (old >= 0) rows[old] = m;
