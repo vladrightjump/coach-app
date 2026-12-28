@@ -58,7 +58,6 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       .map((p) => ({ key: p.id, copy: newId(), part: p, draft: { ...draftOf(p), name: ownName(p) } })),
   );
   const [cards, setCards] = useState(start);
-  const [open, setOpen] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
@@ -86,7 +85,6 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     const key = newId();
     const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
     setCards((old) => [...old, { key, copy: key, part: null, draft: { user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', items: [], own_day: isOwn } }]);
-    setOpen(null);
     setFresh(key);
   }
   /** Changes places with the section above or below that can also move. Equal positions are numbered again first. */
@@ -177,7 +175,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           {here.map((c) => (
             <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`}>
               {canEdit(c.draft)
-                ? <Section value={c.draft} fresh={fresh === c.key} open={open} onOpen={setOpen} onChange={edit(c)} onMore={() => setSettings(c.key)} />
+                ? <Section value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} />
                 : (
                   <>
                     <div className="section-top"><h2>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>

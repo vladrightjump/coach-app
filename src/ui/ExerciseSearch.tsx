@@ -21,6 +21,8 @@ type Props = {
   /** Shows the label inside the empty field instead of above it. */
   compact?: boolean;
   autoFocus?: boolean;
+  /** Lists exercises of the same kind before anything is typed. */
+  browse?: boolean;
 };
 
 const indexes = new WeakMap<Exercise[], Index<Exercise>>();
@@ -32,7 +34,7 @@ function indexOf(library: Exercise[]) {
 }
 
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, compact = false, autoFocus = false }: Props) {
+export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, compact = false, autoFocus = false, browse = false }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -40,7 +42,8 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   const index = indexOf(library);
   const save = useSaveExercise(create?.ws ?? '');
   const line = useMemo(() => parseLine(text), [text]);
-  const found = useMemo(() => (line.query ? search(index, line.query).slice(0, 6) : []), [index, line.query]);
+  const kind = create?.kind;
+  const found = useMemo(() => (line.query ? search(index, line.query).slice(0, browse ? 20 : 6) : browse ? library.filter((e) => e.kind === kind).toSorted((a, b) => Number(b.hasVideo) - Number(a.hasVideo)).slice(0, 20) : []), [index, line.query, library, browse, kind]);
   const known = found.some((e) => e.name.toLowerCase() === line.query.toLowerCase());
   const canCreate = Boolean(create && line.query.length > 1 && !known);
   const count = found.length + (canCreate ? 1 : 0);
@@ -61,7 +64,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   function keys(e: KeyboardEvent) {
     if (e.key === 'Enter') {
       e.preventDefault(); // Enter picks a suggestion here. It doesn't save the form.
-      if (count) choose(at);
+      if (count && line.query) choose(at);
     } else if (e.key === 'Escape' && text) {
       e.preventDefault();
       e.stopPropagation();
@@ -74,7 +77,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   return (
     <div className="picker">
       <label className={compact ? 'hide' : 'field'} htmlFor={id}>{label}</label>
-      <input id={id} className="in" type="text" role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-activedescendant={count ? `${id}-${at}` : undefined} aria-autocomplete="list"
+      <input id={id} ref={(el) => { if (autoFocus) el?.setAttribute('autofocus', ''); /* A dialog looks for this when it opens. */ }} className="in" type="text" role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-activedescendant={count ? `${id}-${at}` : undefined} aria-autocomplete="list"
         value={text} placeholder={compact && !here ? label : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
         onChange={(e) => { setText(e.target.value); setAt(0); save.reset(); }} onKeyDown={keys} />
       {hint && !count && <small className="muted">{hint}</small>}
@@ -86,7 +89,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
             <li key={e.id} id={`${id}-${i}`} role="option" aria-selected={i === at} onPointerDown={(ev) => ev.preventDefault()} onClick={() => choose(i)}>
               <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" />}</span>
               <b>{e.name}</b>
-              <span className="muted detail">{(line.sets || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
+              <span className="muted detail">{(create || line.sets || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
             </li>
           );
         })}

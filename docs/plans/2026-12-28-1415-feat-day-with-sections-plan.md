@@ -15,7 +15,7 @@ Vlad finds workouts hard to edit: every card looks like one exercise, and a card
 ## Requirements
 
 - R1 A section is called by its kind (Warm-up, Strength...) unless the coach names it. Parts saved earlier with the name of their first exercise show the kind too, without a migration. Timed parts keep their name, because results are compared by it.
-- R2 An exercise is one line. A tap opens sets, reps, load and rest there, with up, down and delete. Delete can be undone.
+- R2 An exercise is a card with sets, reps, rest and weight (% of best or kg) always visible, plus up and delete. Delete can be undone. (Changed after Vlad tried it: one line that opened on a tap hid too much.)
 - R3 "Add an exercise" stays in every section and keeps the cursor, so several go in one after another.
 - R4 Name, kind, minutes, time, day, copy, order and delete are behind the section's three dots.
 - R5 One Done for the day. Nothing reaches clients before it. A section without content isn't saved, and a saved one that was emptied goes away.

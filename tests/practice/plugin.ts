@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Page, Route } from '@playwright/test';
+import type { Plugin } from 'vite';
+import { addDays, today, weekOf } from '../../src/lib/days.ts';
+import { serve, type State } from '../e2e/server.ts';
+
+const HOST = 'https://practice.supabase.co';
+const HERE = '/practice-api';
+
+/** Runs in the page before the app: sends its calls to this computer and signs in. */
+const start = () => `
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    if (!request.url.startsWith('${HOST}')) return real(input, init);
+    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text();
+    return real(request.url.replace('${HOST}', '${HERE}'), { method: request.method, headers: request.headers, body });
+  };
+  // Phones on the same Wi-Fi open this without https, where browsers leave this out.
+  crypto.randomUUID ??= () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
+  localStorage.setItem('sb-practice-auth-token', ${JSON.stringify(JSON.stringify(session))});
+`;
+const token = `e30.${Buffer.from(JSON.stringify({ sub: 'user-1', exp: 4102444800 })).toString('base64url')}.sig`;
+const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'coach@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
+
+type Handler = (route: Route) => Promise<unknown>;
+/** The stand-in server of the browser tests, without a browser. */
+async function standIn(): Promise<{ state: State; answer: Handler }> {
+  let answer: Handler | undefined;
+  const page = { on: () => page, route: async (where: string, handler: Handler) => { if (where.includes('supabase')) answer = handler; } };
+  const state = await serve(page as unknown as Page, 'coach');
+  return { state, answer: answer! };
+}
+
+/** The real starter list, as the SQL in supabase/seed makes it, without the instructions. */
+const starters = () => (JSON.parse(readFileSync(new URL('./exercises.json', import.meta.url), 'utf8')) as Record<string, unknown>[]).map((e, i) => ({ ...e, id: `s${i}`, instructions: '', archived_at: null }));
+
+/** This week and the next, written like a coach would. */
+function fill(state: State) {
+  const idOf = (name: string) => state.exercises.find((e) => e.name === name)?.id;
+  let n = 0;
+  const item = (name: string, sets: number | null, reps: string, load: { pct?: number; kg?: number } = {}, rest: number | null = null) => {
+    const exercise_id = idOf(name);
+    if (!exercise_id) throw new Error(`${name} isn't in the starter list`);
+    return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest };
+  };
+  const part = (day: string, position: number, kind: string, minutes: number, items: object[], more = {}) =>
+    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Easy and core' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
+  const monday = weekOf(today())[0]!;
+  for (const start of [monday, addDays(monday, 7)]) {
+    part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
+    part(start, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 80 }, 120), item('Romanian Deadlift', 3, '8', { kg: 60 }, 90), item('Pull-Up', 4, '8')]);
+    part(start, 3, 'engine', 20, [item('Wall Ball', 4, '25', { kg: 9 })], { score: 'time', note: '1 km run between rounds' });
+    part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
+    part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);
+    part(addDays(start, 4), 1, 'easy', 40, [item('Plank', 3, '45 s')], { note: 'Easy run, you can still talk' });
+  }
+  state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
+  for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
+}
+
+const read = async (req: IncomingMessage) => {
+  const all: Buffer[] = [];
+  for await (const piece of req) all.push(piece as Buffer);
+  return Buffer.concat(all).toString();
+};
+
+/** The app with made-up data, for trying changes. A restart brings the first data back. */
+export function practice(): Plugin {
+  return {
+    name: 'practice',
+    transformIndexHtml: () => [{ tag: 'script', children: start(), injectTo: 'head-prepend' }],
+    async configureServer(server) {
+      const { state, answer } = await standIn();
+      state.exercises = starters();
+      state.videos = [];
+      fill(state);
+      server.middlewares.use(HERE, async (req: IncomingMessage, res: ServerResponse) => {
+        const body = await read(req);
+        const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body || null, postDataJSON: () => JSON.parse(body) as unknown };
+        const fulfill = async ({ status = 200, json }: { status?: number; json?: unknown }) => {
+          res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(json ?? null));
+        };
+        try {
+          await answer({ request: () => request, fulfill, abort: async () => void res.destroy() } as unknown as Route);
+        } catch (e) {
+          server.config.logger.error(String(e));
+          res.writeHead(500, { 'content-type': 'application/json' }).end('{"message":"practice failed"}');
+        }
+      });
+    },
+  };
+}

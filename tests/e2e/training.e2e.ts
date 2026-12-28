@@ -29,6 +29,13 @@ function plan(state: State) {
 test.beforeEach(({ page }) => page.clock.install({ time: NOW }));
 
 const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+/** Phones look for an exercise in a sheet, laptops right in the section. */
+async function find(page: Page, name: string) {
+  if (phone()) await section(page, name).getByRole('button', { name: 'Add an exercise' }).click();
+  const box = page.getByRole('combobox', { name: 'Add an exercise' });
+  await expect(box).toBeFocused();
+  return box;
+}
 const card = (page: Page, name: string | RegExp) => page.locator('a.part').filter({ hasText: name });
 
 test('a coach writes several exercises in one section, then copies the week', async ({ page }) => {
@@ -39,27 +46,37 @@ test('a coach writes several exercises in one section, then copies the week', as
   await shot(page, 'day-empty');
   await page.getByRole('button', { name: 'Strength' }).click();
   const strength = section(page, 'Strength');
-  const add = strength.getByRole('combobox', { name: 'Add an exercise' });
-  await expect(add).toBeFocused();
+  if (phone()) {
+    await find(page, 'Strength');
+    await expect(page.getByRole('option', { name: /Front Squat/ })).toBeVisible();
+    await shot(page, 'day-find');
+    await page.getByRole('button', { name: 'Close' }).click();
+  }
+  let add = await find(page, 'Strength');
   await add.fill('back sqaut 5x5 80%');
-  await expect(strength.getByRole('option').first()).toContainText('5 × 5 at 80%');
+  await expect(page.getByRole('option').first()).toContainText('5 × 5 at 80%');
   await shot(page, 'day-type');
   await add.press('Enter');
-  // The field is ready for the next one.
-  await expect(add).toBeFocused();
-  await expect(add).toHaveValue('');
+  // A laptop is ready for the next one at once.
+  if (!phone()) await expect(add).toHaveValue('');
+  else await expect(page.getByRole('dialog')).toHaveCount(0);
+  add = await find(page, 'Strength');
   await add.fill('zercher carry 3x40m');
-  await strength.getByRole('option', { name: /Create/ }).click();
-  const row = strength.getByRole('button', { name: 'Back Squat 5 × 5 at 80%' });
-  await row.click();
-  await expect(row).toHaveAttribute('aria-expanded', 'true');
-  await strength.getByLabel('Rest, s').fill('120');
-  await strength.getByLabel('Load', { exact: true }).fill('75');
+  await page.getByRole('option', { name: /Create/ }).click();
+  // Everything about an exercise is on its card, without a tap.
+  const squat = strength.getByRole('listitem').filter({ hasText: 'Back Squat' });
+  await expect(squat.getByLabel('Sets')).toHaveValue('5');
+  await expect(squat.getByLabel('Reps')).toHaveValue('5');
+  await expect(squat.getByLabel('Weight', { exact: true })).toHaveValue('80');
+  await expect(squat.getByRole('button', { name: 'Delete Back Squat' })).toBeVisible();
+  await squat.getByRole('button', { name: 'kilograms' }).click();
+  await squat.getByLabel('Weight', { exact: true }).fill('60');
+  await squat.getByRole('button', { name: '% of best' }).click();
+  await squat.getByLabel('Weight', { exact: true }).fill('75');
+  await squat.getByLabel('Rest, s').fill('120');
+  await expect(strength.getByRole('listitem')).toHaveCount(2);
   await shot(page, 'day-row');
   await noSideScroll(page);
-  // The names of the exercises stand under each other with the name of the section.
-  const left = async (l: ReturnType<Page['locator']>) => Math.round((await l.boundingBox())!.x);
-  expect(await left(strength.getByRole('listitem').first().locator('b'))).toBe(await left(strength.getByRole('heading')));
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
   await expect(card(page, 'Strength')).toContainText('5 × 5 at 75%');
@@ -83,11 +100,9 @@ test('a coach moves, deletes and orders exercises, and can undo', async ({ page 
   await card(page, 'Strength').click();
   const strength = section(page, 'Strength');
   await expect(strength.getByRole('listitem')).toHaveText([/^Back Squat/, /^Front Squat/]);
-  await strength.getByRole('button', { name: /^Back Squat/ }).click();
-  await expect(strength.getByRole('button', { name: 'Move Back Squat up' })).toBeDisabled();
-  await strength.getByRole('button', { name: 'Move Back Squat down' }).click();
+  await strength.getByRole('button', { name: 'Move Front Squat up' }).click();
   await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
-  await strength.getByRole('button', { name: 'Delete' }).click();
+  await strength.getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(strength.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
@@ -115,8 +130,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await sheet.getByLabel('Name').fill('Race pace');
   await sheet.getByRole('button', { name: 'Move up' }).click();
   await expect(page.locator('.sections > section h2')).toHaveText(['Warm-up', 'Race pace', 'Strength']);
-  await section(page, 'Strength').getByRole('button', { name: /^Back Squat/ }).click();
-  await section(page, 'Strength').getByRole('button', { name: 'Delete' }).click();
+  await section(page, 'Strength').getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(sheet).toHaveCount(0);
   await shot(page, 'day-away');
   await page.getByRole('button', { name: 'Done' }).click();
@@ -166,8 +180,9 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
   await expect(page.getByRole('heading', { name: 'Wednesday, Morning group' })).toBeVisible();
   await page.getByRole('button', { name: 'Engine' }).click();
-  await page.getByRole('combobox').fill('wall ball 5x20');
-  await page.getByRole('combobox').press('Enter');
+  const add = await find(page, 'Engine');
+  await add.fill('wall ball 5x20');
+  await add.press('Enter');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(card(page, /Wall Ball.*5 × 20/)).toBeVisible();
   expect(state.workout_parts[0]).toMatchObject({ team_id: state.teams[0]!.id, user_id: null });
@@ -301,8 +316,7 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Wednesday, only Mihai' })).toBeVisible();
   await shot(page, 'day');
   await noSideScroll(page);
-  await page.getByRole('button', { name: /^Back Squat/ }).click();
-  await page.getByLabel('Load', { exact: true }).fill('60');
+  await section(page, 'Strength').getByLabel('Weight', { exact: true }).fill('60');
   if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
   const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
   await expect(seen.getByText('42.5')).toBeVisible();
@@ -343,8 +357,9 @@ test('a coach writes a whole day for everyone and undoes it', async ({ page }) =
   const state = await serve(page, 'coach');
   await signIn(page, `/day?day=${DAY}`);
   await page.getByRole('button', { name: 'Strength' }).click();
-  await page.getByRole('combobox').fill('back squat 5x5 80%');
-  await page.getByRole('combobox').press('Enter');
+  const add = await find(page, 'Strength');
+  await add.fill('back squat 5x5 80%');
+  await add.press('Enter');
   await page.getByRole('button', { name: 'Easy and core', exact: true }).click();
   await section(page, 'Easy and core').getByRole('button', { name: 'Add a note' }).click();
   await page.getByLabel('Note for Easy and core').fill('10 min walk');

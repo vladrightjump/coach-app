@@ -9,6 +9,8 @@ npm install
 npm run dev
 ```
 
+`npm run practice` starts it with made-up data and without sign-in, for trying changes. It never talks to the real app. Phones on the same Wi-Fi can open the Network address it prints, and a restart brings the first data back.
+
 `.env` holds the address and the publishable key of the Supabase project. Both are public by design: row level security in the database decides who can see what. Never put a secret key in this repository.
 
 ## Checks
