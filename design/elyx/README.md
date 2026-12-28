@@ -2,7 +2,9 @@
 
 The approved Stack design, as an [Elyx](https://elyx.design/) project. Open this folder in the Elyx app.
 
-Start with the flows in `design/flows/`. Each one shows the screens in order, with arrows and a note on how each step moves:
+`design/overview.elyx` is a table of who the app is for, what works in it today and what doesn't yet. Update it when the app changes.
+
+Then see the flows in `design/flows/`. Each one shows the screens in order, with arrows and a note on how each step moves:
 
 - `clientFirstDay.elyx`: from the coach's link to the first workout
 - `clientTrainingDay.elyx`: log sets, rest, save a time, tell the coach

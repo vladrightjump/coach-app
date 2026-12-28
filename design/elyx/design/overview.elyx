@@ -1,0 +1,764 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/typography.elyx" as typography
+import "design/blocks/stepNote.elyx" as note
+
+// What the app is, for whom, and what works in it today. Checked against the live app on 28 December 2026.
+export overview = frame {
+  left: 0px,
+  top: 0px,
+  width: 1328px,
+  layout: {stack: {direction: .column, item-gap: 72px}},
+  fill: colors.theme.ground,
+  padding: 64px,
+  children: [pageName, audience, today, next],
+
+  pageName = frame : note.flowTitle {
+    width: 1200px,
+
+    title {
+      contents: "Who it is for and what it does"
+    }
+
+    about {
+      contents: "A training app for a coach and the people they train. It is private: only someone with a link from the coach can join."
+    }
+  }
+
+  audience = frame {
+    width: 1200px,
+    layout: {stack: {direction: .column, item-gap: 28px}},
+    children: [heading, people],
+
+    heading = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Who it is for",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      about = text {
+        width: 760px,
+        fill: colors.theme.text-muted,
+        contents: "Two kinds of people use it.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+
+    people = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column}},
+      children: [columns, row1, row2],
+
+      columns = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.text, sides: .bottom},
+        padding: [0px, 0px, 12px],
+        children: [first, second, third],
+
+        first = text {
+          width: 220px,
+          fill: colors.theme.text-muted,
+          contents: "Who",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        second = text {
+          width: 360px,
+          fill: colors.theme.text-muted,
+          contents: "Right now",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        third = text {
+          width: 556px,
+          fill: colors.theme.text-muted,
+          contents: "What they need it for",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+      }
+
+      row1 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 220px,
+          fill: colors.theme.text,
+          contents: "Coach",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Vlad",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 556px,
+          fill: colors.theme.text,
+          contents: "Write the training for everyone in one place, then see who did it and how it went.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row2 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 220px,
+          fill: colors.theme.text,
+          contents: "Client",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Friends, and a few clients Vlad knows",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 556px,
+          fill: colors.theme.text,
+          contents: "Open the phone, see today's workout, log it, and tell the coach how it felt.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+  }
+
+  today = frame {
+    width: 1200px,
+    layout: {stack: {direction: .column, item-gap: 28px}},
+    children: [heading, functions],
+
+    heading = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "What works today",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      about = text {
+        width: 760px,
+        fill: colors.theme.text-muted,
+        contents: "Everything here is in the live app, checked in its code on 28 December 2026.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+
+    functions = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column}},
+      children: [columns, row1, row2, row3, row4, row5, row6, row7, row8, row9],
+
+      columns = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.text, sides: .bottom},
+        padding: [0px, 0px, 12px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text-muted,
+          contents: "Part of the app",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text-muted,
+          contents: "Client",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text-muted,
+          contents: "Coach",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+      }
+
+      row1 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Getting in",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Joins with a personal link, using Google or an email and password.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Invites someone by name and sends the link. It works once, for 14 days, and can be renewed or cancelled.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row2 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Weekly plan",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Sees each day of the week, with percentages already turned into their own kilograms.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Writes parts for everyone, a team or one person. Sets the exercises, sets, reps, load, rest and minutes. Copies last week.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row3 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Training",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Logs the weight and reps of every set, with a rest timer, or saves a time. What they log is kept if the connection drops.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Can train too. Their own plan and logging open from the You tab.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row4 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Feedback",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Says how the day felt, their energy, any pain, and leaves a note.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Reads it on the client's page, next to what they did that day.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row5 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Progress",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Sees each lift over time and sets their best lifts.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Sees the same for every client, and who has trained this week.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row6 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Exercises",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Searches the library, plays the video and reads the notes.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Adds, edits and deletes exercises and their YouTube videos. The library started with 909.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row7 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "Teams",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Gets the workouts of every team they are in. Teammates don't see each other's results.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Makes a team, picks who is in it and writes one week for all of them.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row8 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "People",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text-muted,
+          contents: "Nothing to do",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "Sees everyone in one list, also those who haven't joined yet. Can remove a client, and their results are kept.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row9 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second, third],
+
+        first = text {
+          width: 180px,
+          fill: colors.theme.text,
+          contents: "On the phone",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 462px,
+          fill: colors.theme.text,
+          contents: "Goes on the home screen like an app. Follows the phone's light or dark setting.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        third = text {
+          width: 494px,
+          fill: colors.theme.text,
+          contents: "The same, and the full week side by side on a computer.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+  }
+
+  next = frame {
+    width: 1200px,
+    layout: {stack: {direction: .column, item-gap: 28px}},
+    children: [heading, missing],
+
+    heading = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Not in the app yet",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      about = text {
+        width: 760px,
+        fill: colors.theme.text-muted,
+        contents: "So nobody mistakes a drawing for something that works.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+
+    missing = frame {
+      width: 1200px,
+      layout: {stack: {direction: .column}},
+      children: [columns, row1, row2, row3, row4, row5],
+
+      columns = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.text, sides: .bottom},
+        padding: [0px, 0px, 12px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text-muted,
+          contents: "What",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text-muted,
+          contents: "Where it stands",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+      }
+
+      row1 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "New password link",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text,
+          contents: "Built, but not switched on. It waits for Vlad's yes.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row2 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Messages and replies to feedback",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text,
+          contents: "Designed in the flows, not built.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row3 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Group results",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text,
+          contents: "Designed in the flows, not built.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row4 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Questions when someone joins",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text,
+          contents: "Designed in the flows, not built.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+
+      row5 = frame {
+        width: 1200px,
+        layout: {stack: {item-gap: 32px}},
+        border: {color: colors.theme.line, sides: .bottom},
+        padding: [18px, 0px],
+        children: [first, second],
+
+        first = text {
+          width: 360px,
+          fill: colors.theme.text,
+          contents: "Payments",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        second = text {
+          width: 808px,
+          fill: colors.theme.text,
+          contents: "Left out on purpose for now.",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+  }
+}
