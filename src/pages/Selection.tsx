@@ -80,7 +80,7 @@ export function SelectionBar({ chosen, month, to, choices, onStop }: Props) {
   const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
 
   function copy() {
-    setCopied({ ws: me.workspaceId, sections: loosen(chosen, first!) });
+    setCopied({ ws: me.workspaceId, sections: loosen(chosen, first!, true) });
     onStop();
     focusSoon('.paste');
   }

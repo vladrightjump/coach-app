@@ -12,11 +12,12 @@ import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
 import { useBody } from '../lib/social.ts';
 import { usualScore } from '../lib/scores.ts';
+import { inWords, teamsOf } from '../lib/shared.ts';
 import { changeVersion, freshVersions, hasVersions, inVersion, MAIN, versionName, versionsOf } from '../lib/versions.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { amountOfSet, finished, inOrder, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -69,8 +70,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const teamId = team?.id ?? null;
   const isOwn = who !== null && ownDays.has(ownDay(who, day));
   /** For one person every part can change. Shared parts then become their own. */
-  const canEdit = (p: Pick<Part, 'user_id' | 'team_id'>) => who !== null || (p.user_id === null && p.team_id === teamId);
-  const isShown = (p: Part) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId));
+  const canEdit = (p: Pick<Part, 'user_id' | 'team_id' | 'also_teams'>) => who !== null || inPlanOf(p, { user_id: null, team_id: teamId });
+  const isShown = (p: Part) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || inPlanOf(p, { user_id: null, team_id: teamId })));
   const [start] = useState<Card[]>(() =>
     all
       .filter(isShown)
@@ -108,7 +109,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   /** As it is saved, not as it is typed. A coach sees everything at once. */
   const later = person?.role === 'coach' ? '' : laterWords(all.filter(isShown));
   /** Shared sections belong to more people, so they are shown in the plan they are in. */
-  const waiting = all.filter((p) => p.user_id === who && p.team_id === teamId && isShown(p) && isHidden(p)).map((p) => p.id);
+  const waiting = all.filter((p) => inPlanOf(p, { user_id: who, team_id: teamId }) && isShown(p) && isHidden(p)).map((p) => p.id);
   const isHere = (c: Card) => c.draft.day === day;
   const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
   const here = cards.filter(isHere);
@@ -170,12 +171,13 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   function copy(c: Card) {
     const key = newId();
     const forOne = who !== null;
-    setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })), versions: freshVersions(c.draft.versions) } }]);
+    setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null, also_teams: [] } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })), versions: freshVersions(c.draft.versions) } }]);
   }
   function remove(c: Card) {
     setSettings(null);
     setCards((old) => old.filter((x) => x.key !== c.key));
-    toast({ text: `${titleOf(c.draft)} deleted`, undo: () => setCards((old) => [...old, c].sort(byPosition)) });
+    const shared = c.draft.also_teams?.length ? ` for ${inWords(teamsOf(c.draft, teams).map((t) => t.name))}` : '';
+    toast({ text: `${titleOf(c.draft)} deleted${shared}`, undo: () => setCards((old) => [...old, c].sort(byPosition)) });
   }
 
   const failed = (e: unknown) => toast({ text: explain(e) });
@@ -194,7 +196,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     const split = [...edited, ...gone].some(isShared);
     const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));
     const write = kept.filter((c) => joins(c) || (edited.includes(c) && !isShared(c)));
-    const parts = write.map((c) => ({ id: isShared(c) ? c.copy : c.key, draft: { ...finished(c.draft), ...(joins(c) ? { user_id: who, team_id: null, own_day: true } : {}) } }));
+    const parts = write.map((c) => ({ id: isShared(c) ? c.copy : c.key, draft: { ...finished(c.draft), ...(joins(c) ? { user_id: who, team_id: null, also_teams: [], own_day: true } : {}) } }));
     const hide = gone.filter((c) => !isShared(c)).map((c) => c.key);
     const back: DaySave = {
       parts: write.filter((c) => c.part && !isShared(c)).map((c) => ({ id: c.key, draft: draftOf(c.part!) })),
@@ -250,7 +252,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           {here.map((c, n) => (
             <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`} data-key={canEdit(c.draft) ? c.key : undefined} data-held={held === c.key}>
               {canEdit(c.draft)
-                ? <Section letter={letterOf(n)} value={c.draft} version={versionOf(c)} onVersion={openVersion(c.key)} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} onReady={() => setChoosing({ key: c.key })}
+                ? <Section letter={letterOf(n)} value={c.draft} version={versionOf(c)} onVersion={openVersion(c.key)} team={teamId} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} onReady={() => setChoosing({ key: c.key })}
                     handle={mine.length > 1 && <button type="button" className="ic handle" aria-label={`Move ${titleOf(c.draft)}. Drag it, or use the arrow keys`} {...handle(c.key)}><Icon name="grip" /></button>} />
                 : (
                   <>
@@ -323,7 +325,7 @@ function Preview({ names, titled, later, day, shown, all, person, team, members,
   const reader = person ?? readers.find((m) => m.user_id === picked) ?? null;
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);
   const body = useBody(me.workspaceId, reader?.user_id ?? null).data;
-  const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || p.team_id === team?.id))) : [];
+  const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || inPlanOf(p, together.target)))) : [];
   const parts = inOrder([...shown, ...extra]);
   const others = members.filter((m) => m.role === 'client' && ownDays.has(ownDay(m.user_id, day)));
   return (

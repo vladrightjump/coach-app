@@ -167,3 +167,62 @@ test('a coach reads results by version, also of one that is gone', async ({ page
   await expect(sheet(page)).toContainText('Version: Easier');
   await expect(sheet(page).getByRole('table', { name: 'Front Squat' })).toContainText('5 × 32 kg');
 });
+
+test('one section is for two teams, and a change is for both', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  for (const [id, name] of [['t1', 'Morning'], ['t2', 'Evening']]) state.teams.push({ id, workspace_id: 'ws-1', name, archived_at: null });
+  state.team_members.push({ workspace_id: 'ws-1', team_id: 't1', user_id: 'user-2' }, { workspace_id: 'ws-1', team_id: 't2', user_id: 'user-2' });
+  state.workout_parts.push(part('p1', { team_id: 't1', versions: [], day: LAST }), part('p2', { name: 'For all', versions: [], day: LAST, position: 2 }), part('p3', { name: 'Own', team_id: 't2', versions: [], day: LAST, position: 3 }));
+  await signIn(page, `/day?day=${LAST}&who=t1`);
+  await page.getByRole('button', { name: 'More for Squats' }).click();
+  await sheet(page).getByRole('button', { name: 'Also for Only Morning' }).click();
+  await expect(sheet(page).getByRole('switch', { name: 'Morning' })).toBeDisabled();
+  await sheet(page).getByRole('switch', { name: 'Evening' }).check();
+  await expect(sheet(page)).toContainText('1 person');
+  await shot(page, 'also-for');
+  await done(page).last().click();
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('region', { name: 'Squats' })).toContainText('Also for Evening');
+  await done(page).first().click();
+  await expect.poll(() => saved(state).also_teams).toEqual(['t2']);
+  // The other team has it now, with a mark, and can change it.
+  await page.goto(`/plan?day=${LAST}&who=t2`);
+  const squats = page.locator('.week').getByRole('link', { name: /Squats/ });
+  await expect(squats).toContainText('Also for Morning');
+  await expect(squats.getByRole('img', { name: 'For several teams' })).toBeVisible();
+  await shot(page, 'also-for-plan');
+  await squats.click();
+  await page.getByRole('button', { name: 'More for Squats' }).click();
+  await sheet(page).getByLabel('Name', { exact: true }).fill('Heavy squats');
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await done(page).first().click();
+  await expect.poll(() => saved(state).name).toBe('Heavy squats');
+  await page.goto(`/plan?day=${LAST}&who=t1`);
+  await expect(page.locator('.week').getByRole('link', { name: /Heavy squats/ })).toBeVisible();
+  // Someone in both teams has it once.
+  await page.goto(`/plan?day=${LAST}&who=user-2`);
+  await expect(page.locator('.week').getByRole('link', { name: /Heavy squats/ })).toHaveCount(1);
+  // The plan it was written in brings it to the next week for both, and the other one leaves it out.
+  const copyLast = async (who: string) => {
+    await page.goto(`/plan?day=${DAY}&who=${who}`);
+    await page.getByRole('button', { name: phone() ? 'More' : /^More/, exact: phone() }).first().click();
+    await page.getByRole('menuitem', { name: 'Copy last week here' }).click();
+  };
+  await copyLast('t1');
+  await expect(page.getByText('Last week is copied')).toBeVisible();
+  await copyLast('t2');
+  await expect(page.getByText('Last week is copied, without what Morning shares')).toBeVisible();
+  await expect.poll(() => state.workout_parts.filter((p) => p.day === DAY).map((p) => [p.name, p.team_id, p.also_teams])).toEqual([['Heavy squats', 't1', ['t2']], ['Own', 't2', undefined]]);
+  // Taking a team out keeps the section in the first one.
+  await page.goto(`/day?day=${LAST}&who=t1`);
+  await page.getByRole('button', { name: 'More for Heavy squats' }).click();
+  await sheet(page).getByRole('button', { name: 'Also for Evening' }).click();
+  await sheet(page).getByRole('switch', { name: 'Evening' }).uncheck();
+  await done(page).last().click();
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await done(page).first().click();
+  await expect.poll(() => saved(state).also_teams).toEqual([]);
+  await page.goto(`/plan?day=${LAST}&who=t2`);
+  await expect(page.locator('.week').getByRole('link', { name: /Own/ })).toBeVisible();
+  await expect(page.locator('.week').getByRole('link', { name: /Heavy squats/ })).toHaveCount(0);
+});

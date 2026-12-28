@@ -69,7 +69,7 @@ function Everyone({ part, among, nameOf }: { part: Part; among: string[] | undef
   const versionBy = (id: string) => didVersion(part, { log: rows.logs.find((l) => l.part_id === part.id && l.user_id === id), sets: rows.sets.filter((s) => s.user_id === id) });
   const byId = new Map(members.map((m) => [m.user_id, m]));
   // Someone with their own version of the day doesn't have this section.
-  const others = part.user_id ? [] : ids.filter((id) => own.data!.has(ownDay(id, part.day)) && (!part.team_id || teams.data!.some((t) => t.id === part.team_id && t.people.includes(id)))).map((id) => nameOf(byId.get(id)!));
+  const others = part.user_id ? [] : ids.filter((id) => own.data!.has(ownDay(id, part.day)) && (!part.team_id || teams.data!.some((t) => [part.team_id, ...(part.also_teams ?? [])].includes(t.id) && t.people.includes(id)))).map((id) => nameOf(byId.get(id)!));
   return (
     <>
       <p className="muted detail">{dateOf(part.day)}{count.of > 0 && `. ${countText(count)} finished`}</p>

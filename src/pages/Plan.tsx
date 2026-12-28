@@ -8,12 +8,13 @@ import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { asDone, wentOf } from '../lib/result.ts';
+import { inWords } from '../lib/shared.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, useWent, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
-import { isFor, many, ownDay, type Part } from '../lib/workout.ts';
+import { inPlanOf, isFor, many, ownDay, type Part } from '../lib/workout.ts';
 import type { Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
 import { WordsBar } from '../ui/ActionBar.tsx';
@@ -55,7 +56,7 @@ export function Plan() {
   const team = teams.data?.find((t) => t.id === search.who) ?? null;
   const who = person?.user_id ?? null;
   const teamId = team?.id ?? null;
-  const isTarget = (p: Part) => p.user_id === who && p.team_id === teamId;
+  const isTarget = (p: Part) => inPlanOf(p, { user_id: who, team_id: teamId });
   const week = useParts(me.workspaceId, shown[0]!, shown.at(-1)!);
   const before = useParts(me.workspaceId, addDays(days[0]!, -7), addDays(days[0]!, -1));
   const own = useOwnDays(me.workspaceId, shown[0]!, shown.at(-1)!);
@@ -85,7 +86,9 @@ export function Plan() {
   // What the chosen person or team sees: shared parts, and for a person also those of their teams.
   const mine = (p: Part, changed = own.data) => isTarget(p) || (who ? isFor(p, who, teams.data, changed) : p.user_id === null && p.team_id === null);
   const parts = (week.data ?? []).filter((p) => mine(p));
-  const last = (before.data ?? []).filter((p) => isTarget(p) && !p.own_day);
+  const last = (before.data ?? []).filter((p) => isTarget(p) && p.team_id === teamId && !p.own_day);
+  /** Sections that another team shares with this one are copied there, or both copies would bring them. */
+  const sharedBy = teams.data?.filter((t) => (before.data ?? []).some((p) => isTarget(p) && p.team_id === t.id && t.id !== teamId)).map((t) => t.name) ?? [];
   const loads = loadsOn(parts, days);
   const load = month || !layers.shows('load') ? null : totalOf(loads);
   const loadBefore = totalOf(loadsOn((before.data ?? []).filter((p) => mine(p, ownBefore.data)), days.map((d) => addDays(d, -7))));
@@ -108,7 +111,7 @@ export function Plan() {
   }
   /** What this person did or started, when that is known. */
   const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
-  const view: CardView = { phone, who: search.who, isTarget, theirs, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
+  const view: CardView = { phone, who: search.who, isTarget, theirs, team: teamId, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -134,7 +137,7 @@ export function Plan() {
     setPlacing(false);
   }
   const onPaste = copied && !ticking ? (d: string) => void place(copied, copied.sections, d, `${many(copied.sections.length, 'section')} pasted`) : undefined;
-  const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7)), days[0]!, 'Last week is copied'));
+  const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7), true), days[0]!, `Last week is copied${sharedBy.length ? `, without what ${inWords(sharedBy)} ${sharedBy.length > 1 ? 'share' : 'shares'}` : ''}`));
   const loadLine = load !== null && <LoadLine load={load} before={loadBefore} />;
   const onAdd = () => setOpen('templates');
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;

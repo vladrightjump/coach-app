@@ -7,7 +7,7 @@ import { bestLogged, canRank, loggedText, mainOf, moreText } from '../../lib/sco
 import { useBody } from '../../lib/social.ts';
 import { didVersion, versionName } from '../../lib/versions.ts';
 import { bestOf, useOwnDays, useParts, useRows, useWent } from '../../lib/training.ts';
-import { ENERGY, FEEL, isFor, letterOf, ownDay, titleOf, type Feedback, type Part } from '../../lib/workout.ts';
+import { ENERGY, FEEL, isFor, inPlanOf, letterOf, ownDay, titleOf, type Feedback, type Part } from '../../lib/workout.ts';
 import { Mark } from '../../ui/Mark.tsx';
 import { Failed, Loading } from '../../ui/State.tsx';
 import { Went } from '../../ui/Went.tsx';
@@ -99,7 +99,7 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
 
   const { members } = people.data!;
   const nameOf = (id: string) => (id === me.userId ? 'you' : (members.find((m) => m.user_id === id)?.name ?? ''));
-  const parts = week.data!.filter((p) => p.user_id === null && (p.team_id === null || p.team_id === team?.id));
+  const parts = week.data!.filter((p) => p.user_id === null && (p.team_id === null || inPlanOf(p, { user_id: null, team_id: team?.id ?? null })));
   const counts = new Map(parts.map((p) => [p.id, countOf(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data })]));
   const busy = days.filter((d) => parts.some((p) => p.day === d));
   const shown = soFar(busy, (d) => parts.some((p) => p.day === d && counts.get(p.id)!.done > 0));

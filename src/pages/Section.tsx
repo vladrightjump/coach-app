@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { useLibrary } from '../lib/data.ts';
+import { useLibrary, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { FIELDS, formatOf, FORMATS, keep, markOf, oneAmount, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { usualScore, withScore } from '../lib/scores.ts';
+import { alsoFor } from '../lib/shared.ts';
 import { testFrom } from '../lib/test.ts';
 import { changeVersion, hasVersions, inEach, inVersion, versionsOf } from '../lib/versions.ts';
 import { itemFrom, timeAndEffort, titleOf, type Item, type Line, type PartDraft } from '../lib/workout.ts';
@@ -30,6 +31,8 @@ type SectionProps = {
   value: PartDraft;
   version: string;
   onVersion: (id: string) => void;
+  /** The team whose plan is open. */
+  team: string | null;
   /** Just added, so the coach can type at once. */
   fresh: boolean;
   onChange: Change;
@@ -46,9 +49,10 @@ const TEST_HINTS = { ...WAY_HINTS, sets: 'A result for each exercise', for_time:
 const NO_LINE: Line = { query: '', sets: null, reps: null, pct: null, kg: null };
 
 /** One section of a day: a card for each exercise, and a way to add the next one. */
-export function Section({ letter, value: section, version, onVersion, fresh, onChange, onMore, onReady, handle }: SectionProps) {
+export function Section({ letter, value: section, version, onVersion, team, fresh, onChange, onMore, onReady, handle }: SectionProps) {
   const me = useMember();
   const value = inVersion(section, version);
+  const other = alsoFor(value, useTeams(me.workspaceId).data, team);
   const phone = usePhone();
   const toast = useToast();
   const { data: library = [] } = useLibrary(me.workspaceId);
@@ -103,6 +107,7 @@ export function Section({ letter, value: section, version, onVersion, fresh, onC
         {timeAndEffort(value) && <span className="muted detail">{timeAndEffort(value)}</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
+      {other && <p className="detail also-for">{other}. A change here is for all of them.</p>}
       <div className="run">
         <div className="way">
           <small aria-hidden="true">How it runs</small>
