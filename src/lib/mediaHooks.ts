@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { must } from './data.ts';
-import { prepare, type Media, type Prepared } from './media.ts';
+import { nameFrom, prepare, type Media, type Prepared } from './media.ts';
 import { useSendMessage } from './social.ts';
 import { supabase } from './supabase.ts';
 import type { Me } from './types.ts';
@@ -76,10 +76,21 @@ export function useUploads(me: Me) {
   const client = useQueryClient();
   const box = uploadsFor(me.userId);
   const uploads = useSyncExternalStore(box.watch, box.all).filter((u) => u.workspace_id === me.workspaceId);
-  /** Starts at once and returns the id. In the library it needs a name. With a message it can only be one of this person. */
+  /** Starts at once and returns the id. With a message it can only be one of this person. */
   const add = ({ kind, file, type, size, seconds }: Prepared, { name = '', messageId = null }: { name?: string; messageId?: string | null }): string => {
     const id = crypto.randomUUID();
     box.add({ id, user: me.userId, workspace_id: me.workspaceId, message_id: messageId, kind, name: name.trim(), type, size, seconds, file, state: 'waiting', sent: 0 });
+    return id;
+  };
+  /** Puts a file in the library. It has its place there before the file is on its way, so a section can have it at once and be saved with it. Throws when the file doesn't fit. */
+  const keep = async (file: File): Promise<string> => {
+    const ready = await prepare(file);
+    const [id, name] = [crypto.randomUUID(), nameFrom(file.name)];
+    const { kind, type, size, seconds } = ready;
+    const { error } = await supabase.from('media').insert({ id, workspace_id: me.workspaceId, message_id: null, kind, name, type, size, seconds, made_by: me.userId });
+    if (error) throw error;
+    box.add({ ...ready, id, user: me.userId, workspace_id: me.workspaceId, message_id: null, name, state: 'waiting', sent: 0 });
+    void client.invalidateQueries({ queryKey: ['media', me.workspaceId] });
     return id;
   };
   /** Stops an upload for good. */
@@ -88,7 +99,7 @@ export function useUploads(me: Me) {
     await supabase.from('media').delete().eq('id', id);
     await client.invalidateQueries({ queryKey: ['media', me.workspaceId] });
   };
-  return { uploads, add, retry: (id: string) => box.retry(id), drop };
+  return { uploads, add, keep, retry: (id: string) => box.retry(id), drop };
 }
 export const uploadsOf = (uploads: Upload[], messageId: string | null) => uploads.filter((u) => u.message_id === messageId);
 

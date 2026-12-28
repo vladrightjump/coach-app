@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { downloadOf, nameOfMedia, youtubeOf, type Media } from '../lib/media.ts';
 import { embed } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
@@ -13,17 +13,23 @@ export function MediaView({ media, address, start = 0, onClose }: Props) {
   const at = Math.min(wanted, media.length - 1);
   const item = media[at];
   const go = (by: -1 | 1) => { if (media[at + by]) setAt(at + by); };
-  function onKeyDown(e: KeyboardEvent) {
-    // A video uses these keys itself.
-    if (e.target instanceof HTMLVideoElement || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
-    go(e.key === 'ArrowLeft' ? -1 : 1);
-  }
+  const inside = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // In the whole sheet, because it opens with the focus on its close button.
+    const dialog = inside.current!.closest('dialog')!;
+    const keys = (e: KeyboardEvent) => {
+      // A video uses these keys itself.
+      if (e.target instanceof HTMLVideoElement || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      go(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    dialog.addEventListener('keydown', keys);
+    return () => dialog.removeEventListener('keydown', keys);
+  });
   return (
     <Sheet label={item ? nameOfMedia(item) : 'Pictures and videos'} className="viewer" onClose={onClose}>
       <SheetHead title={item ? nameOfMedia(item) : 'Pictures and videos'} />
-      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys do what the buttons do */}
-      <div className="view" onKeyDown={onKeyDown}>
+      <div ref={inside} className="view">
         {item ? <Large key={item.id} item={item} address={address(item.id)} /> : <p className="muted">This was deleted.</p>}
         {media.length > 1 && (
           <div className="between">

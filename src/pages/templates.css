@@ -1,5 +1,5 @@
 .library-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4) }
-.library-parts { display: grid; grid-auto-flow: column; grid-auto-columns: 118px; padding: 4px; border-radius: var(--radius-control); background: var(--surface) }
+.library-parts { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 118px; padding: 4px; border-radius: var(--radius-control); background: var(--surface) }
 .library-parts a { position: relative; display: grid; place-items: center; min-height: 40px; padding: 0 var(--space-2); border-radius: var(--radius-thumb); font-size: 15px; font-weight: 600; text-decoration: none; -webkit-tap-highlight-color: transparent } .library-parts a::after { content: ''; position: absolute; inset: -4px 0 }
 .library-parts a[aria-current='page'] { background: var(--surface-raised); box-shadow: var(--shadow-thumb) }
 

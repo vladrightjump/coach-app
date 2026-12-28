@@ -28,6 +28,8 @@ import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { extrasOf, Marks } from '../ui/Marks.tsx';
+import { Note } from '../ui/Note.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
@@ -200,12 +202,15 @@ export function Today() {
             const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
             const result = says(planned);
-            const needsSession = logged.length > 0 || asksOf(p).length > 0;
+            const logs = logged.length > 0 || asksOf(p).length > 0;
+            /** Tips and pictures are in the session too. */
+            const more = extrasOf(p).length > 0;
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
                   <span className="what"><b><Mark>{letter}</Mark>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
                   <span className="muted detail result">
+                    <Marks has={extrasOf(p)} />
                     {result || timeAndEffort(p)}
                     {done && <span className="done"><Icon name="check" size={16} />{result !== DID_WORDS.done && <span className="hide">Done</span>}</span>}
                   </span>
@@ -235,12 +240,12 @@ export function Today() {
                           </div>
                         );
                       })}
-                      {p.note && <p className="steps">{p.note}</p>}
+                      {p.note && <Note text={p.note} />}
                       <div className="inline">
-                        {needsSession
-                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
+                        {logs || more
+                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? (logs ? 'Change what you logged' : 'Look at it again') : started ? 'Continue' : more ? 'Start' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(planned)}>Mark as done</button>}
-                        {!needsSession && !done && hasVersions(planned) && <button type="button" className="btn quiet" onClick={() => setSession(p.id)}>Another version</button>}
+                        {!logs && !more && !done && hasVersions(planned) && <button type="button" className="btn quiet" onClick={() => setSession(p.id)}>Another version</button>}
                         {done && p.user_id === null && canRank(p.score) && loggedText(done, unit) && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
                     </div>

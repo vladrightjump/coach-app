@@ -10,6 +10,8 @@ import { itemFrom, timeAndEffort, titleOf, type Item, type Line, type PartDraft 
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { extrasOf, Marks } from '../ui/Marks.tsx';
+import { NoteBox } from '../ui/NoteBox.tsx';
 import { Pick } from '../ui/Pick.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -104,6 +106,7 @@ export function Section({ letter, value: section, version, onVersion, team, fres
       <div className="section-top">
         {handle}
         <h2><Mark>{letter}</Mark>{title}</h2>
+        <Marks has={extrasOf(value)} />
         {timeAndEffort(value) && <span className="muted detail">{timeAndEffort(value)}</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
@@ -133,7 +136,7 @@ export function Section({ letter, value: section, version, onVersion, team, fres
       {test && (single || !value.items.length) && value.items.length < MOST_ITEMS && <button type="button" className="btn quiet wide" disabled={!library.length} onClick={onReady}>Pick a fitness test</button>}
       {finding && <Sheet label="Add an exercise" className="full" onClose={() => setFinding(false)}><SheetHead title={`Add to ${title}`} />{search}</Sheet>}
       {value.note || noting
-        ? <textarea className="in" aria-label={`Note for ${title}`} value={value.note} autoFocus={noting} onChange={(e) => { setNoting(true); onChange((old) => ({ ...old, note: e.target.value })); }} maxLength={4000} placeholder="3 rounds, 1 min rest between them" />
+        ? <NoteBox label={`Note for ${title}`} value={value.note} autoFocus={noting} onChange={(note) => { setNoting(true); onChange((old) => ({ ...old, note })); }} placeholder="3 rounds, 1 min rest between them" />
         : <button type="button" className="see small" onClick={() => setNoting(true)}>Add a note</button>}
     </>
   );

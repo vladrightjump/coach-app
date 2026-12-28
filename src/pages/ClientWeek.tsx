@@ -4,7 +4,8 @@ import type { PhaseOf } from '../lib/phases.ts';
 import type { Unit } from '../lib/units.ts';
 import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../lib/workout.ts';
 import { Mark } from '../ui/Mark.tsx';
-import { Marks } from '../ui/Marks.tsx';
+import { extrasOf, Marks } from '../ui/Marks.tsx';
+import { Note } from '../ui/Note.tsx';
 import { Went } from '../ui/Went.tsx';
 import { Focus } from './plan/PhaseLine.tsx';
 import './client-week.css';
@@ -39,12 +40,12 @@ export function ClientWeek({ days, parts, phaseOf, best, body, unit, hidden, res
             {on.map((p, n) => {
               return (
                 <button key={p.id} type="button" className={`card part ${p.kind}`} aria-haspopup="dialog" onClick={() => onOpen(p.id)}>
-                  <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={p.score === 'done' ? [] : ['score']} /></span>
+                  <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={[...(p.score === 'done' ? [] : (['score'] as const)), ...extrasOf(p)]} /></span>
                   {timeAndEffort(p) && <span className="muted detail">{timeAndEffort(p)}</span>}
                   {versionOf(p) && <span className="detail"><b>{versionOf(p)}</b></span>}
                   {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
                   {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span className="muted">{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
-                  {p.note && <span className="detail muted steps">{p.note}</span>}
+                  {p.note && <Note flat className="detail muted" text={p.note} />}
                   <Went did={isDone(p) ? 'done' : 'started'} text={resultOf(p)} />
                 </button>
               );

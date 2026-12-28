@@ -9,9 +9,11 @@ import { ANY, goneFrom, MOST_TAGS, sizeOf, tagsFrom, tagsIn, useTemplateActions,
 import type { Loose } from '../lib/spread.ts';
 import { usePartActions, type DaySave } from '../lib/training.ts';
 import { letterOf, prescription, timeAndEffort, titleOf } from '../lib/workout.ts';
+import { Extras } from '../ui/Extras.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Marks } from '../ui/Marks.tsx';
+import { Note } from '../ui/Note.tsx';
 import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -92,7 +94,8 @@ export function WrittenSection({ letter, part: p }: { letter: string; part: Loos
       <span className="part-top"><b><Mark>{letter}</Mark>{titleOf(p)}</b><span className="muted detail">{timeAndEffort(p)}<Marks has={p.score === 'done' ? [] : ['score']} /></span></span>
       {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
       {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letter, at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></span>)}
-      {p.note && <span className="detail steps">{p.note}</span>}
+      {p.note && <Note className="detail" text={p.note} />}
+      <Extras part={p} />
     </div>
   );
 }

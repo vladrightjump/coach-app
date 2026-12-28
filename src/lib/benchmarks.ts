@@ -4,6 +4,7 @@ import { formatLine, withFormat } from './format.ts';
 import { fill, READY, TESTS } from './ready.ts';
 import { bestLogged, canRank, compare, SCORE_NAMES, type Before, type Better, type Kind } from './scores.ts';
 import { loosen, type Loose } from './spread.ts';
+import { plain } from './rich.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise } from './types.ts';
 import { MAIN, type DoneVersion } from './versions.ts';
@@ -83,7 +84,7 @@ export const aboutBenchmark = (part: Loose) => formatLine(part) || SCORE_NAMES[p
 export function findBenchmarks(all: Benchmark[], text: string): Benchmark[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   return all.filter(({ name, tags, part }) => {
-    const inside = [name, ...tags, part.note, ...part.items.map((i) => i.name)].join(' ').toLowerCase();
+    const inside = [name, ...tags, plain(part.note), ...part.items.map((i) => i.name)].join(' ').toLowerCase();
     return words.every((w) => inside.includes(w));
   });
 }

@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { parse, plain } from '../src/lib/rich.ts';
+import { describe, expect, it } from 'vitest';
+import { addressOf, divide, linkTo, parse, plain, restyle, type Edit } from '../src/lib/rich.ts';
 
 const text = (...spans: object[]) => [{ kind: 'text', spans }];
 
@@ -31,4 +31,43 @@ it('takes no time with a long note full of marks', () => {
 });
 it('gives the words alone, for one line', () => {
   expect(plain('**Hard** _today_\n---\nSee [this](https://a.b)')).toBe('Hard today\nSee this');
+});
+
+describe('writing marks', () => {
+  /** The selection is between two bars, or the caret at one. */
+  const at = (s: string): Edit => { const from = s.indexOf('|'); const rest = s.replace('|', ''); const to = rest.indexOf('|'); return { text: rest.replace('|', ''), from, to: to < 0 ? from : to }; };
+  const show = ({ text: t, from, to }: Edit) => (from === to ? `${t.slice(0, from)}|${t.slice(from)}` : `${t.slice(0, from)}|${t.slice(from, to)}|${t.slice(to)}`);
+  it('makes the selection bold or italic, and plain again', () => {
+    expect(show(restyle(at('Go |slow| now'), 'bold'))).toBe('Go **|slow|** now');
+    expect(show(restyle(at('Go **|slow|** now'), 'bold'))).toBe('Go |slow| now');
+    expect(show(restyle(at('Go |**slow**| now'), 'bold'))).toBe('Go |slow| now');
+    expect(show(restyle(at('Go |slow |now'), 'italic'))).toBe('Go _|slow|_ now');
+    expect(show(restyle(at('Go **|slow|** now'), 'italic'))).toBe('Go **_|slow|_** now');
+    expect(show(restyle(at('Go **_|slow|_** now'), 'bold'))).toBe('Go |_slow_| now');
+  });
+  it('takes the whole word when there is no selection, or when half a word would stay plain', () => {
+    expect(show(restyle(at('Go sl|ow'), 'bold'))).toBe('Go **|slow|**');
+    expect(show(restyle(at('Go |slo|w'), 'italic'))).toBe('Go _|slow|_');
+    expect(show(restyle(at('Go | now'), 'bold'))).toBe('Go **|** now');
+  });
+  it('marks each line by itself, so all of them show', () => {
+    const { text: made } = restyle(at('|one\n\n---\ntwo|'), 'bold');
+    expect(made).toBe('**one**\n\n---\n**two**');
+    expect(restyle({ text: made, from: 0, to: made.length }, 'bold').text).toBe('one\n\n---\ntwo');
+  });
+  it('writes a link that is read as one', () => {
+    expect(show(linkTo(at('See |this video|.'), 'https://a.b/c_(d'))).toBe('See [this video](https://a.b/c_%28d)|.');
+    expect(linkTo(at('|'), 'https://www.a.b/').text).toBe('[a.b](https://www.a.b/)');
+    expect(plain(linkTo(at('|a [b] c|'), 'https://a.b/').text)).toBe('a b c');
+  });
+  it('takes only addresses that are safe to open', () => {
+    expect(addressOf(' youtu.be/abc ')).toBe('https://youtu.be/abc');
+    expect(addressOf('https://a.b/c')).toBe('https://a.b/c');
+    for (const bad of ['', 'hello', 'http://a.b', 'javascript:alert(1)', 'data:text/html,hi', 'https://me:pw@a.b', 'two words.com']) expect(addressOf(bad)).toBeNull();
+  });
+  it('puts a dividing line under the line of the caret', () => {
+    expect(show(divide(at('on|e\ntwo')))).toBe('one\n---\n|two');
+    expect(show(divide(at('one|')))).toBe('one\n---\n|');
+    expect(show(divide(at('|')))).toBe('---\n|');
+  });
 });

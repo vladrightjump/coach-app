@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTeams, type Team } from '../../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../../lib/days.ts';
 import { formatOf } from '../../lib/format.ts';
+import { plain } from '../../lib/rich.ts';
 import { SECTIONS, type SectionKind } from '../../lib/types.ts';
 import { scoreLine } from '../../lib/scores.ts';
 import { alsoLine } from '../../lib/shared.ts';
@@ -14,7 +15,9 @@ import { SettingRow } from '../../ui/SettingRow.tsx';
 import { useClose } from '../../ui/Sheet.tsx';
 import { useMember } from '../Shell.tsx';
 import { AlsoForPage } from './AlsoFor.tsx';
+import { MediaPage } from './Media.tsx';
 import { ScorePage } from './Score.tsx';
+import { TipsPage } from './Tips.tsx';
 import { versionsLine, VersionsPage } from './Versions.tsx';
 
 export const MINUTES: Record<SectionKind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10, test: 20 };
@@ -51,6 +54,8 @@ type Line = { name: string; now: (value: PartDraft, teams: Team[]) => string | n
 const LINES: Line[] = [
   // The exercises of a test have their own results, unless it is one workout.
   { name: 'Score', now: (value) => (value.kind !== 'test' || formatOf(value) ? scoreLine(value) : null), page: ({ value, onChange }) => <ScorePage value={value} onChange={onChange} /> },
+  { name: 'Tips for them', now: (value) => plain(value.tips ?? '').trim().split('\n')[0] || 'None', page: ({ value, onChange }) => <TipsPage value={value} onChange={onChange} /> },
+  { name: 'Pictures and videos', now: (value) => String(value.media?.length || 'None'), page: ({ value, onChange }) => <MediaPage value={value} onChange={onChange} /> },
   { name: 'Versions', now: versionsLine, page: (props) => <VersionsPage {...props} /> },
   { name: 'Also for', now: alsoLine, page: (props) => <AlsoForPage {...props} /> },
 ];

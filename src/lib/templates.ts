@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { must } from './data.ts';
 import type { Loose } from './spread.ts';
+import { plain } from './rich.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise, SectionKind } from './types.ts';
 import { many, titleOf } from './workout.ts';
@@ -22,7 +23,7 @@ export function sizeOf({ kind, parts }: Content): string {
 }
 /** What is in it, for a list. A single section names its exercises, the rest is told by its size. */
 export function aboutOf({ kind, parts }: Content): string {
-  const inside = kind === 'section' && (parts[0]!.items.map((i) => i.name).join(', ') || parts[0]!.note.split('\n')[0]);
+  const inside = kind === 'section' && (parts[0]!.items.map((i) => i.name).join(', ') || plain(parts[0]!.note).split('\n')[0]);
   return inside ? `Section, ${inside}` : sizeOf({ kind, parts });
 }
 /** Exercises that were deleted from the library since. They still work, but the coach should know. */

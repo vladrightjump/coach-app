@@ -10,9 +10,12 @@ import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
 import { hasVersions, inVersion, isGone, MAIN, versionName, versionsOf } from '../lib/versions.ts';
 import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, many, prescription, setsOf, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
+import { Extras } from '../ui/Extras.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { extrasOf } from '../ui/Marks.tsx';
+import { Note } from '../ui/Note.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { SessionComments } from './Comments.tsx';
@@ -58,10 +61,12 @@ export function Session(props: Props) {
   const own = sets.filter((s) => s.part_id === part.id);
   const gone = isGone(part, result);
   const several = hasVersions(part);
-  /** The first step, only when there is something to choose before the start. */
-  const [starting, setStarting] = useState(several && !result && !own.length);
   const [picked, setPicked] = useState<string | null>(null);
   const version = picked ?? props.version;
+  /** Something to look at before the start. With nothing to log it is on the only step. */
+  const more = extrasOf(part).length > 0 && toLog(inVersion(part, version), props.byId).length + asksOf(part).length > 0;
+  /** The first step, only when there is something in it. */
+  const [starting, setStarting] = useState((several || more) && !result && !own.length);
   const log = useLog(props.userId);
   function pick(id: string) {
     if (id !== version && own.length) {
@@ -76,11 +81,14 @@ export function Session(props: Props) {
     <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
       {starting ? <Start {...props} version={version} own={own.length} onPick={pick} />
         // The exercises of a version that is gone can't be logged any more.
-        : <Steps key={version} {...props} version={version} part={gone && !picked ? { ...part, items: [] } : inVersion(part, version)} onChoose={several ? () => setStarting(true) : undefined} />}
+        : <Steps key={version} {...props} version={version} part={gone && !picked ? { ...part, items: [] } : inVersion(part, version)} onChoose={several || more ? () => setStarting(true) : undefined} />}
       <SessionComments part={props.part} done={props.result !== null} />
     </Sheet>
   );
 }
+
+/** The exercises with something to log. */
+const toLog = (part: Part, byId: Props['byId']) => (isTest(part) ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id))));
 
 /** Keeps the screen on while someone trains, where the phone allows it. */
 function useAwake() {
@@ -108,7 +116,7 @@ function useAwake() {
 }
 
 type StartProps = Props & { /** How many sets they logged. */ own: number; onPick: (version: string) => void };
-/** The versions to choose from, with what each one asks. The one they did the last time is open. */
+/** What to know before the start: the versions to choose from, with the one they did the last time open, the tips, and what to look at. */
 function Start({ letter, part, version, best, body, unit, missing, onAsk, own, result, onPick }: StartProps) {
   const all = versionsOf(part);
   const [open, setOpen] = useState(all.some((v) => v.id === version) ? version : MAIN);
@@ -121,9 +129,10 @@ function Start({ letter, part, version, best, body, unit, missing, onAsk, own, r
     <>
       <SheetHead title={titleOf(part)} />
       {timeAndEffort(part) && <p className="muted detail">{timeAndEffort(part)}</p>}
-      <VersionTabs part={part} value={open} onChange={setOpen} />
+      {all.length > 1 && <VersionTabs part={part} value={open} onChange={setOpen} />}
       {about && <p className="detail versions-about">{about}</p>}
       <Work letter={letter} part={inVersion(part, open)} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
+      <Extras part={part} />
       <div className="foot"><button type="button" className="btn wide tall" onClick={() => (other && own ? setAsking(true) : onPick(open))}>{!own && !result ? 'Start' : other ? `Change to ${name}` : 'Continue'}</button></div>
       {asking && (
         <Sheet label={`Change to ${name}?`} onClose={() => setAsking(false)}>
@@ -145,9 +154,9 @@ function AskChange({ words, keep, onKeep, onChange }: { words: string; keep: str
   );
 }
 
-function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAsk, sets, result, userId, unit, onDone, onUndo, onChoose }: Props & { /** Goes back to the versions. Nothing when there is only one. */ onChoose: (() => void) | undefined }) {
+function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAsk, sets, result, userId, unit, onDone, onUndo, onChoose }: Props & { /** Goes back to the first step. Nothing when there is none. */ onChoose: (() => void) | undefined }) {
   const testing = isTest(part);
-  const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
+  const items = toLog(part, byId);
   /** Something to log for the whole part, after its sets. */
   const whole = asksOf(part).length > 0;
   const count = items.length + (whole ? 1 : 0);
@@ -161,7 +170,7 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
   });
   /** Done, and in this version. */
   const saved = result !== null && (result.version ?? MAIN) === version;
-  const mine = onChoose && <button type="button" className="see small its-version" onClick={onChoose}><span>{versionName(part, { version, version_name: result?.version_name })}. Change version</span></button>;
+  const mine = onChoose && <button type="button" className="see small its-version" onClick={onChoose}><span>{hasVersions(part) ? `${versionName(part, { version, version_name: result?.version_name })}. Change version` : `See the ${extrasOf(part).map((m) => (m === 'tips' ? 'tips' : 'pictures and videos')).join(', ')}`}</span></button>;
   const close = useClose();
   const saveScore = useSaveScore(userId);
   const over = () => {
@@ -180,6 +189,7 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
       <SheetHead title={titleOf(part)} />
       {mine}
       <Work letter={letter} part={part} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
+      <Extras part={part} />
       <div className="foot">
         {saved ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
       </div>
@@ -214,7 +224,7 @@ function Work({ letter, part, best, body, unit, missing, onAsk }: Pick<Props, 'l
     <div className="work">
       <FormatLine part={part} />
       {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span>{missing(i) && <Ask item={i} unit={unit} onAsk={onAsk} />}</li>)}</ul>}
-      {part.note && <p className="steps">{part.note}</p>}
+      {part.note && <Note text={part.note} />}
     </div>
   );
 }

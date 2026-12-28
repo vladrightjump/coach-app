@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { fitIn, kindOf, lengthText, MOST_BYTES, secondsOf, sentText, sizeText, whyNot } from '../src/lib/media.ts';
+import { aboutMedia, findMedia, fitIn, kindOf, lengthText, MOST_BYTES, nameFrom, secondsOf, sentText, sizeText, whyNot, type Media } from '../src/lib/media.ts';
 import { carry, Uploads, type Upload } from '../src/lib/uploads.ts';
 import { STORAGE } from './storage.ts';
 
@@ -342,4 +342,22 @@ it('lets the page show pictures and videos from the address of the database, and
   const rules = Object.fromEntries(headers.find((h) => h.key === 'Content-Security-Policy')!.value.split('; ').map((r) => [r.split(' ')[0], r.split(' ').slice(1)]));
   const supabase = /VITE_SUPABASE_URL=(.*)/.exec(readFileSync('.env', 'utf8'))![1]!;
   expect([rules['media-src'], rules['img-src'], rules['connect-src']]).toEqual([[supabase], ["'self'", 'data:', 'https://i.ytimg.com', supabase], ["'self'", supabase]]);
+});
+
+describe('the library', () => {
+  const item = (name: string, more: Partial<Media> = {}): Media => ({ id: name, message_id: null, kind: 'picture', name, url: null, path: 'p', type: 'image/jpeg', size: 1, seconds: null, arrived: true, made_by: null, created_at: '', ...more });
+  const all = [item('Squat depth', { kind: 'video', seconds: 24 }), item('Sled lanes'), item('Wall ball tips', { kind: 'link', url: 'https://youtu.be/aqz-KE-bpKQ' }), item('Damper', { kind: 'link', url: 'https://www.concept2.com/training' })];
+  it('says what something is', () => {
+    expect(all.map(aboutMedia)).toEqual(['Video, 0:24', 'Picture', 'YouTube', 'concept2.com']);
+  });
+  it('finds by name, by what it is, and by kind', () => {
+    const names = (text: string, kind: Media['kind'] | null = null) => findMedia(all, { text, kind }).map((m) => m.name);
+    expect(names('ball wall')).toEqual(['Wall ball tips']);
+    expect(names('youtube')).toEqual(['Wall ball tips']);
+    expect(names('', 'link')).toEqual(['Wall ball tips', 'Damper']);
+    expect(names('squat', 'link')).toEqual([]);
+  });
+  it('names a file that has no name yet after itself', () => {
+    expect(['Sled_push  low.MOV', 'IMG_2041.jpeg', '.png', 'a'.repeat(100)].map(nameFrom)).toEqual(['Sled push low', 'IMG 2041', 'No name', 'a'.repeat(80)]);
+  });
 });

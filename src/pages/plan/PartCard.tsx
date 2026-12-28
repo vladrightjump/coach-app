@@ -9,7 +9,8 @@ import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../..
 import { hasVersions, versionsOf } from '../../lib/versions.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Mark } from '../../ui/Mark.tsx';
-import { Marks, type MarkName } from '../../ui/Marks.tsx';
+import { extrasOf, Marks, type MarkName } from '../../ui/Marks.tsx';
+import { Note } from '../../ui/Note.tsx';
 import { Went } from '../../ui/Went.tsx';
 import type { Ticks } from '../Selection.tsx';
 import { dayName, toDay, type Place } from './days.ts';
@@ -43,7 +44,7 @@ export type CardView = Place & {
 };
 
 /** What a section has besides its exercises. */
-const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.also_teams?.length ? (['teams'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const))];
+const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later'] as const) : []), ...(p.also_teams?.length ? (['teams'] as const) : []), ...(p.score === 'done' ? [] : (['score'] as const)), ...extrasOf(p)];
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
 export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
@@ -62,7 +63,7 @@ export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /
             {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
             {tell(theirs(p)).items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
             {hasVersions(p) && <span className="detail">{versionsOf(p).length} versions: {versionsOf(p).map((v) => v.name).join(', ')}</span>}
-            {p.note && <span className="detail muted steps">{p.note}</span>}
+            {p.note && <Note flat className="detail muted" text={p.note} />}
             {isTarget(p) && also && <span className="detail muted">{also}</span>}
             {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For everyone'}</span>}
           </>

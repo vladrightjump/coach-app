@@ -20,6 +20,7 @@ import { Day, ProgramDay } from './pages/Day.tsx';
 import { Exercises } from './pages/Exercises.tsx';
 import { Group } from './pages/Group.tsx';
 import { Join } from './pages/Join.tsx';
+import { MediaLibrary } from './pages/Media.tsx';
 import { Inbox, Messages } from './pages/Messages.tsx';
 import { isTab, type Tab } from './pages/plan/Beside.tsx';
 import { Plan } from './pages/Plan.tsx';
@@ -61,6 +62,7 @@ const program = createRoute({ getParentRoute: () => shell, path: '/programs/$id'
 const programDay = createRoute({ getParentRoute: () => shell, path: '/programs/$id/day', component: forCoach(ProgramDay), validateSearch: (search): { day?: number; part?: string } => ({ ...numbered(search.day), ...(typeof search.part === 'string' || typeof search.part === 'number' ? { part: String(search.part) } : {}) }) });
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
 const benchmarks = createRoute({ getParentRoute: () => shell, path: '/benchmarks', component: forCoach(Benchmarks), validateSearch: opened });
+const media = createRoute({ getParentRoute: () => shell, path: '/media', component: forCoach(MediaLibrary), validateSearch: opened });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
 const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
 /** What is open beside the plan stays in the address through a look at a day. */
@@ -109,7 +111,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string; view?: 'week'; part?: string; /** They just joined. */ first?: true } => ({ ...(search.first === true ? { first: true as const } : {}), ...(isDay(search.day) ? { day: search.day } : {}), ...(typeof search.part === 'string' ? { part: search.part } : {}), ...(search.view === 'week' ? { view: 'week' as const } : {}) }),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, programs, program, programDay, benchmarks, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, programs, program, programDay, benchmarks, media, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

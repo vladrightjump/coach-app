@@ -115,6 +115,15 @@ export function aboutMedia(m: Pick<Media, 'kind' | 'url' | 'seconds'>): string {
 }
 export const nameOfMedia = ({ name, kind }: Pick<Media, 'name' | 'kind'>) => name || { picture: 'Picture', video: 'Video', link: 'Link' }[kind];
 
+/** What a file is called in the library until someone gives it a name. */
+export const nameFrom = (file: string) => file.replace(/\.[a-z\d]{1,5}$/i, '').replace(/[_\s]+/g, ' ').trim().slice(0, 80) || 'No name';
+export const KINDS = [{ id: 'video', name: 'Videos' }, { id: 'picture', name: 'Pictures' }, { id: 'link', name: 'Links' }] as const satisfies { id: Media['kind']; name: string }[];
+/** Of one kind, or of all of them, where every word is in the name. */
+export function findMedia(all: Media[], { text, kind }: { text: string; kind: Media['kind'] | null }): Media[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  return all.filter((m) => (!kind || m.kind === kind) && words.every((w) => `${m.name} ${aboutMedia(m)}`.toLowerCase().includes(w)));
+}
+
 /** What a section shows, in its order. What was deleted meanwhile is left out. */
 export const mediaIn = ({ media }: Pick<Part, 'media'>, all: Map<string, Media> | undefined): Media[] => (media ?? []).flatMap((id) => all?.get(id) ?? []);
 /** The address that saves a file instead of showing it, for a video this browser can't play. */

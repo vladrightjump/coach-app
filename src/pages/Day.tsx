@@ -21,9 +21,12 @@ import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
 import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { Extras } from '../ui/Extras.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { extrasOf, Marks } from '../ui/Marks.tsx';
+import { Note } from '../ui/Note.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -295,10 +298,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
                     handle={mine.length > 1 && <button type="button" className="ic handle" aria-label={`Move ${titleOf(c.draft)}. Drag it, or use the arrow keys`} {...handle(c.key)}><Icon name="grip" /></button>} />
                 : (
                   <>
-                    <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
+                    <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><Marks has={extrasOf(c.draft)} /><span className="muted detail">For everyone</span></div>
                     {formatLine(c.draft) && <p className="line"><b>{formatLine(c.draft)}</b></p>}
                     {c.draft.items.map((i, at) => <p key={i.id} className="line"><span><Mark>{markOf(c.draft, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
-                    {c.draft.note && <p className="steps detail muted">{c.draft.note}</p>}
+                    {c.draft.note && <Note className="detail muted" text={c.draft.note} />}
                   </>
                 )}
             </section>
@@ -410,7 +413,8 @@ function Seen({ letter, name, part, best, body, unit }: { letter: string; name: 
             </div>
           );
         })}
-        {part.note && <p className="steps detail">{part.note}</p>}
+        {part.note && <Note className="detail" text={part.note} />}
+        <Extras part={part} />
       </div>
     </section>
   );
