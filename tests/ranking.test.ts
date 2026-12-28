@@ -123,12 +123,12 @@ describe('records', () => {
   });
   it('close when someone leaves', async () => {
     await add(LEFT, LEFT, 70);
-    await add(LEFT, LEFT, 65);
+    await tested(LEFT, old.test!, 80);
     await as(COACH, 'delete from members where user_id = $1', [LEFT]);
     expect(await as(LEFT, 'select * from records')).toEqual([]);
     expect(await as(LEFT, 'delete from records returning id')).toEqual([]);
     await expect(add(LEFT, LEFT, 71)).rejects.toThrow(/row-level security/);
-    expect(await as(COACH, 'select value::float from records where user_id = $1 order by value', [LEFT])).toEqual([{ value: 65 }, { value: 70 }]);
+    expect(await as(COACH, 'select value::float from records where user_id = $1 order by value', [LEFT])).toEqual([{ value: 70 }, { value: 80 }]);
   });
   it('can only be typed in or deleted, and only as something the app knows', async () => {
     await expect(as(DAN, 'update records set value = 1')).rejects.toThrow(/permission denied/);
