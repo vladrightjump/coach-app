@@ -6,6 +6,7 @@ const PARTS = [
   { to: '/exercises', name: 'Exercises' },
   { to: '/templates', name: 'Templates' },
   { to: '/programs', name: 'Programs' },
+  { to: '/benchmarks', name: 'Benchmarks' },
 ] as const;
 type Address = (typeof PARTS)[number]['to'];
 export const inLibrary = (path: string) => PARTS.some((p) => path === p.to || path.startsWith(`${p.to}/`));

@@ -21,6 +21,8 @@ export type CardView = Place & {
   best: Map<string, number>;
   body: number | null | undefined;
   unit: Unit;
+  /** The section as they read it, with their own times and paces. */
+  tell: (p: Part) => Part;
   ticks: Ticks;
   /** What is in a section, or only its name. */
   exercises: boolean;
@@ -39,7 +41,7 @@ const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later']
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
 export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
-  const { phone, isTarget, teams, best, body, unit, ticks, exercises, forCoach, went, programDay } = view;
+  const { phone, isTarget, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
   const on = ticks.on?.has(p.id) ?? false;
   const later = !forCoach && isHidden(p);
   const how = went?.(p);
@@ -51,7 +53,7 @@ export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /
           <>
             {timeAndEffort(p) && <span className="muted detail">{timeAndEffort(p)}</span>}
             {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
-            {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
+            {tell(p).items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></span>)}
             {p.note && <span className="detail muted steps">{p.note}</span>}
             {!isTarget(p) && <span className="detail muted">{p.team_id ? `For ${teams?.find((t) => t.id === p.team_id)?.name ?? 'a team'}` : 'For everyone'}</span>}
           </>

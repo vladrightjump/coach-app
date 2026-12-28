@@ -14,7 +14,7 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers', 'program_starts', 'phases'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -53,7 +53,6 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     cheers: [],
     program_starts: [],
     phases: [],
-    group: [],
     asked: true,
     lost: false,
     now: null,
@@ -223,7 +222,6 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       return json(route, 'ws-1');
     }
     if (path === '/functions/v1/notify') return json(route, { ok: true });
-    if (path === '/rest/v1/rpc/group_results') return json(route, state.group);
     if (path === '/rest/v1/rpc/ranking') return json(route, ranking(body.part));
     if (path === '/rest/v1/rpc/benchmark_results') {
       const linked = state.workout_parts.filter((p) => p.benchmark);
@@ -237,7 +235,6 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     if (path === '/rest/v1/rpc/cheer') {
       state.cheers = state.cheers.filter((c) => !(c.part_id === body.part && c.user_id === body.person && c.from_id === 'user-1'));
       if (body.on) state.cheers.push({ part_id: body.part, user_id: body.person, from_id: 'user-1' });
-      Object.assign(state.group.find((p) => p.user_id === body.person) ?? {}, { cheered: body.on });
       return json(route, null);
     }
     if (path === '/rest/v1/rpc/save_day') {

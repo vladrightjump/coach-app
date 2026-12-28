@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { shortKey } from '../../lib/records.ts';
 import { amountOf, sameOf, withUnit, type AmountUnit, type Item, type Load, type SetBy } from '../../lib/workout.ts';
 import { Pick } from '../../ui/Pick.tsx';
 import { Box } from './Box.tsx';
-import { LoadBox, waysOf, type By } from './Load.tsx';
+import { LoadBox, wayName, waysOf, type By } from './Load.tsx';
 
 const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', min: 'Minutes', s: 'Seconds', cal: 'Calories' };
 /** Words of a weight, so what is typed is more than an amount. */
@@ -22,12 +23,12 @@ export function Amount({ item, units, usual, onLine, onChange }: { item: Item; u
 }
 
 /** One way to say how heavy it is for the whole exercise. */
-export function Weight({ item, loads, sets = false, onChange }: { item: Item; loads: Load[]; /** It has sets, so how hard they feel fits too. */ sets?: boolean; onChange: (by: SetBy | null, load: number | null) => void }) {
+export function Weight({ item, loads, sets = false, onChange, onRecord = () => {} }: { item: Item; loads: Load[]; /** It has sets, so how hard they feel fits too. */ sets?: boolean; onChange: (by: SetBy | null, load: number | null) => void; onRecord?: () => void }) {
   const now = sameOf(item)!;
   const ways = waysOf(loads, sets);
   /** Kept while the box is empty. What fits can still change when the library arrives. */
   const [picked, setPicked] = useState<By | null>(null);
-  const usual = loads.includes('body') && !loads.includes('pct') ? 'none' : loads[0] === 'pct' ? 'pct' : 'kg';
+  const usual = !loads.length ? 'none' : loads.includes('body') && !loads.includes('pct') ? 'none' : loads[0] === 'pct' ? 'pct' : 'kg';
   const by = now.by ?? (picked && ways.includes(picked) ? picked : usual);
-  return <LoadBox label="Weight" name="Weight" menu={`Weight of ${item.name}`} by={by} load={now.load} ways={ways} onChange={(next, load) => { setPicked(next); onChange(next === 'none' ? null : next, load); }} />;
+  return <LoadBox label={wayName(loads)} name={wayName(loads)} menu={`${wayName(loads)} of ${item.name}`} by={by} of={item.from && shortKey(item.from.key)} onRecord={onRecord} load={now.load} ways={ways} onChange={(next, load) => { setPicked(next); onChange(next === 'none' ? null : next, load); }} />;
 }

@@ -6,6 +6,7 @@ import { isPhone, usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
 import { formatLine, markOf } from '../lib/format.ts';
 import { ANY, goneFrom, MOST_TAGS, sizeOf, tagsFrom, tagsIn, useTemplateActions, useTemplates, type Template } from '../lib/templates.ts';
+import type { Loose } from '../lib/spread.ts';
 import { usePartActions, type DaySave } from '../lib/training.ts';
 import { letterOf, prescription, timeAndEffort, titleOf } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -67,7 +68,7 @@ export function Templates() {
             : <aside className="panel idle template-panel"><h2>Pick a template</h2><p className="muted">You see it here as a client would, and can add it to a plan.</p></aside>}
         </div>
       )}
-      {open && doing === 'edit' && <Sheet label="Name and tags" onClose={() => setDoing(null)}><SheetHead title="Name and tags" /><EditForm template={open} all={all} /></Sheet>}
+      {open && doing === 'edit' && <Sheet label="Name and tags" onClose={() => setDoing(null)}><SheetHead title="Name and tags" /><EditForm template={open} what={open.kind} taken={all.filter((t) => t.kind === open.kind)} known={tagsIn(all)} /></Sheet>}
       {open && doing === 'send' && (
         <SendSheet verb="Add" what={open.name} sections={open.parts} first={first} to={[]} choices={choicesOf(me.userId, people.data?.members ?? [], teams.data)}
           onSent={sent} onClose={() => setDoing(null)} />
@@ -83,8 +84,19 @@ function Opened(props: OpenedProps) {
   if (usePhone()) return <Sheet label={template.name} className="full template-panel" onClose={onClose}><Inside {...props} /></Sheet>;
   return <aside className="panel template-panel" aria-label={template.name}><CloseWith value={onClose}><Inside {...props} /></CloseWith></aside>;
 }
-function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: OpenedProps) {
+/** One saved section, as it is written. */
+export function WrittenSection({ letter, part: p }: { letter: string; part: Loose }) {
   const { unit } = useMember().settings;
+  return (
+    <div className={`card part ${p.kind}`}>
+      <span className="part-top"><b><Mark>{letter}</Mark>{titleOf(p)}</b><span className="muted detail">{timeAndEffort(p)}<Marks has={p.score === 'done' ? [] : ['score']} /></span></span>
+      {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
+      {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letter, at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></span>)}
+      {p.note && <span className="detail steps">{p.note}</span>}
+    </div>
+  );
+}
+function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: OpenedProps) {
   const days = [...new Set(t.parts.map((p) => p.offset))].sort((a, b) => a - b);
   return (
     <>
@@ -95,12 +107,7 @@ function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: Opene
         <section key={d} aria-label={t.kind === 'week' ? `Day ${d + 1}` : t.name}>
           {t.kind === 'week' && <h3>Day {d + 1}</h3>}
           {t.parts.filter((p) => p.offset === d).map((p, n) => (
-            <div key={n} className={`card part ${p.kind}`}>
-              <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><span className="muted detail">{timeAndEffort(p)}<Marks has={p.score === 'done' ? [] : ['score']} /></span></span>
-              {formatLine(p) && <span className="detail"><b>{formatLine(p)}</b></span>}
-              {p.items.map((i, at) => <span key={i.id} className="line"><span><Mark>{markOf(p, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></span>)}
-              {p.note && <span className="detail steps">{p.note}</span>}
-            </div>
+            <WrittenSection key={n} letter={letterOf(n)} part={p} />
           ))}
         </section>
       ))}
@@ -112,17 +119,18 @@ function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: Opene
   );
 }
 
-function EditForm({ template, all }: { template: Template; all: Template[] }) {
+type Named = Pick<Template, 'id' | 'name' | 'tags'>;
+/** Another name or other tags for something saved. `taken` has the ones that can't get the same name. */
+export function EditForm({ template, what, taken: others, known }: { template: Named; what: string; taken: Named[]; known: string[] }) {
   const me = useMember();
   const close = useClose();
   const { rename } = useTemplateActions(me.workspaceId);
   const [name, setName] = useState(template.name);
   const [text, setText] = useState(template.tags.join(', '));
-  const known = tagsIn(all);
   const tags = tagsFrom(text, known);
   const said = name.trim();
   // Saving under a name replaces the template that has it, so two can't share one.
-  const taken = all.some((t) => t.id !== template.id && t.kind === template.kind && t.name.toLowerCase() === said.toLowerCase());
+  const taken = others.some((t) => t.id !== template.id && t.name.toLowerCase() === said.toLowerCase());
   function submit(e: FormEvent) {
     e.preventDefault();
     rename.mutate({ id: template.id, name: said, tags }, { onSuccess: close });
@@ -130,7 +138,7 @@ function EditForm({ template, all }: { template: Template; all: Template[] }) {
   return (
     <form className="stack" onSubmit={submit}>
       <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" /></label>
-      {taken && <p className="detail" role="status">Another {template.kind} has this name. Choose a different one.</p>}
+      {taken && <p className="detail" role="status">Another {what} has this name. Choose a different one.</p>}
       <TagsField text={text} known={known} onChange={setText} />
       {rename.isError && <p className="alert detail" role="alert">{explain(rename.error)}</p>}
       <button type="submit" className="btn wide tall" disabled={!said || taken || tags.length > MOST_TAGS || rename.isPending}>Save</button>

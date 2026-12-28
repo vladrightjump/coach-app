@@ -159,7 +159,7 @@ test('a coach writes sets as one line, opens them into rows and closes them agai
   const by = row.getByRole('button', { name: /^Weight of Back Squat in/ });
   await by.click();
   await shot(page, 'sets-menu');
-  await expect(row.getByRole('option')).toHaveText([/% of best/, /Kilograms/, /RPE/, /RIR/, /% of body weight/, /No weight/]);
+  await expect(row.getByRole('option')).toHaveText([/% of best/, /% of another record/, /Kilograms/, /RPE/, /RIR/, /% of body weight/, /No weight/]);
   await row.getByRole('option', { name: /^RPE/ }).click();
   await row.getByRole('textbox', { name: 'Weight' }).fill('7,5');
   // How hard it feels also fits on one line.

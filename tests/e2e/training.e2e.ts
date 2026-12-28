@@ -637,8 +637,13 @@ test('an open talk stays when someone else moves to the top', async ({ page }) =
 test('a client sees the group, cheers and hides', async ({ page }) => {
   const state = await serve(page, 'client');
   plan(state);
-  const row = (user_id: string, name: string, seconds: number, better_by: number | null, cheers = 0) => ({ user_id, name, level: 2, seconds, better_by, cheers, cheered: false });
-  state.group.push(row('a', 'Andrei', 952, 4, 2), row('user-1', 'Mihai', 978, 47, 4), row('e', 'Elena', 1004, -12), row('d', 'Dan', 1031, null));
+  const names = ['Mihai', 'Andrei', 'Elena', 'Dan'];
+  state.people = names.map((name, i) => ({ user_id: `user-${i + 1}`, name, role: 'client', level: 2, joined_at: '2026-01-01T00:00:00Z' }));
+  state.workout_parts.push(part('before', { kind: 'engine', name: 'Engine', score: 'time', day: '2026-12-16' }));
+  const did = (part_id: string, day: string, who: number, seconds: number) => state.part_logs.push({ workspace_id: 'ws-1', part_id, day, user_id: `user-${who}`, seconds, rounds: null, reps: null });
+  for (const [who, seconds] of [[1, 1025], [2, 956], [3, 992]] as const) did('before', '2026-12-16', who, seconds);
+  for (const [who, seconds] of [[1, 978], [2, 952], [3, 1004], [4, 1031]] as const) did('p3', DAY, who, seconds);
+  state.cheers.push(...['user-3', 'user-4'].map((from_id) => ({ part_id: 'p3', user_id: 'user-2', from_id })));
   await signIn(page, '/group');
   await expect(page.getByRole('heading', { name: 'Engine' })).toBeVisible();
   await expect(page.locator('.places li').first()).toContainText('Andrei');

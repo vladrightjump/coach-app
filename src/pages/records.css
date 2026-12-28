@@ -4,6 +4,7 @@
 .records li b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere } .records li svg { flex: none; color: var(--text-muted) }
 
 /* One record. The button stays at the bottom, on the color of the sheet. */
+.benchmark-body { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)) }
 dialog.record { padding-bottom: 0; scroll-padding: 80px 0 120px } .record > .page { background: inherit } .record-body { display: grid; gap: var(--space-5) } .record .kg.huge { margin-bottom: var(--space-2) } .record h3 { margin-bottom: var(--space-2) }
 .record-foot { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) 0 calc(var(--space-5) + env(safe-area-inset-bottom)); background: inherit } .record > .stack, .record > .picker, .record > .page > .stack { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)) }
 .record .bars { height: 120px } .record input[type='date'] { color-scheme: light } .record .time { gap: var(--space-3) }
@@ -16,3 +17,5 @@ table.parts { table-layout: fixed; font-size: inherit } table.parts :is(th, td) 
 /* The top of the sheet stays, and brings its own space. */
 @media (min-width: 901px) { .record > header { margin-bottom: var(--space-3) } }
 @media (max-width: 900px) { dialog.record { padding-top: 0 } }
+/* What a record someone types makes of the plan. */
+.ask-today { min-height: 56px; margin: 0; padding: 0 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.72) } .ask-today b { font-weight: 600 }

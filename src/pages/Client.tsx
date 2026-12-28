@@ -124,7 +124,7 @@ function Feeling({ userId }: { userId: string }) {
   );
 }
 
-/** The level groups their times. */
+/** The level groups their results. */
 function Level({ userId, level }: { userId: string; level: number }) {
   const me = useMember();
   const toast = useToast();
@@ -132,7 +132,7 @@ function Level({ userId, level }: { userId: string; level: number }) {
   return (
     <>
       <h2 className="sub gap-top">Level</h2>
-      <p className="muted detail">Group times are compared within a level.</p>
+      <p className="muted detail">Group results are compared within a level.</p>
       <Segment label="Level" options={[1, 2, 3].map((n) => ({ value: n, name: String(n) }))} value={setLevel.isPending ? setLevel.variables.level : level} onChange={(n) => setLevel.mutate({ userId, level: n }, { onError: (e) => toast({ text: explain(e) }) })} />
     </>
   );

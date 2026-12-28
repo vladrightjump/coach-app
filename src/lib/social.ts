@@ -94,9 +94,8 @@ export function unread(messages: Message[] = [], reads: Read[] | undefined, me: 
   return new Set(messages.filter((m) => isNews(m, me) && time(m.created_at) > (seen.get(m.client_id) ?? 0)).map((m) => m.client_id));
 }
 
-export type Place = { user_id: string; name: string; level: number; seconds: number; better_by: number | null; cheers: number; cheered: boolean };
 /** Cheers for one result. It shows at once in the list with this key. */
-export function useCheer<T extends Pick<Place, 'user_id' | 'cheers' | 'cheered'>>(key: unknown[], part: string | undefined) {
+export function useCheer<T extends { user_id: string; cheers: number; cheered: boolean }>(key: unknown[], part: string | undefined) {
   const client = useQueryClient();
   return useMutation({
     scope: { id: 'cheer' }, // Quick taps arrive in the order they were made.
@@ -108,16 +107,6 @@ export function useCheer<T extends Pick<Place, 'user_id' | 'cheers' | 'cheered'>
     onMutate: ({ person, on }) => client.setQueryData<T[]>(key, (old) => old?.map((p) => (p.user_id === person ? { ...p, cheered: on, cheers: p.cheers + (on ? 1 : -1) } : p))),
     onSettled: () => client.invalidateQueries({ queryKey: ['group', part] }),
   });
-}
-export function useGroup(part: string | undefined) {
-  const key = ['group', part];
-  const query = useQuery({
-    queryKey: key,
-    enabled: Boolean(part),
-    staleTime: 10_000,
-    queryFn: async () => must(await supabase.rpc('group_results', { part })) as Place[],
-  });
-  return { ...query, cheer: useCheer<Place>(key, part) };
 }
 
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

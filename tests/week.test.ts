@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runwayOf, stateOf, type Reach, type Week } from '../src/lib/needs.ts';
 import { unread, type Message } from '../src/lib/social.ts';
 import { toKg, toPlates, toUnit } from '../src/lib/units.ts';
-import { isFor, ownDay, parseLine, ranked, target, type Item, type Part } from '../src/lib/workout.ts';
+import { isFor, ownDay, parseLine, target, type Item, type Part } from '../src/lib/workout.ts';
 
 const NOW = '2026-12-30';
 const until = (last: string | null, due: string | null = null, plannedTo: string | null = null): Reach => ({ last, due, plannedTo });
@@ -96,11 +96,4 @@ it('hides shared parts on a day changed for one person', () => {
   const own = new Set([ownDay('m', NOW)]);
   const shared = { user_id: null, team_id: null, day: NOW } as Part;
   expect([isFor(shared, 'm', [], own), isFor(shared, 'x', [], own), isFor({ ...shared, user_id: 'm' }, 'm', [], own), isFor({ ...shared, day: '2026-12-31' }, 'm', [], own)]).toEqual([false, true, true, true]);
-});
-
-it('ranks times with shared places and by improvement', () => {
-  const row = (name: string, seconds: number, better_by: number | null) => ({ user_id: name, name, level: 1, seconds, better_by, cheers: 0, cheered: false });
-  const rows = [row('A', 900, null), row('B', 800, 5), row('C', 800, 60), row('D', 1000, -10)];
-  expect(ranked(rows, 'fastest').map((r) => `${r.place}${r.name}`)).toEqual(['1B', '1C', '3A', '4D']);
-  expect(ranked(rows, 'improved').map((r) => `${r.place}${r.name}`)).toEqual(['1C', '2B', '3D', '4A']);
 });

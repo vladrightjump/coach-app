@@ -7,12 +7,14 @@ import { DID_WORDS } from '../lib/done.ts';
 import { markOf } from '../lib/format.ts';
 import { useStarts } from '../lib/programHooks.ts';
 import { stateOf } from '../lib/programs.ts';
+import { useTold } from '../lib/history.ts';
 import { outboxFor } from '../lib/outbox.ts';
 import { usePhases } from '../lib/phaseHooks.ts';
 import { phaseOn } from '../lib/phases.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
+import { askFor, missingRecord } from '../lib/records.ts';
 import { resultOf } from '../lib/result.ts';
-import { asksOf, yourScore } from '../lib/scores.ts';
+import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
@@ -28,7 +30,7 @@ import { Mark } from '../ui/Mark.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
-import { BestSheet, BodySheet } from './Best.tsx';
+import { AskRecord, BestSheet, BodySheet } from './Best.tsx';
 import { ClientWeek } from './ClientWeek.tsx';
 import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
@@ -79,13 +81,19 @@ export function Today() {
   const [asking, setAsking] = useState(false);
   const [watch, setWatch] = useState<Exercise | null>(null);
   const [lift, setLift] = useState<Item | null>(null);
+  /** Counts from a record they don't have yet. */
+  const [askingFor, setAskingFor] = useState<Item | null>(null);
   const [weighing, setWeighing] = useState(false);
   const body = useBody(me.workspaceId, me.userId).data;
   const cards = useRef(new Map<string, HTMLElement>());
   const place = (id: string) => () => cards.current.get(id)?.getBoundingClientRect();
 
   // A coach also sees plans of other people. This page is only their own.
-  const mine = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
+  const theirs = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
+  const { tell, records } = useTold(me.userId, me.workspaceId, me.userId, theirs, unit);
+  const mine = theirs.map(tell);
+  /** Nothing is asked before the answers are here. */
+  const missing = (i: Item) => records && missingRecord(i, records);
   const parts = mine.filter((p) => p.day === day);
   const logOf = (p: Part) => partLogs.data?.find((l) => l.part_id === p.id);
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
@@ -207,9 +215,10 @@ export function Today() {
                           <div key={i.id} className="todo">
                             <div>
                               {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{mark}{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{mark}{i.name}</b>}
-                              <span className="muted detail">{[i.plan ? prescription(i, best.get(i.exercise_id), unit, body) : kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
+                              <span className="muted detail">{[i.plan ? prescription(i, best.get(i.exercise_id), unit, body) : kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', shareText(i), last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
                               {needsBody(i) && body === null && <button type="button" className="see small" onClick={() => setWeighing(true)}>Add your body weight to see the weight</button>}
                               {needsBest(i) && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
+                              {missing(i) && <button type="button" className="see small" onClick={() => setAskingFor(i)}>{askFor(i.from!, unit)}</button>}
                             </div>
                             {own ? <p className="kg">{testValue(own)}</p> : kg !== null && <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p>}
                           </div>
@@ -220,7 +229,7 @@ export function Today() {
                         {needsSession
                           ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
-                        {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
+                        {done && p.user_id === null && canRank(p.score) && loggedText(done, unit) && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
                     </div>
                   </div>
@@ -238,16 +247,23 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
           onDone={() => setPicked(null)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => { setSession(null); if (asked) void navigate({ to: '/today', search: { day, ...(view ? { view } : {}) }, replace: true }); }} />
       )}
       {saying && <CommentsSheet part={saying} onClose={() => setSaying(null)} />}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}
+      {askingFor && <AskRecord item={askingFor} exercise={byId.get(askingFor.from!.exercise_id)} onClose={() => setAskingFor(null)} />}
       {weighing && <BodySheet start={body ?? null} onClose={() => setWeighing(false)} />}
       {lift && <BestSheet ws={me.workspaceId} userId={me.userId} me={me.userId} exercise={{ id: lift.exercise_id, name: lift.name }} start={best.get(lift.exercise_id)} onClose={() => setLift(null)} />}
     </div>
   );
+}
+
+/** "85% of your best 2000 m row", when every set is the same part of it. */
+function shareText({ plan }: Item): string {
+  const all = new Set(plan?.map((s) => (s.told?.load.includes('%') ? '' : (s.told?.share ?? ''))));
+  return all.size === 1 ? [...all][0]! : '';
 }
 
 /** Says when a hidden plan shows up, instead of a rest day that may not be one. */

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { usePeople, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
+import { useTold } from '../lib/history.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
@@ -103,7 +104,8 @@ function Days({ program }: { program: FullProgram }) {
     onError: failed,
     onSuccess: () => toast({ text: program.archived_at ? `${name} is in use again` : `${name} is archived`, undo: () => archive.mutate({ id, archived: Boolean(program.archived_at) }, { onError: failed }) }),
   });
-  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
+  const { tell: told } = useTold(me.userId, me.workspaceId, null, [], me.settings.unit);
+  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
   const items: (MenuItem | false)[] = [
     shown.length > 0 && !ticks.on && { name: 'Select', icon: 'check', onPick: () => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); } },
     { name: 'Add a template', icon: 'plus', onPick: () => setOpen('templates') },

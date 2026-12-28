@@ -2,19 +2,21 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
-import { bestFrom, ONE_REP, withTests, type Rec } from './records.ts';
+import { bestFrom, needsRecords, ONE_REP, toldTo, withTests, type Rec } from './records.ts';
 import { supabase } from './supabase.ts';
 import { useLog } from './training.ts';
-import { newId, type Best, type SetLog } from './workout.ts';
+import type { Unit } from './units.ts';
+import { newId, type Best, type Part, type SetLog } from './workout.ts';
 
 /** The records of one person, or of everyone for a coach. Includes what this phone hasn't sent yet. Adding and deleting also work without a signal. */
-export function useRecords(me: string, ws: string, user: string | null) {
+export function useRecords(me: string, ws: string, user: string | null, enabled = true) {
   const client = useQueryClient();
   const log = useLog(me);
   const box = outboxFor(me);
   const waiting = useSyncExternalStore(box.watch, box.waiting);
   const query = useQuery({
     queryKey: ['rows', 'records', ws, user, null, null],
+    enabled,
     staleTime: 30_000,
     queryFn: () =>
       everyRow<Rec>((a, b) => {
@@ -54,4 +56,10 @@ export function useRecords(me: string, ws: string, user: string | null) {
     return follow(s, withTests(records ?? said, [op], () => true));
   };
   return { ...query, data: records, add, remove, tested };
+}
+
+/** Tells sections as one person reads them, with parts of a record as their own weight, reps, time and pace. Without a person it says what they are a part of. Records are read only when a section counts from one. */
+export function useTold(me: string, ws: string, user: string | null, parts: Pick<Part, 'items' | 'versions'>[], unit: Unit) {
+  const { data } = useRecords(me, ws, user, user !== null && parts.some(needsRecords));
+  return { records: data, tell: <T extends Pick<Part, 'items' | 'versions'>>(part: T): T => toldTo(part, (user && data) || [], unit) };
 }

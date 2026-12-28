@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { usePeople, useTeams, type Person, type Team } from '../../lib/data.ts';
+import { useTold } from '../../lib/history.ts';
 import { today, weekday, weekOf } from '../../lib/days.ts';
 import { countedIn, countOf, didOf, groupWent } from '../../lib/done.ts';
 import { liftLines, wentOf } from '../../lib/result.ts';
@@ -43,6 +44,7 @@ export function PersonResults({ person, day, latest = false }: { person: Person;
   const feedback = useRows('feedback', me.userId, ws, range);
   const bests = useRows('best_lifts', me.userId, ws, { user: null });
   const body = useBody(ws, id).data;
+  const { tell } = useTold(me.userId, ws, id, week.data ?? [], unit);
   const [open, setOpen] = useState<Open | null>(null);
   const queries = [week, teams, own, feedback, bests];
   if (went.isError || queries.some((q) => q.isError && !q.data)) return <Failed retry={() => { went.refetch(); queries.forEach((q) => void q.refetch()); }} />;
@@ -50,7 +52,7 @@ export function PersonResults({ person, day, latest = false }: { person: Person;
   if (!rows || queries.some((q) => q.isPending)) return <Loading />;
 
   const about = { best: bestOf(bests.data, id), unit, body };
-  const parts = week.data!.filter((p) => isFor(p, id, teams.data, own.data));
+  const parts = week.data!.filter((p) => isFor(p, id, teams.data, own.data)).map(tell);
   const saidOn = (d: string) => feedback.data!.find((f) => f.day === d);
   const busy = days.filter((d) => parts.some((p) => p.day === d) || saidOn(d));
   const shown = latest ? soFar(busy, (d) => parts.some((p) => p.day === d && ['done', 'started'].includes(didOf(p, id, rows)))) : busy;

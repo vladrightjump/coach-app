@@ -10,6 +10,7 @@
 .template-row .about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden } .template-row .gone { display: block }
 .template-row .tags { flex: none; max-width: 40%; text-align: right; overflow-wrap: anywhere }
 
+.benchmark-list .colors { width: 8px } .bests { display: grid; margin: 0; padding: 0; list-style: none } .bests li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 56px } .bests li > span { display: grid; min-width: 0 } .bests li > span:last-child { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums } .bests b { font-weight: 600; overflow-wrap: anywhere }
 .template-panel { display: grid; align-content: start; gap: var(--space-3) }
 aside.template-panel { max-height: max(420px, calc(100dvh - 252px)); padding: var(--space-5) 22px 0; border-radius: var(--radius-panel); background: var(--surface) } aside.template-panel.idle { padding-bottom: 22px }
 aside.template-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) } aside.template-panel > header h2 { padding-top: 7px; overflow-wrap: anywhere } .template-panel > header { margin-bottom: 0 !important }
@@ -26,5 +27,6 @@ aside .template-actions .btn.quiet { background: var(--surface-raised) } @media 
   .template-sheet .chips { margin-inline: calc(var(--space-5) * -1); padding-inline: var(--space-5); scroll-padding-inline: var(--space-5) } .template-sheet { grid-template-columns: minmax(0, 1fr) }
   .template-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 0 } .template-row .tags { grid-column: 2; max-width: none; text-align: left }
   .template-row .colors { width: 52px; gap: 2px; grid-row: 1 / span 2; align-self: center } .template-row .colors i { width: 7px }
+  .benchmark-list .template-row { grid-template-columns: auto minmax(0, 1fr) auto } .benchmark-list .template-row .colors { width: 8px; grid-row: auto } .benchmark-list .template-row .tags { grid-column: auto; text-align: right }
   .template-actions { bottom: calc((var(--space-5) + env(safe-area-inset-bottom)) * -1); margin-bottom: calc((var(--space-5) + env(safe-area-inset-bottom)) * -1); padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); background: var(--ground) } .template-actions .btn { flex: 1 0 auto; padding-inline: var(--space-3) }
 }

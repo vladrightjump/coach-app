@@ -94,7 +94,7 @@ export function You() {
           <InstallCard />
           {client && <Link to="/exercises" className="btn quiet wide">All exercises and videos</Link>}
           {!client && <Link to="/today" className="btn quiet wide">Your own training today</Link>}
-          {!client && <Link to="/group" className="btn quiet wide">Times of the group</Link>}
+          {!client && <Link to="/group" className="btn quiet wide">Results of the group</Link>}
           {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
           <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
           {client && <button type="button" className="btn quiet wide alert" onClick={() => setOpen('stop')}>Stop training with {me.coach}</button>}
