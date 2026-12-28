@@ -80,7 +80,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
     <div className="picker">
       <label className={compact ? 'hide' : 'field'} htmlFor={id}>{label}</label>
       <input id={id} ref={(el) => { if (autoFocus) el?.setAttribute('autofocus', ''); /* A dialog looks for this when it opens. */ }} className="in" type="text" role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-activedescendant={count ? `${id}-${at}` : undefined} aria-autocomplete="list"
-        value={text} placeholder={compact && !here ? label : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
+        value={text} placeholder={compact && !here ? `${label}, such as back squat 5@70% 3@80%` : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
         onChange={(e) => { setText(e.target.value); setAt(0); save.reset(); }} onKeyDown={keys} />
       {hint && !count && <small className="muted">{hint}</small>}
       <ul id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>

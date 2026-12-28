@@ -1,0 +1,39 @@
+import { usePhone } from '../../lib/device.ts';
+import { toKg, toUnit, UNIT_NAMES } from '../../lib/units.ts';
+import { MOST_LOAD, type Load, type SetBy } from '../../lib/workout.ts';
+import { Pick } from '../../ui/Pick.tsx';
+import { useMember } from '../Shell.tsx';
+import { Box, number } from './Box.tsx';
+
+export type By = SetBy | 'none';
+const NAMES: Record<By, string> = { pct: '% of best', kg: 'Kilograms', rpe: 'RPE', rir: 'RIR', body: '% of body weight', none: 'No weight' };
+const HINTS: Record<By, string> = { pct: 'Each person gets their own weight', kg: 'The same for everyone', rpe: 'How hard it feels, 10 is the most', rir: 'Reps left at the end of the set', body: 'Each person gets their own weight', none: 'Only the reps count' };
+/** The ways to say how heavy that fit an exercise. How hard it feels is about a set, so rounds and tests don't have it. */
+export const waysOf = (loads: Load[], sets: boolean): By[] => [...(loads.includes('pct') ? (['pct'] as const) : []), 'kg', ...(sets ? (['rpe', 'rir', 'body'] as const) : []), 'none'];
+
+type LoadBoxProps = {
+  /** Above the box. Empty when a row above already says it. */
+  label: string;
+  /** What a screen reader calls it, such as "Weight of set 2". */
+  name: string;
+  /** What its menu is about, such as "Weight of Back Squat". In a row of sets, which has less room, it is the same as the name. */
+  menu?: string;
+  by: By;
+  load: number | null;
+  ways: By[];
+  onChange: (by: By, load: number | null) => void;
+};
+/** How heavy: a number, and what it is a number of. */
+export function LoadBox({ label, name, menu = name, by, load, ways, onChange }: LoadBoxProps) {
+  const mine = useMember().settings.unit;
+  const max = by === 'none' ? 0 : by === 'kg' ? toUnit(MOST_LOAD.kg, mine) : MOST_LOAD[by];
+  const tight = usePhone() && menu === name;
+  const short: Record<By, string> = { pct: tight ? '%' : '% of best', kg: mine, rpe: 'RPE', rir: 'RIR', body: tight ? '% body' : '% of body', none: 'No weight' };
+  return (
+    <div className="amount load-box">
+      {by === 'none' ? <small aria-hidden="true">{label}</small> : <Box key={by} label={label} name={name} value={by === 'kg' && load !== null ? toUnit(load, mine) : load}
+        read={(t) => (by === 'rir' && t.trim() === '0' ? 0 : number(t, max))} onValue={(v) => onChange(by, v !== null && by === 'kg' ? toKg(v, mine) : v)} />}
+      <Pick label={`${menu} in`} value={by} options={ways.includes(by) ? ways : [by, ...ways]} names={{ ...NAMES, kg: UNIT_NAMES[mine].replace(/^./, (c) => c.toUpperCase()) }} hints={HINTS} shown={short[by]} onPick={(next) => { if (next !== by) onChange(next, null); }} />
+    </div>
+  );
+}

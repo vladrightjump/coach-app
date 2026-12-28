@@ -126,23 +126,18 @@ export function useIntake(ws: string, userId: string) {
 }
 /** What someone weighs, for plans that ask for a part of it. Only they and their coaches can read it. */
 export function useBody(ws: string, userId: string | null) {
-  return useQuery({
+  const box = outboxFor(userId ?? '');
+  const waiting = useSyncExternalStore(box.watch, box.waiting).find((o) => o.table === 'intake' && o.row.workspace_id === ws)?.row.body_kg as number | undefined;
+  const query = useQuery({
     queryKey: ['body', ws, userId],
     enabled: userId !== null,
     staleTime: 5 * 60_000,
     queryFn: async () => (must(await supabase.from('intake').select('body_kg').eq('workspace_id', ws).eq('user_id', userId!)) as { body_kg: number | null }[])[0]?.body_kg ?? null,
   });
+  return { ...query, data: waiting ?? query.data };
 }
-export function useSaveBody(me: Me) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (kg: number) => {
-      const { error } = await supabase.from('intake').upsert({ workspace_id: me.workspaceId, user_id: me.userId, body_kg: kg }, { onConflict: 'workspace_id,user_id' });
-      if (error) throw error;
-      client.setQueryData(['body', me.workspaceId, me.userId], kg);
-    },
-  });
-}
+/** Asked for in the middle of a workout, so it is kept like the sets when there is no signal. */
+export const saveBody = (me: Me, kg: number) => outboxFor(me.userId).add({ table: 'intake', kind: 'save', row: { workspace_id: me.workspaceId, user_id: me.userId, body_kg: kg } });
 
 /** What a coach writes down for themselves. */
 export function useCoachNote(ws: string, userId: string, onDone: (error: unknown) => void) {

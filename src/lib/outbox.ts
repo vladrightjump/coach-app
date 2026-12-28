@@ -10,6 +10,7 @@ export const KEYS = {
   part_logs: ['part_id', 'user_id'],
   feedback: ['workspace_id', 'user_id', 'day'],
   best_lifts: ['workspace_id', 'user_id', 'exercise_id'],
+  intake: ['workspace_id', 'user_id'],
   messages: ['id'],
 } as const;
 export type Table = keyof typeof KEYS;
@@ -154,8 +155,9 @@ export function keepSending(box: Outbox, client: QueryClient, onRefused: () => v
     void client.cancelQueries({ queryKey: ['rows'] }).then(() => client.invalidateQueries({ queryKey: ['rows'] }));
     if (refused) onRefused();
   };
-  // Shown from here on, so a message doesn't blink away until the list is read again.
+  // Shown from here on, so a message or a body weight doesn't blink away until it is read again.
   box.onSent = ({ table, row }) => {
+    if (table === 'intake') client.setQueryData(['body', row.workspace_id, row.user_id], row.body_kg);
     if (table !== 'messages') return;
     client.setQueryData<Row[]>(['rows', 'messages', row.workspace_id], (old) => (!old || old.some((m) => m.id === row.id) ? old : [...old, row]));
   };

@@ -88,12 +88,26 @@ export const withPlan = (item: Item, plan: PlanSet[]): Item => ({ ...item, plan,
 const sameSet = (a: PlanSet, b: PlanSet) => a.reps === b.reps && a.by === b.by && a.load === b.load && Boolean(a.warm) === Boolean(b.warm);
 /** The same exercise with every set like the first one that counts. How hard it feels can only be said for each set. */
 export function allSame(item: Item): Item {
-  if (!item.plan) return item;
-  const { plan, ...rest } = item;
+  const { plan } = item;
+  if (!plan) return item;
   const { by, load, reps } = plan.find((s) => !s.warm) ?? plan[0]!;
-  const sets = plan.filter((s) => !s.warm).length || plan.length;
-  if (load !== null && by !== null && by !== 'pct' && by !== 'kg') return withPlan(item, Array.from({ length: sets }, () => ({ reps, by, load })));
-  return { ...rest, sets, reps, pct: by === 'pct' ? load : null, kg: by === 'kg' ? load : null };
+  return withSame(item, { sets: plan.filter((s) => !s.warm).length || plan.length, reps, by, load });
+}
+/** What one line can say about every set of an exercise. */
+export type Same = { sets: number | null; reps: string; by: SetBy | null; load: number | null };
+/** The one line, or null when the sets differ. */
+export function sameOf(item: Item): Same | null {
+  const { plan, sets, reps } = item;
+  if (!plan) return { sets, reps, by: item.kg !== null ? 'kg' : item.pct !== null ? 'pct' : null, load: item.kg ?? item.pct };
+  const [first] = plan as [PlanSet];
+  return first.warm || plan.some((s) => !sameSet(s, first)) ? null : { sets, reps: first.reps, by: first.by, load: first.load };
+}
+/** The exercise with every set like this line. Only a part of a best and kilograms have a place outside a plan. */
+export function withSame({ plan: _plan, ...item }: Item, { sets, reps, by, load }: Same): Item {
+  if (by === null || by === 'pct' || by === 'kg') return { ...item, sets, reps, pct: by === 'pct' ? load : null, kg: by === 'kg' ? load : null };
+  const many = Math.min(MOST_SETS, sets ?? 1);
+  // An empty box stays empty while the coach types another number.
+  return { ...withPlan(item, Array.from({ length: many }, () => ({ reps, by, load }))), sets: sets && many };
 }
 
 /** What someone should lift in one set, in kilograms. Null when it depends on something they haven't told, or on how it feels. */
@@ -142,6 +156,8 @@ export function scheme(item: Pick<Item, 'sets' | 'reps'> & Partial<Item>): strin
   if (item.sets) return item.sets === 1 ? '1 set' : `${item.sets} sets`;
   return amountOf(reps).unit === 'reps' ? `${reps} ${reps === '1' ? 'rep' : 'reps'}` : reps;
 }
+/** How much of one set: "5 reps", "500 m" or, when nothing is said, "1 set". */
+export const amountOfSet = ({ reps }: Pick<PlanSet, 'reps'>) => scheme({ sets: reps.trim() ? null : 1, reps });
 /** "5 at 60 kg, 3 at 75 kg, 2 × 1 at RPE 8". Sets that are the same and next to each other are told once. */
 function planLine(plan: PlanSet[], best?: number, unit: Unit = 'kg', body?: number | null): string {
   const groups: { set: PlanSet; times: number }[] = [];
@@ -228,6 +244,16 @@ function takePlan(text: string, number: (s: string) => number): Pick<Line, 'quer
   });
   if (!plan.length || plan.length > MOST_SETS || plan.some((s) => !fitsLoad(s.by, s.load!)) || (found.length === 1 && !found[0]![5])) return null;
   return { query: text.replace(one, ' ').replace(/\s+/g, ' ').trim(), sets: plan.length, reps: plan[0]!.reps, plan };
+}
+/** Sets typed right into an exercise, such as "5@60% 3@75% 1@RPE8" or "5x5 80%". Null when it is only an amount. */
+export function typedSets(item: Item, text: string): Item | null {
+  const line = parseLine(text);
+  if (line.plan) return line.query ? null : withPlan(item, line.plan);
+  // "5@60%" leaves the reps behind, because in a search that could be a name.
+  if ((line.query && !/^\d+(-\d+)?$/.test(line.query)) || (!line.sets && line.pct === null && line.kg === null)) return null;
+  const by = line.kg !== null ? 'kg' : line.pct !== null ? 'pct' : null;
+  const now = sameOf(item);
+  return withSame(item, { sets: line.sets ?? item.sets, reps: line.reps ?? line.query, ...(by ? { by, load: line[by] } : { by: now?.by ?? null, load: now?.load ?? null }) });
 }
 /** The most each way to say a load can go to. Nothing left in the tank is a real answer, the rest starts above zero. */
 export const MOST_LOAD: Record<SetBy, number> = { pct: 150, kg: 1000, rpe: 10, rir: 10, body: 300 };

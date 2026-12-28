@@ -1,48 +1,33 @@
 import { useState } from 'react';
-import { toKg, toUnit, UNIT_NAMES } from '../../lib/units.ts';
-import { amountOf, withUnit, type AmountUnit, type Item, type Load } from '../../lib/workout.ts';
+import { amountOf, sameOf, withUnit, type AmountUnit, type Item, type Load, type SetBy } from '../../lib/workout.ts';
 import { Pick } from '../../ui/Pick.tsx';
-import { useMember } from '../Shell.tsx';
-import { Box, number } from './Box.tsx';
+import { Box } from './Box.tsx';
+import { LoadBox, waysOf, type By } from './Load.tsx';
 
 const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', min: 'Minutes', s: 'Seconds', cal: 'Calories' };
+/** Words of a weight, so what is typed is more than an amount. */
+const LOADED = /[@%]|kg|lb|rpe|rir/i;
 /** How much of it: a number, and what it counts. */
-export function Amount({ item, units, usual, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; onChange: (p: Partial<Item>) => void }) {
+export function Amount({ item, units, usual, onLine, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; /** Reads sets and weights typed into the same box. */ onLine?: (text: string) => void; onChange: (p: { reps: string }) => void }) {
   const { amount, unit } = amountOf(item.reps);
   /** Kept for an empty box, and for words such as "max". */
   const [last, setLast] = useState(usual);
   const by = unit ?? last;
   return (
     <div className="amount">
-      <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, 30)} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
+      <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, onLine && LOADED.test(t) ? 160 : 30)} onDone={onLine && ((t) => { if (LOADED.test(t) || /\dx\d/i.test(t)) onLine(t); })} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
       <Pick label={`Count ${item.name} in`} value={by} options={units.includes(by) ? units : [by, ...units]} names={UNIT_LABELS} onPick={(next) => { setLast(next); if (unit) onChange({ reps: withUnit(amount, next) }); }} />
     </div>
   );
 }
 
-/** A part of each person's best, the same weight for everyone, or only their body. */
-export function Weight({ item, loads, onChange }: { item: Item; loads: Load[]; onChange: (p: Partial<Item>) => void }) {
-  const mine = useMember().settings.unit;
+/** One way to say how heavy it is for the whole exercise. */
+export function Weight({ item, loads, sets = false, onChange }: { item: Item; loads: Load[]; /** It has sets, so how hard they feel fits too. */ sets?: boolean; onChange: (by: SetBy | null, load: number | null) => void }) {
+  const now = sameOf(item)!;
+  const ways = waysOf(loads, sets);
   /** Kept while the box is empty. What fits can still change when the library arrives. */
-  const [picked, setPicked] = useState<Load | null>(null);
-  const usual = loads.includes('body') && !loads.includes('pct') ? 'body' : loads[0]!;
-  const by = item.kg !== null ? 'kg' : item.pct !== null ? 'pct' : picked && loads.includes(picked) ? picked : usual;
-  const pick = (next: Load) => () => {
-    if (next === by) return;
-    onChange({ pct: null, kg: null });
-    setPicked(next);
-  };
-  const names: Record<Load, [short: string, long: string]> = { pct: ['%', '% of best'], kg: [mine, UNIT_NAMES[mine]], body: ['Body weight', 'Body weight'] };
-  return (
-    <div className="weight" data-by={by}>
-      {by === 'pct' && <Box key="pct" label="Weight" value={item.pct} read={(t) => number(t, 150)} onValue={(pct) => { setPicked('pct'); onChange({ pct, kg: null }); }} />}
-      {by === 'kg' && <Box key="kg" label={loads.length > 1 ? 'Weight' : `Weight, ${mine}`} value={item.kg === null ? null : toUnit(item.kg, mine)} read={(t) => number(t, toUnit(1000, mine))} onValue={(v) => { setPicked('kg'); onChange({ pct: null, kg: v === null ? null : toKg(v, mine) }); }} />}
-      {by === 'body' && <small>Weight</small>}
-      {loads.length > 1 && (
-        <div className="by" role="group" aria-label={`Weight of ${item.name} in`}>
-          {loads.map((l) => <button key={l} type="button" aria-pressed={by === l} aria-label={names[l][1]} onClick={pick(l)}>{names[l][0]}</button>)}
-        </div>
-      )}
-    </div>
-  );
+  const [picked, setPicked] = useState<By | null>(null);
+  const usual = loads.includes('body') && !loads.includes('pct') ? 'none' : loads[0] === 'pct' ? 'pct' : 'kg';
+  const by = now.by ?? (picked && ways.includes(picked) ? picked : usual);
+  return <LoadBox label="Weight" name="Weight" menu={`Weight of ${item.name}`} by={by} load={now.load} ways={ways} onChange={(next, load) => { setPicked(next); onChange(next === 'none' ? null : next, load); }} />;
 }
