@@ -1,0 +1,7 @@
+.comments { display: grid; gap: var(--space-3); flex: none; margin-top: var(--space-3) } .comments ol { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none }
+.comments li { display: grid; gap: 4px; justify-items: start } .comments li.own { justify-items: end } .comments li:last-child .bubble { animation: rise 0.2s var(--ease) }
+.card .comments .bubble { background: rgba(255, 255, 255, 0.72) } .card .comments .own .bubble { background: var(--on-card); color: var(--card-paper) }
+.last-comment { padding: 0 2px 8px } .last-comment p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.4; overflow-wrap: anywhere; font-size: 15px }
+.pile > .card:last-child .last-comment { padding-bottom: 14px }
+.talk .about { max-width: 85%; margin-top: 6px } .talk p.about { min-height: 32px }
+@media (prefers-reduced-motion: reduce) { .comments li:last-child .bubble { animation: none } }

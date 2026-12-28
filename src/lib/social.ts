@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { must } from './data.ts';
 import { apply, notify, outboxFor, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
@@ -34,8 +34,8 @@ export function useSendMessage(me: Me) {
   const client = useQueryClient();
   const { mark } = useReads(me);
   return (clientId: string, body: string, partId: string | null = null) => {
-    // Whoever answers has read what came before.
-    const read = client.getQueryData<Message[]>(['rows', 'messages', me.workspaceId])?.findLast((m) => m.client_id === clientId && m.sender_id !== me.userId);
+    // Whoever answers has read what came before. Beside a result they may not have seen the rest of the talk.
+    const read = partId === null && client.getQueryData<Message[]>(['rows', 'messages', me.workspaceId])?.findLast((m) => m.client_id === clientId && m.sender_id !== me.userId);
     if (read) mark({ clientId, at: read.created_at });
     const row = { id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId };
     void client.cancelQueries({ queryKey: ['rows', 'messages'] });
@@ -66,11 +66,32 @@ export function useReads(me: Me) {
 }
 
 const time = (at: string) => Date.parse(at);
-/** The conversations with something new in them. Coaches share them, so another coach's words are not news. */
+/** Coaches share the talks, so another coach's words are not news. */
+const isNews = (m: Message, me: Pick<Me, 'userId' | 'role'>) => (me.role === 'coach' ? m.sender_id === m.client_id && m.client_id !== me.userId : m.sender_id !== me.userId);
+/** How far a talk is read by someone who sees only the comments on one result. It stops before anything new that isn't there, so nothing is marked that nobody saw. Null when nothing changes. */
+export function readBeside(messages: Message[], partId: string, clientId: string, reads: Read[] | undefined, me: Pick<Me, 'userId' | 'role'>): string | null {
+  if (!reads) return null;
+  const seen = reads.find((r) => r.client_id === clientId)?.read_at;
+  const news = messages.filter((m) => m.client_id === clientId && isNews(m, me) && (!seen || time(m.created_at) > time(seen)));
+  const other = news.findIndex((m) => m.part_id !== partId);
+  return (other < 0 ? news : news.slice(0, other)).at(-1)?.created_at ?? null;
+}
+/** Marks a talk as read up to a moment, but only while someone looks at it, so a phone in a pocket doesn't read anything. */
+export function useMarkRead(me: Me, clientId: string, at: string | null) {
+  const { mark } = useReads(me);
+  useEffect(() => {
+    if (!at) return;
+    const look = () => { if (document.visibilityState === 'visible') mark({ clientId, at }); };
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, [clientId, at, mark]);
+}
+/** The conversations with something new in them. */
 export function unread(messages: Message[] = [], reads: Read[] | undefined, me: Pick<Me, 'userId' | 'role'>): Set<string> {
   const seen = new Map((reads ?? []).map((r) => [r.client_id, time(r.read_at)]));
   if (!reads) return new Set();
-  return new Set(messages.filter((m) => (me.role === 'coach' ? m.sender_id === m.client_id && m.client_id !== me.userId : m.sender_id !== me.userId) && time(m.created_at) > (seen.get(m.client_id) ?? 0)).map((m) => m.client_id));
+  return new Set(messages.filter((m) => isNews(m, me) && time(m.created_at) > (seen.get(m.client_id) ?? 0)).map((m) => m.client_id));
 }
 
 export type Place = { user_id: string; name: string; level: number; seconds: number; better_by: number | null; cheers: number; cheered: boolean };

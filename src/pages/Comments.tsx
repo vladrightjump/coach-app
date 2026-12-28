@@ -1,0 +1,92 @@
+import { useSyncExternalStore } from 'react';
+import { usePeople } from '../lib/data.ts';
+import { dayMonth, iso, today, weekday } from '../lib/days.ts';
+import { outboxFor } from '../lib/outbox.ts';
+import { commentsOn, readBeside, useMarkRead, useMessages, useReads, type Message } from '../lib/social.ts';
+import { titleOf, type Part } from '../lib/workout.ts';
+import { Sheet, SheetHead } from '../ui/Sheet.tsx';
+import { Failed, Loading } from '../ui/State.tsx';
+import { useMember } from './Shell.tsx';
+import { clockTime, dayName, WriteTo } from './Talk.tsx';
+import './comments.css';
+
+type Props = { me: string; ws: string; /** Whose result it is. */ clientId: string; partId: string };
+
+/** The name of who wrote. A client knows only themselves and the coaches. */
+function useNames(ws: string) {
+  const me = useMember();
+  const people = usePeople(ws);
+  return (id: string) => people.data?.members.find((p) => p.user_id === id)?.name ?? (me.role === 'client' ? me.coach : 'them');
+}
+
+/** What was said about one person's result, with a box to write in. The same words are in their talk. */
+export function Comments({ me, ws, clientId, partId }: Props) {
+  const member = useMember();
+  const messages = useMessages(member, true);
+  const { reads } = useReads(member);
+  const nameOf = useNames(ws);
+  const box = outboxFor(me);
+  const waiting = useSyncExternalStore(box.watch, box.waiting);
+  useMarkRead(member, clientId, readBeside(messages.data ?? [], partId, clientId, reads, member));
+  // A coach's own training has nobody to talk to.
+  if (clientId === me && member.role === 'coach') return null;
+  const at = (m: Message) => {
+    const day = iso(new Date(m.created_at));
+    if (waiting.some((o) => o.table === 'messages' && o.row.id === m.id)) return 'not sent yet';
+    return day === today() ? clockTime.format(new Date(m.created_at)) : dayName(day);
+  };
+  const said = commentsOn(messages.data, partId, clientId);
+  return (
+    <section className="comments" aria-label="Comments">
+      {messages.isError && !messages.data ? <Failed retry={() => void messages.refetch()} /> : messages.isPending ? <Loading /> : (
+        <>
+          {said.length > 0 && (
+            <ol>
+              {said.map((m) => (
+                <li key={m.id} className={m.sender_id === me ? 'own' : ''}>
+                  <p className="muted detail">{m.sender_id === me ? 'You' : nameOf(m.sender_id)}, {at(m)}</p>
+                  <p className="bubble">{m.body}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          <WriteTo key={`${clientId}|${partId}`} clientId={clientId} partId={partId} to={member.role === 'client' ? member.coach : nameOf(clientId)} />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** For the session: comments show once it is done, or when the coach already said something. */
+export function SessionComments({ part, done }: { part: Part; done: boolean }) {
+  const me = useMember();
+  const messages = useMessages(me);
+  if (me.role !== 'client' || (!done && !commentsOn(messages.data, part.id, me.userId).length)) return null;
+  return <Comments me={me.userId} ws={me.workspaceId} clientId={me.userId} partId={part.id} />;
+}
+
+/** The last comment on a card of today. `asks` offers to write the first one. */
+export function LastComment({ part, asks, onOpen }: { part: Part; asks: boolean; onOpen: () => void }) {
+  const me = useMember();
+  const messages = useMessages(me);
+  const nameOf = useNames(me.workspaceId);
+  const last = commentsOn(messages.data, part.id, me.userId).at(-1);
+  if (me.role !== 'client' || (!last && !asks)) return null;
+  return (
+    <div className="last-comment">
+      {last && <p><span className="muted">{last.sender_id === me.userId ? 'You' : nameOf(last.sender_id)}:</span> {last.body}</p>}
+      <button type="button" className="see small" onClick={onOpen}>Say something<span className="hide"> about {titleOf(part)}</span></button>
+    </div>
+  );
+}
+
+export function CommentsSheet({ part, onClose }: { part: Part; onClose: () => void }) {
+  const me = useMember();
+  return (
+    <Sheet label={`Comments on ${titleOf(part)}`} onClose={onClose} guard>
+      <SheetHead title={titleOf(part)} />
+      <p className="muted detail">{weekday(part.day)} {dayMonth(part.day)}. {me.coach} sees what you write here.</p>
+      <Comments me={me.userId} ws={me.workspaceId} clientId={me.userId} partId={part.id} />
+    </Sheet>
+  );
+}
