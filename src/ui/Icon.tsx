@@ -25,8 +25,17 @@ const PATHS = {
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   copy: 'M9 9h9.5v9.5H9zM5.5 15V5.5H15',
+  eye: 'M3.5 12c1.9-3.7 4.9-5.5 8.5-5.5s6.6 1.8 8.5 5.5c-1.9 3.7-4.9 5.5-8.5 5.5S5.4 15.7 3.5 12zM12 14.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z',
+  clock: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 7.8V12l2.8 1.8',
+  tip: 'M9.2 17h5.6M10 20h4M8.8 14.2A5.6 5.6 0 1 1 15.2 14.2c-.7.6-.9 1.2-.9 2.8H9.7c0-1.6-.2-2.2-.9-2.8z',
+  image: 'M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4 3.4 3.2 2.6-2.4 4.8 4.4M15.3 9.3h.01',
+  score: 'M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H5v1.5a3 3 0 0 0 3 3M16 6h3v1.5a3 3 0 0 1-3 3M12 13.5V17M8.5 19.5h7M9.5 19.5c0-1.6 1-2.5 2.5-2.5s2.5.9 2.5 2.5',
+  library: 'M5 5v14M9 5v14M13 5.6l3.9 13.4M5 5h4M5 19h4',
+  flag: 'M6 20V4.5M6 5h11.5l-2.4 3.7 2.4 3.8H6',
+  print: 'M7.5 9V4.5h9V9M7.5 16H4.5V9h15v7h-3M7.5 13.5h9v6h-9z',
 };
-export function Icon({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) {
+export type IconName = keyof typeof PATHS;
+export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} />

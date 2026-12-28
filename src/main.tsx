@@ -1,6 +1,7 @@
 import '@fontsource-variable/onest';
 import './tokens.css';
 import './app.css';
+import './ui/parts.css';
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterProvider } from '@tanstack/react-router';
