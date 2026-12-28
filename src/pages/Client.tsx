@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows } from '../ui/Week.tsx';
-import { RemovePerson } from './Clients.tsx';
+import { NewPassword, RemovePerson } from './Clients.tsx';
 import { Results } from './Results.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -19,7 +19,7 @@ export function Client() {
   const people = usePeople(me.workspaceId);
   const teams = useTeams(me.workspaceId);
   const [day, setDay] = useState(today());
-  const [removing, setRemoving] = useState(false);
+  const [open, setOpen] = useState<'password' | 'remove' | null>(null);
   const days = weekOf(day);
   const range = { user: id, from: days[0]!, to: days[6]! };
   const week = useParts(me.workspaceId, range.from, range.to);
@@ -43,7 +43,6 @@ export function Client() {
           <h1>{person.name}</h1>
         </span>
         <span className="tools">
-          {person.role === 'client' && <button type="button" className="ic" aria-label={`Remove ${person.name}`} onClick={() => setRemoving(true)}><Icon name="trash" /></button>}
           <Link to="/plan" search={{ who: id, day }} className="btn"><Icon name="edit" size={20} /><span>Plan</span></Link>
         </span>
       </div>
@@ -83,7 +82,17 @@ export function Client() {
         </section>
         <Results userId={id} />
       </div>
-      {removing && <Sheet label={`Remove ${person.name}?`} onClose={() => setRemoving(false)}><RemovePerson ws={me.workspaceId} person={person} onRemoved={() => void navigate({ to: '/clients', replace: true })} /></Sheet>}
+      {person.role === 'client' && (
+        <section style={{ marginTop: 40 }}>
+          <h2 className="sub">Account</h2>
+          <div className="tools" style={{ flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            <button type="button" className="btn quiet" onClick={() => setOpen('password')}>New password link</button>
+            <button type="button" className="btn quiet" onClick={() => setOpen('remove')}>Remove {person.name}</button>
+          </div>
+        </section>
+      )}
+      {open === 'password' && <Sheet label="New password link" onClose={() => setOpen(null)}><NewPassword ws={me.workspaceId} person={person} /></Sheet>}
+      {open === 'remove' && <Sheet label={`Remove ${person.name}?`} onClose={() => setOpen(null)}><RemovePerson ws={me.workspaceId} person={person} onRemoved={() => void navigate({ to: '/clients', replace: true })} /></Sheet>}
     </>
   );
 }

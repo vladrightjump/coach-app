@@ -7,6 +7,8 @@ export function explain(e: unknown): string {
   if (code === 'video_unavailable') return "YouTube won't let this video play in an app. It may be private or removed, so try another one.";
   if (code === 'invalid_credentials') return "That email and password don't match. Check both and try again.";
   if (code === 'over_request_rate_limit') return 'Too many tries. Wait a few minutes, then try again.';
+  if (code === 'weak_password') return 'Use a password of 10 to 72 characters that is hard to guess.';
+  if (code === 'same_password') return 'That is already your password. Choose a different one.';
   if (code === '42501') return "Your account isn't allowed to do that.";
   return "That didn't work. Check your connection, then try again.";
 }

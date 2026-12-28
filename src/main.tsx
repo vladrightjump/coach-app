@@ -16,6 +16,7 @@ import { Join } from './pages/Join.tsx';
 import { Plan } from './pages/Plan.tsx';
 import { Privacy } from './pages/Privacy.tsx';
 import { Progress } from './pages/Results.tsx';
+import { Reset } from './pages/Reset.tsx';
 import { Shell, useMember } from './pages/Shell.tsx';
 import { Today } from './pages/Today.tsx';
 import { You } from './pages/You.tsx';
@@ -30,6 +31,7 @@ const forCoach = (Page: ComponentType) =>
 const root = createRootRoute({ component: Outlet, notFoundComponent: () => <Navigate to="/" /> });
 const join = createRoute({ getParentRoute: () => root, path: '/join/$token', component: Join });
 const privacy = createRoute({ getParentRoute: () => root, path: '/privacy', component: Privacy });
+const reset = createRoute({ getParentRoute: () => root, path: '/reset/$token', component: Reset });
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: Shell });
 const home = createRoute({ getParentRoute: () => shell, path: '/', component: Home });
 const exercises = createRoute({ 
@@ -58,7 +60,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string } => (isDay(search.day) ? { day: search.day } : {}),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, shell.addChildren([home, plan, now, progress, exercises, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, now, progress, exercises, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
