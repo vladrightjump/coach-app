@@ -15,11 +15,13 @@ export type Me = {
   asked: boolean;
 };
 
+/** Core is stored as `easy`, its first name, so plans and exercises written before the cooldown split stay as they are. */
 export const KINDS = [
   { id: 'warm_up', name: 'Warm-up' },
   { id: 'strength', name: 'Strength' },
   { id: 'engine', name: 'Engine' },
-  { id: 'easy', name: 'Easy and core' },
+  { id: 'easy', name: 'Core' },
+  { id: 'cooldown', name: 'Cooldown' },
 ] as const;
 export type Kind = (typeof KINDS)[number]['id'];
 

@@ -8,7 +8,7 @@ import { itemFrom, parseLine, prescription, type Line } from '../lib/workout.ts'
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
 
-const MEASURE: Record<Kind, Measure> = { warm_up: 'reps', strength: 'weight_reps', engine: 'distance_time', easy: 'reps' };
+const MEASURE: Record<Kind, Measure> = { warm_up: 'reps', strength: 'weight_reps', engine: 'distance_time', easy: 'reps', cooldown: 'time' };
 
 type Props = {
   library: Exercise[];
@@ -43,7 +43,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   const save = useSaveExercise(create?.ws ?? '');
   const line = useMemo(() => parseLine(text), [text]);
   const kind = create?.kind;
-  const found = useMemo(() => (line.query ? search(index, line.query).slice(0, browse ? 20 : 6) : browse ? library.filter((e) => e.kind === kind).toSorted((a, b) => Number(b.hasVideo) - Number(a.hasVideo)).slice(0, 20) : []), [index, line.query, library, browse, kind]);
+  const found = useMemo(() => (line.query ? search(index, line.query).slice(0, browse ? 20 : 6) : browse ? library.filter((e) => e.kind === kind || (kind === 'cooldown' && e.kind === 'warm_up' && e.measure === 'time')).toSorted((a, b) => Number(b.hasVideo) - Number(a.hasVideo)).slice(0, 20) : []), [index, line.query, library, browse, kind]);
   const known = found.some((e) => e.name.toLowerCase() === line.query.toLowerCase());
   const canCreate = Boolean(create && line.query.length > 1 && !known);
   const count = found.length + (canCreate ? 1 : 0);

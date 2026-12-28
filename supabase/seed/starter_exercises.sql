@@ -89,7 +89,7 @@ The arms guide it and the back stays flat.'),
   ('Box Step-Over', array['box step overs', 'step over'], 'engine', 'reps', 'box', array['quadriceps', 'glutes'], 'Step up with the whole foot on the box, cross and step down with control.'),
   ('Devil Press', array['devils press', 'DB devil press'], 'engine', 'weight_reps', 'dumbbell', array['glutes', 'shoulders', 'chest'], 'Burpee over two dumbbells, then swing them overhead in one movement.'),
   ('Toes to Bar', array['TTB', 'T2B'], 'easy', 'reps', 'pull-up bar', array['abdominals', 'lats'], 'Hang from the bar and bring both feet up to touch it, then lower with control.'),
-  ('Easy Run', array['jog', 'zone 2 run', 'alergare usoara'], 'easy', 'distance_time', '', array['quadriceps', 'calves'], 'Run slowly enough to talk in full sentences.')
+  ('Easy Run', array['jog', 'zone 2 run', 'alergare usoara'], 'cooldown', 'distance_time', '', array['quadriceps', 'calves'], 'Run slowly enough to talk in full sentences.')
 on conflict (name) do update set synonyms = excluded.synonyms, kind = excluded.kind, measure = excluded.measure,
   equipment = excluded.equipment, muscles = excluded.muscles, instructions = excluded.instructions;
 

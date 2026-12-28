@@ -4,7 +4,7 @@ import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { isEmpty, itemFrom, ownName, titleOf, type Item, type PartDraft } from '../lib/workout.ts';
+import { isEmpty, itemFrom, loadsOf, ownName, titleOf, type Item, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -14,7 +14,7 @@ import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 
-export const MINUTES: Record<Kind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 30 };
+export const MINUTES: Record<Kind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10 };
 /** The most exercises the database keeps in one section. */
 const MOST_ITEMS = 30;
 const number = (text: string, max: number): number | null => {
@@ -92,8 +92,7 @@ type CardProps = { item: Item; exercise: Exercise | undefined; first: boolean; a
 function ExerciseCard({ item, exercise, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (added) ref.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, [added]);
-  // Every exercise can carry weight: a vest on pull-ups, a sled, a wall ball. A part of a best only fits a lift, so the rest start in kg.
-  const lift = item.pct !== null || (exercise?.measure ?? 'weight_reps') === 'weight_reps';
+  const loads = loadsOf(item, exercise);
   return (
     <li ref={ref}>
       <div className="move-top">
@@ -105,7 +104,7 @@ function ExerciseCard({ item, exercise, first, added, onChange, onUp, onDelete }
         <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />
         <Box label="Reps" text value={item.reps} read={(t) => t.slice(0, 40)} onValue={(reps) => onChange({ reps })} />
         <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />
-        <Weight item={item} lift={lift} onChange={onChange} />
+        {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>
     </li>
   );
@@ -171,24 +170,26 @@ function Box<T extends string | number | null>({ label, value, read, onValue, te
   );
 }
 
-/** Either a part of each person's best, or the same weight for everyone. */
-function Weight({ item, lift, onChange }: { item: Item; lift: boolean; onChange: (p: Partial<Item>) => void }) {
+/** A part of each person's best, the same weight for everyone, or only their body. */
+function Weight({ item, loads, onChange }: { item: Item; loads: Load[]; onChange: (p: Partial<Item>) => void }) {
   const mine = useMember().settings.unit;
-  const [by, setBy] = useState<'pct' | 'kg'>(item.kg !== null || !lift ? 'kg' : 'pct');
-  const pick = (next: 'pct' | 'kg') => () => {
+  const [by, setBy] = useState<Load>(item.kg !== null ? 'kg' : item.pct !== null ? 'pct' : loads.includes('body') ? 'body' : loads[0]!);
+  const pick = (next: Load) => () => {
     if (next === by) return;
     onChange({ pct: null, kg: null });
     setBy(next);
   };
+  const names: Record<Load, [short: string, long: string]> = { pct: ['%', '% of best'], kg: [mine, UNIT_NAMES[mine]], body: ['Body weight', 'Body weight'] };
   return (
-    <div className="weight">
-      {by === 'pct'
-        ? <Box key="pct" label="Weight" value={item.pct} read={(t) => number(t, 150)} onValue={(pct) => onChange({ pct, kg: null })} />
-        : <Box key="kg" label="Weight" value={item.kg === null ? null : toUnit(item.kg, mine)} read={(t) => number(t, toUnit(1000, mine))} onValue={(v) => onChange({ pct: null, kg: v === null ? null : toKg(v, mine) })} />}
-      <div className="by" role="group" aria-label={`Weight of ${item.name} in`}>
-        <button type="button" aria-pressed={by === 'pct'} onClick={pick('pct')}>% of best</button>
-        <button type="button" aria-pressed={by === 'kg'} aria-label={UNIT_NAMES[mine]} onClick={pick('kg')}>{mine}</button>
-      </div>
+    <div className="weight" data-by={by}>
+      {by === 'pct' && <Box key="pct" label="Weight, % of best" value={item.pct} read={(t) => number(t, 150)} onValue={(pct) => onChange({ pct, kg: null })} />}
+      {by === 'kg' && <Box key="kg" label={loads.length > 1 ? 'Weight' : `Weight, ${mine}`} value={item.kg === null ? null : toUnit(item.kg, mine)} read={(t) => number(t, toUnit(1000, mine))} onValue={(v) => onChange({ pct: null, kg: v === null ? null : toKg(v, mine) })} />}
+      {by === 'body' && <small>Weight</small>}
+      {loads.length > 1 && (
+        <div className="by" role="group" aria-label={`Weight of ${item.name} in`}>
+          {loads.map((l) => <button key={l} type="button" aria-pressed={by === l} aria-label={names[l][1]} onClick={pick(l)}>{names[l][0]}</button>)}
+        </div>
+      )}
     </div>
   );
 }

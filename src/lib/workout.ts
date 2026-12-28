@@ -117,14 +117,27 @@ export function itemFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, li
     sets: line.sets ?? (lift ? 3 : null),
     reps: line.reps ?? (lift ? '8' : ''),
     pct: lift ? line.pct : null,
-    kg: lift ? line.kg : null,
+    kg: line.kg,
     rest: null,
   };
 }
 
+export type Load = 'pct' | 'kg' | 'body';
+const BODY = ['', 'bands', 'box', 'exercise ball', 'foam roll', 'jump rope', 'pull-up bar'];
+/** The ways to say how heavy an exercise is. Runs, machines and stretches have none, and a part of a best only fits a lift. */
+export function loadsOf(item: Item, exercise: Pick<Exercise, 'kind' | 'measure' | 'equipment'> | undefined): Load[] {
+  const { kind, measure, equipment } = exercise ?? { kind: 'strength', measure: 'weight_reps', equipment: '' };
+  const own = BODY.includes(equipment);
+  if (measure === 'weight_reps') return equipment === '' ? ['pct', 'kg', 'body'] : ['pct', 'kg'];
+  if (item.pct !== null) return ['pct', 'kg'];
+  if (measure === 'distance_time') return item.kg !== null || !(own || equipment === 'machine') ? ['kg'] : [];
+  if (kind === 'warm_up' && measure === 'time' && item.kg === null) return [];
+  return own ? ['kg', 'body'] : ['kg'];
+}
+
 /** Items people log set by set. The rest is done or not done. */
 export const isLogged = (item: Item, exercise: Exercise | undefined) =>
-  Boolean(item.sets) && (item.pct !== null || item.kg !== null || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps)));
+  Boolean(item.sets) && (item.pct !== null || (item.kg !== null && exercise?.measure !== 'time' && exercise?.measure !== 'distance_time') || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps)));
 
 export const ownDay = (userId: string, day: string) => `${userId}|${day}`;
 /** True when a part is in someone's plan. On a day changed for them, the shared parts are not. */

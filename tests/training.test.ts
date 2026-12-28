@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { history, itemFrom, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog } from '../src/lib/workout.ts';
+import { history, itemFrom, loadsOf, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog } from '../src/lib/workout.ts';
+import type { Exercise } from '../src/lib/types.ts';
 
 describe('days', () => {
   it('starts weeks on Monday and crosses years', () => {
@@ -58,6 +59,18 @@ describe('loads', () => {
   });
   it('leaves out what is not set', () => {
     expect(prescription(itemFrom({ id: 'e', name: 'Run', measure: 'distance_time' }, parseLine('run')))).toBe('');
+  });
+  it('offers the weights that fit an exercise', () => {
+    const loads = (measure: Exercise['measure'], equipment: string, kg: number | null = null, kind: Exercise['kind'] = 'strength') => loadsOf({ ...item, pct: null, kg }, { kind, measure, equipment });
+    expect(loads('weight_reps', 'barbell')).toEqual(['pct', 'kg']);
+    expect(loads('weight_reps', '')).toEqual(['pct', 'kg', 'body']);
+    expect(loads('reps', '')).toEqual(['kg', 'body']);
+    expect(loads('reps', 'medicine ball')).toEqual(['kg']);
+    expect(loads('distance_time', 'sled')).toEqual(['kg']);
+    expect(loads('distance_time', '')).toEqual([]);
+    expect(loads('time', '')).toEqual(['kg', 'body']);
+    expect(loads('time', '', null, 'warm_up')).toEqual([]);
+    expect(loads('distance_time', '', 10)).toEqual(['kg']);
   });
   it('keeps the best set of each day', () => {
     const s = (day: string, kg: number, reps: number) => ({ exercise_id: 'e', day, kg, reps }) as SetLog;

@@ -46,15 +46,16 @@ function fill(state: State) {
     return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest };
   };
   const part = (day: string, position: number, kind: string, minutes: number, items: object[], more = {}) =>
-    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Easy and core' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
+    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Core', cooldown: 'Cooldown' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
   const monday = weekOf(today())[0]!;
   for (const start of [monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
     part(start, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 80 }, 120), item('Romanian Deadlift', 3, '8', { kg: 60 }, 90), item('Pull-Up', 4, '8')]);
     part(start, 3, 'engine', 20, [item('Wall Ball', 4, '25', { kg: 9 })], { score: 'time', note: '1 km run between rounds' });
+    part(start, 4, 'cooldown', 10, [item('Easy Run', null, '5 min'), item('90/90 Hamstring', 2, '30 s')]);
     part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
     part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);
-    part(addDays(start, 4), 1, 'easy', 40, [item('Plank', 3, '45 s')], { note: 'Easy run, you can still talk' });
+    part(addDays(start, 4), 1, 'easy', 10, [item('Plank', 3, '45 s'), item('Toes to Bar', 3, '10')]);
   }
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });

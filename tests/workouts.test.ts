@@ -113,7 +113,7 @@ it('shows a team plan to the team only', async () => {
   await expect(join(DAN, DAN)).rejects.toThrow(/row-level security/);
   await expect(join(COACH, OTHER_COACH)).rejects.toThrow(/foreign key/);
   const write = (u: string, columns: string, values: string) =>
-    as(u, `insert into workout_parts (workspace_id, team_id, day, kind, name${columns}) values ($1, $2, '2026-12-28', 'engine', 'Team row'${values}) returning id`, [ws, team!.id]);
+    as(u, `insert into workout_parts (workspace_id, team_id, day, kind, name${columns}) values ($1, $2, '2026-12-28', 'cooldown', 'Team row'${values}) returning id`, [ws, team!.id]);
   const [p] = await write(COACH, '', '');
   await expect(write(COACH, ', user_id', `, '${EVA}'`)).rejects.toThrow(/one_target/);
   await expect(write(EVA, '', '')).rejects.toThrow(/row-level security/);

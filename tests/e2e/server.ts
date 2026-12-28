@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 
 /** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
-const KINDS = ['warm_up', 'strength', 'engine', 'easy'];
+const KINDS = ['warm_up', 'strength', 'engine', 'easy', 'cooldown'];
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64');
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 

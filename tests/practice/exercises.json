@@ -261,7 +261,7 @@
 {"name":"Dynamic Chest Stretch","synonyms":[],"kind":"warm_up","measure":"time","equipment":"","muscles":["chest"]},
 {"name":"EZ-Bar Curl","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"e-z curl bar","muscles":["biceps"]},
 {"name":"EZ-Bar Skullcrusher","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"e-z curl bar","muscles":["triceps"]},
-{"name":"Easy Run","synonyms":["jog","zone 2 run","alergare usoara"],"kind":"easy","measure":"distance_time","equipment":"","muscles":["quadriceps","calves"]},
+{"name":"Easy Run","synonyms":["jog","zone 2 run","alergare usoara"],"kind":"cooldown","measure":"distance_time","equipment":"","muscles":["quadriceps","calves"]},
 {"name":"Elbow Circles","synonyms":[],"kind":"warm_up","measure":"time","equipment":"","muscles":["shoulders"]},
 {"name":"Elbow to Knee","synonyms":[],"kind":"easy","measure":"reps","equipment":"","muscles":["abdominals"]},
 {"name":"Elbows Back","synonyms":[],"kind":"warm_up","measure":"time","equipment":"","muscles":["chest"]},

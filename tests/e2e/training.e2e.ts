@@ -67,12 +67,12 @@ test('a coach writes several exercises in one section, then copies the week', as
   const squat = strength.getByRole('listitem').filter({ hasText: 'Back Squat' });
   await expect(squat.getByLabel('Sets')).toHaveValue('5');
   await expect(squat.getByLabel('Reps')).toHaveValue('5');
-  await expect(squat.getByLabel('Weight', { exact: true })).toHaveValue('80');
+  await expect(squat.getByRole('textbox', { name: /^Weight/ })).toHaveValue('80');
   await expect(squat.getByRole('button', { name: 'Delete Back Squat' })).toBeVisible();
   await squat.getByRole('button', { name: 'kilograms' }).click();
-  await squat.getByLabel('Weight', { exact: true }).fill('60');
+  await squat.getByRole('textbox', { name: /^Weight/ }).fill('60');
   await squat.getByRole('button', { name: '% of best' }).click();
-  await squat.getByLabel('Weight', { exact: true }).fill('75');
+  await squat.getByRole('textbox', { name: /^Weight/ }).fill('75');
   await squat.getByLabel('Rest, s').fill('120');
   await expect(strength.getByRole('listitem')).toHaveCount(2);
   await shot(page, 'day-row');
@@ -316,7 +316,7 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Wednesday, only Mihai' })).toBeVisible();
   await shot(page, 'day');
   await noSideScroll(page);
-  await section(page, 'Strength').getByLabel('Weight', { exact: true }).fill('60');
+  await section(page, 'Strength').getByRole('textbox', { name: /^Weight/ }).fill('60');
   if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
   const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
   await expect(seen.getByText('42.5')).toBeVisible();
@@ -360,15 +360,15 @@ test('a coach writes a whole day for everyone and undoes it', async ({ page }) =
   const add = await find(page, 'Strength');
   await add.fill('back squat 5x5 80%');
   await add.press('Enter');
-  await page.getByRole('button', { name: 'Easy and core', exact: true }).click();
-  await section(page, 'Easy and core').getByRole('button', { name: 'Add a note' }).click();
-  await page.getByLabel('Note for Easy and core').fill('10 min walk');
+  await page.getByRole('button', { name: 'Cooldown', exact: true }).click();
+  await section(page, 'Cooldown').getByRole('button', { name: 'Add a note' }).click();
+  await page.getByLabel('Note for Cooldown').fill('10 min walk');
   // A section without anything in it isn't saved.
   await page.getByRole('button', { name: 'Engine', exact: true }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page).toHaveURL(/plan/);
   await expect(card(page, 'Back Squat')).toBeVisible();
-  expect(state.workout_parts.map((p) => [p.name, p.position])).toEqual([['Strength', 1], ['Easy and core', 2]]);
+  expect(state.workout_parts.map((p) => [p.name, p.position])).toEqual([['Strength', 1], ['Cooldown', 2]]);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(card(page, 'Back Squat')).toHaveCount(0);
 });

@@ -11,7 +11,7 @@ export function WeekStrip({ day, kinds, onPick }: { day: string; kinds: (day: st
         <button key={d} type="button" aria-pressed={d === day} aria-current={d === today() ? 'date' : undefined} aria-label={`${weekday(d)} ${dayMonth(d)}`} onClick={() => onPick(d)}>
           <small>{shortWeekday(d)}</small>
           <b>{dayNumber(d)}</b>
-          <span className="dots">{kinds(d).slice(0, 4).map((k, i) => <i key={i} className={k} />)}</span>
+          <span className="dots">{kinds(d).slice(0, 5).map((k, i) => <i key={i} className={k} />)}</span>
         </button>
       ))}
     </div>
