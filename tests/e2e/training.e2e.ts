@@ -126,6 +126,10 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await more('Warm-up');
   await sheet.getByRole('button', { name: 'Copy to Thursday' }).click();
   await expect(page.getByText('Warm-up is copied to Thursday')).toBeVisible();
+  const balls = section(page, 'Engine').getByRole('listitem').filter({ hasText: 'Wall Ball' });
+  await expect(balls.getByRole('textbox', { name: 'Reps' })).toHaveValue('50');
+  await balls.getByRole('button', { name: 'Minutes' }).click();
+  await balls.getByRole('textbox', { name: 'Minutes' }).fill('2');
   await more('Engine');
   await sheet.getByLabel('Name').fill('Race pace');
   await sheet.getByRole('button', { name: 'Move up' }).click();
@@ -137,7 +141,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
   const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
   expect(of('p4')).toMatchObject({ day: '2027-01-01', name: 'Core' });
-  expect(of('p3')).toMatchObject({ name: 'Race pace', position: 2 });
+  expect(of('p3')).toMatchObject({ name: 'Race pace', position: 2, items: [{ name: 'Wall Ball', reps: '2 min' }] });
   expect(of('p2').archived_at).not.toBeNull();
   const copied = () => state.workout_parts.find((p) => p.day === '2026-12-31')!;
   expect(copied()).toMatchObject({ name: 'Warm-up', note: '3 rounds\n200 m easy\n10 air squats' });

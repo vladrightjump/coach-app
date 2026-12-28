@@ -89,7 +89,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
             <li key={e.id} id={`${id}-${i}`} role="option" aria-selected={i === at} onPointerDown={(ev) => ev.preventDefault()} onClick={() => choose(i)}>
               <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" />}</span>
               <b>{e.name}</b>
-              <span className="muted detail">{(create || line.sets || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
+              <span className="muted detail">{(create || line.sets || line.reps || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
             </li>
           );
         })}

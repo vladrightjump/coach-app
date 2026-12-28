@@ -86,12 +86,17 @@ export function parseLine(text: string): Line {
     if (m && use(m)) line.query = `${line.query.slice(0, m.index)} ${line.query.slice(m.index + m[0].length)}`;
   };
   const number = (s: string) => Number(s.replace(',', '.'));
-  take(/(?:^|\s)(\d{1,2})\s*[x×*]\s*(\d{1,4}(?:\s*-\s*\d{1,4})?)(?:\s*(min|m|km|sec|s|cal))?(?=[\s@]|$)/i, (m) => {
+  const amount = '(\\d{1,5}(?:[.,]\\d{1,2})?(?:\\s*-\\s*\\d{1,5})?)';
+  const unit = '(min|km|m|sec|s|cal)(?:s|ute|utes|eters?|etres?)?';
+  const say = (n: string, u: string | undefined) => n.replace(/\s/g, '') + (u ? ` ${u.toLowerCase().replace('sec', 's')}` : '');
+  take(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*[x×*]\\s*${amount}(?:\\s*${unit})?(?=[\\s@]|$)`, 'i'), (m) => {
     line.sets = Number(m[1]);
-    line.reps = m[2]!.replace(/\s/g, '') + (m[3] ? ` ${m[3].toLowerCase()}` : '');
+    line.reps = say(m[2]!, m[3]);
     return line.sets > 0;
   });
   if (line.sets === 0) line.sets = line.reps = null;
+  // "run 5 km" and "bike 20 cal", without sets.
+  if (!line.reps) take(new RegExp(`(?:^|\\s)${amount}\\s*${unit}(?=[\\s@]|$)`, 'i'), (m) => ((line.reps = say(m[1]!, m[2])), true));
   take(/(?:(?:\s|^)(?:at|@)\s*|\s|^|@)(\d{1,3}(?:[.,]\d)?)\s*%/i, (m) => {
     const pct = number(m[1]!);
     if (pct < 1 || pct > 150) return false;
@@ -135,9 +140,30 @@ export function loadsOf(item: Item, exercise: Pick<Exercise, 'kind' | 'measure' 
   return own ? ['kg', 'body'] : ['kg'];
 }
 
+export type AmountUnit = 'reps' | 'm' | 'km' | 'min' | 's' | 'cal';
+const AMOUNT = /^([\d.,:]+(?:\s*[-–]\s*[\d.,:]+)?)\s*(m|km|min|s|sec|cal)?$/i;
+/** Splits "500 m" into its number and unit. The unit is null for words, such as "max". */
+export function amountOf(reps: string): { amount: string; unit: AmountUnit | null } {
+  const m = AMOUNT.exec(reps.trim());
+  if (!m) return { amount: reps, unit: null };
+  return { amount: m[1]!, unit: m[2] ? (m[2].toLowerCase().replace('sec', 's') as AmountUnit) : 'reps' };
+}
+/** Puts them back together. Words, and numbers typed with their own unit, stay as they are. */
+export const withUnit = (amount: string, unit: AmountUnit) => (unit !== 'reps' && amountOf(amount).unit === 'reps' ? `${amount.trim()} ${unit}` : amount);
+/** What an exercise can be counted in, the usual one first. Only reps in a strength section, where a text such as "30 s" still works. */
+export function unitsOf(exercise: Pick<Exercise, 'measure' | 'equipment'> | undefined, section: Kind): AmountUnit[] {
+  const { measure, equipment } = exercise ?? { measure: 'reps', equipment: '' };
+  if (measure === 'time') return ['s', 'min', 'reps'];
+  if (measure === 'distance_time') return equipment === '' ? ['m', 'km', 'min', 's', 'cal', 'reps'] : equipment === 'machine' ? ['m', 'km', 'min', 's', 'cal'] : ['m', 's', 'min'];
+  return section === 'strength' ? ['reps'] : ['reps', 's', 'min'];
+}
+
 /** Items people log set by set. The rest is done or not done. */
-export const isLogged = (item: Item, exercise: Exercise | undefined) =>
-  Boolean(item.sets) && (item.pct !== null || (item.kg !== null && exercise?.measure !== 'time' && exercise?.measure !== 'distance_time') || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps)));
+export function isLogged(item: Item, exercise: Exercise | undefined): boolean {
+  const { unit } = amountOf(item.reps);
+  if (!item.sets || exercise?.measure === 'time' || exercise?.measure === 'distance_time' || (unit && unit !== 'reps')) return false;
+  return item.pct !== null || item.kg !== null || exercise?.measure === 'weight_reps' || (exercise?.measure === 'reps' && /^\d+(-\d+)?$/.test(item.reps));
+}
 
 export const ownDay = (userId: string, day: string) => `${userId}|${day}`;
 /** True when a part is in someone's plan. On a day changed for them, the shared parts are not. */

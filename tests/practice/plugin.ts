@@ -51,7 +51,7 @@ function fill(state: State) {
   for (const start of [monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
     part(start, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 80 }, 120), item('Romanian Deadlift', 3, '8', { kg: 60 }, 90), item('Pull-Up', 4, '8')]);
-    part(start, 3, 'engine', 20, [item('Wall Ball', 4, '25', { kg: 9 })], { score: 'time', note: '1 km run between rounds' });
+    part(start, 3, 'engine', 20, [item('Run', 4, '1 km'), item('BikeErg', 4, '20 cal'), item('Wall Ball', 4, '25', { kg: 9 }), item('Sled Push', 4, '25 m', { kg: 80 })], { score: 'time' });
     part(start, 4, 'cooldown', 10, [item('Easy Run', null, '5 min'), item('90/90 Hamstring', 2, '30 s')]);
     part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
     part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);

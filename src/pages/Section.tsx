@@ -4,7 +4,7 @@ import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { isEmpty, itemFrom, loadsOf, ownName, titleOf, type Item, type Load, type PartDraft } from '../lib/workout.ts';
+import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -73,7 +73,7 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
       {value.items.length > 0 && (
         <ul className="moves">
           {value.items.map((i, n) => (
-            <ExerciseCard key={i.id} item={i} exercise={byId.get(i.exercise_id)} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
+            <ExerciseCard key={i.id} item={i} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
               onUp={() => items((all) => moved(all, n, -1))} onDelete={() => remove(i, n)} />
           ))}
         </ul>
@@ -87,12 +87,13 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
   );
 }
 
-type CardProps = { item: Item; exercise: Exercise | undefined; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
+type CardProps = { item: Item; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
 /** One exercise with everything a coach sets for it. */
-function ExerciseCard({ item, exercise, first, added, onChange, onUp, onDelete }: CardProps) {
+function ExerciseCard({ item, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (added) ref.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, [added]);
   const loads = loadsOf(item, exercise);
+  const units = unitsOf(exercise, section);
   return (
     <li ref={ref}>
       <div className="move-top">
@@ -102,7 +103,9 @@ function ExerciseCard({ item, exercise, first, added, onChange, onUp, onDelete }
       </div>
       <div className="boxes">
         <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />
-        <Box label="Reps" text value={item.reps} read={(t) => t.slice(0, 40)} onValue={(reps) => onChange({ reps })} />
+        {units.length > 1
+          ? <Amount item={item} units={units} usual={units.includes('km') && (section === 'warm_up' || section === 'cooldown') ? 'min' : units[0]!} onChange={onChange} />
+          : <Box label="Reps" text value={item.reps} read={(t) => t.slice(0, 40)} onValue={(reps) => onChange({ reps })} />}
         <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>
@@ -167,6 +170,23 @@ function Box<T extends string | number | null>({ label, value, read, onValue, te
   const shown = read(typed) === value ? typed : String(value ?? '');
   return (
     <label><small>{label}</small><input type="text" inputMode={text ? 'text' : 'decimal'} autoCapitalize="none" autoComplete="off" value={shown} onFocus={(e) => e.target.select()} onChange={(e) => { setTyped(e.target.value); onValue(read(e.target.value)); }} /></label>
+  );
+}
+
+const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', km: 'Kilometers', min: 'Minutes', s: 'Seconds', cal: 'Calories' };
+/** How much of it: a number, and what it counts. */
+function Amount({ item, units, usual, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; onChange: (p: Partial<Item>) => void }) {
+  const { amount, unit } = amountOf(item.reps);
+  const [last, setLast] = useState(usual);
+  const by = item.reps ? unit : last;
+  const all = by && !units.includes(by) ? [...units, by] : units;
+  return (
+    <div className="weight amount">
+      <Box label={by ? UNIT_LABELS[by] : 'Amount'} text={by === 'reps' || !by} value={amount} read={(t) => t.slice(0, 30)} onValue={(t) => { setLast(by ?? last); onChange({ reps: withUnit(t, by ?? last) }); }} />
+      <div className="by" role="group" aria-label={`Count ${item.name} in`}>
+        {all.map((u) => <button key={u} type="button" aria-pressed={by === u} aria-label={UNIT_LABELS[u]} onClick={() => { setLast(u); if (unit) onChange({ reps: item.reps && withUnit(amount, u) }); }}>{u}</button>)}
+      </div>
+    </div>
   );
 }
 
