@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { showsUp } from '../src/lib/publish.ts';
 import { liftLines, resultOf, setRows, wentOf } from '../src/lib/result.ts';
 import type { Exercise } from '../src/lib/types.ts';
-import type { Item, Part, PartLog, SetLog } from '../src/lib/workout.ts';
+import type { Item, Part, PartLog, Result, SetLog } from '../src/lib/workout.ts';
 
 const DAY = '2026-12-30';
 const item = (id: string, more: Partial<Item> = {}): Item => ({ id, exercise_id: id, name: id, sets: 5, reps: '5', pct: null, kg: null, rest: null, ...more });
