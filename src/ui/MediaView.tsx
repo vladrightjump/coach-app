@@ -53,16 +53,25 @@ export function Large({ item, address }: { item: Media; address: string | undefi
   if (!address) return <div className="large" role="status" aria-label="Loading" />;
   if (broken === address) return (
     <div className="large words" role="alert">
-      <p>{item.kind === 'video' ? "This browser can't play this video. Download it to watch it." : "This picture didn't load. Check your connection, then open it again."}</p>
-      {item.kind === 'video' && <a className="btn" href={downloadOf(address, item)} rel="noopener noreferrer">Download</a>}
+      <p>{item.kind === 'video' ? "This browser can't play this video. Save it, and open it in another app." : "This picture didn't load. Check your connection, then open it again."}</p>
+      {item.kind === 'video' && <a className="btn" href={downloadOf(address, item)} rel="noopener noreferrer">Save the video</a>}
     </div>
   );
   return (
     <div className="large">
       {item.kind === 'video'
-        // oxlint-disable-next-line jsx-a11y/media-has-caption -- filmed on a phone, there are no words to show
-        ? <video src={address} controls playsInline preload="metadata" aria-label={nameOfMedia(item)} onError={() => setBroken(address)} />
+        ? <Player src={address} name={nameOfMedia(item)} onBroken={() => setBroken(address)} />
         : <img src={address} alt={nameOfMedia(item)} onError={() => setBroken(address)} />}
     </div>
+  );
+}
+function Player({ src, name, onBroken }: { src: string; name: string; onBroken: () => void }) {
+  // The address changes within the hour, and a new one would start the video again.
+  const [first] = useState(src);
+  return (
+    // oxlint-disable-next-line jsx-a11y/media-has-caption -- filmed on a phone, there are no words to show
+    <video src={first} controls playsInline preload="metadata" aria-label={name} onError={onBroken}
+      // Some browsers play only the sound of a video from an iPhone.
+      onLoadedMetadata={(e) => { if (!e.currentTarget.videoWidth) onBroken(); }} />
   );
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTeamActions, type Person, type Team } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { Toggle } from '../ui/Segment.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 
@@ -15,7 +16,8 @@ export function TeamSheet(props: Props) {
 function Content({ ws, team, members, me }: Props) {
   const [name, setName] = useState(team?.name ?? '');
   const [people, setPeople] = useState(team?.people ?? []);
-  const { save, archive } = useTeamActions(ws);
+  const [chat, setChat] = useState(team?.chat ?? false);
+  const { save, archive, setChat: switchChat } = useTeamActions(ws);
   const close = useClose();
   const toast = useToast();
   const failed = (e: unknown) => toast({ text: explain(e) });
@@ -29,13 +31,23 @@ function Content({ ws, team, members, me }: Props) {
       onError: failed,
     });
   }
+  function store() {
+    save.mutate({ team, name: name.trim(), people }, {
+      onSuccess: (id) => {
+        // The team is saved, so the sheet closes. Trying the whole again would make a second team.
+        if (chat !== (team?.chat ?? false)) void switchChat.mutateAsync({ id, on: chat }).catch(() => toast({ text: `The team is saved, but its chat is still ${chat ? 'off' : 'on'}. Open the team and try again.` }));
+        close();
+      },
+    });
+  }
   return (
     <>
       <SheetHead title={team?.name ?? 'New team'}>
         {team && <button type="button" className="ic" aria-label="Delete the team" disabled={archive.isPending} onClick={remove}><Icon name="trash" /></button>}
       </SheetHead>
-      <form onSubmit={(e) => { e.preventDefault(); save.mutate({ team, name: name.trim(), people }, { onSuccess: close }); }}>
+      <form onSubmit={(e) => { e.preventDefault(); store(); }}>
         <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" placeholder="Morning group" /></label>
+        <div className="chat-switch"><Toggle label="Group chat" detail={team?.chat && !chat ? 'Nobody can write any more. What was said stays to read.' : 'Everyone in the team and all coaches can read it. Someone new sees what is written after they join.'} checked={chat} onChange={setChat} /></div>
         <fieldset className="plain members"><legend>Who is in it</legend>
           {members.map((m) => (
             <label key={m.user_id} className="between toggle">

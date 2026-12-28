@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { aboutMedia, nameOfMedia, youtubeOf, type Media } from '../lib/media.ts';
+import { aboutMedia, youtubeOf, type Media } from '../lib/media.ts';
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
 import './media.css';
@@ -20,6 +20,6 @@ export function Thumb({ item, address, onOpen }: { item: Media; address?: string
     </>
   );
   return onOpen
-    ? <button type="button" className="thumb" aria-label={`Open ${nameOfMedia(item)}, ${aboutMedia(item)}`} onClick={onOpen}>{inside}</button>
+    ? <button type="button" className="thumb" aria-label={`Open ${item.name ? `${item.name}, ` : ''}${aboutMedia(item)}`} onClick={onOpen}>{inside}</button>
     : <span className="thumb">{inside}</span>;
 }

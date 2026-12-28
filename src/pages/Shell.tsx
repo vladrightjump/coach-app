@@ -8,6 +8,7 @@ import { keepSending, outboxFor } from '../lib/outbox.ts';
 import { useSession } from '../lib/session.ts';
 import { unread, useMessages, useReads, zone } from '../lib/social.ts';
 import { supabase } from '../lib/supabase.ts';
+import { useTeamTalks } from '../lib/teamChat.ts';
 import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -44,7 +45,7 @@ export function Shell() {
 
   // Signing out forgets the phone, and browsers change the address now and then.
   const settings = me.data?.settings;
-  const wants = Boolean(userId && settings && (settings.remind || settings.cheer_notes || settings.message_notes));
+  const wants = Boolean(userId && settings && (settings.remind || settings.cheer_notes || settings.message_notes || settings.team_notes));
   useEffect(() => {
     if (wants && noticesAllowed()) void allowNotices();
   }, [wants]);
@@ -83,7 +84,7 @@ export function Shell() {
 function CoachTabs({ path, me }: { path: string; me: Me }) {
   const messages = useMessages(me);
   const { reads } = useReads(me);
-  const news = unread(messages.data, reads, me).size;
+  const news = unread(messages.data, reads, me).size + useTeamTalks(me).talks.filter((t) => t.isNew).length;
   // A day opens from the plan, a coach's own training from the You tab, and all parts of the library from one.
   const at = path === '/day' ? '/plan' : inLibrary(path) ? '/exercises' : path === '/today' || path === '/group' ? '/you' : path;
   return (

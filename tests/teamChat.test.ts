@@ -6,7 +6,7 @@ import { stepsOf } from '../src/lib/firstSteps.ts';
 import { outboxFor } from '../src/lib/outbox.ts';
 import { useSendToMany } from '../src/lib/social.ts';
 import { loosen, spread } from '../src/lib/spread.ts';
-import { canDelete, newestUnread, unreadTeams, type TeamMessage } from '../src/lib/teamChat.ts';
+import { canDelete, newestUnread, talksOf, unreadTeams, type TeamMessage } from '../src/lib/teamChat.ts';
 import type { Me } from '../src/lib/types.ts';
 import { finished, isEmpty, type PartDraft } from '../src/lib/workout.ts';
 
@@ -76,6 +76,14 @@ it('knows which chats have something new', () => {
   expect([...unreadTeams(all, undefined, ana)]).toEqual([]);
   expect(newestUnread(all, 't1', [], ana)).toBe(all[0]!.created_at);
   expect([canDelete(all[0]!, { userId: 'ana', role: 'coach' }), canDelete(all[0]!, { userId: 'dan', role: 'client' }), canDelete(all[0]!, { userId: 'eva', role: 'client' })]).toEqual([true, true, false]);
+});
+
+it('shows the chats that are on, and those that are off with something to read', () => {
+  const team = (id: string, chat: boolean) => ({ id, name: id, chat, people: [] });
+  const all = [said('a', 't1', 'dan', 0), said('b', 't1', 'ana', 1), said('c', 'gone', 'dan', 2)];
+  const talks = talksOf([team('t1', false), team('t2', true), team('t3', false)], all, [], { userId: 'ana' });
+  // A deleted team isn't in the list, so nothing in it counts as new.
+  expect(talks.map((t) => [t.team.id, t.last?.id, t.isNew])).toEqual([['t1', 'b', true], ['t2', undefined, false]]);
 });
 
 it('knows the first steps of a new coach, and when they are over', () => {
