@@ -22,6 +22,7 @@ const PATHS = {
   chat: 'M5 5.5h14v10.5h-7.5L8 19.5V16H5z',
   group: 'M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.5 19c.4-3 2.6-4.6 5.5-4.6s5.1 1.6 5.5 4.6M15.5 5.6a3 3 0 0 1 0 5.6M17.2 14.8c1.9.6 3 2 3.3 4.2',
   cheer: 'M7.5 11v8.5H4.5V11zM7.5 11l4-6.5c1.6 0 2.4 1.1 2.1 2.6L13 10h5.2c1.2 0 2 1.1 1.7 2.2l-1.5 5.6c-.3 1-1.1 1.7-2.2 1.7H7.5',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   copy: 'M9 9h9.5v9.5H9zM5.5 15V5.5H15',
 };
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) {

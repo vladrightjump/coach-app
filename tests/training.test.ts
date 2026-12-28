@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { history, itemFrom, parseLine, prescription, target, type Item, type SetLog } from '../src/lib/workout.ts';
+import { history, itemFrom, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog } from '../src/lib/workout.ts';
 
 describe('days', () => {
   it('starts weeks on Monday and crosses years', () => {
@@ -29,6 +29,23 @@ describe('reading a typed line', () => {
     ['90 90 hamstring', { query: '90 90 hamstring', sets: null, reps: null, pct: null, kg: null }],
     ['squat 200%', { query: 'squat 200%', sets: null, reps: null, pct: null, kg: null }],
   ])('%s', (text, line) => expect(parseLine(text)).toEqual(line));
+});
+
+describe('names of sections', () => {
+  const squat = { id: 'a', exercise_id: 'e', name: 'Back Squat', sets: 5, reps: '5', pct: 80, kg: null, rest: null };
+  const part = (more: Partial<PartDraft>): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-30', position: 1, kind: 'strength', name: '', note: '', minutes: 20, score: 'done', items: [squat], own_day: false, ...more });
+  it.each([
+    ['its kind', {}, 'Strength'],
+    ['its kind when it was called after its first exercise', { name: 'Back Squat' }, 'Strength'],
+    ['the name the coach gave', { name: ' Heavy day ' }, 'Heavy day'],
+    // Times are compared by name.
+    ['the old name when people log a time', { name: 'Back Squat', score: 'time' as const }, 'Back Squat'],
+  ])('are %s', (_, more, title) => expect(titleOf(part(more))).toBe(title));
+  it('count as content only when a coach gave them', () => {
+    expect(isEmpty(part({ items: [], name: 'Strength' }))).toBe(true);
+    expect(isEmpty(part({ items: [], name: 'Heavy day' }))).toBe(false);
+    expect(isEmpty(part({ items: [], note: 'Rest' }))).toBe(false);
+  });
 });
 
 describe('loads', () => {

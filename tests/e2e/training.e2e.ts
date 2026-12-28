@@ -28,52 +28,107 @@ function plan(state: State) {
 
 test.beforeEach(({ page }) => page.clock.install({ time: NOW }));
 
-test('a coach writes a part with one typed line, then copies the week', async ({ page }) => {
+const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const card = (page: Page, name: string | RegExp) => page.locator('a.part').filter({ hasText: name });
+
+test('a coach writes several exercises in one section, then copies the week', async ({ page }) => {
   const state = await serve(page, 'coach');
   await signIn(page, '/plan');
   await shot(page, 'plan-empty');
-  await page.getByRole('button', { name: phone() ? 'Add a part' : 'Add a part on Wednesday' }).click();
-  const sheet = page.getByRole('dialog', { name: 'New part' });
-  await sheet.getByRole('combobox').fill('back sqaut 5x5 80%');
-  await expect(sheet.getByRole('option').first()).toContainText('5 × 5 at 80%');
-  await shot(page, 'plan-type');
-  await sheet.getByRole('combobox').press('Enter');
-  await expect(sheet.getByLabel('Sets')).toHaveValue('5');
-  await expect(sheet.getByLabel('Load', { exact: true })).toHaveValue('80');
-  await sheet.getByLabel('Rest, s').fill('120');
-  await sheet.getByRole('combobox').fill('zercher carry 3x40m');
-  await sheet.getByRole('option', { name: /Create/ }).click();
-  await expect(sheet.getByText('zercher carry', { exact: false }).first()).toBeVisible();
-  await shot(page, 'plan-form');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sheet).toHaveCount(0);
+  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await shot(page, 'day-empty');
+  await page.getByRole('button', { name: 'Strength' }).click();
+  const strength = section(page, 'Strength');
+  const add = strength.getByRole('combobox', { name: 'Add an exercise' });
+  await expect(add).toBeFocused();
+  await add.fill('back sqaut 5x5 80%');
+  await expect(strength.getByRole('option').first()).toContainText('5 × 5 at 80%');
+  await shot(page, 'day-type');
+  await add.press('Enter');
+  // The field is ready for the next one.
+  await expect(add).toBeFocused();
+  await expect(add).toHaveValue('');
+  await add.fill('zercher carry 3x40m');
+  await strength.getByRole('option', { name: /Create/ }).click();
+  const row = strength.getByRole('button', { name: 'Back Squat 5 × 5 at 80%' });
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await strength.getByLabel('Rest, s').fill('120');
+  await strength.getByLabel('Load', { exact: true }).fill('75');
+  await shot(page, 'day-row');
+  await noSideScroll(page);
+  // The names of the exercises stand under each other with the name of the section.
+  const left = async (l: ReturnType<Page['locator']>) => Math.round((await l.boundingBox())!.x);
+  expect(await left(strength.getByRole('listitem').first().locator('b'))).toBe(await left(strength.getByRole('heading')));
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Back Squat.*5 × 5 at 80%/ })).toBeVisible();
-  expect(state.workout_parts[0]).toMatchObject({ name: 'Back Squat', day: DAY, user_id: null, team_id: null, items: [{ exercise_id: 'e1', sets: 5, reps: '5', pct: 80, rest: 120 }, { sets: 3, reps: '40 m' }] });
+  await expect(card(page, 'Strength')).toContainText('5 × 5 at 75%');
+  expect(state.workout_parts).toHaveLength(1);
+  expect(state.workout_parts[0]).toMatchObject({ name: 'Strength', day: DAY, user_id: null, team_id: null, items: [{ exercise_id: 'e1', sets: 5, reps: '5', pct: 75, rest: 120 }, { sets: 3, reps: '40 m' }] });
 
   await page.getByRole('button', { name: 'Week after' }).click();
   await page.getByRole('button', { name: 'Copy last week here' }).click();
-  await expect(page.getByRole('button', { name: /Back Squat/ })).toBeVisible();
+  await expect(card(page, 'Back Squat')).toBeVisible();
   expect(state.workout_parts[1]).toMatchObject({ day: '2027-01-06' });
 });
 
-test('a coach edits, moves and deletes a part, and can undo', async ({ page }) => {
+test('a coach moves, deletes and orders exercises, and can undo', async ({ page }) => {
   const state = await serve(page, 'coach');
   plan(state);
+  (state.workout_parts[1]!.items as object[]).push(item('c', 'e2', 'Front Squat', { sets: 3, reps: '8' }));
   await signIn(page, '/plan');
   await shot(page, 'plan');
   await noSideScroll(page);
-  await page.getByRole('button', { name: /^Core/ }).click();
-  const sheet = page.getByRole('dialog', { name: 'Edit part' });
-  await sheet.getByRole('button', { name: 'Friday' }).click();
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-  expect(state.workout_parts.find((p) => p.id === 'p4')).toMatchObject({ day: '2027-01-01' });
-  await page.getByRole('button', { name: /^Engine/ }).click();
-  await sheet.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Engine/ })).toHaveCount(0);
+  // Saved earlier with the name of its first exercise, and shown as the section it is.
+  await card(page, 'Strength').click();
+  const strength = section(page, 'Strength');
+  await expect(strength.getByRole('listitem')).toHaveText([/^Back Squat/, /^Front Squat/]);
+  await strength.getByRole('button', { name: /^Back Squat/ }).click();
+  await expect(strength.getByRole('button', { name: 'Move Back Squat up' })).toBeDisabled();
+  await strength.getByRole('button', { name: 'Move Back Squat down' }).click();
+  await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
+  await strength.getByRole('button', { name: 'Delete' }).click();
+  await expect(strength.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: /^Engine/ })).toBeVisible();
+  await expect(strength.getByRole('listitem')).toHaveText([/^Front Squat/, /^Back Squat/]);
+  // Nothing is saved before Done.
+  expect(state.workout_parts[1]!.items).toMatchObject([{ id: 'a' }, { id: 'c' }]);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  expect(state.workout_parts[1]).toMatchObject({ name: 'Strength', items: [{ id: 'c' }, { id: 'a' }] });
+});
+
+test('a coach changes, moves, copies and empties sections', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  plan(state);
+  await signIn(page, `/day?day=${DAY}`);
+  const more = (name: string) => page.getByRole('button', { name: `More for ${name}` }).click();
+  const sheet = page.getByRole('dialog');
+  await more('Core');
+  await shot(page, 'day-settings');
+  await sheet.getByRole('button', { name: 'Friday' }).click();
+  await expect(page.getByText('Core moves to Friday')).toBeVisible();
+  await more('Warm-up');
+  await sheet.getByRole('button', { name: 'Copy to Thursday' }).click();
+  await expect(page.getByText('Warm-up is copied to Thursday')).toBeVisible();
+  await more('Engine');
+  await sheet.getByLabel('Name').fill('Race pace');
+  await sheet.getByRole('button', { name: 'Move up' }).click();
+  await expect(page.locator('.sections > section h2')).toHaveText(['Warm-up', 'Race pace', 'Strength']);
+  await section(page, 'Strength').getByRole('button', { name: /^Back Squat/ }).click();
+  await section(page, 'Strength').getByRole('button', { name: 'Delete' }).click();
+  await expect(sheet).toHaveCount(0);
+  await shot(page, 'day-away');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
+  expect(of('p4')).toMatchObject({ day: '2027-01-01', name: 'Core' });
+  expect(of('p3')).toMatchObject({ name: 'Race pace', position: 2 });
+  expect(of('p2').archived_at).not.toBeNull();
+  const copied = () => state.workout_parts.find((p) => p.day === '2026-12-31')!;
+  expect(copied()).toMatchObject({ name: 'Warm-up', note: '3 rounds\n200 m easy\n10 air squats' });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => [of('p4').day, of('p3').name, of('p3').position, of('p2').archived_at, Boolean(copied().archived_at)]).toEqual([DAY, 'Engine', 3, null, true]);
 });
 
 test('a coach drags a part to another day', async ({ page }) => {
@@ -82,7 +137,7 @@ test('a coach drags a part to another day', async ({ page }) => {
   plan(state);
   await signIn(page, '/plan');
   // Moved by hand, because dragTo can scroll the page between the press and the first move.
-  const core = page.getByRole('button', { name: /^Core/ });
+  const core = card(page, 'Core');
   await core.click({ trial: true });
   const from = (await core.boundingBox())!;
   const to = (await page.getByRole('region', { name: 'Thursday' }).boundingBox())!;
@@ -90,7 +145,7 @@ test('a coach drags a part to another day', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x + 20, from.y + 10, { steps: 8 });
   await page.mouse.up();
-  await expect(page.getByRole('region', { name: 'Thursday' }).getByRole('button', { name: /^Core/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Thursday' }).getByRole('link', { name: /^Core/ })).toBeVisible();
   await expect.poll(() => state.workout_parts.find((p) => p.id === 'p4')?.day).toBe('2026-12-31');
 });
 
@@ -108,18 +163,19 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await shot(page, 'team');
   await page.getByRole('link', { name: 'Write their week' }).click();
   await expect(page.getByRole('button', { name: 'Morning group' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: phone() ? 'Add a part' : 'Add a part on Wednesday' }).click();
-  await expect(page.getByRole('heading', { name: 'New for Morning group' })).toBeVisible();
+  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await expect(page.getByRole('heading', { name: 'Wednesday, Morning group' })).toBeVisible();
+  await page.getByRole('button', { name: 'Engine' }).click();
   await page.getByRole('combobox').fill('wall ball 5x20');
   await page.getByRole('combobox').press('Enter');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Wall Ball.*5 × 20/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(card(page, /Wall Ball.*5 × 20/)).toBeVisible();
   expect(state.workout_parts[0]).toMatchObject({ team_id: state.teams[0]!.id, user_id: null });
   // Mihai is in the team, so it is in their plan too. Everyone else's plan doesn't have it.
   await page.getByRole('button', { name: 'Mihai' }).click();
-  await expect(page.getByRole('button', { name: /Wall Ball.*For Morning group/ })).toBeVisible();
+  await expect(card(page, /Wall Ball.*For Morning group/)).toBeVisible();
   await page.getByRole('button', { name: 'Everyone' }).click();
-  await expect(page.getByRole('button', { name: /Wall Ball/ })).toHaveCount(0);
+  await expect(card(page, 'Wall Ball')).toHaveCount(0);
 });
 
 test('a client logs a whole workout', async ({ page }) => {
@@ -132,7 +188,7 @@ test('a client logs a whole workout', async ({ page }) => {
   await shot(page, 'today');
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Log sets' }).click();
-  const session = page.getByRole('dialog', { name: 'Back Squat' });
+  const session = page.getByRole('dialog', { name: 'Strength' });
   await shot(page, 'session');
   await session.getByRole('button', { name: 'Log set 1' }).click();
   await expect(session.getByRole('button', { name: /Rest 1:00/ })).toBeVisible();
@@ -160,7 +216,7 @@ test('a client logs a whole workout', async ({ page }) => {
   await page.getByRole('button', { name: 'More seconds' }).click();
   await shot(page, 'time');
   await page.getByRole('button', { name: 'Save 16:18' }).click();
-  await expect(page.getByRole('button', { name: /Engine 16:18/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Engine.*16:18/ })).toBeVisible();
   await page.locator('.fold[data-open=true]').getByRole('button', { name: 'Mark as done' }).click();
   await page.getByRole('button', { name: /How did it go/ }).click();
   await page.getByLabel('How it felt').fill('4');
@@ -182,7 +238,7 @@ test('sets logged without a connection are kept and sent later', async ({ page }
   const state = await serve(page, 'client');
   plan(state);
   await signIn(page);
-  await page.getByRole('button', { name: /^Back Squat/ }).first().click();
+  await page.getByRole('button', { name: /^Strength/ }).click();
   await page.getByRole('button', { name: 'Log sets' }).click();
   state.offline = true;
   await page.getByRole('button', { name: 'Log set 1' }).click();
@@ -194,7 +250,7 @@ test('sets logged without a connection are kept and sent later', async ({ page }
   await expect(page.getByRole('heading', { name: 'Wednesday' })).toBeVisible();
   await page.clock.runFor(16_000);
   await expect.poll(() => state.set_logs.filter((s) => s.part_id === 'p2').length).toBe(1);
-  await page.getByRole('button', { name: /^Back Squat/ }).first().click();
+  await page.getByRole('button', { name: /^Strength/ }).click();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 
@@ -243,10 +299,10 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: 'e1', kg: 70 });
   await signIn(page, `/day?day=${DAY}&who=user-2`);
   await expect(page.getByRole('heading', { name: 'Wednesday, only Mihai' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save for Mihai' })).toBeDisabled();
   await shot(page, 'day');
   await noSideScroll(page);
-  await page.getByRole('slider', { name: /Back Squat, percent/ }).fill('60');
+  await page.getByRole('button', { name: /^Back Squat/ }).click();
+  await page.getByLabel('Load', { exact: true }).fill('60');
   if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
   const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
   await expect(seen.getByText('42.5')).toBeVisible();
@@ -255,14 +311,14 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   // Leaving asks first.
   await page.getByRole('link', { name: 'Back to the week' }).click();
   await page.getByRole('button', { name: 'Keep writing' }).click();
-  await page.getByRole('button', { name: 'Save for Mihai' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Wednesday is saved for Mihai')).toBeVisible();
   await expect(page).toHaveURL(/plan/);
   await expect(page.getByText('Wednesday is different from the shared plan.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Back Squat/ })).toHaveCount(1);
+  await expect(card(page, 'Back Squat')).toHaveCount(1);
   expect(state.own_days).toHaveLength(1);
   expect(state.workout_parts.find((p) => p.id === 'p2')).toMatchObject({ items: [{ pct: 80 }] });
-  expect(state.workout_parts.filter((p) => p.own_day).map((p) => p.name)).toEqual(['Warm-up', 'Back Squat', 'Engine', 'Core']);
+  expect(state.workout_parts.filter((p) => p.own_day).map((p) => p.name)).toEqual(['Warm-up', 'Strength', 'Engine', 'Core']);
   await page.goto(`/day?day=${DAY}&who=user-2`);
   await page.getByRole('button', { name: 'Back to the shared day' }).click();
   await expect(page.getByText('Wednesday is the shared day again for Mihai')).toBeVisible();
@@ -271,9 +327,10 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   await expect(page.getByText('Wednesday is different from the shared plan.')).toBeVisible();
   // A part added now belongs to that day, and undo takes only that part away.
   await page.goto(`/day?day=${DAY}&who=user-2`);
-  await page.getByRole('button', { name: 'Engine' }).last().click();
-  await page.getByLabel('Notes').fill('Easy bike');
-  await page.getByRole('button', { name: 'Save for Mihai' }).click();
+  await page.getByRole('button', { name: 'Engine', exact: true }).click();
+  await section(page, 'Engine').last().getByRole('button', { name: 'Add a note' }).click();
+  await page.getByLabel('Note for Engine').last().fill('Easy bike');
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Wednesday is saved for Mihai')).toBeVisible();
   const added = () => state.workout_parts.find((p) => p.note === 'Easy bike')!;
   expect(added()).toMatchObject({ own_day: true, archived_at: null });
@@ -288,14 +345,17 @@ test('a coach writes a whole day for everyone and undoes it', async ({ page }) =
   await page.getByRole('button', { name: 'Strength' }).click();
   await page.getByRole('combobox').fill('back squat 5x5 80%');
   await page.getByRole('combobox').press('Enter');
-  await page.getByRole('button', { name: 'Easy and core' }).last().click();
-  await page.getByLabel('Notes').fill('10 min walk');
-  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await page.getByRole('button', { name: 'Easy and core', exact: true }).click();
+  await section(page, 'Easy and core').getByRole('button', { name: 'Add a note' }).click();
+  await page.getByLabel('Note for Easy and core').fill('10 min walk');
+  // A section without anything in it isn't saved.
+  await page.getByRole('button', { name: 'Engine', exact: true }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page).toHaveURL(/plan/);
-  await expect(page.getByRole('button', { name: /^Back Squat/ })).toBeVisible();
-  expect(state.workout_parts.map((p) => [p.name, p.position])).toEqual([['Back Squat', 1], ['Easy and core', 2]]);
+  await expect(card(page, 'Back Squat')).toBeVisible();
+  expect(state.workout_parts.map((p) => [p.name, p.position])).toEqual([['Strength', 1], ['Easy and core', 2]]);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: /^Back Squat/ })).toHaveCount(0);
+  await expect(card(page, 'Back Squat')).toHaveCount(0);
 });
 
 test('a client answers the questions, then says hello', async ({ page }) => {

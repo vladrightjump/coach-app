@@ -6,7 +6,7 @@ import { outboxFor } from '../lib/outbox.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { clock, ENERGY, FEEL, isFor, isLogged, prescription, target, type Item, type Part, type PartLog, type SetLog } from '../lib/workout.ts';
+import { clock, ENERGY, FEEL, isFor, isLogged, prescription, target, titleOf, type Item, type Part, type PartLog, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
@@ -56,7 +56,8 @@ export function Today() {
   const toDo = parts.filter((p) => !logOf(p));
   const sum = !parts.length ? 'Rest' : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
   const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
-  const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map((p) => p.name);
+  const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
+  const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map(titleOf);
   const pick = (d: string) => { setPicked(null); void navigate({ to: '/today', search: d === today() ? {} : { day: d }, replace: true }); };
   const said = feedback.data?.find((f) => f.day === day);
   const running = parts.find((p) => p.id === session);
@@ -103,7 +104,7 @@ export function Today() {
       {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Loading /> : !parts.length ? (
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
-          <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${mine.find((p) => p.day === nextDay && p.kind !== 'warm_up')?.name ?? 'a workout'}, so sleep well.` : 'A walk counts, sleep counts more.'}</p>
+          <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : 'A walk counts, sleep counts more.'}</p>
         </section>
       ) : (
         <div className="pile" key={day}>
@@ -116,7 +117,7 @@ export function Today() {
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
-                  <b>{p.name}</b>
+                  <span className="what"><b>{titleOf(p)}</b>{!open && p.items.length > 0 && <span className="muted detail">{p.items.map((i) => i.name).join(', ')}</span>}</span>
                   <span className="muted detail">
                     {done ? result(p, done) : p.minutes ? `${p.minutes} min` : ''}
                     {done && <span className="done"><Icon name="check" size={16} /><span className="hide">Done</span></span>}

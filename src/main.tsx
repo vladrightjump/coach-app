@@ -65,9 +65,10 @@ const dayPage = createRoute({
   getParentRoute: () => shell,
   path: '/day',
   component: forCoach(Day),
-  validateSearch: (search): { day?: string; who?: string } => ({
+  validateSearch: (search): { day?: string; who?: string; part?: string } => ({
     ...(isDay(search.day) ? { day: search.day } : {}),
     ...(typeof search.who === 'string' ? { who: search.who } : {}),
+    ...(typeof search.part === 'string' ? { part: search.part } : {}),
   }),
 });
 const inbox = createRoute({

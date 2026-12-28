@@ -1,5 +1,5 @@
 import type { Place } from './social.ts';
-import type { Exercise, Kind } from './types.ts';
+import { KINDS, type Exercise, type Kind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
 
 export type Item = {
@@ -33,6 +33,19 @@ export type Part = {
   own_day: boolean;
 };
 export type PartDraft = Omit<Part, 'id' | 'workspace_id'>;
+
+type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
+/** The name a coach gave, or nothing. Parts used to be called after their first exercise, which isn't a name for all of them. Timed ones keep it, because results are compared by name. */
+export function ownName({ kind, name, items, score }: Named): string {
+  const given = name.trim();
+  const old = kind === 'strength' && score === 'done' && given === items[0]?.name;
+  return old || given === kindName(kind) ? '' : given;
+}
+const kindName = (kind: Kind) => KINDS.find((k) => k.id === kind)!.name;
+/** What a section is called: its own name, or its kind. */
+export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
+export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !ownName(d);
+export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 
 export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string };
 export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; done_at: string };

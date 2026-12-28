@@ -1,24 +1,24 @@
 import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
-import { dayMonth, today, weekday, weekOf } from '../lib/days.ts';
+import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { KINDS, type Kind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { inOrder, isFor, newId, ownDay, prescription, scheme, target, type Part, type PartDraft } from '../lib/workout.ts';
+import { finished, inOrder, isEmpty, isFor, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
-import { autoName, finished, isEmpty, MINUTES, PartFields } from './PartFields.tsx';
+import { MINUTES, moved, Section, SectionSheet, type Change } from './Section.tsx';
 import { useMember } from './Shell.tsx';
 
 /** One day on one page, with what the client sees next to it. */
 export function Day() {
   const me = useMember();
-  const { day = today(), who } = useSearch({ from: '/app/day' });
+  const { day = today(), who, part } = useSearch({ from: '/app/day' });
   const days = weekOf(day);
   const week = useParts(me.workspaceId, days[0]!, days[6]!);
   const people = usePeople(me.workspaceId);
@@ -29,16 +29,20 @@ export function Day() {
   if (!week.data || !people.data || !teams.data || !own.data) return <Loading />;
   const person = people.data.members.find((m) => m.user_id === who) ?? null;
   const team = teams.data.find((t) => t.id === who) ?? null;
-  return <Editor key={`${day}|${who}`} day={day} person={person} team={team} all={inOrder(week.data.filter((p) => p.day === day))} members={people.data.members} teams={teams.data} ownDays={own.data} />;
+  const nextPosition = (d: string) => Math.max(0, ...week.data.filter((p) => p.day === d).map((p) => p.position)) + 1;
+  return <Editor key={`${day}|${who}`} day={day} person={person} team={team} all={inOrder(week.data.filter((p) => p.day === day))} members={people.data.members} teams={teams.data} ownDays={own.data} days={days} nextPosition={nextPosition} part={part} />;
 }
 
-/** `copy` is the id a shared part gets when it becomes one person's own. */
-type Card = { key: string; copy: string; part: Part | null; draft: PartDraft };
+/** `copy` is the id a shared part gets when it becomes one person's own. `twin` marks a copy made here for another day. */
+type Card = { key: string; copy: string; part: Part | null; draft: PartDraft; twin?: boolean };
 type Props = { day: string; person: Person | null; team: Team | null; all: Part[]; members: Person[]; teams: Team[]; ownDays: Set<string> };
+type EditorProps = Props & { days: string[]; nextPosition: (day: string) => number; part: string | undefined };
 const same = (a: PartDraft, b: PartDraft) => JSON.stringify(finished(a)) === JSON.stringify(finished(b));
+const byPosition = (a: Card, b: Card) => a.draft.position - b.draft.position;
 
-function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
+function Editor({ day, days, person, team, all, members, teams, ownDays, nextPosition, part }: EditorProps) {
   const me = useMember();
+  const { unit } = me.settings;
   const phone = usePhone();
   const toast = useToast();
   const navigate = useNavigate();
@@ -51,64 +55,88 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
   const [start] = useState<Card[]>(() =>
     all
       .filter((p) => (who ? isFor(p, who, teams, ownDays) : p.user_id === null && (p.team_id === null || p.team_id === teamId)))
-      .map((p) => ({ key: p.id, copy: newId(), part: p, draft: draftOf(p) })),
+      .map((p) => ({ key: p.id, copy: newId(), part: p, draft: { ...draftOf(p), name: ownName(p) } })),
   );
   const [cards, setCards] = useState(start);
-  const [open, setOpen] = useState<string | null>(() => (start.find((c) => c.draft.kind === 'strength' && canEdit(c.draft)) ?? start.find((c) => canEdit(c.draft)))?.key ?? null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [settings, setSettings] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
   const left = useRef(false);
+  // The card that was tapped in the week.
+  useEffect(() => { if (part) document.getElementById(`part-${part}`)?.scrollIntoView({ block: 'center' }); }, [part]);
 
-  const gone = start.filter((c) => !cards.some((x) => x.key === c.key));
-  const edited = cards.filter((c) => (c.part ? !same(c.draft, draftOf(c.part)) : !isEmpty(c.draft)));
+  /** Saved with something in it, and nothing is left. It goes away, like a deleted one. */
+  const emptied = (c: Card) => c.part !== null && isEmpty(c.draft) && !isEmpty(draftOf(c.part));
+  const kept = cards.filter((c) => (c.part ? !emptied(c) : !isEmpty(c.draft)));
+  const gone = start.filter((c) => !kept.some((x) => x.key === c.key));
+  const edited = kept.filter((c) => !c.part || !same(c.draft, draftOf(c.part)));
   const dirty = gone.length > 0 || edited.length > 0;
   const blocker = useBlocker({ shouldBlockFn: () => dirty && !left.current, enableBeforeUnload: () => dirty && !left.current, withResolver: true });
 
+  const isHere = (c: Card) => c.draft.day === day;
+  const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
+  const here = cards.filter(isHere);
+  const away = cards.filter((c) => !isHere(c));
+  const mine = here.filter((c) => canEdit(c.draft));
   const audience = person ? (who === me.userId ? 'you' : person.name) : (team?.name ?? 'everyone');
-  const minutes = cards.reduce((n, c) => n + (c.draft.minutes ?? 0), 0);
+  const minutes = here.reduce((n, c) => n + (c.draft.minutes ?? 0), 0);
   const change = (key: string, by: (old: PartDraft) => PartDraft) => setCards((old) => old.map((c) => (c.key === key ? { ...c, draft: by(c.draft) } : c)));
   function add(kind: Kind) {
     const key = newId();
-    const position = Math.max(0, ...all.map((p) => p.position), ...cards.map((c) => c.draft.position)) + 1;
+    const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
     setCards((old) => [...old, { key, copy: key, part: null, draft: { user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', items: [], own_day: isOwn } }]);
-    setOpen(key);
+    setOpen(null);
+    setFresh(key);
   }
-  /** Changes places with the part above that can also move. Equal positions are numbered again first. */
-  function up(key: string) {
-    setCards((old) => {
-      const mine = old.filter((c) => canEdit(c.draft));
-      const spots = mine.map((c) => c.draft.position);
-      if (new Set(spots).size < spots.length) spots.forEach((_, i) => (spots[i] = i + 1));
-      const at = mine.findIndex((c) => c.key === key);
-      if (at < 1) return old;
-      const order = mine.with(at - 1, mine[at]!).with(at, mine[at - 1]!);
-      const moved = new Map(order.map((c, i) => [c.key, { ...c, draft: { ...c.draft, position: spots[i]! } }]));
-      return old.map((c) => moved.get(c.key) ?? c).sort((a, b) => a.draft.position - b.draft.position);
+  /** Changes places with the section above or below that can also move. Equal positions are numbered again first. */
+  function move(key: string, by: -1 | 1) {
+    const spots = mine.map((c) => c.draft.position);
+    if (new Set(spots).size < spots.length) spots.forEach((_, i) => (spots[i] = i + 1));
+    const place = new Map(moved(mine, mine.findIndex((c) => c.key === key), by).map((c, i) => [c.key, spots[i]!]));
+    setCards((old) => old.map((c) => ({ ...c, draft: { ...c.draft, position: place.get(c.key) ?? c.draft.position } })).sort(byPosition));
+  }
+  /** Its place in another day is last. Back here it gets its old place. */
+  function edit(c: Card): Change {
+    return (by) => change(c.key, (old) => {
+      const next = by(old);
+      return next.day === old.day ? next : { ...next, position: next.day === day ? (c.part?.position ?? nextPosition(day)) : nextPosition(next.day) };
     });
+  }
+  const nextDay = addDays(day, 1);
+  function copy(c: Card) {
+    const key = newId();
+    const forOne = who !== null;
+    setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })) } }]);
+  }
+  function remove(c: Card) {
+    setSettings(null);
+    setCards((old) => old.filter((x) => x.key !== c.key));
+    toast({ text: `${titleOf(c.draft)} deleted`, undo: () => setCards((old) => [...old, c].sort(byPosition)) });
   }
 
   const failed = (e: unknown) => toast({ text: explain(e) });
   /** The page is gone when Undo is tapped, so the promise carries the answer. */
   const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
+  const toWeek = () => void navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } });
   function leave(text: string, back: DaySave) {
     left.current = true;
     toast({ text, undo: undo(back) });
-    void navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } });
+    toWeek();
   }
 
   function save() {
-    const kept = cards.filter((c) => c.part || !isEmpty(c.draft));
-    const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
+    if (!dirty) return toWeek();
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
-    const write = kept.filter((c) => (split && (isShared(c) || !c.part)) || (edited.includes(c) && !isShared(c)));
-    const parts = write.map((c) => {
-      const copied = split && (isShared(c) || !c.part);
-      return { id: isShared(c) ? c.copy : c.key, draft: { ...finished(c.draft), ...(copied ? { user_id: who, team_id: null, own_day: true } : {}) } };
-    });
+    const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));
+    const write = kept.filter((c) => joins(c) || (edited.includes(c) && !isShared(c)));
+    const parts = write.map((c) => ({ id: isShared(c) ? c.copy : c.key, draft: { ...finished(c.draft), ...(joins(c) ? { user_id: who, team_id: null, own_day: true } : {}) } }));
     const hide = gone.filter((c) => !isShared(c)).map((c) => c.key);
     const back: DaySave = {
       parts: write.filter((c) => c.part && !isShared(c)).map((c) => ({ id: c.key, draft: draftOf(c.part!) })),
-      hide: split ? [] : write.filter((c) => !c.part).map((c) => c.key),
+      // Ending the changed day hides what was added to it. Copies on other days are hidden one by one.
+      hide: write.filter((c) => !c.part && !joins(c)).map((c) => c.key),
       show: hide,
       own: split ? { person: who!, day, to: 'off' } : null,
     };
@@ -121,9 +149,12 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
     saveDay.mutate({ own: { ...own, to: 'off' } }, { onSuccess: () => leave(`${weekday(day)} is the shared day again for ${audience}`, back), onError: failed });
   }
 
-  const shown = cards.map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
+  const shown = kept.filter(isHere).map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
   const preview = <Preview titled={!phone} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
   const saving = saveDay.isPending;
+  const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
+  const more = cards.find((c) => c.key === settings);
+  const hasShared = !isOwn && here.some((c) => c.part && c.part.user_id === null && c.part.team_id === null) && (person !== null || team !== null);
   return (
     <>
       <div className="head">
@@ -133,53 +164,54 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
         </span>
         <span className="tools">
           {minutes > 0 && <span className="muted detail sum">{minutes} min</span>}
-          {!phone && <button type="button" className="btn" disabled={!dirty || saving} onClick={save}>{saving ? 'Saving' : `Save for ${audience}`}</button>}
+          {!phone && done}
         </span>
       </div>
-      <p className="muted detail" style={{ marginBottom: 16 }}>
-        {dayMonth(day)}. {isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is.` : ''}
+      <p className="muted detail day-about">
+        {dayMonth(day)}. {isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is. ` : ''}
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
+        {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}
       </p>
       <div className="day">
-        <div inert={saving}>
-          <div className="pile">
-            {cards.map((c, n) => {
-              const editable = canEdit(c.draft);
-              const isOpen = open === c.key && editable;
-              const name = c.draft.name.trim() || autoName(c.draft);
-              return (
-                <section key={c.key} className={`card ${c.draft.kind}`}>
-                  <button type="button" className="card-top" aria-expanded={isOpen} disabled={!editable} onClick={() => setOpen(isOpen ? null : c.key)}>
-                    <b>{name}</b>
-                    <span className="muted detail">{editable ? (c.draft.minutes ? `${c.draft.minutes} min` : '') : 'For everyone'}</span>
-                  </button>
-                  <div className="fold" data-open={isOpen} inert={!isOpen}>
-                    <div>
-                      {isOpen && (
-                        <div className="card-body">
-                          <PartFields value={c.draft} fresh={!c.part} onChange={(by) => change(c.key, by)} />
-                          <div className="inline">
-                            {cards.slice(0, n).some((x) => canEdit(x.draft)) && <button type="button" className="btn quiet" onClick={() => up(c.key)}><Icon name="up" size={20} />Move up</button>}
-                            <button type="button" className="btn quiet" onClick={() => setCards((old) => old.filter((x) => x.key !== c.key))}><Icon name="trash" size={20} />Delete</button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </section>
-              );
-            })}
+        <div className="sections" inert={saving}>
+          {here.map((c) => (
+            <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`}>
+              {canEdit(c.draft)
+                ? <Section value={c.draft} fresh={fresh === c.key} open={open} onOpen={setOpen} onChange={edit(c)} onMore={() => setSettings(c.key)} />
+                : (
+                  <>
+                    <div className="section-top"><h2>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
+                    {c.draft.items.map((i) => <p key={i.id} className="line"><span>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
+                    {c.draft.note && <p className="steps detail muted">{c.draft.note}</p>}
+                  </>
+                )}
+            </section>
+          ))}
+          {!here.length && <p className="muted">{start.length ? 'Nothing is left. Saved like this, it is a rest day.' : 'Nothing yet. Start with a section below.'}</p>}
+          {away.map((c) => (
+            <div key={c.key} className="away">
+              <p>{titleOf(c.draft)} {c.twin ? 'is copied' : 'moves'} to {weekday(c.draft.day)}</p>
+              <button type="button" className="btn quiet" onClick={() => (c.twin ? setCards((old) => old.filter((x) => x.key !== c.key)) : edit(c)((old) => ({ ...old, day })))}>{c.twin ? "Don't copy" : 'Keep it here'}</button>
+            </div>
+          ))}
+          <div className="adds" role="group" aria-label="Add a section">
+            <b>Add a section</b>
+            <div className="wrap">{KINDS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => add(k.id)}><Icon name="plus" size={18} />{k.name}</button>)}</div>
           </div>
-          {!cards.length && <p className="muted" style={{ marginBottom: 16 }}>{start.length ? 'Nothing is left. Saved like this, it is a rest day.' : 'Nothing yet. Start with a part below.'}</p>}
-          <div className="wrap adds">{KINDS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => add(k.id)}><Icon name="plus" size={18} />{k.name}</button>)}</div>
         </div>
         {!phone && <aside className="sees" aria-label="What they see">{preview}</aside>}
       </div>
       {phone && (
         <div className="day-foot">
           <button type="button" className="btn quiet" onClick={() => setShowing(true)}>What they see</button>
-          <button type="button" className="btn" disabled={!dirty || saving} onClick={save}>{saving ? 'Saving' : `Save for ${audience}`}</button>
+          {done}
         </div>
+      )}
+      {more && (
+        <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
+          // A part of a day that is different for one person can't leave that day.
+          days={isShared(more) || more.draft.own_day ? [] : days}
+          onChange={edit(more)} onMove={(by) => move(more.key, by)} onCopy={() => copy(more)} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
       {blocker.status === 'blocked' && (
@@ -230,7 +262,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
 function Seen({ part, best, unit }: { part: Part; best: Map<string, number>; unit: Unit }) {
   return (
     <section className={`card ${part.kind}`}>
-      <div className="card-top"><b>{part.name}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
+      <div className="card-top"><b>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
       <div className="card-body">
         {part.items.map((i) => {
           const kg = target(i, best.get(i.exercise_id), unit);

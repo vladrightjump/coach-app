@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { clock, firstNumber, isLogged, prescription, target, type Item, type Part, type SetLog } from '../lib/workout.ts';
+import { clock, firstNumber, isLogged, prescription, target, titleOf, type Item, type Part, type SetLog } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -24,7 +24,7 @@ type Props = {
 export function Session(props: Props) {
   useAwake();
   return (
-    <Sheet label={props.part.name} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
+    <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
       <Steps {...props} />
     </Sheet>
   );
@@ -73,7 +73,7 @@ function Steps({ part, byId, best, sets, seconds, userId, unit, onFinish }: Prop
   const item = items[at];
   return (
     <>
-      <SheetHead title={item?.name ?? part.name} />
+      <SheetHead title={item?.name ?? titleOf(part)} />
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}

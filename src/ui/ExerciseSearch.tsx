@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
-import { buildIndex, search } from '../lib/search.ts';
+import { buildIndex, search, type Index } from '../lib/search.ts';
 import type { Exercise, Kind, Measure } from '../lib/types.ts';
 import type { Unit } from '../lib/units.ts';
 import { itemFrom, parseLine, prescription, type Line } from '../lib/workout.ts';
@@ -18,14 +18,26 @@ type Props = {
   unit?: Unit;
   /** Lets a coach add an exercise that isn't in the library yet. */
   create?: { ws: string; kind: Kind };
+  /** Shows the label inside the empty field instead of above it. */
+  compact?: boolean;
+  autoFocus?: boolean;
 };
 
+const indexes = new WeakMap<Exercise[], Index<Exercise>>();
+/** Built once for a library, because a day has a search in every section. */
+function indexOf(library: Exercise[]) {
+  const index = indexes.get(library) ?? buildIndex(library);
+  indexes.set(library, index);
+  return index;
+}
+
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create }: Props) {
+export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, compact = false, autoFocus = false }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
-  const index = useMemo(() => buildIndex(library), [library]);
+  const [here, setHere] = useState(false);
+  const index = indexOf(library);
   const save = useSaveExercise(create?.ws ?? '');
   const line = useMemo(() => parseLine(text), [text]);
   const found = useMemo(() => (line.query ? search(index, line.query).slice(0, 6) : []), [index, line.query]);
@@ -61,9 +73,9 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   }
   return (
     <div className="picker">
-      <label className="field" htmlFor={id}>{label}</label>
+      <label className={compact ? 'hide' : 'field'} htmlFor={id}>{label}</label>
       <input id={id} className="in" type="text" role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-activedescendant={count ? `${id}-${at}` : undefined} aria-autocomplete="list"
-        value={text} placeholder="Back squat 5x5 80%" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
+        value={text} placeholder={compact && !here ? label : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
         onChange={(e) => { setText(e.target.value); setAt(0); save.reset(); }} onKeyDown={keys} />
       {hint && !count && <small className="muted">{hint}</small>}
       <ul id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>
