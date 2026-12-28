@@ -42,7 +42,7 @@ describe('who is in a filter', () => {
 
 it('says how far a plan goes in fewer words on a phone', () => {
   const short = (reach: Reach) => shortReach(runwayOf(reach, NOW).words);
-  expect([until('2027-01-01'), until('2026-12-31'), until('2027-01-17'), until('2026-12-20'), until(null), until('2027-01-20', '2027-01-01')].map(short)).toEqual(['Friday', 'Tomorrow', '17 January', 'Empty', 'No plan', 'Due on Friday']);
+  expect([until('2027-01-01'), until('2026-12-31'), until('2027-01-17'), until('2026-12-20'), until(null), until('2027-01-20', '2027-01-01')].map(short)).toEqual(['Until Friday', 'Until tomorrow', 'Until 17 January', 'Empty', 'No plan', 'Due on Friday']);
 });
 
 it('asks for a first week from the coach, unless a program waits for its first day', () => {

@@ -1,5 +1,5 @@
 /* Every record in groups: the name and its day, the value and its change. */
-.records { margin-bottom: var(--space-6) } .records h3 { margin-top: var(--space-4); font-size: 15px } .records > .in { margin-bottom: var(--space-2) } .records .head .tools { gap: var(--space-2) } .records > .between .sub { margin: 0 }
+.records { margin-bottom: var(--space-6) } .records h3 { margin-top: var(--space-4); font-size: 15px } .records > .search-field { width: auto; margin: var(--space-3) 0 var(--space-2) } .records .head .tools { gap: var(--space-2) } .records > .between .sub { margin: 0 }
 .records li > button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 66px; padding: 8px 0 } .records li > button > span { display: grid; min-width: 0 } .records li > button > span:first-child { flex: 1 } .records li > button > span:nth-child(2) { flex: none; justify-items: end }
 .records li b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere } .records li svg { flex: none; color: var(--text-muted) }
 

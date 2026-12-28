@@ -21,7 +21,7 @@ export function UsualScores({ me }: { me: Me }) {
   return (
     <>
       <SettingRow name="Usual score for teams" value={nameOf(me.settings.usual_team)} onOpen={() => setOpen(true)} />
-      <SettingRow name="Usual score one-to-one" value={nameOf(me.settings.usual_person)} onOpen={() => setOpen(true)} />
+      <SettingRow name="Usual score for one person" value={nameOf(me.settings.usual_person)} onOpen={() => setOpen(true)} />
       {open && <UsualScore me={me} onClose={() => setOpen(false)} />}
     </>
   );

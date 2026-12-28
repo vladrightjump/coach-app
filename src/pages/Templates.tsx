@@ -19,6 +19,7 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
 import { choicesOf } from './plan/choices.ts';
+import { NewSection } from './NewSection.tsx';
 import { SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
 import { Gone, TagsField, TemplateFinder, TemplateList } from './TemplatesSheet.tsx';
@@ -35,6 +36,7 @@ export function Templates() {
   const { saveDay } = usePartActions(me.workspaceId);
   const { open: openId, show, hide } = useOpened('/templates');
   const [by, setBy] = useState(ANY);
+  const [writing, setWriting] = useState(false);
   const [doing, setDoing] = useState<'send' | 'edit' | null>(null);
 
   const needed = [templates, people, teams];
@@ -55,12 +57,12 @@ export function Templates() {
   const first = open?.kind !== 'week' || monday === today() ? today() : addDays(monday, 7);
   return (
     <>
-      <LibraryHead>{all.length > 0 && <TemplateFinder by={by} onChange={setBy} />}</LibraryHead>
+      <LibraryHead action={<button type="button" className="btn" onClick={() => setWriting(true)}><Icon name="plus" />New template</button>}>{all.length > 0 && <TemplateFinder by={by} onChange={setBy} />}</LibraryHead>
       {needed.some((q) => q.isError && !q.data) ? <Failed retry={() => needed.forEach((q) => void q.refetch())} /> : needed.some((q) => !q.data) ? <Loading /> : !all.length ? (
         <div className="empty">
           <h2>No templates yet</h2>
-          <p className="muted">Write a section, a day or a week once, then save it as a template from the plan. You find it here, ready for anyone.</p>
-          <Link to="/plan" className="btn">Open the plan</Link>
+          <p className="muted">Write a section, a day or a week once, and save it as a template. A day and a week are saved from the plan. You find them here, ready for anyone.</p>
+          <Link to="/plan" className="btn quiet">Open the plan</Link>
         </div>
       ) : (
         <div className="library">
@@ -70,6 +72,7 @@ export function Templates() {
             : <aside className="panel idle template-panel"><h2>Pick a template</h2><p className="muted">You see it here as a client would, and can add it to a plan.</p></aside>}
         </div>
       )}
+      {writing && <NewSection what="template" onSaved={(id) => { setWriting(false); show(id); }} onClose={() => setWriting(false)} />}
       {open && doing === 'edit' && <Sheet label="Name and tags" onClose={() => setDoing(null)}><SheetHead title="Name and tags" /><EditForm template={open} what={open.kind} taken={all.filter((t) => t.kind === open.kind)} known={tagsIn(all)} /></Sheet>}
       {open && doing === 'send' && (
         <SendSheet verb="Add" what={open.name} sections={open.parts} first={first} to={[]} choices={choicesOf(me.userId, people.data?.members ?? [], teams.data)}
@@ -103,8 +106,8 @@ function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: Opene
   const days = [...new Set(t.parts.map((p) => p.offset))].sort((a, b) => a - b);
   return (
     <>
-      <SheetHead title={t.name}><button type="button" className="ic" aria-label="Delete" disabled={deleting} onClick={onDelete}><Icon name="trash" /></button></SheetHead>
-      <p className="muted detail">{[sizeOf(t), t.tags.join(', ')].filter(Boolean).join(' · ')}</p>
+      <SheetHead title={t.name} />
+      <p className="muted detail">{[sizeOf(t), t.tags.join(', ')].filter(Boolean).join(', ')}</p>
       <Gone names={gone} />
       {days.map((d) => (
         <section key={d} aria-label={t.kind === 'week' ? `Day ${d + 1}` : t.name}>
@@ -114,8 +117,9 @@ function Inside({ template: t, gone, onSend, onEdit, onDelete, deleting }: Opene
           ))}
         </section>
       ))}
+      <button type="button" className="btn quiet alert" disabled={deleting} onClick={onDelete}><Icon name="trash" size={18} />Delete</button>
       <div className="template-actions">
-        <button type="button" className="btn" onClick={onSend}>Add to plan</button>
+        <button type="button" className="btn" onClick={onSend}>Add to the plan</button>
         <button type="button" className="btn quiet" onClick={onEdit}>Name and tags</button>
       </div>
     </>

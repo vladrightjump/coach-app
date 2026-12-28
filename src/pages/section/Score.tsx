@@ -35,7 +35,7 @@ export function ScorePage({ value, onChange }: { value: PartDraft; onChange: Cha
   const { score } = value;
   const asked = value.also ?? [];
   const about = [
-    score === usual ? 'The usual one.' : `The usual one is: ${SCORE_NAMES[usual].toLowerCase()}.`,
+    score === usual ? 'The usual score for this workout.' : `The usual score for this workout is ${SCORE_NAMES[usual].toLowerCase()}.`,
     !format && score === 'time' ? 'It runs for time now.' : '',
     canRank(score) ? (hasTwoWays(score) ? '' : 'More is better.') : score === 'done' ? '' : 'It has no ranking.',
   ];

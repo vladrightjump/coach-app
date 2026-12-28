@@ -15,19 +15,19 @@ type Props = {
   go: Go;
   onView: (view: 'week' | 'month') => void;
   layers: Layers;
-  actions: Omit<Actions, 'onToday' | 'beside'>;
+  actions: Omit<Actions, 'onToday'>;
   /** What can be done isn't known yet. */
   loading: boolean;
   /** What is ticked. A phone says it in the title, with a way out beside it. */
   ticked: { count: string; onStop: () => void } | null;
   /** How heavy the week is. A phone shows it under the people. */
   load: ReactNode;
-  /** Opens or closes what stands beside the plan. */
-  beside: { name: string; open: boolean; onFlip: () => void };
+  /** The button of what stands beside the plan. A phone has it under the people. */
+  see: ReactNode;
 };
 
 /** Which days the plan shows, what is shown of them and what can be done. */
-export function PlanHead({ day, month, go, onView, layers, actions, loading, ticked, load, beside }: Props) {
+export function PlanHead({ day, month, go, onView, layers, actions, loading, ticked, load, see }: Props) {
   const phone = usePhone();
   const away = month ? day.slice(0, 7) !== today().slice(0, 7) : monday(day) !== monday(today());
   const step = month ? 'Month' : 'Week';
@@ -42,8 +42,8 @@ export function PlanHead({ day, month, go, onView, layers, actions, loading, tic
           {!phone && onToday && <button type="button" className="chip" onClick={onToday}>Today</button>}
           <button type="button" className="ic" aria-label={`${step} before`} onClick={() => move(-1)}><Icon name="left" /></button>
           <button type="button" className="ic" aria-label={`${step} after`} onClick={() => move(1)}><Icon name="right" /></button>
-          {!phone && <><ViewChoice month={month} onView={onView} /><ShowMenu layers={layers} month={month} /><button type="button" className="chip see-beside" aria-expanded={beside.open} onClick={beside.onFlip}><span>{beside.name}</span></button></>}
-          <MoreMenu actions={{ ...actions, onToday, beside: { name: beside.name, onPick: beside.onFlip } }} loading={loading} month={month} onView={onView} layers={layers} />
+          {!phone && <><ViewChoice month={month} onView={onView} /><ShowMenu layers={layers} month={month} />{see}</>}
+          <MoreMenu actions={{ ...actions, onToday }} loading={loading} month={month} onView={onView} layers={layers} />
         </span>
       )}
     </div>

@@ -1,8 +1,8 @@
 .load-box .pick > button { white-space: nowrap } .card .load-box .pick > button { background-color: #f3f3f4 } .load-box .pick ul { width: max-content; max-width: min(300px, calc(100vw - 48px)) } .load-box .pick li { min-height: 52px }
 .load-box:not(:has(input)) { grid-template-columns: 1fr } .load-box:not(:has(input)) .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb) }
 .section-settings .section-acts .btn { flex: 1 1 auto; min-height: var(--size-tap); padding: 0 14px; border-radius: var(--radius-choice); font-size: 15px } .section-settings { gap: var(--space-4) }
+.by-key:not(:focus-visible), .kind-page legend { position: absolute; width: 1px; height: 1px; min-height: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%) }
 .adds > .btn { justify-self: start }
-.from-library .chips { margin-block: 0 }
 .seen-sets > b { font-weight: 600 } .seen-sets ul { margin: 0; padding: 0; list-style: none } .seen-sets li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px } .seen-sets li b { font-weight: 600; text-align: right }
 @media (max-width: 900px) { .boxes .load-box { grid-column: 1 / -1 } .boxes[data-few='true'] .load-box { grid-column: auto } .adds > .btn { justify-self: stretch } }
 .effort { display: block }
@@ -14,7 +14,6 @@
 .nth { width: var(--size-tap); height: 48px; border-radius: var(--radius-thumb); font-weight: 600; text-align: center; color: var(--on-card-muted); background: #f3f3f4; transition: background 0.25s, color 0.25s } .nth[aria-pressed='true'] { background: var(--card-warm-up); color: var(--on-card) }
 .each-foot { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3) } .each-foot label { width: 72px } .card .each-foot .btn { padding: 0 14px; background: #f3f3f4; color: var(--on-card) } .sections .each-foot .see { margin-left: auto; min-height: 48px; padding: 0 4px }
 .ready .chip { display: inline-flex; width: auto; min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice) } .ready .chip + .chip { margin-top: 0 } .ready .chip[aria-pressed='true'] { background: var(--action) }
-.ready > .btn { justify-content: center; gap: var(--space-2) }
 @media (min-width: 901px) { .each-set ol > li { grid-template-columns: var(--size-tap) 110px minmax(0, 260px) var(--size-tap) } .sections .each-foot .see { margin-left: 0 } }
 @media (max-width: 900px) {
   /* A long name keeps the width for itself. */

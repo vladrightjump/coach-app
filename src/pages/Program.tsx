@@ -111,14 +111,14 @@ function Days({ program }: { program: FullProgram }) {
     onSuccess: () => toast({ text: program.archived_at ? `${name} is in use again` : `${name} is archived`, undo: () => archive.mutate({ id, archived: Boolean(program.archived_at) }, { onError: failed }) }),
   });
   const { tell: told } = useTold(me.userId, me.workspaceId, null, [], me.settings.unit);
-  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, canMove: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
+  const view: CardView = { phone, mixed: false, who: undefined, program: id, isTarget: () => true, canMove: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
   const items: (MenuItem | false)[] = [
     shown.length > 0 && !ticks.on && { name: 'Select', icon: 'check', onPick: () => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); } },
     { name: 'Add a template', icon: 'plus', onPick: () => setOpen('templates') },
     shown.length > 0 && { name: 'Save this week as a template', icon: 'library', onPick: () => setOpen('keep') },
     { name: 'Name and length', icon: 'edit', detail: lengthText(length), onPick: () => setOpen('about') },
     { name: 'Save as a new one', icon: 'copy', onPick: () => setOpen('again') },
-    !personal && { name: program.archived_at ? 'Use it again' : 'Archive', icon: program.archived_at ? 'again' : 'trash', onPick: onArchive },
+    !personal && { name: program.archived_at ? 'Use it again' : 'Archive', icon: program.archived_at ? 'again' : 'archive', onPick: onArchive },
   ];
   const ticking = phone && ticks.on !== null;
   const about = { name, level: program.level, length, days_a_week: program.days_a_week, minutes: program.minutes };
@@ -155,7 +155,7 @@ function Days({ program }: { program: FullProgram }) {
         <SelectionBar chosen={chosen} month={false} to={EVERYONE} choices={choicesOf(me.userId, people.data?.members ?? [], teams.data)} onStop={ticks.stop}
           program={{ length, move: (ids, by) => void save(moveBy(sections, ids, by), `${many(ids.size, 'section')} moved`).catch(failed), remove: (ids) => void save(takeOut(sections, ids), `${many(ids.size, 'section')} deleted`).catch(failed) }} />
       )}
-      {copied && !ticks.on && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
+      {copied && !ticks.on && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste ${copied.sections.length > 1 ? 'them' : 'it'} on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {adding && <DaySheet title={`Add ${adding.name}`} button="Add to the program" length={length} start={numberOf(adding.kind === 'week' ? days[0]! : dateOf(day))} onPick={(n) => add(adding.parts, n, `${adding.name} is added`)} onClose={() => setAdding(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(shown, days[0]!)} name="" onClose={() => setOpen(null)} />}

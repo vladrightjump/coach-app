@@ -3,8 +3,7 @@
 .library-parts a { position: relative; display: grid; place-items: center; min-height: 40px; padding: 0 var(--space-2); border-radius: var(--radius-thumb); font-size: 15px; font-weight: 600; text-decoration: none; -webkit-tap-highlight-color: transparent } .library-parts a::after { content: ''; position: absolute; inset: -4px 0 }
 .library-parts a[aria-current='page'] { background: var(--surface-raised); box-shadow: var(--shadow-thumb) }
 
-.template-finder { position: relative; width: 300px } .template-finder svg { position: absolute; left: 16px; top: 50%; translate: 0 -50%; pointer-events: none } .template-finder .in { min-height: 48px; padding-left: 48px }
-.template-sheet { display: grid; gap: var(--space-3) } .template-sheet .template-finder { width: auto } .template-sheet .chips { margin-top: 0 } .template-sheet .rows { margin-inline: -12px } .template-sheet .empty { padding: var(--space-3) 0 }
+.template-sheet { display: grid; gap: var(--space-3) } .template-sheet .search-field, .stack > .search-field { width: auto } .template-sheet .chips { margin-top: 0 } .template-sheet .rows { margin-inline: -12px } .template-sheet h3 { margin-bottom: 6px } .template-sheet .empty { padding: var(--space-3) 0 }
 .library .template-list > .chips { margin-top: 0 }
 .template-row .colors { flex: none; display: flex; gap: 3px; width: 63px } .template-row .colors i { width: 8px; height: 44px; border-radius: 4px }
 .template-row .about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden } .template-row .gone { display: block }
@@ -19,11 +18,12 @@ aside.template-panel > header { display: flex; align-items: flex-start; justify-
 .template-panel .part { padding: 14px var(--space-4); border-radius: var(--radius-large) } .template-panel .part-top > span { display: inline-flex; align-items: center; gap: var(--space-2) }
 .template-panel .line > span:last-child { flex: 0 1 auto; text-align: right; color: var(--on-card-muted) }
 .template-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) 0 22px; background: var(--surface) }
+.template-panel > .btn { justify-self: start } aside.template-panel > .btn { background: var(--surface-raised) }
 aside .template-actions .btn.quiet { background: var(--surface-raised) } @media (hover: hover) { aside .template-actions .btn.quiet:hover { background: var(--line) } }
 
 @media (max-width: 900px) {
-  .library-bar { margin-bottom: var(--space-2) } .library-parts { width: 100%; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none }
-  .template-finder { width: 100% } .template-finder .in { min-height: var(--size-control) }
+  .library-bar { margin-bottom: var(--space-2) } /* All five fit, so nobody has to find out that the row goes on. */
+  .library-parts { display: flex; width: 100%; overflow-x: auto; scrollbar-width: none } .library-parts a { flex: 1 0 auto; padding: 0 5px; font-size: 13px }
   .template-sheet .chips { margin-inline: calc(var(--space-5) * -1); padding-inline: var(--space-5); scroll-padding-inline: var(--space-5) } .template-sheet { grid-template-columns: minmax(0, 1fr) }
   .template-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 0 } .template-row .tags { grid-column: 2; max-width: none; text-align: left }
   .template-row .colors { width: 52px; gap: 2px; grid-row: 1 / span 2; align-self: center } .template-row .colors i { width: 7px }

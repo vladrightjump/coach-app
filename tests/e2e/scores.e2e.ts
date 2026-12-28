@@ -22,7 +22,7 @@ test('a coach chooses what counts and what else to ask for', async ({ page }) =>
   await page.getByRole('button', { name: 'More for Engine' }).click();
   await sheet(page).getByRole('button', { name: /^Score Time$/ }).click();
   await expect(chip(page, 'What counts', 'Time')).toHaveAttribute('aria-pressed', 'true');
-  await expect(sheet(page)).toContainText('The usual one.');
+  await expect(sheet(page)).toContainText('The usual score for this workout.');
   await expect(sheet(page).getByRole('button', { name: 'Less is better' })).toHaveAttribute('aria-pressed', 'true');
   await chip(page, 'What counts', 'Weight').click();
   // More weight is always better, so there is nothing to choose.
@@ -63,12 +63,12 @@ test('sets with a time run for time, and come back with another score', async ({
 test('a coach sets the usual score, and new sections start with it', async ({ page }) => {
   const state = await serve(page, 'coach');
   await signIn(page, '/you');
-  await page.getByRole('button', { name: /^Usual score one-to-one Time or rounds/ }).click();
+  await page.getByRole('button', { name: /^Usual score for one person Time or rounds/ }).click();
   await chip(page, 'For one person', 'Weight').click();
   await chip(page, 'For teams and everyone', 'Calories').click();
   await shot(page, 'usual-score');
   await sheet(page).getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /^Usual score one-to-one Weight/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Usual score for one person Weight/ })).toBeVisible();
   await expect.poll(() => state.settings[0]).toMatchObject({ usual_team: 'calories', usual_person: 'weight' });
   await page.goto(`/day?day=${DAY}&who=user-2`);
   const adds = page.getByRole('group', { name: 'Add a section' });

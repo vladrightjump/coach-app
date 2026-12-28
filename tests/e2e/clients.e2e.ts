@@ -63,7 +63,8 @@ test('a coach ticks people and gives them a label', async ({ page }) => {
   state.labels.push({ id: 'race', ...ws, name: 'Race' });
   state.label_people.push({ ...ws, label_id: 'race', user_id: 'user-3' });
   await signIn(page, '/clients');
-  await page.getByRole('button', { name: 'Select' }).click();
+  if (phone()) await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole(phone() ? 'menuitem' : 'button', { name: 'Select' }).click();
   const bar = page.getByRole('region', { name: 'Ticked people' });
   await expect(bar.getByRole('button', { name: 'Add a label' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /Elena/ }).click();

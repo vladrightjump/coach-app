@@ -7,8 +7,8 @@ import type { Change } from './Settings.tsx';
 export function TipsPage({ value, onChange }: { value: PartDraft; onChange: Change }) {
   return (
     <div className="stack">
-      <NoteBox label="Tips for them" value={value.tips ?? ''} onChange={(tips) => onChange((old) => ({ ...old, tips }))} placeholder="Keep the first round easy" />
       <p className="muted detail">They see tips apart from the workout, before they start.</p>
+      <NoteBox label="Tips for them" value={value.tips ?? ''} onChange={(tips) => onChange((old) => ({ ...old, tips }))} placeholder="Keep the first round easy" />
       <PageDone />
     </div>
   );

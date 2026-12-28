@@ -348,6 +348,10 @@ test('a phone comes back from a day to the same day', async ({ page }) => {
   week(state);
   state.workout_parts.push(...['One', 'Two', 'Three', 'Four'].map((name, i) => part(name, { name, day: '2026-12-29', position: i, note: 'Easy\nSlow\nLong\nCalm' })));
   await signIn(page, '/plan');
+  // Another week starts at its top, also the first one.
+  await page.getByRole('button', { name: 'Week before' }).click();
+  await expect(page.getByRole('heading', { name: '21 to 27 Dec' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Week after' }).click();
   await page.getByRole('link', { name: 'Write Friday' }).click();
   await page.getByRole('link', { name: 'Back to the week' }).click();
   await expect(card(page, 'Fronts')).toBeInViewport({ ratio: 1 });

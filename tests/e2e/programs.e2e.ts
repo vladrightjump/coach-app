@@ -67,7 +67,7 @@ test('a coach writes a program by its day numbers', async ({ page }) => {
   await form.getByRole('button', { name: 'Less weeks' }).click();
   await form.getByRole('spinbutton', { name: 'days a week' }).fill('3');
   await shot(page, 'program-new');
-  await form.getByRole('button', { name: 'Write its days' }).click();
+  await form.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: 'First pull-up' })).toBeVisible();
   await expect(page.getByText('Week 1 of 3')).toBeVisible();
   // Nobody can be given a program without a section.

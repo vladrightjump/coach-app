@@ -8,6 +8,8 @@
 [role='menu'] > button[data-divider='true'] { position: relative; margin-top: 9px } [role='menu'] > button[data-divider='true']::before { content: ''; position: absolute; inset: -6px 0 auto; height: 1px; background: var(--line) }
 .menu-switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--text-muted); transition: background 0.2s } .menu-switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 13px; background: var(--ground); transition: transform 0.2s var(--ease) } [aria-checked='true'] > .menu-switch { background: var(--action) } [aria-checked='true'] > .menu-switch::after { background: var(--on-action); transform: translateX(20px) }
 
+.search-field { position: relative; width: 300px } .search-field svg { position: absolute; left: 16px; top: 50%; translate: 0 -50%; pointer-events: none } .search-field .in { min-height: 48px; padding-left: 48px } @media (max-width: 900px) { .search-field { width: 100% } .search-field .in { min-height: var(--size-control) } }
+
 .marks { display: inline-flex; flex: none; gap: 4px; color: var(--on-card-muted) } .marks > span, .marks svg { display: block }
 
 .went { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--space-2); line-height: 1.4; font-variant-numeric: tabular-nums } .went b { font-weight: 600; min-width: 0; overflow-wrap: anywhere } .went svg { flex: none; margin-top: 2px } .went[data-did='missed'] { color: var(--text-muted) } .went[data-did='missed'] b { font-weight: 400 } .card .went[data-did='missed'] { color: var(--on-card-muted) }

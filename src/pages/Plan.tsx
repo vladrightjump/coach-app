@@ -139,7 +139,7 @@ export function Plan() {
   }
   /** What this person did or started, when that is known. */
   const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
-  const view: CardView = { phone, who: search.who, isTarget, canMove: (p) => canMove(p, target), theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
+  const view: CardView = { phone, mixed: parts.some((p) => p.user_id !== null || p.team_id !== null), who: search.who, isTarget, canMove: (p) => canMove(p, target), theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
 
   const page = `${days[0]} ${keyOf(target)}`;
   /** Without their numbers the page would say percentages where they need kilograms. */
@@ -185,6 +185,8 @@ export function Plan() {
   const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7), true), days[0]!, `Last week is copied${sharedBy.length ? `, without what ${inWords(sharedBy)} ${sharedBy.length > 1 ? 'share' : 'shares'}` : ''}`));
   const loadLine = !month && layers.shows('load') && (load !== null || aim) && <LoadLine load={load} before={loadBefore} aim={aim} />;
   const onAdd = () => setOpen('templates');
+  const phaseLine = !month && <PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />;
+  const see = <button type="button" className={`${phone ? 'see small' : 'chip'} see-beside`} aria-expanded={Boolean(search.beside)} onClick={() => go({ beside: search.beside ? undefined : 'results' })}><span>{person?.role === 'client' ? `See ${person.name}` : 'See results'}</span></button>;
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;
   const empty = (
     <div className="empty">
@@ -204,23 +206,23 @@ export function Plan() {
           onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person', onPrint: canPrint && print, hides: parts.some((p) => isHidden(p)) }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
-        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: Boolean(search.beside), onFlip: () => go({ beside: search.beside ? undefined : 'results' }) }} />
+        load={loadLine} see={see} />
       <div className="beside">
         <div>
           <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
-          {phone && loadLine}
+          {phone && (parts.length > 0 || members.some((m) => m.role === 'client')) && <div className="about-week"><div>{phaseLine}{loadLine}</div>{see}</div>}
           {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
           {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
           {!month && week.isSuccess && !parts.length && <FirstSteps day={day} />}
           {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
             : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} />)
-            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={<PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={(id, d) => void drop(id, d)} empty={empty} />}
+            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={!phone && phaseLine} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={(id, d) => void drop(id, d)} empty={empty} />}
         </div>
         {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>
       {!month && printed === page && <Print ref={paper} name={(person ?? team)?.name ?? 'Everyone'} days={days} parts={parts} tell={tell} best={best} body={body} unit={unit} />}
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
-      {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
+      {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste ${copied.sections.length > 1 ? 'them' : 'it'} on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(own7, days[0]!)} name="" onClose={() => setOpen(null)} />}
       {open === 'program' && <ProgramForm title="Make a program" button="Make the program" start={NEW} parts={loosen(own7, days[0]!)} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setOpen(null)} />}

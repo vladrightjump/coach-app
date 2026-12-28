@@ -92,7 +92,7 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
   const week = useParts(ws, range.from, range.to);
   const teams = useTeams(ws);
   const own = useOwnDays(ws, range.from, range.to);
-  const went = useWent(me.userId, ws, range, { sets: false });
+  const went = useWent(me.userId, ws, range);
   const feedback = useRows('feedback', me.userId, ws, range);
   const [open, setOpen] = useState<Open | null>(null);
   const queries = [people, week, teams, own, feedback];
@@ -114,10 +114,12 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
     // People who did different versions can't be compared.
     const { score } = p;
     const versions = canRank(score) ? [...new Set(logs.map((l) => versionName(p, l)))].map((name) => ({ name, best: bestLogged(score, p.better, logs.filter((l) => versionName(p, l) === name))! })) : [];
-    const left = all.filter((x) => x.did !== 'done').map((x) => nameOf(x.id));
+    const started = all.filter((x) => x.did === 'started').map((x) => nameOf(x.id));
+    const open = all.filter((x) => x.did === 'open' || x.did === 'missed').map((x) => nameOf(x.id));
+    const left = started.length + open.length;
     return [
       ...versions.map(({ name, best }) => `Best ${loggedText(best, unit)}, ${nameOf(best.user_id)}${name && `, ${name}`}`),
-      done > 0 && left.length > 0 && left.length <= NAMES && `${p.day < today() ? 'Not finished' : 'Not yet'}: ${left.join(', ')}`,
+      (done > 0 || started.length > 0) && left > 0 && left <= NAMES && [started.length && `Started: ${started.join(', ')}`, open.length && `${p.day < today() ? 'Not done' : 'Not yet'}: ${open.join(', ')}`].filter(Boolean).join('. '),
     ].filter((l) => typeof l === 'string');
   }
   return (

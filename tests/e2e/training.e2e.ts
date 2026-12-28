@@ -151,7 +151,8 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await balls.getByRole('textbox', { name: 'Minutes' }).fill('2');
   await more('Engine');
   await sheet.getByLabel('Name').fill('Race pace');
-  await sheet.getByRole('button', { name: 'Move up' }).click();
+  // For a keyboard: it shows once the focus is on it. A finger drags the section.
+  await sheet.getByRole('button', { name: 'Move up' }).press('Enter');
   await expect(page.locator('.sections > section h2')).toHaveText(['A Warm-up', 'B Race pace', 'C Strength']);
   await section(page, 'Strength').getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(sheet).toHaveCount(0);

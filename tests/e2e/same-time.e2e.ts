@@ -195,8 +195,8 @@ test('a plan shows up on a phone whose clock is fast', async ({ page }) => {
   await page.clock.runFor(20_000);
   expect(asked).toBeLessThan(4);
   state.now = new Date(NOW.getTime() + 1_000);
-  await page.clock.runFor(30_000);
-  await expect(page.getByText('Squats')).toBeVisible();
+  // Its own question can still be on the way when the time jumps, so it gets more than one turn.
+  await expect(async () => { await page.clock.runFor(16_000); await expect(page.getByText('Squats')).toBeVisible({ timeout: 700 }); }).toPass({ timeout: 10_000 });
 });
 
 const said = (n: number, client_id: string, body: string, part_id: string | null = null) => ({ id: `m${client_id}${n}`, ...ws, client_id, sender_id: client_id, body, part_id, created_at: new Date(NOW.getTime() - 100_000_000 - n * 60_000).toISOString() });

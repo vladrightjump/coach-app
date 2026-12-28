@@ -8,6 +8,8 @@ import { useRows } from '../lib/training.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
 import { FeedbackMonth, monthStart } from '../ui/FeedbackMonth.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Menu } from '../ui/Menu.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
@@ -55,17 +57,19 @@ export function Clients() {
   // Someone can leave the group while they are ticked.
   const chosen = rows.filter((r) => ticked?.has(r.user_id)).map((r) => r.user_id);
   const count = chosen.length ? `${chosen.length} ${chosen.length === 1 ? 'person' : 'people'}` : 'Tick people';
+  const select = () => setTicked(new Set());
   const stop = () => setTicked(null);
   const flip = (id: string) => setTicked((old) => new Set(old?.has(id) ? [...old].filter((x) => x !== id) : [...(old ?? []), id]));
   return (
     <>
       <div className="head clients-head" data-ticking={ticked !== null}>
-        <h1>{phone && ticked ? count : title}</h1>
+        <h1 className={phone ? 'small' : undefined}>{phone && ticked ? count : title}</h1>
         <span className="tools">
           {ticked ? phone && <button type="button" className="btn quiet" onClick={stop}>Done</button> : (
             <>
-              {rows.length > 0 && <button type="button" className="btn quiet" onClick={() => setTicked(new Set())}><Icon name="check" size={20} /><span>Select</span></button>}
-              <button type="button" className="btn" onClick={() => setOpen({ at: 'new' })}><Icon name="plus" /><span>Invite</span></button>
+              {rows.length > 0 && (phone ? <Menu name="More" icon="more" small items={[{ name: 'Select', icon: 'check', onPick: select }]} /> : <button type="button" className="btn quiet" onClick={select}><Icon name="check" size={20} />Select</button>)}
+              {/* Until there is someone, the first steps have the button. */}
+              {(rows.length > 0 || invites.length > 0) && <button type="button" className="btn" onClick={() => setOpen({ at: 'new' })}><Icon name="plus" />Invite</button>}
             </>
           )}
         </span>
@@ -73,11 +77,10 @@ export function Clients() {
       {isError ? <Failed retry={refetch} /> : !ready ? <Loading /> : (
         <>
           {!rows.length && <FirstSteps />}
-          {!rows.length && !invites.length && <div className="empty"><h3>No clients yet</h3><p className="muted">Invite someone and send them the link. They choose their own password.</p></div>}
           {rows.length > 0 && (
             <div className="clients">
               <div>
-                {searching && <input type="search" className="in client-find" aria-label="Find a client" placeholder="Name" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} />}
+                {searching && <SearchField label="Find a client" hint="Name" value={text} onChange={setText} />}
                 <div className="chips client-filters" role="group" aria-label="Show">
                   {filters.map(([f, name]) => <button key={f} type="button" className="chip" aria-pressed={f === filter} onClick={() => setAsked(f)}><span>{name}</span></button>)}
                 </div>
@@ -86,7 +89,7 @@ export function Clients() {
                   : <p className="muted" role="status">{inIt.length ? 'Nobody here has that name.' : filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
                 {team && <TeamMonth key={team.id} team={team} clients={rows} />}
               </div>
-              {!phone && shown && <Panel key={shown.user_id} row={shown} />}
+              {!phone && shown && <Panel key={shown.user_id} row={shown} hidden={ticked !== null} />}
             </div>
           )}
           {ticked && (

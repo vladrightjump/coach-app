@@ -63,6 +63,7 @@ describe('finding templates', () => {
   });
   it('offers the tags in use once each, in order', () => {
     expect(tagsIn(all)).toEqual(['Base', 'HYROX']);
+    expect(tagsIn([{ tags: ['Legs', 'CrossFit'] }, { tags: ['HYROX', 'Base'] }])).toEqual(['Base', 'HYROX', 'CrossFit', 'Legs']);
   });
   it('reads tags between commas, once each, and written like the ones in use', () => {
     expect(tagsFrom(' hyrox, Legs ,, legs,Heavy day ', ['HYROX'])).toEqual(['HYROX', 'Legs', 'Heavy day']);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { calm } from '../../lib/device.ts';
 import { Face } from '../../ui/Face.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { SearchField } from '../../ui/SearchField.tsx';
 import { Sheet, SheetHead, useClose } from '../../ui/Sheet.tsx';
 import { FEW, findChoices, keyOf, shownOf, type Choice } from './choices.ts';
 
@@ -50,6 +51,5 @@ function FindList({ all, chosen, onPick }: Omit<Props, 'label'>) {
 export const ChoiceName = ({ name, people }: Choice) => <span><b>{name}</b>{people !== undefined && <span className="muted detail">Team, {people} {people === 1 ? 'person' : 'people'}</span>}</span>;
 export const NoneFound = () => <p className="muted" role="status">Nobody here has that name.</p>;
 export const FindField = ({ text, onText, autoFocus = false }: { text: string; onText: (text: string) => void; autoFocus?: boolean }) => (
-  // A dialog looks for the attribute when it opens.
-  <input ref={(el) => { if (autoFocus) el?.setAttribute('autofocus', ''); }} type="search" className="in" aria-label="Find a person or a team" placeholder="Name" value={text} onChange={(e) => onText(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} />
+  <SearchField label="Find a person or a team" hint="Name" value={text} onChange={onText} autoFocus={autoFocus} />
 );

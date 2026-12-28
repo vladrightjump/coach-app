@@ -49,7 +49,7 @@ test('a coach prints the week of one person with their own weights, versions and
   await page.getByRole('button', { name: 'Week after' }).click();
   await expect(paper(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: 'Training phase' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Training phases' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Print this week' })).toHaveCount(0);
 });
 

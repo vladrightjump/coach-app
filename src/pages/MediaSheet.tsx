@@ -8,6 +8,7 @@ import type { Upload } from '../lib/uploads.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { MediaWords } from '../ui/MediaTiles.tsx';
 import { ONLY_HTTPS } from '../ui/NoteBox.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { Thumb } from '../ui/Thumb.tsx';
@@ -88,7 +89,7 @@ export function UploadCard({ upload: u, running, onDrop }: { upload: Upload; run
 const ANY = { text: '', kind: null as Media['kind'] | null };
 export type By = typeof ANY;
 export function MediaFinder({ by, onChange }: { by: By; onChange: (by: By) => void }) {
-  return <div className="template-finder"><Icon name="search" /><input type="search" className="in" aria-label="Find a picture or video" placeholder="Find a picture or video" autoComplete="off" value={by.text} onChange={(e) => onChange({ ...by, text: e.target.value })} /></div>;
+  return <SearchField label="Find a picture or video" value={by.text} onChange={(text) => onChange({ ...by, text })} />;
 }
 export const useMediaFinder = () => useState<By>(ANY);
 

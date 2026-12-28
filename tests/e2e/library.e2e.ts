@@ -127,7 +127,7 @@ test('a coach adds a week to the plan of one person from the library', async ({ 
   await signIn(page, '/templates');
   await row(page, 'Race week').click();
   await expect(detail(page, 'Race week')).toContainText('Day 4');
-  await detail(page, 'Race week').getByRole('button', { name: 'Add to plan' }).click();
+  await detail(page, 'Race week').getByRole('button', { name: 'Add to the plan' }).click();
   const sheet = page.getByRole('dialog', { name: 'Add Race week' });
   await expect(sheet.getByRole('button', { name: 'Add to the plan' })).toBeDisabled();
   await sheet.getByRole('checkbox', { name: 'Mihai' }).click();
@@ -174,7 +174,7 @@ test('saving a template asks for tags, and the sheet of the plan has the same fi
   expect(state.templates.at(-1)).toMatchObject({ name: 'Peak', tags: ['HYROX', 'Peak'] });
 
   await more('Add a template');
-  const sheet = page.getByRole('dialog', { name: 'Templates' });
+  const sheet = page.getByRole('dialog', { name: 'From your library' });
   await sheet.getByRole('button', { name: 'Weeks', exact: true }).click();
   await sheet.getByRole('button', { name: 'HYROX', exact: true }).click();
   await expect(sheet.locator('.template-row')).toHaveCount(2);
@@ -183,4 +183,45 @@ test('saving a template asks for tags, and the sheet of the plan has the same fi
   await expect(sheet.getByRole('button', { name: /Delete|Name and tags/ })).toHaveCount(0);
   await row(page, 'Peak').click();
   await expect(page.getByRole('dialog', { name: 'Add Peak' })).toBeVisible();
+});
+
+test('a coach writes a template and a benchmark straight into the library', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  await signIn(page, '/templates');
+  await page.getByRole('button', { name: 'New template' }).click();
+  const sheet = page.getByRole('dialog', { name: 'New template' });
+  await sheet.getByRole('button', { name: 'Strength' }).click();
+  await expect(sheet.getByRole('button', { name: 'Save as a template' })).toBeDisabled();
+  await sheet.getByRole('button', { name: 'Add a note' }).click();
+  await sheet.getByRole('textbox', { name: /note/i }).fill('Three easy rounds');
+  await sheet.getByRole('button', { name: 'Save as a template' }).click();
+  const save = page.getByRole('dialog', { name: 'Save the section as a template' });
+  await save.getByLabel('Name', { exact: true }).fill('Easy rounds');
+  await save.getByRole('button', { name: 'Save', exact: false }).first().click();
+  // It is open in the library, and the sheets are gone.
+  await expect(detail(page, 'Easy rounds')).toContainText('Three easy rounds');
+  await expect(sheet).toHaveCount(0);
+  expect(state.templates[0]).toMatchObject({ kind: 'section', name: 'Easy rounds' });
+  await page.goto('/benchmarks');
+  await page.getByRole('button', { name: 'New benchmark' }).click();
+  const open = page.getByRole('dialog', { name: 'New benchmark' });
+  await open.getByRole('button', { name: 'Add a note' }).click();
+  await open.getByRole('textbox', { name: /note/i }).fill('Run 5 km');
+  // Only something with a result can be compared.
+  await open.getByRole('button', { name: 'More for Engine' }).click();
+  await page.getByRole('button', { name: /^Score/ }).click();
+  await page.getByRole('button', { name: 'Only that it is done' }).click();
+  await page.getByRole('dialog', { name: 'Engine' }).getByRole('button', { name: 'Close' }).click();
+  await expect(open.getByRole('button', { name: 'Save as a benchmark' })).toBeDisabled();
+  await open.getByRole('button', { name: 'More for Engine' }).click();
+  await page.getByRole('button', { name: /^Score/ }).click();
+  await page.getByRole('button', { name: 'Time', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Engine' }).getByRole('button', { name: 'Close' }).click();
+  await open.getByRole('button', { name: 'Save as a benchmark' }).click();
+  const keep = page.getByRole('dialog', { name: 'Save as a benchmark' });
+  await keep.getByLabel('Name', { exact: true }).fill('Five');
+  await keep.getByRole('button', { name: 'Save the benchmark' }).click();
+  await expect(detail(page, 'Five')).toContainText('Run 5 km');
+  await expect(open).toHaveCount(0);
+  expect(state.templates.at(-1)).toMatchObject({ kind: 'benchmark', name: 'Five', parts: [{ score: 'time' }] });
 });

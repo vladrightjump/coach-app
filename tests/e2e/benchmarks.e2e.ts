@@ -127,7 +127,7 @@ test('a coach finds a benchmark, sees everyone in it, and adds it to a plan', as
   await shot(page, 'benchmark-dark');
   await dark(page, false);
   await noSideScroll(page);
-  await open.getByRole('button', { name: 'Add to plan' }).click();
+  await open.getByRole('button', { name: 'Add to the plan' }).click();
   const send = page.getByRole('dialog', { name: 'Add Friday chipper' });
   await send.getByRole('checkbox', { name: 'Everyone' }).click();
   await send.getByRole('button', { name: 'Add to the plan' }).click();
@@ -159,7 +159,7 @@ test('a coach saves a section as a benchmark, and its results count from then on
   did(state, 'p1', 'user-2', { seconds: 1000 });
   await signIn(page, `/day?day=${DAY}`);
   await page.getByRole('region', { name: 'Saturday grind' }).getByRole('button', { name: 'More for Saturday grind' }).click();
-  await page.getByRole('button', { name: 'Save as benchmark' }).click();
+  await page.getByRole('button', { name: 'Save as a benchmark' }).click();
   const sheet = page.getByRole('dialog', { name: 'Save as a benchmark' });
   await expect(sheet.getByLabel('Name', { exact: true })).toHaveValue('Saturday grind');
   await sheet.getByRole('textbox', { name: 'Tags' }).fill('Team');
