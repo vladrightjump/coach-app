@@ -609,7 +609,7 @@ U1 to U4 are written on this branch but not finished: two of six new browser tes
 
 - **Old versions on phones.** The app stays open for days. The "only adds things" rule and KTD9 cover it.
 - **Hidden plans leaking.** Several database functions skip the normal read rule. U8 and U16 list them and test each one.
-- **Strivee's terms.** [Section 6](https://strivee.app/terms) doesn't allow AI agents or scrapers to collect its content, or using that content for a competing product. So no agent or tool goes into Strivee again for this plan, no Strivee text, pictures or code is used, and every screen follows Coach App's own design.
+- **Strivee's terms.** [Section 6](https://strivee.app/terms) doesn't allow AI agents or scrapers to collect its content, whatever the purpose. Its rule on competing products doesn't fit here: the app is private, for Vlad and friends, and won't be sold. No Strivee text, pictures or code is used, and every screen follows Coach App's own design.
 - **Plan.tsx grows too much.** U3, U4, U5, U8 and U13 all touch it. Each puts its new part in its own file.
 - **Space for videos.** A free Supabase project has a limited amount of storage. Check use before stage 5 and choose then between a paid plan and links only.
 
