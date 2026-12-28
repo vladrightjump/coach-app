@@ -1,0 +1,545 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/field.elyx" as field
+import "design/blocks/topNav.elyx" as topNav
+import "icons/edit.svg" as editIcon
+import "icons/play.svg" as playIcon
+import "icons/x.svg" as xIcon
+
+// Coach: the exercise library. Videos and cues picked here show up on the client’s phone.
+export coachExercises = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, list, openExercise],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    exercises {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Exercises",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      children: newButton,
+
+      newButton = frame : button.add {
+        width: 170px,
+
+        label {
+          contents: "New exercise"
+        }
+      }
+    }
+  }
+
+  list = frame {
+    left: 32px,
+    top: 168px,
+    width: 632px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    children: [tools, kinds, rows],
+
+    tools = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center}},
+      children: search,
+
+      search = frame : field.search {
+        width: 632px
+      }
+    }
+
+    kinds = frame {
+      layout: {stack: {item-gap: spacing.spacing.space-2}},
+      children: [warmUp, strength, engine, easy],
+
+      warmUp = frame {
+        height: 44px,
+        layout: {
+          stack: {
+            justify-content: .center,
+            align-items: .center,
+            item-gap: spacing.spacing.space-2
+          }
+        },
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 14px],
+        children: [mark, label],
+
+        mark = frame {
+          width: 10px,
+          height: 10px,
+          fill: colors.theme.mark-warm-up,
+          corner-radius: 3px
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Warm-up",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      strength = frame {
+        height: 44px,
+        layout: {
+          stack: {
+            justify-content: .center,
+            align-items: .center,
+            item-gap: spacing.spacing.space-2
+          }
+        },
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 14px],
+        children: [mark, label],
+
+        mark = frame {
+          width: 10px,
+          height: 10px,
+          fill: colors.theme.mark-strength,
+          corner-radius: 3px
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Strength",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      engine = frame {
+        height: 44px,
+        layout: {
+          stack: {
+            justify-content: .center,
+            align-items: .center,
+            item-gap: spacing.spacing.space-2
+          }
+        },
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 14px],
+        children: [mark, label],
+
+        mark = frame {
+          width: 10px,
+          height: 10px,
+          fill: colors.theme.mark-engine,
+          corner-radius: 3px
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Engine",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      easy = frame {
+        height: 44px,
+        layout: {
+          stack: {
+            justify-content: .center,
+            align-items: .center,
+            item-gap: spacing.spacing.space-2
+          }
+        },
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 14px],
+        children: [mark, label],
+
+        mark = frame {
+          width: 10px,
+          height: 10px,
+          fill: colors.theme.mark-easy,
+          corner-radius: 3px
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Easy and core",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    rows = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [squat, balls, burpee, plank, lunge, dead],
+
+      squat = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-strength,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Back squat",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "Barbell, quadriceps, glutes",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      balls = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-engine,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Wall balls",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "Medicine ball, full body",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      burpee = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-engine,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Burpee",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "No equipment, full body",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      plank = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-easy,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Side plank",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "No equipment, core",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      lunge = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-warm-up,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Walking lunge",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "No equipment, glutes",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      dead = frame {
+        width: 100%,
+        height: 66px,
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-4}
+        },
+        corner-radius: radius.radius.large,
+        padding: [0px, 12px],
+        children: [thumbnail, words],
+
+        thumbnail = frame {
+          width: 64px,
+          height: 44px,
+          fill: colors.theme.card-strength,
+          corner-radius: radius.radius.thumb
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [person, detail],
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Deadlift",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          detail = text {
+            fill: colors.theme.text-muted,
+            contents: "Barbell, hamstrings, back",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+  }
+
+  openExercise = frame {
+    left: 696px,
+    top: 168px,
+    width: 552px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    fill: colors.theme.card-strength,
+    corner-radius: radius.radius.panel,
+    padding: 24px,
+    children: [heading, detail, video, cueTitle, cues],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, tools],
+
+      title = text {
+        fill: colors.theme.on-card,
+        contents: "Back squat",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      tools = frame {
+        layout: {stack: {item-gap: spacing.spacing.space-4}},
+        children: [editGlyph, closeGlyph],
+
+        editGlyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.on-card,
+          contents: editIcon
+        }
+
+        closeGlyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.on-card,
+          contents: xIcon
+        }
+      }
+    }
+
+    detail = text {
+      fill: colors.theme.on-card-muted,
+      contents: "Clients log weight and reps",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    video = frame {
+      width: 100%,
+      height: 280px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: opacity(colors.theme.on-card, 20%),
+      corner-radius: radius.radius.large,
+      children: playButton,
+
+      playButton = frame {
+        width: 64px,
+        height: 64px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.large,
+        children: glyph,
+
+        glyph = asset {
+          width: 28px,
+          height: 28px,
+          fill: colors.theme.on-card,
+          contents: playIcon
+        }
+      }
+    }
+
+    cueTitle = text {
+      fill: colors.theme.on-card,
+      contents: "What to tell them",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    cues = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "Chest up, knees over the toes. Go down in two seconds, stand up fast.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+}

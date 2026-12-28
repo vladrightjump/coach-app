@@ -1,0 +1,323 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/blocks/settingRow.elyx" as settingRow
+import "icons/left.svg" as leftIcon
+
+// Client: the answers from the first day, all of them can be changed.
+export clientAnswers = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, list]
+
+  topBar = frame {
+    left: 22px,
+    top: 52px,
+    height: 44px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [backGlyph, titleText]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.text,
+      contents: leftIcon
+    }
+
+    titleText = text {
+      fill: colors.theme.text,
+      contents: "Your answers",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+  }
+
+  list = frame {
+    left: 22px,
+    top: 112px,
+    width: 346px,
+    layout: {stack: {direction: .column, item-gap: 8px}},
+    children: [who, goal, date, daysTitle, daysRow, hurts, home, gym, away]
+
+    who = text {
+      fill: colors.theme.text-muted,
+      contents: "Your coach sees these. Other clients don’t.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    goal = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Goal"
+      }
+
+      rightSide {
+        value {
+          contents: "HYROX Bucharest"
+        }
+      }
+    }
+
+    date = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "On"
+      }
+
+      rightSide {
+        value {
+          contents: "6 March"
+        }
+      }
+    }
+
+    daysTitle = text {
+      fill: colors.theme.text,
+      contents: "Days you can train",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    daysRow = frame {
+      layout: {stack: {item-gap: 4px}},
+      children: [d0, d1, d2, d3, d4, d5, d6]
+
+      d0 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.on-action,
+          contents: "Mon",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.on-action,
+          contents: "AM",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d1 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.on-action,
+          contents: "Tue",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.on-action,
+          contents: "AM",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d2 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.text,
+          contents: "Wed",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.text-muted,
+          contents: "No",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d3 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.on-action,
+          contents: "Thu",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.on-action,
+          contents: "PM",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d4 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.text,
+          contents: "Fri",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.text-muted,
+          contents: "No",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d5 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.on-action,
+          contents: "Sat",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.on-action,
+          contents: "AM",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d6 = frame {
+        width: 46px,
+        height: 60px,
+        layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: [wd, part]
+
+        wd = text {
+          fill: colors.theme.text,
+          contents: "Sun",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        part = text {
+          fill: colors.theme.text-muted,
+          contents: "No",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    hurts = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "What hurts"
+      }
+
+      rightSide {
+        value {
+          contents: "Left knee"
+        }
+      }
+    }
+
+    home = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "At home"
+      }
+
+      rightSide {
+        value {
+          contents: "Dumbbells, bench"
+        }
+      }
+    }
+
+    gym = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "At the gym"
+      }
+
+      rightSide {
+        value {
+          contents: "Everything"
+        }
+      }
+    }
+
+    away = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "When traveling"
+      }
+
+      rightSide {
+        value {
+          contents: "Bands"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,821 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/chip.elyx" as chip
+import "design/controls/switch.elyx" as switch
+import "design/blocks/sectionCard.elyx" as sectionCard
+import "icons/chart.svg" as chartIcon
+import "icons/check.svg" as checkIcon
+import "icons/clock.svg" as clockIcon
+import "icons/copy.svg" as copyIcon
+import "icons/flag.svg" as flagIcon
+import "icons/left.svg" as leftIcon
+import "icons/library.svg" as libraryIcon
+import "icons/more.svg" as moreIcon
+import "icons/plus.svg" as plusIcon
+import "icons/right.svg" as rightIcon
+import "icons/score.svg" as scoreIcon
+import "icons/weights.svg" as weightsIcon
+
+// Coach on a phone: everything else is in one sheet.
+export coachPhoneMore = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, people, list, dim, moreSheet]
+
+  topBar = frame {
+    left: 16px,
+    top: 52px,
+    width: 358px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [titleText, tools]
+
+    titleText = text {
+      fill: colors.theme.text,
+      contents: "28 Dec to 3 Jan",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+
+    tools = frame {
+      layout: {stack: {align-items: .center, item-gap: 4px}},
+      children: [prev, next, more]
+
+      prev = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.ground,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: leftIcon
+        }
+      }
+
+      next = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.ground,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: rightIcon
+        }
+      }
+
+      more = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: moreIcon
+        }
+      }
+    }
+  }
+
+  people = frame {
+    left: 16px,
+    top: 112px,
+    layout: {stack: {item-gap: 8px}},
+    children: [choice0, choice1, choice2, choice3, choice4]
+
+    choice0 = frame : chip.choice {
+      label {
+        contents: "Me"
+      }
+    }
+
+    choice1 = frame : chip.chosen {
+      label {
+        contents: "Mihai"
+      }
+    }
+
+    choice2 = frame : chip.choice {
+      label {
+        contents: "Elena"
+      }
+    }
+
+    choice3 = frame : chip.choice {
+      label {
+        contents: "Dan"
+      }
+    }
+
+    choice4 = frame : chip.choice {
+      label {
+        contents: "Find"
+      }
+    }
+  }
+
+  list = frame {
+    left: 16px,
+    top: 172px,
+    layout: {stack: {direction: .column, item-gap: 18px}},
+    children: [day0, day1, day2]
+
+    day0 = frame {
+      width: 358px,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [line, a, b, c]
+
+      line = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [leftSide, loadLine]
+
+        leftSide = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [weekday, date]
+
+          weekday = text {
+            fill: colors.theme.text,
+            contents: "Monday",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          date = text {
+            fill: colors.theme.text-muted,
+            contents: "28",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+
+        loadLine = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [track, loadWords]
+
+          track = frame {
+            width: 56px,
+            height: 6px,
+            layout: {stack: {}},
+            fill: colors.theme.line,
+            corner-radius: 3px,
+            children: amount
+
+            amount = frame {
+              width: 32px,
+              height: 6px,
+              fill: colors.theme.text,
+              corner-radius: 3px
+            }
+          }
+
+          loadWords = text {
+            fill: colors.theme.text-muted,
+            contents: "260",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      a = frame : sectionCard.plainResult {
+        width: 100%,
+        fill[0].color: colors.theme.card-warm-up
+
+        top {
+          title {
+            contents: "A Warm-up"
+          }
+        }
+
+        detail {
+          contents: "RowErg 500 m, glute bridge 2 × 15"
+        }
+
+        result {
+          words {
+            contents: "Done"
+          }
+        }
+      }
+
+      b = frame : sectionCard.plainResult {
+        width: 100%,
+        fill[0].color: colors.theme.card-strength
+
+        top {
+          title {
+            contents: "B Strength"
+          }
+        }
+
+        detail {
+          contents: "Back squat 4 × 5 at 80%, RDL 3 × 8 at 60 kg"
+        }
+
+        result {
+          words {
+            contents: "82.5, 82.5, 82.5, 80 kg"
+          }
+        }
+      }
+
+      c = frame : sectionCard.oneMarkResult {
+        width: 100%,
+        fill[0].color: colors.theme.card-engine
+
+        top {
+          title {
+            contents: "C Engine"
+          }
+
+          marks {
+            mark1 {
+              contents: scoreIcon
+            }
+          }
+        }
+
+        detail {
+          contents: "4 rounds for time: run, bike, wall ball, sled"
+        }
+
+        result {
+          words {
+            contents: "31:20"
+          }
+        }
+      }
+    }
+
+    day1 = frame {
+      width: 358px,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [line, a]
+
+      line = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [leftSide, loadLine]
+
+        leftSide = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [weekday, date]
+
+          weekday = text {
+            fill: colors.theme.text,
+            contents: "Tuesday",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          date = text {
+            fill: colors.theme.text-muted,
+            contents: "29",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+
+        loadLine = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [track, loadWords]
+
+          track = frame {
+            width: 56px,
+            height: 6px,
+            layout: {stack: {}},
+            fill: colors.theme.line,
+            corner-radius: 3px,
+            children: amount
+
+            amount = frame {
+              width: 15px,
+              height: 6px,
+              fill: colors.theme.text,
+              corner-radius: 3px
+            }
+          }
+
+          loadWords = text {
+            fill: colors.theme.text-muted,
+            contents: "120",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      a = frame : sectionCard.plainResult {
+        width: 100%,
+        fill[0].color: colors.theme.card-easy
+
+        top {
+          title {
+            contents: "A Easy run"
+          }
+        }
+
+        detail {
+          contents: "40 min, slow enough to talk"
+        }
+
+        result {
+          words {
+            contents: "42 min"
+          }
+        }
+      }
+    }
+
+    day2 = frame {
+      width: 358px,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [line, a]
+
+      line = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [leftSide, loadLine]
+
+        leftSide = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [weekday, date, nowTag]
+
+          weekday = text {
+            fill: colors.theme.text,
+            contents: "Wednesday",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          date = text {
+            fill: colors.theme.text-muted,
+            contents: "30",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+
+          nowTag = frame {
+            layout: {stack: {}},
+            fill: colors.theme.action,
+            corner-radius: 8px,
+            padding: [3px, 8px],
+            children: label
+
+            label = text {
+              fill: colors.theme.on-action,
+              contents: "Today",
+              font-size: typography.fontSize.small,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        loadLine = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [track, loadWords]
+
+          track = frame {
+            width: 56px,
+            height: 6px,
+            layout: {stack: {}},
+            fill: colors.theme.line,
+            corner-radius: 3px,
+            children: amount
+
+            amount = frame {
+              width: 25px,
+              height: 6px,
+              fill: colors.theme.text,
+              corner-radius: 3px
+            }
+          }
+
+          loadWords = text {
+            fill: colors.theme.text-muted,
+            contents: "205",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      a = frame : sectionCard.section {
+        width: 100%,
+        fill[0].color: colors.theme.card-warm-up
+
+        top {
+          title {
+            contents: "A Warm-up"
+          }
+        }
+
+        detail {
+          contents: "3 rounds, 200 m easy"
+        }
+      }
+    }
+  }
+
+  dim = frame {
+    left: 0px,
+    top: 0px,
+    width: 390px,
+    height: 844px,
+    fill: #0c0c0d66
+  }
+
+  moreSheet = frame {
+    left: 8px,
+    top: 216px,
+    width: 374px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    fill: colors.theme.surface-raised,
+    corner-radius: radius.radius.panel,
+    padding: 16px,
+    children: [gripLine, view, m1, m2, m3, m4, m5, m6, rule, s1, s2, s3]
+
+    gripLine = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .center}},
+      children: gripMark
+
+      gripMark = frame {
+        width: 40px,
+        height: 5px,
+        fill: colors.theme.line,
+        corner-radius: 3px
+      }
+    }
+
+    view = frame {
+      layout: {stack: {}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: 4px,
+      children: [option0, option1]
+
+      option0 = frame {
+        width: 163px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface-raised,
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Week",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      option1 = frame {
+        width: 163px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Month",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    m1 = frame {
+      width: 100%,
+      height: 46px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: checkIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Select",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    m2 = frame {
+      width: 100%,
+      height: 46px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: plusIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Add a template",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    m3 = frame {
+      width: 100%,
+      height: 46px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: libraryIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Save this week as a template",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    m4 = frame {
+      width: 100%,
+      height: 46px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: copyIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Copy last week here",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    m5 = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: clockIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [title, sub]
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "When they see it",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "Sunday, 18:00",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    m6 = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: flagIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [title, sub]
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Training phase",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "Build, 4 weeks",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    rule = frame {
+      width: 100%,
+      height: 1px,
+      fill: colors.theme.line,
+      corner-radius: 0px
+    }
+
+    s1 = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words, toggle]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: weightsIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Exercises",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      toggle = frame : switch.switchOn {}
+    }
+
+    s2 = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words, toggle]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: checkIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Results",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      toggle = frame : switch.switchOn {}
+    }
+
+    s3 = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.choice,
+      padding: [0px, 12px],
+      children: [glyph, words, toggle]
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.text,
+        contents: chartIcon
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Load",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      toggle = frame : switch.switchOn {}
+    }
+  }
+}

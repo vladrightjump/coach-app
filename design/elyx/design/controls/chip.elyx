@@ -1,0 +1,110 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+
+// One of a few choices.
+@variants(chosen)
+export choice = frame {
+  left: 0px,
+  top: 0px,
+  height: spacing.size.tap,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.choice,
+  padding: [0px, spacing.spacing.space-4],
+  children: label,
+
+  label = text {
+    fill: colors.theme.text,
+    contents: "Knee",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// The chosen one is black.
+export chosen = frame : choice {
+  left: 0px,
+  top: 64px,
+  fill[0].color: colors.theme.action,
+
+  label {
+    fill[0].color: colors.theme.on-action,
+    contents: "None"
+  }
+}
+
+// A choice on a colored card.
+@variants(chosenOnCard)
+export onCard = frame {
+  left: 120px,
+  top: 0px,
+  height: spacing.size.tap,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: opacity(colors.theme.card-paper, 78%),
+  corner-radius: radius.radius.choice,
+  padding: [0px, spacing.spacing.space-4],
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-card,
+    contents: "Mon",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// The chosen one on a card.
+export chosenOnCard = frame : onCard {
+  left: 120px,
+  top: 64px,
+  fill[0].color: colors.theme.on-card,
+
+  label {
+    fill[0].color: colors.theme.card-paper
+  }
+}
+
+// A choice without a tile, for the people in a filter.
+export plain = frame {
+  left: 240px,
+  top: 0px,
+  height: spacing.size.tap,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  corner-radius: radius.radius.choice,
+  padding: [0px, spacing.spacing.space-4],
+  children: label,
+
+  label = text {
+    fill: colors.theme.text-muted,
+    contents: "Maria",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Says something about the row or the screen. Not a button.
+export tag = frame {
+  left: 240px,
+  top: 64px,
+  height: 32px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.card-engine,
+  corner-radius: radius.radius.thumb,
+  padding: [0px, spacing.spacing.space-3],
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-card,
+    contents: "Knee pain",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}

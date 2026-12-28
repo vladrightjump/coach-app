@@ -1,0 +1,613 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "design/blocks/tabBar.elyx" as tabBar
+import "icons/like.svg" as likeIcon
+
+// Client: today’s results in the group. Your own row is colored. Tap the thumb to cheer.
+export clientGroup = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    padding: [0px, 16px],
+    children: [heading, levels, order, results],
+
+    heading = frame {
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      padding: [0px, 6px],
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Engine",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      about = text {
+        fill: colors.theme.text-muted,
+        contents: "Thursday, for time",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    levels = frame {
+      width: 100%,
+      height: 48px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.control,
+      padding: 4px,
+      children: [one, two, three],
+
+      one = frame {
+        width: 112px,
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label,
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Level 1",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      two = frame {
+        width: 112px,
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface-raised,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d14,
+            offset: point(0px, 2px),
+            blur-radius: 8px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.thumb,
+        children: label,
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Level 2",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      three = frame {
+        width: 112px,
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label,
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Level 3",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    order = frame {
+      layout: {stack: {item-gap: spacing.spacing.space-5}},
+      padding: [8px, 6px, 0px],
+      children: [fastest, improved],
+
+      fastest = text {
+        fill: colors.theme.text,
+        contents: "Fastest",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      improved = text {
+        fill: colors.theme.text-muted,
+        contents: "Most improved",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    results = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [andrei, you, elena, dan, sofia, radu],
+
+      andrei = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.text-muted,
+            contents: "1",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-strength,
+
+            initial {
+              contents: "A"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Andrei",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.text,
+            contents: "15:52",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.text-muted,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.text-muted,
+              contents: "2",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+
+      you = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.on-card-muted,
+            contents: "2",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-paper,
+
+            initial {
+              contents: "Y"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.on-card,
+            contents: "You",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.on-card,
+            contents: "16:18",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.on-card,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.on-card,
+              contents: "4",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+
+      elena = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.text-muted,
+            contents: "3",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-engine,
+
+            initial {
+              contents: "E"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Elena",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.text,
+            contents: "16:44",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.text-muted,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.text-muted,
+              contents: "2",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+
+      dan = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.text-muted,
+            contents: "4",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-warm-up,
+
+            initial {
+              contents: "D"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Dan",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.text,
+            contents: "17:11",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.text-muted,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.text-muted,
+              contents: "4",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+
+      sofia = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.text-muted,
+            contents: "5",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-easy,
+
+            initial {
+              contents: "S"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Sofia",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.text,
+            contents: "17:47",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.text-muted,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.text-muted,
+              contents: "2",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+
+      radu = frame {
+        width: 100%,
+        height: 66px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        corner-radius: radius.radius.large,
+        padding: [0px, 14px],
+        children: [who, result],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [place, picture, person],
+
+          place = text {
+            width: 20px,
+            fill: colors.theme.text-muted,
+            contents: "6",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest",
+            line-height: typography.lineHeight.detail
+          }
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.line,
+
+            initial {
+              contents: "R"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Radu",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        result = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-5}
+          },
+          children: [time, cheer],
+
+          time = text {
+            fill: colors.theme.text,
+            contents: "18:22",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+
+          cheer = frame {
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            children: [glyph, count],
+
+            glyph = asset {
+              width: 20px,
+              height: 20px,
+              fill: colors.theme.text-muted,
+              contents: likeIcon
+            }
+
+            count = text {
+              fill: colors.theme.text-muted,
+              contents: "1",
+              font-size: typography.fontSize.detail,
+              font-family: "Onest"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px,
+
+    groupTab {
+      fill[0].color: colors.theme.on-action,
+
+      glyph {
+        fill[0].color: colors.theme.action
+      }
+    }
+
+    today {
+      fill[0].color: colors.theme.action,
+
+      glyph {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+}

@@ -1,0 +1,397 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "design/controls/switch.elyx" as switch
+import "design/blocks/settingRow.elyx" as settingRow
+import "icons/plus.svg" as plusIcon
+
+// Coach: the usual choices, so sections need fewer of them.
+export coachYou = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 720px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, left, right]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: leftSide
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: words
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "You",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+  }
+
+  left = frame {
+    left: 32px,
+    top: 172px,
+    width: 560px,
+    layout: {stack: {direction: .column, item-gap: 8px}},
+    children: [plansTitle, seen, scoreTeams, scoreOne, levels, coachesTitle, c1, c2, inviteCoach]
+
+    plansTitle = text {
+      fill: colors.theme.text,
+      contents: "Plans",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    seen = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "When clients see plans"
+      }
+
+      rightSide {
+        value {
+          contents: "A week at a time"
+        }
+      }
+    }
+
+    scoreTeams = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Usual score for teams"
+      }
+
+      rightSide {
+        value {
+          contents: "Time or rounds"
+        }
+      }
+    }
+
+    scoreOne = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Usual score one-to-one"
+      }
+
+      rightSide {
+        value {
+          contents: "Weight"
+        }
+      }
+    }
+
+    levels = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Levels"
+      }
+
+      rightSide {
+        value {
+          contents: "3"
+        }
+      }
+    }
+
+    coachesTitle = text {
+      fill: colors.theme.text,
+      contents: "Coaches",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    c1 = frame {
+      width: 100%,
+      height: 60px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, n, r]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-strength
+
+        initial {
+          contents: "A"
+        }
+      }
+
+      n = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Ana, you",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: typography.lineHeight.body
+      }
+
+      r = text {
+        fill: colors.theme.text-muted,
+        contents: "Owner",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    c2 = frame {
+      width: 100%,
+      height: 60px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, n, r]
+
+      pic = frame : avatar.calm {
+        initial {
+          contents: "V"
+        }
+      }
+
+      n = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Victor",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: typography.lineHeight.body
+      }
+
+      r = text {
+        fill: colors.theme.text-muted,
+        contents: "Invited yesterday",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    inviteCoach = frame {
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 16px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Invite a coach",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  right = frame {
+    left: 688px,
+    top: 172px,
+    width: 560px,
+    layout: {stack: {direction: .column, item-gap: 8px}},
+    children: [appTitle, notices, looks, exp, outRow]
+
+    appTitle = text {
+      fill: colors.theme.text,
+      contents: "App",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    notices = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center}},
+      padding: [8px, 0px],
+      children: [words, toggle]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Notices",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "A new message or result",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      toggle = frame : switch.switchOn {}
+    }
+
+    looks = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Colors"
+      }
+
+      rightSide {
+        value {
+          contents: "Same as the phone"
+        }
+      }
+    }
+
+    exp = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Your data"
+      }
+
+      rightSide {
+        value {
+          contents: "Download"
+        }
+      }
+    }
+
+    outRow = frame : settingRow.settingRow {
+      width: 100%
+
+      name {
+        contents: "Sign out"
+      }
+
+      rightSide {
+        value {
+          contents: "ana@example.com"
+        }
+      }
+    }
+  }
+}

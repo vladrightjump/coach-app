@@ -1,0 +1,43 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/typography.elyx" as typography
+import "icons/right.svg" as rightIcon
+
+// One line in the settings of a section. It says what is set, and opens its own page in the same sheet.
+export settingRow = frame {
+  left: 0px,
+  top: 0px,
+  width: 392px,
+  height: 56px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  children: [name, rightSide]
+
+  name = text {
+    fill: colors.theme.text,
+    contents: "Score",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  rightSide = frame {
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    children: [value, chevron]
+
+    value = text {
+      fill: colors.theme.text-muted,
+      contents: "Time, and calories",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    chevron = asset {
+      width: 18px,
+      height: 18px,
+      fill: colors.theme.text-muted,
+      contents: rightIcon
+    }
+  }
+}

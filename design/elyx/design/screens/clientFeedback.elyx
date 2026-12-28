@@ -1,0 +1,241 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/chip.elyx" as chip
+import "icons/down.svg" as downIcon
+
+// Client: a note for the coach. Drag the two sliders, tap a place that hurts, write only if there is something to say.
+export clientFeedback = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, page, actions],
+
+  topBar = frame {
+    left: 20px,
+    top: 48px,
+    width: 350px,
+    height: 44px,
+    layout: {stack: {align-items: .center}},
+    children: closeButton,
+
+    closeButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      children: glyph,
+
+      glyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.text,
+        contents: downIcon
+      }
+    }
+  }
+
+  page = frame {
+    left: 0px,
+    top: 104px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    padding: [0px, 20px],
+    children: [title, feltSlider, energySlider, pain, noteField],
+
+    title = text {
+      fill: colors.theme.text,
+      contents: "How did it go?",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    feltSlider = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, track],
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, value],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "How it felt",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        value = text {
+          fill: colors.theme.text,
+          contents: "Hard",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      track = frame {
+        width: 100%,
+        height: 60px,
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.large,
+        overflow: .clip,
+        children: fillPart,
+
+        fillPart = frame {
+          left: 0px,
+          top: 0px,
+          width: 280px,
+          height: 60px,
+          fill: colors.theme.card-engine,
+          corner-radius: radius.radius.large
+        }
+      }
+    }
+
+    energySlider = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, track],
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, value],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Energy",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        value = text {
+          fill: colors.theme.text,
+          contents: "Okay",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      track = frame {
+        width: 100%,
+        height: 60px,
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.large,
+        overflow: .clip,
+        children: fillPart,
+
+        fillPart = frame {
+          left: 0px,
+          top: 0px,
+          width: 210px,
+          height: 60px,
+          fill: colors.theme.card-strength,
+          corner-radius: radius.radius.large
+        }
+      }
+    }
+
+    pain = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [caption, places],
+
+      caption = text {
+        fill: colors.theme.text,
+        contents: "Any pain?",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+
+      places = frame {
+        layout: {stack: {item-gap: spacing.spacing.space-2}},
+        children: [none, knee, spine, shoulder],
+
+        none = frame : chip.chosen {
+          label {
+            contents: "None"
+          }
+        }
+
+        knee = frame : chip.choice {
+          label {
+            contents: "Knee"
+          }
+        }
+
+        spine = frame : chip.choice {
+          label {
+            contents: "Back"
+          }
+        }
+
+        shoulder = frame : chip.choice {
+          label {
+            contents: "Shoulder"
+          }
+        }
+      }
+    }
+
+    noteField = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [caption, entry],
+
+      caption = text {
+        fill: colors.theme.text,
+        contents: "Note for Ana",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+
+      entry = frame {
+        width: 100%,
+        height: 92px,
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.large,
+        children: value,
+
+        value = text {
+          left: 16px,
+          top: 18px,
+          fill: colors.theme.text-muted,
+          contents: "Anything Ana should know",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  actions = frame {
+    left: 0px,
+    top: 756px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 20px],
+    children: sendButton,
+
+    sendButton = frame : button.tall {
+      width: 100%,
+
+      label {
+        contents: "Send to Ana"
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "icons/check.svg" as checkIcon
+
+// Ticks a section, a day or a week.
+export empty = frame {
+  left: 0px,
+  top: 0px,
+  width: 28px,
+  height: 28px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.card-paper,
+  border: {color: colors.theme.on-card, width: 2px},
+  corner-radius: radius.radius.check,
+  children: inside
+
+  inside = frame {
+    width: 4px,
+    height: 4px,
+    fill: opacity(colors.theme.card-paper, 0%),
+    corner-radius: 2px
+  }
+}
+
+export ticked = frame {
+  left: 48px,
+  top: 0px,
+  width: 28px,
+  height: 28px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.on-card,
+  corner-radius: radius.radius.check,
+  children: glyph
+
+  glyph = asset {
+    width: 18px,
+    height: 18px,
+    fill: colors.theme.card-paper,
+    contents: checkIcon
+  }
+}

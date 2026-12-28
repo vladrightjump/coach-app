@@ -1,0 +1,532 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/chip.elyx" as chip
+import "icons/plus.svg" as plusIcon
+import "icons/right.svg" as rightIcon
+import "icons/search.svg" as searchIcon
+
+// Coach: plans without dates, ready to give to anyone.
+export coachPrograms = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 640px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, libTabs, finder, kinds, list]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [leftSide, rightSide]
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: words
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "Library",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: addButton
+
+      addButton = frame {
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        padding: [0px, 20px],
+        children: [glyph, label]
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-action,
+          contents: plusIcon
+        }
+
+        label = text {
+          fill: colors.theme.on-action,
+          contents: "New program",
+          font-size: 16,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  libTabs = frame {
+    left: 32px,
+    top: 160px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [libTab0, libTab1, libTab2, libTab3, libTab4]
+
+    libTab0 = frame {
+      width: 118px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Exercises",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    libTab1 = frame {
+      width: 118px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Templates",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    libTab2 = frame {
+      width: 118px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.surface-raised,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Programs",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    libTab3 = frame {
+      width: 118px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Benchmarks",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    libTab4 = frame {
+      width: 118px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Media",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  finder = frame {
+    left: 948px,
+    top: 160px,
+    width: 300px,
+    height: 48px,
+    layout: {stack: {align-items: .center, item-gap: 10px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: [0px, 16px],
+    children: [glyph, hint]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text-muted,
+      contents: searchIcon
+    }
+
+    hint = text {
+      fill: colors.theme.text-muted,
+      contents: "Find a program",
+      font-size: typography.fontSize.body,
+      font-family: "Onest"
+    }
+  }
+
+  kinds = frame {
+    left: 32px,
+    top: 228px,
+    layout: {stack: {item-gap: 8px}},
+    children: [choice0, choice1]
+
+    choice0 = frame : chip.chosen {
+      label {
+        contents: "In use"
+      }
+    }
+
+    choice1 = frame : chip.choice {
+      label {
+        contents: "Archived"
+      }
+    }
+  }
+
+  list = frame {
+    left: 18px,
+    top: 290px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    children: [program0, program1, program2, program3]
+
+    program0 = frame {
+      width: 1240px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 14px],
+      children: [words, level, people, chevron]
+
+      words = frame {
+        width: 360px,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, what]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Base for HYROX",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        what = text {
+          fill: colors.theme.text-muted,
+          contents: "4 weeks, 4 days a week, 60 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      level = text {
+        width: 170px,
+        fill: colors.theme.text,
+        contents: "Beginner",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      people = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Maria, Sofia",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    program1 = frame {
+      width: 1240px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 14px],
+      children: [words, level, people, chevron]
+
+      words = frame {
+        width: 360px,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, what]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "First pull-up",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        what = text {
+          fill: colors.theme.text-muted,
+          contents: "6 weeks, 3 days a week, 25 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      level = text {
+        width: 170px,
+        fill: colors.theme.text,
+        contents: "Beginner",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      people = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Nobody yet",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    program2 = frame {
+      width: 1240px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 14px],
+      children: [words, level, people, chevron]
+
+      words = frame {
+        width: 360px,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, what]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Squat, three waves",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        what = text {
+          fill: colors.theme.text-muted,
+          contents: "9 weeks, 2 days a week, 45 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      level = text {
+        width: 170px,
+        fill: colors.theme.text,
+        contents: "Has lifted a year",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      people = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Dan, starts 4 January",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    program3 = frame {
+      width: 1240px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 14px],
+      children: [words, level, people, chevron]
+
+      words = frame {
+        width: 360px,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, what]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "After a break",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        what = text {
+          fill: colors.theme.text-muted,
+          contents: "2 weeks, 3 days a week, 40 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      level = text {
+        width: 170px,
+        fill: colors.theme.text,
+        contents: "Everyone",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      people = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "5 finished it",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+  }
+}

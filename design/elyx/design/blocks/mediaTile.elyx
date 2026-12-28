@@ -1,0 +1,169 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/image.svg" as imageIcon
+import "icons/link.svg" as linkIcon
+import "icons/play.svg" as playIcon
+
+// One thing in the media library.
+export video = frame {
+  left: 0px,
+  top: 0px,
+  width: 220px,
+  layout: {stack: {direction: .column, item-gap: 8px}},
+  children: [picture, words]
+
+  picture = frame {
+    width: 100%,
+    height: 128px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.line,
+    corner-radius: radius.radius.control,
+    children: playTile
+
+    playTile = frame {
+      width: 48px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.choice,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-card,
+        contents: playIcon
+      }
+    }
+  }
+
+  words = frame {
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [name, sub]
+
+    name = text {
+      fill: colors.theme.text,
+      contents: "Sled push, low grip",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    sub = text {
+      fill: colors.theme.text-muted,
+      contents: "Video, 0:24",
+      font-size: typography.fontSize.small,
+      font-family: "Onest"
+    }
+  }
+}
+
+export picture = frame {
+  left: 250px,
+  top: 0px,
+  width: 220px,
+  layout: {stack: {direction: .column, item-gap: 8px}},
+  children: [picture, words]
+
+  picture = frame {
+    width: 100%,
+    height: 128px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.line,
+    corner-radius: radius.radius.control,
+    children: playTile
+
+    playTile = frame {
+      width: 48px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.choice,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-card,
+        contents: imageIcon
+      }
+    }
+  }
+
+  words = frame {
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [name, sub]
+
+    name = text {
+      fill: colors.theme.text,
+      contents: "Hall plan",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    sub = text {
+      fill: colors.theme.text-muted,
+      contents: "Picture",
+      font-size: typography.fontSize.small,
+      font-family: "Onest"
+    }
+  }
+}
+
+export link = frame {
+  left: 500px,
+  top: 0px,
+  width: 220px,
+  layout: {stack: {direction: .column, item-gap: 8px}},
+  children: [picture, words]
+
+  picture = frame {
+    width: 100%,
+    height: 128px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.line,
+    corner-radius: radius.radius.control,
+    children: playTile
+
+    playTile = frame {
+      width: 48px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.choice,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-card,
+        contents: linkIcon
+      }
+    }
+  }
+
+  words = frame {
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [name, sub]
+
+    name = text {
+      fill: colors.theme.text,
+      contents: "Pacing guide",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    sub = text {
+      fill: colors.theme.text-muted,
+      contents: "Link",
+      font-size: typography.fontSize.small,
+      font-family: "Onest"
+    }
+  }
+}

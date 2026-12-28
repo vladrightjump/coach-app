@@ -1,0 +1,472 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/check.svg" as checkIcon
+import "icons/score.svg" as scoreIcon
+import "icons/tip.svg" as tipIcon
+
+// One section in the coach week. The color is the kind, the letter is its place in the day.
+export section = frame {
+  left: 0px,
+  top: 0px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: title
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+}
+
+// A mark says what else is in it: a score, tips, media, hidden, several teams or versions.
+export oneMark = frame {
+  left: 190px,
+  top: 0px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: mark1
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+}
+
+export twoMarks = frame {
+  left: 380px,
+  top: 0px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: [mark1, mark2]
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+
+      mark2 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: tipIcon
+      }
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+}
+
+// What was done, when Results is on.
+export plainResult = frame {
+  left: 0px,
+  top: 130px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail, result]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: title
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+
+  result = frame {
+    width: 100%,
+    layout: {stack: {align-items: .start, item-gap: 6px}},
+    padding: [4px, 0px, 0px],
+    children: [sign, words]
+
+    sign = asset {
+      width: 16px,
+      height: 16px,
+      fill: colors.theme.on-card,
+      contents: checkIcon
+    }
+
+    words = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "4 × 5 at 82.5 kg",
+      font-size: 14,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+export oneMarkResult = frame {
+  left: 190px,
+  top: 130px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail, result]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: mark1
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+
+  result = frame {
+    width: 100%,
+    layout: {stack: {align-items: .start, item-gap: 6px}},
+    padding: [4px, 0px, 0px],
+    children: [sign, words]
+
+    sign = asset {
+      width: 16px,
+      height: 16px,
+      fill: colors.theme.on-card,
+      contents: checkIcon
+    }
+
+    words = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "4 × 5 at 82.5 kg",
+      font-size: 14,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+export twoMarksResult = frame {
+  left: 380px,
+  top: 130px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [12px, 12px],
+  children: [top, detail, result]
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: [mark1, mark2]
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+
+      mark2 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: tipIcon
+      }
+    }
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "Back squat\n4 × 5 at 80%",
+    font-size: 14,
+    font-family: "Onest"
+  }
+
+  result = frame {
+    width: 100%,
+    layout: {stack: {align-items: .start, item-gap: 6px}},
+    padding: [4px, 0px, 0px],
+    children: [sign, words]
+
+    sign = asset {
+      width: 16px,
+      height: 16px,
+      fill: colors.theme.on-card,
+      contents: checkIcon
+    }
+
+    words = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "4 × 5 at 82.5 kg",
+      font-size: 14,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+// Only the name, when Exercises is off.
+export folded = frame {
+  left: 0px,
+  top: 270px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [11px, 12px],
+  children: top
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: title
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+  }
+}
+
+export foldedOneMark = frame {
+  left: 190px,
+  top: 270px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [11px, 12px],
+  children: top
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: mark1
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+    }
+  }
+}
+
+export foldedTwoMarks = frame {
+  left: 380px,
+  top: 270px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: [11px, 12px],
+  children: top
+
+  top = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .start, item-gap: 4px}},
+    children: [title, marks]
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "B Strength",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.label
+    }
+
+    marks = frame {
+      layout: {stack: {item-gap: 4px}},
+      padding: [2px, 0px, 0px],
+      children: [mark1, mark2]
+
+      mark1 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: scoreIcon
+      }
+
+      mark2 = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.theme.on-card-muted,
+        contents: tipIcon
+      }
+    }
+  }
+}

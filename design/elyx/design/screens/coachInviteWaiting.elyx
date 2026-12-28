@@ -1,0 +1,115 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/screens/coachClients.elyx" as coachClients
+import "icons/x.svg" as xIcon
+
+// Coach: the link is out and nobody has used it. It can be replaced or taken back.
+export coachInviteWaiting = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : coachClients.coachClients {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 420px,
+    top: 250px,
+    width: 440px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.ground,
+    shadow: {
+      drop-shadow: {
+        color: #0c0c0d33,
+        offset: point(0px, 24px),
+        blur-radius: 64px,
+        spread: 0px
+      }
+    },
+    corner-radius: radius.radius.panel,
+    padding: 28px,
+    children: [heading, about, actions],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, closeButton],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Mihai hasn’t joined yet",
+        font-size: 26,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    about = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "The link was made on Monday and works until 25 January.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    actions = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [againButton, cancelButton],
+
+      againButton = frame : button.main {
+        width: 100%,
+
+        label {
+          contents: "Make a new link"
+        }
+      }
+
+      cancelButton = frame : button.danger {
+        width: 100%,
+
+        label {
+          contents: "Cancel the invite"
+        }
+      }
+    }
+  }
+}

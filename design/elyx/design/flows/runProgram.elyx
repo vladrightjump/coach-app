@@ -1,0 +1,168 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientPlanReady.elyx" as clientPlanReady
+import "design/screens/clientProgramReady.elyx" as clientProgramReady
+import "design/screens/coachProgram.elyx" as coachProgram
+import "design/screens/coachProgramGive.elyx" as coachProgramGive
+import "design/screens/coachPrograms.elyx" as coachPrograms
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Run a program"
+  }
+
+  about {
+    contents: "A plan without dates, given to anyone."
+  }
+}
+
+coachProgramsStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Library, Programs"
+    }
+  }
+
+  what {
+    contents: "Who is on each one."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachProgramsStep = frame : coachPrograms.coachPrograms {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachProgramStep,
+  connections[0].label: "Base for HYROX"
+}
+
+coachProgramStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. Write the days"
+    }
+  }
+
+  what {
+    contents: "The same cards, ticking and templates as in the plan."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachProgramStep = frame : coachProgram.coachProgram {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachProgramGiveStep,
+  connections[0].label: "Give to"
+}
+
+coachProgramGiveStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "3. Give to people"
+    }
+  }
+
+  what {
+    contents: "People who have not joined yet can get one too."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises 24 px and fades in, 240 ms. It leaves faster, 160 ms."
+  }
+}
+
+coachProgramGiveStep = frame : coachProgramGive.coachProgramGive {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientProgramReadyStep,
+  connections[0].label: "Give"
+}
+
+clientProgramReadyStepNote = frame : note.later {
+  left: 4380px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "4. They pick the first day"
+    }
+  }
+
+  what {
+    contents: "Nothing starts before that."
+  }
+
+  motion {
+    contents: "Motion: the card opens from the top, 320 ms."
+  }
+}
+
+clientProgramReadyStep = frame : clientProgramReady.clientProgramReady {
+  left: 4380px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientPlanReadyStep,
+  connections[0].label: "A new person"
+}
+
+clientPlanReadyStepNote = frame : note.later {
+  left: 4950px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "5. Or right after joining"
+    }
+  }
+
+  what {
+    contents: "The first screen is the plan, not an empty app."
+  }
+
+  motion {
+    contents: "Motion: the title and the days come in one after another, 40 ms apart."
+  }
+}
+
+clientPlanReadyStep = frame : clientPlanReady.clientPlanReady {
+  left: 4950px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

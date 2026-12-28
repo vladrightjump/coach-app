@@ -1,0 +1,1575 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "design/controls/chip.elyx" as chip
+import "design/controls/runway.elyx" as runway
+import "icons/clock.svg" as clockIcon
+import "icons/plus.svg" as plusIcon
+import "icons/up.svg" as upIcon
+
+// Coach: who needs you, and whose plan runs out.
+export coachClientsReach = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, filters, list, beside]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [leftSide, rightSide]
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: words
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "Three people need you",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: [teamsButton, inviteButton]
+
+      teamsButton = frame {
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 16px],
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Teams",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      inviteButton = frame {
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        padding: [0px, 20px],
+        children: [glyph, label]
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-action,
+          contents: plusIcon
+        }
+
+        label = text {
+          fill: colors.theme.on-action,
+          contents: "Invite",
+          font-size: 16,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  filters = frame {
+    left: 32px,
+    top: 160px,
+    layout: {stack: {item-gap: 8px}},
+    children: [choice0, choice1, choice2, choice3, choice4, choice5, choice6]
+
+    choice0 = frame : chip.chosen {
+      label {
+        contents: "All"
+      }
+    }
+
+    choice1 = frame : chip.choice {
+      label {
+        contents: "Needs you"
+      }
+    }
+
+    choice2 = frame : chip.choice {
+      label {
+        contents: "Runs out"
+      }
+    }
+
+    choice3 = frame : chip.choice {
+      label {
+        contents: "Morning"
+      }
+    }
+
+    choice4 = frame : chip.choice {
+      label {
+        contents: "Evening"
+      }
+    }
+
+    choice5 = frame : chip.choice {
+      label {
+        contents: "At home"
+      }
+    }
+
+    choice6 = frame : chip.choice {
+      label {
+        contents: "Race"
+      }
+    }
+  }
+
+  list = frame {
+    left: 20px,
+    top: 228px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    children: [listHead, person0, person1, person2, person3, person4, person5]
+
+    listHead = frame {
+      width: 820px,
+      layout: {stack: {item-gap: 12px}},
+      padding: [0px, 12px],
+      children: [h0, h1, h2, h3, h4]
+
+      h0 = text {
+        width: 200px,
+        fill: colors.theme.text-muted,
+        contents: "Client",
+        font-size: typography.fontSize.small,
+        font-family: "Onest",
+        line-height: typography.lineHeight.small
+      }
+
+      h1 = text {
+        width: 230px,
+        fill: colors.theme.text-muted,
+        contents: "This week",
+        font-size: typography.fontSize.small,
+        font-family: "Onest",
+        line-height: typography.lineHeight.small
+      }
+
+      h2 = text {
+        width: 170px,
+        fill: colors.theme.text-muted,
+        contents: "Plan reaches",
+        font-size: typography.fontSize.small,
+        font-family: "Onest",
+        line-height: typography.lineHeight.small
+      }
+
+      h3 = text {
+        width: 80px,
+        fill: colors.theme.text-muted,
+        contents: "Done",
+        font-size: typography.fontSize.small,
+        font-family: "Onest",
+        line-height: typography.lineHeight.small
+      }
+
+      h4 = text {
+        width: 90px,
+        fill: colors.theme.text-muted,
+        contents: "Felt, 7 days",
+        font-size: typography.fontSize.small,
+        font-family: "Onest",
+        line-height: typography.lineHeight.small
+      }
+    }
+
+    person0 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.avatar {
+          fill[0].color: colors.theme.card-engine
+
+          initial {
+            contents: "M"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Maria",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text,
+        contents: "Knee pain after squats",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.soon {
+          words {
+            contents: "Until Friday"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "3 of 4",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 17px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 11px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+
+    person1 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.avatar {
+          fill[0].color: colors.theme.card-warm-up
+
+          initial {
+            contents: "D"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Dan",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text,
+        contents: "Missed two workouts",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.out {
+          words {
+            contents: "Nothing after today"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "1 of 3",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 11px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+
+    person2 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.avatar {
+          fill[0].color: colors.theme.card-strength
+
+          initial {
+            contents: "E"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Elena",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text,
+        contents: "10 kg over the plan",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.good {
+          words {
+            contents: "Until 17 January"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "4 of 4",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 28px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 28px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 28px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+
+    person3 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "I"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Ion",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text-muted,
+        contents: "On plan",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.good {
+          words {
+            contents: "Until 10 January"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "4 of 4",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 17px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+
+    person4 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "S"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Sofia",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text-muted,
+        contents: "On plan",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.good {
+          words {
+            contents: "Day 8 of 28"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "3 of 3",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 22px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 28px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 28px,
+            fill: colors.theme.text,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+
+    person5 = frame {
+      width: 820px,
+      height: 68px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.control,
+      padding: [0px, 12px],
+      children: [who, says, reach, count, feltWeek]
+
+      who = frame {
+        width: 200px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [picture, person]
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "R"
+          }
+        }
+
+        person = text {
+          fill: colors.theme.text,
+          contents: "Radu",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      says = text {
+        width: 230px,
+        fill: colors.theme.text-muted,
+        contents: "Plan ready, not opened",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      reach = frame {
+        width: 170px,
+        layout: {stack: {}},
+        children: until
+
+        until = frame : runway.none {
+          words {
+            contents: "No plan yet"
+          }
+        }
+      }
+
+      count = text {
+        width: 80px,
+        fill: colors.theme.text,
+        contents: "0 of 0",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+
+      feltWeek = frame {
+        layout: {stack: {align-items: .end, item-gap: 4px}},
+        children: [slot0, slot1, slot2, slot3, slot4, slot5, slot6]
+
+        slot0 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot1 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot2 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot3 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot4 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot5 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+
+        slot6 = frame {
+          width: 8px,
+          height: 28px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 8px,
+            height: 3px,
+            fill: colors.theme.line,
+            corner-radius: 3px
+          }
+        }
+      }
+    }
+  }
+
+  beside = frame {
+    left: 896px,
+    top: 166px,
+    width: 352px,
+    layout: {stack: {direction: .column, item-gap: 18px}},
+    fill: colors.theme.card-engine,
+    corner-radius: radius.radius.panel,
+    padding: 22px,
+    children: [sideHead, quote, weekFelt, due, writeRow]
+
+    sideHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, openPage]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "Maria",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      openPage = frame {
+        height: 44px,
+        layout: {stack: {align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 14px],
+        children: label
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Open page",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    quote = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "“My left knee hurt from the third set. I stopped at 50 kg.”",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    weekFelt = frame {
+      layout: {stack: {item-gap: 9px}},
+      children: [felt0, felt1, felt2, felt3, felt4, felt5, felt6]
+
+      felt0 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 54px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "M",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt1 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 72px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "T",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt2 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 4px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "W",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt3 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 36px,
+            fill: colors.theme.on-card,
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "T",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt4 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 4px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "F",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt5 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 4px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "S",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt6 = frame {
+        layout: {stack: {direction: .column, align-items: .center, item-gap: 6px}},
+        children: [slot, d]
+
+        slot = frame {
+          height: 92px,
+          layout: {stack: {align-items: .end}},
+          children: fill
+
+          fill = frame {
+            width: 32px,
+            height: 4px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: 8px
+          }
+        }
+
+        d = text {
+          fill: colors.theme.on-card-muted,
+          contents: "S",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    due = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: [glyph, words, change]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-card,
+        contents: clockIcon
+      }
+
+      words = text {
+        width: 100%,
+        fill: colors.theme.on-card,
+        contents: "Plan due on Fridays",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      change = text {
+        fill: colors.theme.on-card,
+        contents: "Change",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    writeRow = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [entry, sendButton]
+
+      entry = frame {
+        width: 244px,
+        height: 52px,
+        layout: {stack: {align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: hint
+
+        hint = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Write to Maria",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+      }
+
+      sendButton = frame {
+        width: 52px,
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: #0c0c0d,
+        corner-radius: radius.radius.control,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.on-action,
+          contents: upIcon
+        }
+      }
+    }
+  }
+}

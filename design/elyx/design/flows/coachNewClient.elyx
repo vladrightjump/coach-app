@@ -1,0 +1,224 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientJoin.elyx" as clientJoin
+import "design/screens/coachInvite.elyx" as coachInvite
+import "design/screens/coachClients.elyx" as coachClients
+import "design/screens/coachInviteLink.elyx" as coachInviteLink
+import "design/screens/coachInviteWaiting.elyx" as coachInviteWaiting
+import "design/screens/coachClientJoined.elyx" as coachClientJoined
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Coach: bring in a client"
+  }
+
+  about {
+    contents: "A name, a link, and the client is in the list."
+  }
+}
+
+coachClientsStepNote = frame : note.step {
+  left: 0px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "1. Clients"
+    }
+  }
+
+  what {
+    contents: "Who needs an answer comes first. The app shows a simpler list for now, without this table and the replies."
+  }
+
+  motion {
+    contents: "Motion: picking another person crossfades the panel in 200 ms. The list stays still."
+  }
+}
+
+coachClientsStep = frame : coachClients.coachClients {
+  left: 0px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  heading {
+    rightSide {
+      inviteButton {
+        connections[0].target: coachInviteStep,
+        connections[0].label: "Invite"
+      }
+    }
+  }
+}
+
+coachInviteStepNote = frame : note.step {
+  left: 1500px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "2. A name"
+    }
+  }
+
+  what {
+    contents: "Nothing else is needed."
+  }
+
+  motion {
+    contents: "Motion: the dialog grows from 96% and fades in, 250 ms. It closes faster, in 150 ms."
+  }
+}
+
+coachInviteStep = frame : coachInvite.coachInvite {
+  left: 1500px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  dialog {
+    makeButton {
+      connections[0].target: coachInviteLinkStep,
+      connections[0].label: "Make a link"
+    }
+  }
+}
+
+coachInviteLinkStepNote = frame : note.step {
+  left: 3000px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "3. The link"
+    }
+  }
+
+  what {
+    contents: "Send it from here or copy it."
+  }
+
+  motion {
+    contents: "Motion: the dialog stays and changes height in 250 ms. Copy link turns into Copied."
+  }
+}
+
+coachInviteLinkStep = frame : coachInviteLink.coachInviteLink {
+  left: 3000px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line,
+
+  dialog {
+    connections[0].target: coachInviteWaitingStep,
+
+    actions {
+      sendButton {
+        connections[0].target: clientJoinStep,
+        connections[0].label: "Mihai opens it"
+      }
+    }
+
+    connections[0].label: "Not opened yet"
+  }
+}
+
+clientJoinStepNote = frame : note.step {
+  left: 4500px,
+  top: 128px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "4. On Mihai’s phone"
+    }
+  }
+
+  what {
+    contents: "The first day starts here."
+  }
+
+  motion {
+    contents: "Motion: see the first day flow."
+  }
+}
+
+clientJoinStep = frame : clientJoin.clientJoin {
+  left: 4500px,
+  top: 300px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  page {
+    joinButton {
+      connections[0].target: coachClientJoinedStep,
+      connections[0].label: "Joins"
+    }
+  }
+}
+
+coachClientJoinedStepNote = frame : note.step {
+  left: 5090px,
+  top: 182px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "5. Mihai is in"
+    }
+  }
+
+  what {
+    contents: "The new client stands on top until the first week is written."
+  }
+
+  motion {
+    contents: "Motion: the outline fills with green and the row slides to the top in 560 ms."
+  }
+}
+
+coachClientJoinedStep = frame : coachClientJoined.coachClientJoined {
+  left: 5090px,
+  top: 300px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}
+
+coachInviteWaitingStepNote = frame : note.step {
+  left: 3000px,
+  top: 2204px,
+  width: 1000px,
+
+  heading {
+    title {
+      contents: "Still waiting"
+    }
+  }
+
+  what {
+    contents: "Opens from the client’s row. A new link ends the old one."
+  }
+
+  motion {
+    contents: "Motion: the same dialog as before, so it feels like one place."
+  }
+}
+
+coachInviteWaitingStep = frame : coachInviteWaiting.coachInviteWaiting {
+  left: 3000px,
+  top: 1380px,
+  corner-radius: 20px,
+  border[0].color: colors.theme.line
+}

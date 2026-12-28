@@ -1,0 +1,154 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/iconButton.elyx" as iconButton
+import "design/blocks/tabBar.elyx" as tabBar
+import "design/blocks/weekStrip.elyx" as weekStrip
+
+// Client: a day with nothing planned.
+export clientRestDay = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, restCard],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, tools],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Wednesday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      tools = frame {
+        layout: {
+          stack: {align-items: .center, item-gap: spacing.spacing.space-1}
+        },
+        children: [length, messages, person],
+
+        length = frame {
+          layout: {stack: {}},
+          padding: [0px, 8px, 0px, 0px],
+          children: minutes,
+
+          minutes = text {
+            fill: colors.theme.text-muted,
+            contents: "Rest",
+            font-size: 14,
+            font-family: "Onest"
+          }
+        }
+
+        messages = frame : iconButton.messages {}
+
+        person = frame : iconButton.person {}
+      }
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {
+        thu {
+          fill[0].color: colors.theme.ground,
+
+          dots {
+            dot4 {
+              fill[0].color: colors.theme.mark-easy
+            }
+
+            dot3 {
+              fill[0].color: colors.theme.mark-engine
+            }
+
+            dot2 {
+              fill[0].color: colors.theme.mark-strength
+            }
+
+            dot1 {
+              fill[0].color: colors.theme.mark-warm-up
+            }
+          }
+
+          date {
+            fill[0].color: colors.theme.text
+          }
+
+          weekday {
+            fill[0].color: colors.theme.text
+          }
+        }
+
+        wed {
+          fill[0].color: colors.theme.action,
+
+          date {
+            fill[0].color: colors.theme.on-action
+          }
+
+          weekday {
+            fill[0].color: colors.theme.on-action
+          }
+        }
+      }
+    }
+
+    restCard = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      fill: colors.theme.card-easy,
+      corner-radius: radius.radius.card,
+      padding: [24px, 20px, 28px],
+      children: [title, about],
+
+      title = text {
+        fill: colors.theme.on-card,
+        contents: "Rest day",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      about = text {
+        width: 280px,
+        fill: colors.theme.on-card,
+        contents: "Nothing planned. Thursday has back squats, so sleep well.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}

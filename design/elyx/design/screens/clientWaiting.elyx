@@ -1,0 +1,134 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+
+// Client: the answers are sent. The empty cards are the week being written.
+export clientWaiting = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [stack, words, actions],
+
+  stack = frame {
+    left: 0px,
+    top: 210px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    padding: [0px, 20px],
+    children: [warmUp, strength, engine, easy],
+
+    warmUp = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.card-warm-up,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+
+    strength = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.card-strength,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+
+    engine = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.card-engine,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+
+    easy = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.card-easy,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+  }
+
+  words = frame {
+    left: 0px,
+    top: 452px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    padding: [0px, 20px],
+    children: [title, about],
+
+    title = text {
+      width: 300px,
+      fill: colors.theme.text,
+      contents: "Ana is writing your first week",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.title-screen,
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    about = text {
+      width: 280px,
+      fill: colors.theme.text-muted,
+      contents: "It starts on Monday. You’ll get a message when it’s here.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  actions = frame {
+    left: 0px,
+    top: 756px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 20px],
+    children: helloButton,
+
+    helloButton = frame : button.tall {
+      width: 100%,
+
+      label {
+        contents: "Say hello to Ana"
+      }
+    }
+  }
+}

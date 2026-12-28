@@ -1,0 +1,142 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/down.svg" as downIcon
+
+// Client: a missing record is asked for once, when it is needed.
+export clientAskRecord = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: downIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "6 × 500 m",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 112px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [title, why, time, means, skip]
+
+    title = text {
+      width: 330px,
+      fill: colors.theme.on-card,
+      contents: "What is your best 2000 m row?",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen,
+      line-height: typography.lineHeight.title-screen
+    }
+
+    why = text {
+      width: 330px,
+      fill: colors.theme.on-card,
+      contents: "Ana planned 85% of it, so the app can tell you a pace.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    time = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .center}},
+      padding: [40px, 0px],
+      children: number
+
+      number = text {
+        fill: colors.theme.on-card,
+        contents: "8:12",
+        font-size: typography.fontSize.number-hero,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.number-hero
+      }
+    }
+
+    means = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      fill: opacity(colors.theme.card-paper, 78%),
+      corner-radius: radius.radius.large,
+      padding: 18px,
+      children: [m1, m2]
+
+      m1 = text {
+        fill: colors.theme.on-card,
+        contents: "500 m today",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+
+      m2 = text {
+        fill: colors.theme.on-card,
+        contents: "2:25",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+    }
+
+    skip = text {
+      fill: colors.theme.on-card,
+      contents: "I don’t know it",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Save and start",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

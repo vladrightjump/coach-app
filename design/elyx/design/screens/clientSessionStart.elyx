@@ -1,0 +1,220 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/blocks/mediaTile.elyx" as mediaTile
+import "icons/down.svg" as downIcon
+import "icons/tip.svg" as tipIcon
+
+// Client: only when there is something to choose or read before the start.
+export clientSessionStart = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: downIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "20 min, for time",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 112px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 18px}},
+    children: [title, versions, for_, todo, tips, clip]
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Engine",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    versions = frame {
+      layout: {stack: {}},
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      padding: 4px,
+      children: [v0, v1, v2]
+
+      v0 = frame {
+        width: 115px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "As written",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      v1 = frame {
+        width: 115px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Easier",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      v2 = frame {
+        width: 115px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Hardest",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    for_ = text {
+      fill: colors.theme.on-card-muted,
+      contents: "New to barbells, or coming back after a break",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    todo = frame {
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [w1, w2]
+
+      w1 = text {
+        fill: colors.theme.on-card,
+        contents: "4 rounds",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      w2 = text {
+        fill: colors.theme.on-card,
+        contents: "400 m run\n20 cal bike\n15 wall balls, 4 kg\n25 m sled push",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+    }
+
+    tips = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      fill: opacity(colors.theme.card-paper, 78%),
+      corner-radius: radius.radius.large,
+      padding: 18px,
+      children: [tipHead, tip]
+
+      tipHead = frame {
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        children: [glyph, tipTitle]
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.theme.on-card,
+          contents: tipIcon
+        }
+
+        tipTitle = text {
+          fill: colors.theme.on-card,
+          contents: "From Ana",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      tip = text {
+        width: 314px,
+        fill: colors.theme.on-card,
+        contents: "Keep the first round easy. Breathe out at the top of every rep.",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        line-height: typography.lineHeight.body
+      }
+    }
+
+    clip = frame : mediaTile.video {
+      words {
+        name {
+          contents: "Wall ball, side view",
+          fill[0].color: colors.theme.on-card
+        }
+
+        sub {
+          contents: "0:24",
+          fill[0].color: colors.theme.on-card-muted
+        }
+      }
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Start",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

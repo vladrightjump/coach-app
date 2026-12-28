@@ -1,0 +1,128 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/field.elyx" as field
+
+// Client and coach: sign in. There is no sign-up here, because a coach invites every client.
+export clientSignIn = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: page,
+
+  page = frame {
+    left: 0px,
+    top: 88px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    padding: [0px, 20px],
+    children: [
+      title,
+      about,
+      spaceTop,
+      googleButton,
+      divider,
+      email,
+      password,
+      space,
+      signInButton,
+      newHere
+    ],
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.text,
+      contents: "Welcome back",
+      font-size: typography.fontSize.title-hero,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.title-hero,
+      letter-spacing: typography.tracking.title-hero
+    }
+
+    about = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "Sign in to see your week.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    spaceTop = frame {
+      width: 1px,
+      height: 4px
+    }
+
+    googleButton = frame : button.google {
+      width: 100%
+    }
+
+    divider = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [lineLeft, word, lineRight],
+
+      lineLeft = frame {
+        width: 150px,
+        height: 1px,
+        fill: colors.theme.line
+      }
+
+      word = text {
+        fill: colors.theme.text-muted,
+        contents: "or",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+
+      lineRight = frame {
+        width: 150px,
+        height: 1px,
+        fill: colors.theme.line
+      }
+    }
+
+    email = frame : field.field {
+      width: 100%
+    }
+
+    password = frame : field.password {
+      width: 100%,
+
+      caption {
+        contents: "Password"
+      }
+    }
+
+    space = frame {
+      width: 1px,
+      height: 4px
+    }
+
+    signInButton = frame : button.tall {
+      width: 100%,
+
+      label {
+        contents: "Sign in"
+      }
+    }
+
+    newHere = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "New here? Open the invite link your coach sent you.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest",
+      line-height: typography.lineHeight.detail
+    }
+  }
+}

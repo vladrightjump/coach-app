@@ -1,0 +1,626 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/chip.elyx" as chip
+import "design/blocks/topNav.elyx" as topNav
+import "design/blocks/planCard.elyx" as planCard
+import "icons/plus.svg" as plusIcon
+
+// Coach: the new part is on Sunday. It lands where the plus was; undo stays for a few seconds.
+export coachPlanSaved = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, people, heading, days, toast],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    plan {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  people = frame {
+    left: 790px,
+    top: 26px,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-1}},
+    children: [everyone, morning, evening, maria, dan],
+
+    everyone = frame : chip.choice {
+      label {
+        contents: "Everyone"
+      }
+    }
+
+    morning = frame : chip.plain {
+      label {
+        contents: "Morning"
+      }
+    }
+
+    evening = frame : chip.plain {
+      label {
+        contents: "Evening"
+      }
+    }
+
+    maria = frame : chip.plain {
+      label {
+        contents: "Maria"
+      }
+    }
+
+    dan = frame : chip.plain {
+      label {
+        contents: "Dan"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "18 to 24 January",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      children: hint,
+
+      hint = text {
+        fill: colors.theme.text-muted,
+        contents: "Percentages become kilograms for each person",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  days = frame {
+    left: 32px,
+    top: 168px,
+    width: 1216px,
+    layout: {stack: {justify-content: .space-between}},
+    children: [monDay, tueDay, wedDay, thuDay, friDay, satDay, sunDay],
+
+    monDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, part2, part3, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Mon",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "18",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-warm-up,
+
+        title {
+          contents: "Warm-up"
+        }
+
+        detail {
+          contents: "400 m easy\n3 rounds, 10 lunges, 10 push-ups"
+        }
+      }
+
+      part2 = frame : planCard.strength {
+        title {
+          contents: "Front squat"
+        }
+
+        detail {
+          contents: "4 × 6 at"
+        }
+
+        share {
+          contents: "70%"
+        }
+      }
+
+      part3 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-engine,
+
+        title {
+          contents: "Sled and bike"
+        }
+
+        detail {
+          contents: "6 rounds\n25 m sled push\n45 s bike, hard"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    tueDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, part2, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Tue",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "19",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-easy,
+
+        title {
+          contents: "Easy run"
+        }
+
+        detail {
+          contents: "6 km, slow enough to talk"
+        }
+      }
+
+      part2 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-easy,
+
+        title {
+          contents: "Core"
+        }
+
+        detail {
+          contents: "3 rounds\n40 s side plank, 12 V-ups"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    wedDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Wed",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "20",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    thuDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, part2, part3, part4, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Thu",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "21",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-warm-up,
+
+        title {
+          contents: "Warm-up"
+        }
+
+        detail {
+          contents: "3 rounds\n200 m easy, 10 squats"
+        }
+      }
+
+      part2 = frame : planCard.strength {
+        title {
+          contents: "Back squat"
+        }
+
+        detail {
+          contents: "5 × 5 at"
+        }
+
+        share {
+          contents: "80%"
+        }
+      }
+
+      part3 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-engine,
+
+        title {
+          contents: "Engine"
+        }
+
+        detail {
+          contents: "1 km run\n50 wall balls\n1 km run\n40 burpees"
+        }
+      }
+
+      part4 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-easy,
+
+        title {
+          contents: "Core"
+        }
+
+        detail {
+          contents: "3 rounds, plank and sit-ups"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    friDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, part2, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Fri",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "22",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-easy,
+
+        title {
+          contents: "Core"
+        }
+
+        detail {
+          contents: "3 rounds\n30 s plank, 15 sit-ups"
+        }
+      }
+
+      part2 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-easy,
+
+        title {
+          contents: "Easy run"
+        }
+
+        detail {
+          contents: "5 km, slow enough to talk"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    satDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, part2, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Sat",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "23",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-engine,
+
+        title {
+          contents: "Row intervals"
+        }
+
+        detail {
+          contents: "6 × 500 m\n1 min rest"
+        }
+      }
+
+      part2 = frame : planCard.strength {
+        title {
+          contents: "Deadlift"
+        }
+
+        detail {
+          contents: "5 × 3 at"
+        }
+
+        share {
+          contents: "75%"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+
+    sunDay = frame {
+      width: 164px,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [heading, part1, addPart],
+
+      heading = frame {
+        width: 100%,
+        height: 32px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        padding: [0px, 10px],
+        children: [weekday, date],
+
+        weekday = text {
+          fill: colors.theme.text,
+          contents: "Sun",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        date = text {
+          fill: colors.theme.text-muted,
+          contents: "24",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      part1 = frame : planCard.planCard {
+        fill[0].color: colors.theme.card-engine,
+
+        title {
+          contents: "Bike intervals"
+        }
+
+        detail {
+          contents: "8 × 1 min hard\n1 min easy"
+        }
+      }
+
+      addPart = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.text-muted,
+          contents: plusIcon
+        }
+      }
+    }
+  }
+
+  toast = frame {
+    left: 440px,
+    top: 728px,
+    width: 400px,
+    height: 56px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.large,
+    padding: [0px, 8px, 0px, 20px],
+    children: [words, undoButton],
+
+    words = text {
+      fill: colors.theme.on-action,
+      contents: "Sunday is on everyone’s phone",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    undoButton = frame {
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action-hover,
+      corner-radius: radius.radius.thumb,
+      padding: [0px, 14px],
+      children: label,
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Undo",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}

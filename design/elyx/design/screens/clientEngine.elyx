@@ -1,0 +1,236 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "icons/down.svg" as downIcon
+import "icons/minus.svg" as minusIcon
+import "icons/up.svg" as upIcon
+
+// Client: saving a time. Same idea as sets: the card fills the screen, one number, one button.
+export clientEngine = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [topBar, heading, time, before, saveButton],
+
+  topBar = frame {
+    left: 20px,
+    top: 48px,
+    width: 350px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [closeButton, plan, space],
+
+    closeButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      children: glyph,
+
+      glyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.on-card,
+        contents: downIcon
+      }
+    }
+
+    plan = text {
+      fill: colors.theme.on-card-muted,
+      contents: "For time",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    space = frame {
+      width: 44px,
+      height: 44px
+    }
+  }
+
+  heading = frame {
+    left: 0px,
+    top: 104px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    padding: [0px, 20px],
+    children: [title, work],
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Engine",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    work = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "1 km run\n50 wall balls\n1 km run\n40 burpees",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  time = frame {
+    left: 20px,
+    top: 410px,
+    width: 350px,
+    layout: {
+      stack: {
+        justify-content: .center,
+        align-items: .center,
+        item-gap: spacing.spacing.space-2
+      }
+    },
+    children: [minutes, colon, seconds],
+
+    minutes = frame {
+      width: 130px,
+      layout: {
+        stack: {
+          direction: .column,
+          align-items: .center,
+          item-gap: spacing.spacing.space-2
+        }
+      },
+      children: [more, value, less],
+
+      more = frame {
+        width: 120px,
+        height: 48px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-card,
+          contents: upIcon
+        }
+      }
+
+      value = text {
+        fill: colors.theme.on-card,
+        contents: "16",
+        font-size: typography.fontSize.number-hero,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.number-hero
+      }
+
+      less = frame {
+        width: 120px,
+        height: 48px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-card,
+          contents: minusIcon
+        }
+      }
+    }
+
+    colon = text {
+      fill: colors.theme.on-card,
+      contents: ":",
+      font-size: typography.fontSize.number-hero,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.number-hero
+    }
+
+    seconds = frame {
+      width: 130px,
+      layout: {
+        stack: {
+          direction: .column,
+          align-items: .center,
+          item-gap: spacing.spacing.space-2
+        }
+      },
+      children: [more, value, less],
+
+      more = frame {
+        width: 120px,
+        height: 48px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-card,
+          contents: upIcon
+        }
+      }
+
+      value = text {
+        fill: colors.theme.on-card,
+        contents: "18",
+        font-size: typography.fontSize.number-hero,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.number-hero
+      }
+
+      less = frame {
+        width: 120px,
+        height: 48px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        children: glyph,
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-card,
+          contents: minusIcon
+        }
+      }
+    }
+  }
+
+  before = text {
+    left: 20px,
+    top: 650px,
+    width: 350px,
+    fill: colors.theme.on-card-muted,
+    contents: "Last time 17:05",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail,
+    align: .center
+  }
+
+  saveButton = frame : button.onCard {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 64px,
+
+    label {
+      contents: "Save 16:18"
+    }
+  }
+}

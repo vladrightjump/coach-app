@@ -1,0 +1,56 @@
+export fontSize = tokens {
+  // The first screen a new person sees.
+  title-hero: 44,
+  // Logging, feedback and coach pages.
+  title-screen: 34,
+  // The three tabs of the client app.
+  title-tab: 30,
+  // The name of a card.
+  title-card: 18,
+  // Workout text, answers and field labels.
+  body: 17,
+  // Names in lists, the value beside a slider.
+  body-strong: 17,
+  // Buttons in tracks, choices and short links.
+  label: 15,
+  // What supports the line above it.
+  detail: 15,
+  // Table heads and set names. The smallest size.
+  small: 13,
+  // The one number being changed or watched.
+  number-hero: 76,
+  // The target on an open card.
+  number-card: 52,
+  // The unit beside a number, on the same baseline.
+  number-unit: 20
+}
+
+export lineHeight = tokens {
+  title-hero: 1.05,
+  title-screen: 1.1,
+  title-tab: 1.15,
+  title-card: 1.3,
+  body: 1.55,
+  body-strong: 1.35,
+  label: 1.35,
+  detail: 1.4,
+  small: 1.35,
+  number-hero: 1,
+  number-card: 1,
+  number-unit: 1
+}
+
+export tracking = tokens {
+  title-hero: -0.045,
+  title-screen: -0.035,
+  title-tab: -0.03,
+  title-card: -0.01,
+  body: 0,
+  body-strong: 0,
+  label: 0,
+  detail: 0,
+  small: 0,
+  number-hero: -0.05,
+  number-card: -0.05,
+  number-unit: 0
+}

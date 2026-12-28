@@ -1,0 +1,258 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientAskRecord.elyx" as clientAskRecord
+import "design/screens/clientCapped.elyx" as clientCapped
+import "design/screens/clientFeedbackMedia.elyx" as clientFeedbackMedia
+import "design/screens/clientScore.elyx" as clientScore
+import "design/screens/clientSessionEach.elyx" as clientSessionEach
+import "design/screens/clientSessionStart.elyx" as clientSessionStart
+import "design/screens/clientTodayDone.elyx" as clientTodayDone
+import "design/screens/clientTodayFull.elyx" as clientTodayFull
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Train"
+  }
+
+  about {
+    contents: "From the first look at the day to the last word about it."
+  }
+}
+
+clientTodayFullStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "1. Today"
+    }
+  }
+
+  what {
+    contents: "The phase in one line. Small marks for tips and pictures."
+  }
+
+  motion {
+    contents: "Motion: the open card grows, the others slide down, 320 ms."
+  }
+}
+
+clientTodayFullStep = frame : clientTodayFull.clientTodayFull {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientSessionEachStep,
+  connections[0].label: "Start"
+}
+
+clientSessionEachStepNote = frame : note.later {
+  left: 570px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. Set by set"
+    }
+  }
+
+  what {
+    contents: "Each set has its own weight. After a set the next one opens."
+  }
+
+  motion {
+    contents: "Motion: the done set turns black from the left, 220 ms."
+  }
+}
+
+clientSessionEachStep = frame : clientSessionEach.clientSessionEach {
+  left: 570px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientSessionStartStep,
+  connections[0].label: "Engine"
+}
+
+clientSessionStartStepNote = frame : note.later {
+  left: 1140px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "3. Choose and read"
+    }
+  }
+
+  what {
+    contents: "Only when there are versions, tips or pictures."
+  }
+
+  motion {
+    contents: "Motion: the color of the card fills the screen, 320 ms."
+  }
+}
+
+clientSessionStartStep = frame : clientSessionStart.clientSessionStart {
+  left: 1140px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientAskRecordStep,
+  connections[0].label: "Start"
+}
+
+clientAskRecordStepNote = frame : note.later {
+  left: 1710px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "4. A missing record"
+    }
+  }
+
+  what {
+    contents: "Asked once, when a percent needs it. It can be skipped."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+clientAskRecordStep = frame : clientAskRecord.clientAskRecord {
+  left: 1710px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientScoreStep,
+  connections[0].label: "Save and start"
+}
+
+clientScoreStepNote = frame : note.later {
+  left: 2280px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "5. The score"
+    }
+  }
+
+  what {
+    contents: "Every number in one form."
+  }
+
+  motion {
+    contents: "Motion: the page slides in from the right, 260 ms."
+  }
+}
+
+clientScoreStep = frame : clientScore.clientScore {
+  left: 2280px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientCappedStep,
+  connections[0].label: "I ran out of time"
+}
+
+clientCappedStepNote = frame : note.later {
+  left: 2850px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "6. Stopped by the limit"
+    }
+  }
+
+  what {
+    contents: "The time turns into rounds and reps."
+  }
+
+  motion {
+    contents: "Motion: the time folds, the two boxes open, 220 ms."
+  }
+}
+
+clientCappedStep = frame : clientCapped.clientCapped {
+  left: 2850px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientFeedbackMediaStep,
+  connections[0].label: "Save"
+}
+
+clientFeedbackMediaStepNote = frame : note.later {
+  left: 3420px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "7. How it went"
+    }
+  }
+
+  what {
+    contents: "A picture or a video keeps sending while they go on."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises 24 px and fades in, 240 ms. It leaves faster, 160 ms."
+  }
+}
+
+clientFeedbackMediaStep = frame : clientFeedbackMedia.clientFeedbackMedia {
+  left: 3420px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientTodayDoneStep,
+  connections[0].label: "Send to Ana"
+}
+
+clientTodayDoneStepNote = frame : note.later {
+  left: 3990px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "8. Done"
+    }
+  }
+
+  what {
+    contents: "Results stand where the minutes were."
+  }
+
+  motion {
+    contents: "Motion: the check draws itself, 240 ms."
+  }
+}
+
+clientTodayDoneStep = frame : clientTodayDone.clientTodayDone {
+  left: 3990px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

@@ -1,0 +1,138 @@
+import "tokens/colors.elyx" as colors
+import "design/controls/day.elyx" as days
+
+// Seven days. The chosen one is black; tapping another slides the black tile there.
+export weekStrip = frame {
+  left: 0px,
+  top: 0px,
+  width: 358px,
+  height: 64px,
+  layout: {stack: {justify-content: .space-between}},
+  padding: [0px, 3px],
+  children: [mon, tue, wed, thu, fri, sat, sun],
+
+  mon = frame : days.day {
+    weekday {
+      contents: "Mon"
+    }
+
+    date {
+      contents: "11"
+    }
+
+    dots {
+      overrides: [insert(dot1, after = .nil), insert(dot2, after = dot1)]
+    }
+
+    dot1 = shape : days.warmUpDot {}
+
+    dot2 = shape : days.strengthDot {}
+  }
+
+  tue = frame : days.day {
+    weekday {
+      contents: "Tue"
+    }
+
+    date {
+      contents: "12"
+    }
+
+    dots {
+      overrides: [insert(dot1, after = .nil)]
+    }
+
+    dot1 = shape : days.easyDot {}
+  }
+
+  wed = frame : days.day {
+    weekday {
+      contents: "Wed"
+    }
+
+    date {
+      contents: "13"
+    }
+  }
+
+  thu = frame : days.selected {
+    weekday {
+      contents: "Thu"
+    }
+
+    date {
+      contents: "14"
+    }
+
+    dots {
+      overrides: [
+        insert(dot1, after = .nil),
+        insert(dot2, after = dot1),
+        insert(dot3, after = dot2),
+        insert(dot4, after = dot3)
+      ]
+    }
+
+    dot1 = shape : days.warmUpDot {
+      fill[0].color: colors.theme.mark-warm-up-on-action
+    }
+
+    dot2 = shape : days.strengthDot {
+      fill[0].color: colors.theme.mark-strength-on-action
+    }
+
+    dot3 = shape : days.engineDot {
+      fill[0].color: colors.theme.mark-engine-on-action
+    }
+
+    dot4 = shape : days.easyDot {
+      fill[0].color: colors.theme.mark-easy-on-action
+    }
+  }
+
+  fri = frame : days.day {
+    weekday {
+      contents: "Fri"
+    }
+
+    date {
+      contents: "15"
+    }
+
+    dots {
+      overrides: [insert(dot1, after = .nil), insert(dot2, after = dot1)]
+    }
+
+    dot1 = shape : days.easyDot {}
+
+    dot2 = shape : days.easyDot {}
+  }
+
+  sat = frame : days.day {
+    weekday {
+      contents: "Sat"
+    }
+
+    date {
+      contents: "16"
+    }
+
+    dots {
+      overrides: [insert(dot1, after = .nil), insert(dot2, after = dot1)]
+    }
+
+    dot1 = shape : days.warmUpDot {}
+
+    dot2 = shape : days.engineDot {}
+  }
+
+  sun = frame : days.day {
+    weekday {
+      contents: "Sun"
+    }
+
+    date {
+      contents: "17"
+    }
+  }
+}

@@ -1,0 +1,108 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientNothingYet.elyx" as clientNothingYet
+import "design/screens/coachDayEach.elyx" as coachDayEach
+import "design/screens/coachWhen.elyx" as coachWhen
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Decide when they see it"
+  }
+
+  about {
+    contents: "A plan can stay hidden until it is ready."
+  }
+}
+
+coachWhenStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. When they see it"
+    }
+  }
+
+  what {
+    contents: "At once, some days ahead, or a week at a time. For everyone, a team or a person."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises 24 px and fades in, 240 ms. It leaves faster, 160 ms."
+  }
+}
+
+coachWhenStep = frame : coachWhen.coachWhen {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachDayEachStep,
+  connections[0].label: "Next week"
+}
+
+coachDayEachStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. A hidden day says so"
+    }
+  }
+
+  what {
+    contents: "Show it now makes one day an exception."
+  }
+
+  motion {
+    contents: "Motion: the line folds away when the day is shown, 180 ms."
+  }
+}
+
+coachDayEachStep = frame : coachDayEach.coachDayEach {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientNothingYetStep,
+  connections[0].label: "They open the app"
+}
+
+clientNothingYetStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "3. Nothing yet"
+    }
+  }
+
+  what {
+    contents: "They read when the week shows up."
+  }
+
+  motion {
+    contents: "Motion: the text fades in, 200 ms."
+  }
+}
+
+clientNothingYetStep = frame : clientNothingYet.clientNothingYet {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

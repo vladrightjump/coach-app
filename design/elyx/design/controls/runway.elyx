@@ -1,0 +1,90 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/typography.elyx" as typography
+
+// How far a plan goes. Always with words, so the color is never the only sign.
+export good = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  children: [dot, words]
+
+  dot = frame {
+    width: 10px,
+    height: 10px,
+    fill: colors.theme.mark-easy,
+    corner-radius: 5px
+  }
+
+  words = text {
+    fill: colors.theme.text,
+    contents: "Until 17 January",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+export soon = frame {
+  left: 200px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  children: [dot, words]
+
+  dot = frame {
+    width: 10px,
+    height: 10px,
+    fill: colors.theme.mark-warm-up,
+    corner-radius: 5px
+  }
+
+  words = text {
+    fill: colors.theme.text,
+    contents: "Until tomorrow",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+export out = frame {
+  left: 400px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  children: [dot, words]
+
+  dot = frame {
+    width: 10px,
+    height: 10px,
+    fill: colors.theme.alert,
+    corner-radius: 5px
+  }
+
+  words = text {
+    fill: colors.theme.text,
+    contents: "Runs out today",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+export none = frame {
+  left: 600px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  children: [dot, words]
+
+  dot = frame {
+    width: 10px,
+    height: 10px,
+    fill: colors.theme.line,
+    corner-radius: 5px
+  }
+
+  words = text {
+    fill: colors.theme.text,
+    contents: "No plan yet",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}

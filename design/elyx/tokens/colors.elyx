@@ -1,0 +1,62 @@
+import "./colors.dark.elyx" as dark
+
+// The Stack colors. Light values here, dark ones in colors.dark.elyx.
+file {}
+
+@variants(dark.darkTheme)
+export theme = tokens {
+  // The page. Every screen starts here.
+  ground: .white,
+  // Fields, tracks and quiet buttons on ground.
+  surface: #f3f3f4,
+  // The moving thumb inside a surface track.
+  surface-raised: .white,
+  // Dividers in tables and empty tracks. Never the only sign of a control.
+  line: #e4e4e7,
+  // Body copy and titles on ground, surface and surface-raised.
+  text: #0c0c0d,
+  // Details on ground, surface and surface-raised. Never for something a person must act on.
+  text-muted: #66666b,
+  // The one main button of a view, the selected choice, the tab bar.
+  action: #0c0c0d,
+  // Action while the pointer is over it.
+  action-hover: #2b2b2e,
+  // Text and icons on action and action-hover.
+  on-action: .white,
+  // Deleting, errors and a cheer you gave. Text on ground and surface, always with a word or an icon.
+  alert: #b42a12,
+  // Warm-up cards. Also a client who missed workouts.
+  card-warm-up: #ffeaa6,
+  // Strength cards: anything with sets and kilograms. Also a client who went off the plan.
+  card-strength: #cfe0ff,
+  // Engine cards: anything against the clock. Also a client with pain, and your own row in a group.
+  card-engine: #ffd9cc,
+  // Easy runs, core and recovery.
+  card-easy: #d2efd9,
+  // Cooldown cards: easy movement and stretching at the end.
+  card-cooldown: #e4dcfb,
+  // Test cards: a best is found here. Also the list of records.
+  card-test: #fbcfe6,
+  // The deeper step of each training color, for small marks on ground and surface where a card color would be too faint.
+  mark-warm-up: #b07d00,
+  mark-strength: #4a78dd,
+  mark-engine: #dd5f3c,
+  mark-easy: #2f9654,
+  mark-cooldown: #7b62c6,
+  mark-test: #c0417f,
+  // The same marks on an action tile, such as the chosen day.
+  mark-warm-up-on-action: #ffeaa6,
+  mark-strength-on-action: #cfe0ff,
+  mark-engine-on-action: #ffd9cc,
+  mark-easy-on-action: #d2efd9,
+  mark-cooldown-on-action: #e4dcfb,
+  mark-test-on-action: #fbcfe6,
+  // What dims the page behind a sheet or a dialog.
+  scrim: #0c0c0d73,
+  // Text on every card color, in both themes. Also the button and the logged set on a card.
+  on-card: #0c0c0d,
+  // Details on every card color.
+  on-card-muted: #45454a,
+  // Text on on-card, and the quiet button or the current set on a card.
+  card-paper: .white
+}

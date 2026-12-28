@@ -1,0 +1,71 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// One part in the coach week. Same colors as on the phone.
+export planCard = frame {
+  left: 0px,
+  top: 0px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 6px}},
+  fill: colors.theme.card-warm-up,
+  corner-radius: radius.radius.large,
+  padding: 14px,
+  children: [title, detail],
+
+  title = text {
+    fill: colors.theme.on-card,
+    contents: "Warm-up",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  detail = text {
+    width: 100%,
+    fill: colors.theme.on-card-muted,
+    contents: "400 m easy\n3 rounds, 10 lunges, 10 push-ups",
+    font-size: 14,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+// Strength part: the share of each person’s best.
+export strength = frame {
+  left: 200px,
+  top: 0px,
+  width: 164px,
+  layout: {stack: {direction: .column, item-gap: 5px}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.large,
+  padding: 14px,
+  children: [title, detail, share],
+
+  title = text {
+    fill: colors.theme.on-card,
+    contents: "Back squat",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  detail = text {
+    fill: colors.theme.on-card-muted,
+    contents: "5 × 5 at",
+    font-size: 14,
+    font-family: "Onest"
+  }
+
+  share = text {
+    fill: colors.theme.on-card,
+    contents: "80%",
+    font-size: 26,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-tab
+  }
+}

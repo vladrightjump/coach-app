@@ -1,0 +1,74 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+export row = frame {
+  left: 0px,
+  top: 0px,
+  width: 342px,
+  height: 44px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  corner-radius: radius.radius.thumb,
+  padding: [0px, 14px],
+  children: [percent, value, pace]
+
+  percent = text {
+    fill: colors.theme.text,
+    contents: "90%",
+    font-size: typography.fontSize.body,
+    font-family: "Onest"
+  }
+
+  value = text {
+    fill: colors.theme.text,
+    contents: "90 kg",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  pace = text {
+    fill: colors.theme.text-muted,
+    contents: "35 a side",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+export chosenRow = frame {
+  left: 370px,
+  top: 0px,
+  width: 342px,
+  height: 44px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.thumb,
+  padding: [0px, 14px],
+  children: [percent, value, pace]
+
+  percent = text {
+    fill: colors.theme.text,
+    contents: "82.5%",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  value = text {
+    fill: colors.theme.text,
+    contents: "82.5 kg",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  pace = text {
+    fill: colors.theme.text-muted,
+    contents: "31.25 a side",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}

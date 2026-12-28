@@ -1,0 +1,1231 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/blocks/states.elyx" as states
+import "icons/down.svg" as downIcon
+import "icons/grip.svg" as gripIcon
+import "icons/left.svg" as leftIcon
+import "icons/more.svg" as moreIcon
+import "icons/plus.svg" as plusIcon
+import "icons/x.svg" as xIcon
+
+// Coach: sets that differ, a pace from a record, and a day nobody sees yet.
+export coachDayEach = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 980px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, hidden, section, sees]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [leftSide, rightSide]
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [backGlyph, words]
+
+      backGlyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.text,
+        contents: leftIcon
+      }
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "Wednesday, only Mihai",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: [sum, doneButton]
+
+      sum = text {
+        fill: colors.theme.text-muted,
+        contents: "70 min",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+
+      doneButton = frame {
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        padding: [0px, 20px],
+        children: label
+
+        label = text {
+          fill: colors.theme.on-action,
+          contents: "Done",
+          font-size: 16,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  hidden = frame : states.hidden {
+    left: 32px,
+    top: 154px,
+    width: 560px
+  }
+
+  section = frame {
+    left: 32px,
+    top: 216px,
+    width: 560px,
+    layout: {stack: {direction: .column, item-gap: 12px}},
+    fill: colors.theme.card-strength,
+    corner-radius: radius.radius.panel,
+    padding: 18px,
+    children: [sectionTop, squat, row, findRow]
+
+    sectionTop = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [leftSide, rightSide]
+
+      leftSide = frame {
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        children: [handle, sectionTitle]
+
+        handle = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.on-card-muted,
+          contents: gripIcon
+        }
+
+        sectionTitle = text {
+          fill: colors.theme.on-card,
+          contents: "B Strength",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+      }
+
+      rightSide = frame {
+        layout: {stack: {align-items: .center, item-gap: 14px}},
+        children: [about, more]
+
+        about = text {
+          fill: colors.theme.on-card-muted,
+          contents: "30 min, effort 7",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+
+        more = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.on-card,
+          contents: moreIcon
+        }
+      }
+    }
+
+    squat = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.large,
+      padding: 16px,
+      children: [name, sets, foot]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "B1 Back squat",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      sets = frame {
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [set1, set2, set3, set4, set5]
+
+        set1 = frame {
+          layout: {stack: {align-items: .end, item-gap: 8px}},
+          children: [number, reps, weight, byField, remove]
+
+          number = frame {
+            width: 44px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.theme.card-warm-up,
+            corner-radius: radius.radius.choice,
+            children: nth
+
+            nth = text {
+              fill: colors.theme.on-card,
+              contents: "W",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          reps = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: [caption, entry]
+
+            caption = text {
+              fill: colors.theme.on-card-muted,
+              contents: "Reps",
+              font-size: typography.fontSize.small,
+              font-family: "Onest"
+            }
+
+            entry = frame {
+              width: 84px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "8",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          weight = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: [caption, entry]
+
+            caption = text {
+              fill: colors.theme.on-card-muted,
+              contents: "Weight",
+              font-size: typography.fontSize.small,
+              font-family: "Onest"
+            }
+
+            entry = frame {
+              width: 96px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "50",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          byField = frame {
+            width: 134px,
+            height: 48px,
+            layout: {stack: {justify-content: .space-between, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: [by, open]
+
+            by = text {
+              fill: colors.theme.on-card,
+              contents: "% of best",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            open = asset {
+              width: 16px,
+              height: 16px,
+              fill: colors.theme.on-card,
+              contents: downIcon
+            }
+          }
+
+          remove = frame {
+            width: 36px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            children: glyph
+
+            glyph = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.theme.on-card-muted,
+              contents: xIcon
+            }
+          }
+        }
+
+        set2 = frame {
+          layout: {stack: {align-items: .end, item-gap: 8px}},
+          children: [number, reps, weight, byField, remove]
+
+          number = frame {
+            width: 44px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            children: nth
+
+            nth = text {
+              fill: colors.theme.on-card,
+              contents: "2",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          reps = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 84px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "5",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          weight = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 96px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "70",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          byField = frame {
+            width: 134px,
+            height: 48px,
+            layout: {stack: {justify-content: .space-between, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: [by, open]
+
+            by = text {
+              fill: colors.theme.on-card,
+              contents: "% of best",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            open = asset {
+              width: 16px,
+              height: 16px,
+              fill: colors.theme.on-card,
+              contents: downIcon
+            }
+          }
+
+          remove = frame {
+            width: 36px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            children: glyph
+
+            glyph = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.theme.on-card-muted,
+              contents: xIcon
+            }
+          }
+        }
+
+        set3 = frame {
+          layout: {stack: {align-items: .end, item-gap: 8px}},
+          children: [number, reps, weight, byField, remove]
+
+          number = frame {
+            width: 44px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            children: nth
+
+            nth = text {
+              fill: colors.theme.on-card,
+              contents: "3",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          reps = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 84px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "3",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          weight = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 96px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "80",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          byField = frame {
+            width: 134px,
+            height: 48px,
+            layout: {stack: {justify-content: .space-between, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: [by, open]
+
+            by = text {
+              fill: colors.theme.on-card,
+              contents: "% of best",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            open = asset {
+              width: 16px,
+              height: 16px,
+              fill: colors.theme.on-card,
+              contents: downIcon
+            }
+          }
+
+          remove = frame {
+            width: 36px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            children: glyph
+
+            glyph = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.theme.on-card-muted,
+              contents: xIcon
+            }
+          }
+        }
+
+        set4 = frame {
+          layout: {stack: {align-items: .end, item-gap: 8px}},
+          children: [number, reps, weight, byField, remove]
+
+          number = frame {
+            width: 44px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            children: nth
+
+            nth = text {
+              fill: colors.theme.on-card,
+              contents: "4",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          reps = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 84px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "1",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          weight = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 96px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "8",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          byField = frame {
+            width: 134px,
+            height: 48px,
+            layout: {stack: {justify-content: .space-between, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: [by, open]
+
+            by = text {
+              fill: colors.theme.on-card,
+              contents: "RPE",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            open = asset {
+              width: 16px,
+              height: 16px,
+              fill: colors.theme.on-card,
+              contents: downIcon
+            }
+          }
+
+          remove = frame {
+            width: 36px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            children: glyph
+
+            glyph = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.theme.on-card-muted,
+              contents: xIcon
+            }
+          }
+        }
+
+        set5 = frame {
+          layout: {stack: {align-items: .end, item-gap: 8px}},
+          children: [number, reps, weight, byField, remove]
+
+          number = frame {
+            width: 44px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            children: nth
+
+            nth = text {
+              fill: colors.theme.on-card,
+              contents: "5",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          reps = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 84px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "8",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          weight = frame {
+            layout: {stack: {direction: .column, item-gap: 4px}},
+            children: entry
+
+            entry = frame {
+              width: 96px,
+              height: 48px,
+              layout: {stack: {align-items: .center}},
+              fill: #f3f3f4,
+              corner-radius: radius.radius.choice,
+              padding: [0px, 14px],
+              children: value
+
+              value = text {
+                fill: colors.theme.on-card,
+                contents: "65",
+                font-size: typography.fontSize.body,
+                font-family: "Onest",
+                font-style: "SemiBold"
+              }
+            }
+          }
+
+          byField = frame {
+            width: 134px,
+            height: 48px,
+            layout: {stack: {justify-content: .space-between, align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: [by, open]
+
+            by = text {
+              fill: colors.theme.on-card,
+              contents: "% of best",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            open = asset {
+              width: 16px,
+              height: 16px,
+              fill: colors.theme.on-card,
+              contents: downIcon
+            }
+          }
+
+          remove = frame {
+            width: 36px,
+            height: 48px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            children: glyph
+
+            glyph = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.theme.on-card-muted,
+              contents: xIcon
+            }
+          }
+        }
+      }
+
+      foot = frame {
+        layout: {stack: {align-items: .center, item-gap: 16px}},
+        children: [addSet, sameButton]
+
+        addSet = frame {
+          height: 44px,
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          fill: #f3f3f4,
+          corner-radius: radius.radius.choice,
+          padding: [0px, 14px],
+          children: [glyph, label]
+
+          glyph = asset {
+            width: 18px,
+            height: 18px,
+            fill: colors.theme.on-card,
+            contents: plusIcon
+          }
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Add a set",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        sameButton = frame {
+          height: 44px,
+          layout: {stack: {align-items: .center}},
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "All the same",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+    }
+
+    row = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.large,
+      padding: 16px,
+      children: [name, boxes, means]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "B2 RowErg",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      boxes = frame {
+        layout: {stack: {align-items: .end, item-gap: 8px}},
+        children: [sets, amount, rest, weight, byField]
+
+        sets = frame {
+          layout: {stack: {direction: .column, item-gap: 4px}},
+          children: [caption, entry]
+
+          caption = text {
+            fill: colors.theme.on-card-muted,
+            contents: "Sets",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+
+          entry = frame {
+            width: 70px,
+            height: 48px,
+            layout: {stack: {align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: value
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "6",
+              font-size: typography.fontSize.body,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        amount = frame {
+          layout: {stack: {direction: .column, item-gap: 4px}},
+          children: [caption, entry]
+
+          caption = text {
+            fill: colors.theme.on-card-muted,
+            contents: "Meters",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+
+          entry = frame {
+            width: 96px,
+            height: 48px,
+            layout: {stack: {align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: value
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "500",
+              font-size: typography.fontSize.body,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        rest = frame {
+          layout: {stack: {direction: .column, item-gap: 4px}},
+          children: [caption, entry]
+
+          caption = text {
+            fill: colors.theme.on-card-muted,
+            contents: "Rest, s",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+
+          entry = frame {
+            width: 84px,
+            height: 48px,
+            layout: {stack: {align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: value
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "90",
+              font-size: typography.fontSize.body,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        weight = frame {
+          layout: {stack: {direction: .column, item-gap: 4px}},
+          children: [caption, entry]
+
+          caption = text {
+            fill: colors.theme.on-card-muted,
+            contents: "Pace",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+
+          entry = frame {
+            width: 72px,
+            height: 48px,
+            layout: {stack: {align-items: .center}},
+            fill: #f3f3f4,
+            corner-radius: radius.radius.choice,
+            padding: [0px, 14px],
+            children: value
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "85",
+              font-size: typography.fontSize.body,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        byField = frame {
+          width: 146px,
+          height: 48px,
+          layout: {stack: {justify-content: .space-between, align-items: .center}},
+          fill: #f3f3f4,
+          corner-radius: radius.radius.choice,
+          padding: [0px, 14px],
+          children: [by, open]
+
+          by = text {
+            fill: colors.theme.on-card,
+            contents: "% of 2000 m",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          open = asset {
+            width: 16px,
+            height: 16px,
+            fill: colors.theme.on-card,
+            contents: downIcon
+          }
+        }
+      }
+
+      means = text {
+        fill: colors.theme.on-card-muted,
+        contents: "Mihai rows 500 m in 2:04, from a 7:00 record.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    findRow = frame {
+      width: 100%,
+      height: 48px,
+      layout: {stack: {align-items: .center}},
+      fill: opacity(colors.theme.card-paper, 78%),
+      corner-radius: radius.radius.choice,
+      padding: [0px, 16px],
+      children: hint
+
+      hint = text {
+        fill: colors.theme.on-card-muted,
+        contents: "Add an exercise, such as Back squat 5@70% 3@80%",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  sees = frame {
+    left: 624px,
+    top: 216px,
+    width: 340px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 18px,
+    children: [seesTitle, card]
+
+    seesTitle = text {
+      fill: colors.theme.text,
+      contents: "What Mihai sees",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    card = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 10px}},
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.card,
+      padding: 20px,
+      children: [cardTop, line0, line1, line2, line3, line4, rule, rowLine]
+
+      cardTop = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [name, minutes]
+
+        name = text {
+          fill: colors.theme.on-card,
+          contents: "B Strength",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+
+        minutes = text {
+          fill: colors.theme.on-card-muted,
+          contents: "30 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      line0 = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "Warm-up, 8",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "50 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      line1 = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "5",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "70 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      line2 = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "3",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      line3 = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "1",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "RPE 8",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      line4 = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "8",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "65 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      rule = frame {
+        width: 100%,
+        height: 1px,
+        fill: #0c0c0d1f,
+        corner-radius: 0px
+      }
+
+      rowLine = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [set, load]
+
+        set = text {
+          fill: colors.theme.on-card,
+          contents: "Row 6 × 500 m",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        load = text {
+          fill: colors.theme.on-card,
+          contents: "2:04",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+}

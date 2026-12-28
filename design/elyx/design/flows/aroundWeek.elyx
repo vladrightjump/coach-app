@@ -1,0 +1,78 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientAnswers.elyx" as clientAnswers
+import "design/screens/clientWeek.elyx" as clientWeek
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Around the week"
+  }
+
+  about {
+    contents: "The week on a laptop, and the answers a client gave."
+  }
+}
+
+clientWeekStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. The week on a laptop"
+    }
+  }
+
+  what {
+    contents: "Their own weights. No editing."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+clientWeekStep = frame : clientWeek.clientWeek {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientAnswersStep,
+  connections[0].label: "You"
+}
+
+clientAnswersStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. Your answers"
+    }
+  }
+
+  what {
+    contents: "All of them can be changed."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+clientAnswersStep = frame : clientAnswers.clientAnswers {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

@@ -1,0 +1,927 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+
+// Every Stack color, light on the left and dark on the right. The values live in tokens/colors.elyx and tokens/colors.dark.elyx.
+export palette = frame {
+  left: 0px,
+  top: 0px,
+  width: 720px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-7}},
+  fill: colors.theme.ground,
+  padding: spacing.spacing.space-8,
+  children: [heading, group0, group1, group2, group3, groupMarks, group4],
+
+  heading = text {
+    fill: colors.theme.text,
+    contents: "Colors",
+    font-size: typography.fontSize.title-screen,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-screen
+  }
+
+  group0 = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [name0, groundRow, surfaceRow, surfaceRaisedRow, lineRow]
+  }
+
+  name0 = text {
+    fill: colors.theme.text,
+    contents: "Page",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  groundRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [groundSwatch, groundWords]
+  }
+
+  groundSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.ground,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  groundWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [groundName, groundUse]
+  }
+
+  groundName = text {
+    fill: colors.theme.text,
+    contents: "ground",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  groundUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The page. Every screen starts here.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  surfaceRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [surfaceSwatch, surfaceWords]
+  }
+
+  surfaceSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.surface,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  surfaceWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [surfaceName, surfaceUse]
+  }
+
+  surfaceName = text {
+    fill: colors.theme.text,
+    contents: "surface",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  surfaceUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Fields, tracks and quiet buttons on ground.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  surfaceRaisedRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [surfaceRaisedSwatch, surfaceRaisedWords]
+  }
+
+  surfaceRaisedSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.surface-raised,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  surfaceRaisedWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [surfaceRaisedName, surfaceRaisedUse]
+  }
+
+  surfaceRaisedName = text {
+    fill: colors.theme.text,
+    contents: "surface-raised",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  surfaceRaisedUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The moving thumb inside a surface track.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  lineRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [lineSwatch, lineWords]
+  }
+
+  lineSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.line,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  lineWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [lineName, lineUse]
+  }
+
+  lineName = text {
+    fill: colors.theme.text,
+    contents: "line",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  lineUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Dividers in tables and empty tracks. Never the only sign of a control.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  group1 = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [name1, textRow, textMutedRow, alertRow]
+  }
+
+  name1 = text {
+    fill: colors.theme.text,
+    contents: "Text",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  textRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [textSwatch, textWords]
+  }
+
+  textSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.text,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  textWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [textName, textUse]
+  }
+
+  textName = text {
+    fill: colors.theme.text,
+    contents: "text",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  textUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Body copy and titles on ground, surface and surface-raised.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  textMutedRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [textMutedSwatch, textMutedWords]
+  }
+
+  textMutedSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.text-muted,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  textMutedWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [textMutedName, textMutedUse]
+  }
+
+  textMutedName = text {
+    fill: colors.theme.text,
+    contents: "text-muted",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  textMutedUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Details on ground, surface and surface-raised. Never for something a person must act on.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  alertRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [alertSwatch, alertWords]
+  }
+
+  alertSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.alert,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  alertWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [alertName, alertUse]
+  }
+
+  alertName = text {
+    fill: colors.theme.text,
+    contents: "alert",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  alertUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Deleting, errors and a cheer you gave. Text on ground and surface, always with a word or an icon.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  group2 = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [name2, actionRow, actionHoverRow, onActionRow]
+  }
+
+  name2 = text {
+    fill: colors.theme.text,
+    contents: "Action",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  actionRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [actionSwatch, actionWords]
+  }
+
+  actionSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.action,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  actionWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [actionName, actionUse]
+  }
+
+  actionName = text {
+    fill: colors.theme.text,
+    contents: "action",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  actionUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The one main button of a view, the selected choice, the tab bar.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  actionHoverRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [actionHoverSwatch, actionHoverWords]
+  }
+
+  actionHoverSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.action-hover,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  actionHoverWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [actionHoverName, actionHoverUse]
+  }
+
+  actionHoverName = text {
+    fill: colors.theme.text,
+    contents: "action-hover",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  actionHoverUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Action while the pointer is over it.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  onActionRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [onActionSwatch, onActionWords]
+  }
+
+  onActionSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.on-action,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  onActionWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [onActionName, onActionUse]
+  }
+
+  onActionName = text {
+    fill: colors.theme.text,
+    contents: "on-action",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  onActionUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Text and icons on action and action-hover.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  group3 = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [
+      name3,
+      cardWarmUpRow,
+      cardStrengthRow,
+      cardEngineRow,
+      cardEasyRow
+    ]
+  }
+
+  name3 = text {
+    fill: colors.theme.text,
+    contents: "Kinds of training",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardWarmUpRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [cardWarmUpSwatch, cardWarmUpWords]
+  }
+
+  cardWarmUpSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.card-warm-up,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  cardWarmUpWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [cardWarmUpName, cardWarmUpUse]
+  }
+
+  cardWarmUpName = text {
+    fill: colors.theme.text,
+    contents: "card-warm-up",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardWarmUpUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Warm-up cards. Also a client who missed workouts.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  cardStrengthRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [cardStrengthSwatch, cardStrengthWords]
+  }
+
+  cardStrengthSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.card-strength,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  cardStrengthWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [cardStrengthName, cardStrengthUse]
+  }
+
+  cardStrengthName = text {
+    fill: colors.theme.text,
+    contents: "card-strength",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardStrengthUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Strength cards: anything with sets and kilograms. Also a client who went off the plan.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  cardEngineRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [cardEngineSwatch, cardEngineWords]
+  }
+
+  cardEngineSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.card-engine,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  cardEngineWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [cardEngineName, cardEngineUse]
+  }
+
+  cardEngineName = text {
+    fill: colors.theme.text,
+    contents: "card-engine",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardEngineUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Engine cards: anything against the clock. Also a client with pain, and your own row in a group.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  cardEasyRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [cardEasySwatch, cardEasyWords]
+  }
+
+  cardEasySwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.card-easy,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  cardEasyWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [cardEasyName, cardEasyUse]
+  }
+
+  cardEasyName = text {
+    fill: colors.theme.text,
+    contents: "card-easy",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardEasyUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Easy runs, core and recovery.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  groupMarks = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [
+      nameMarks,
+      markWarmUpRow,
+      markStrengthRow,
+      markEngineRow,
+      markEasyRow
+    ]
+  }
+
+  nameMarks = text {
+    fill: colors.theme.text,
+    contents: "Marks for each kind",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markWarmUpRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markWarmUpSwatch, markWarmUpWords]
+  }
+
+  markWarmUpSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-warm-up,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markWarmUpWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markWarmUpName, markWarmUpUse]
+  }
+
+  markWarmUpName = text {
+    fill: colors.theme.text,
+    contents: "mark-warm-up",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markWarmUpUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Dots and small marks for warm-ups on white.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markStrengthRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markStrengthSwatch, markStrengthWords]
+  }
+
+  markStrengthSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-strength,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markStrengthWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markStrengthName, markStrengthUse]
+  }
+
+  markStrengthName = text {
+    fill: colors.theme.text,
+    contents: "mark-strength",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markStrengthUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for strength.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markEngineRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markEngineSwatch, markEngineWords]
+  }
+
+  markEngineSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-engine,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markEngineWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markEngineName, markEngineUse]
+  }
+
+  markEngineName = text {
+    fill: colors.theme.text,
+    contents: "mark-engine",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markEngineUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for engine.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  markEasyRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [markEasySwatch, markEasyWords]
+  }
+
+  markEasySwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.mark-easy,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  markEasyWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [markEasyName, markEasyUse]
+  }
+
+  markEasyName = text {
+    fill: colors.theme.text,
+    contents: "mark-easy",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  markEasyUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The same for easy runs and core.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  group4 = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    children: [name4, onCardRow, onCardMutedRow, cardPaperRow]
+  }
+
+  name4 = text {
+    fill: colors.theme.text,
+    contents: "On a card",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  onCardRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [onCardSwatch, onCardWords]
+  }
+
+  onCardSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.on-card,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  onCardWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [onCardName, onCardUse]
+  }
+
+  onCardName = text {
+    fill: colors.theme.text,
+    contents: "on-card",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  onCardUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Text on every card color, in both themes. Also the button and the logged set on a card.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  onCardMutedRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [onCardMutedSwatch, onCardMutedWords]
+  }
+
+  onCardMutedSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.on-card-muted,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  onCardMutedWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [onCardMutedName, onCardMutedUse]
+  }
+
+  onCardMutedName = text {
+    fill: colors.theme.text,
+    contents: "on-card-muted",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  onCardMutedUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Details on every card color.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  cardPaperRow = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-4}},
+    children: [cardPaperSwatch, cardPaperWords]
+  }
+
+  cardPaperSwatch = shape {
+    width: 96px,
+    height: 56px,
+    fill: colors.theme.card-paper,
+    border: colors.theme.line,
+    type: .rect,
+    corner-radius: radius.radius.control
+  }
+
+  cardPaperWords = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [cardPaperName, cardPaperUse]
+  }
+
+  cardPaperName = text {
+    fill: colors.theme.text,
+    contents: "card-paper",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  cardPaperUse = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Text on on-card, and the quiet button or the current set on a card.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+@with-context(appearance="dark")
+paletteDark = frame : palette {
+  left: 800px,
+  top: 0px
+}

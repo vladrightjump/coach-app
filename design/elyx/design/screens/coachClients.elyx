@@ -1,0 +1,647 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/blocks/topNav.elyx" as topNav
+import "design/blocks/clientRow.elyx" as clientRow
+import "icons/up.svg" as upIcon
+
+// Coach: clients. The people who need an answer come first, with the reason in words.
+export coachClients = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, list, mariaPanel],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    clients {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Three people need you",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      children: [teamsButton, inviteButton],
+
+      teamsButton = frame : button.quiet {
+        width: 92px,
+
+        label {
+          contents: "Teams"
+        }
+      }
+
+      inviteButton = frame : button.add {}
+    }
+  }
+
+  list = frame {
+    left: 20px,
+    top: 168px,
+    width: 824px,
+    layout: {stack: {direction: .column, item-gap: 2px}},
+    children: [columns, maria, dan, elena, ion, sofia, radu],
+
+    columns = frame {
+      width: 824px,
+      height: 36px,
+      layout: {stack: {align-items: .center}},
+      border: {color: colors.theme.line, sides: .bottom},
+      padding: [0px, 12px],
+      children: [client, week, done, felt, energy],
+
+      client = frame {
+        width: 220px,
+        layout: {stack: {}},
+        children: caption,
+
+        caption = text {
+          fill: colors.theme.text-muted,
+          contents: "Client",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      week = frame {
+        width: 264px,
+        layout: {stack: {}},
+        children: caption,
+
+        caption = text {
+          fill: colors.theme.text-muted,
+          contents: "This week",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      done = frame {
+        width: 110px,
+        layout: {stack: {}},
+        children: caption,
+
+        caption = text {
+          fill: colors.theme.text-muted,
+          contents: "Done",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      felt = frame {
+        width: 98px,
+        layout: {stack: {}},
+        children: caption,
+
+        caption = text {
+          fill: colors.theme.text-muted,
+          contents: "Felt",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      energy = frame {
+        width: 98px,
+        layout: {stack: {}},
+        children: caption,
+
+        caption = text {
+          fill: colors.theme.text-muted,
+          contents: "Energy",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    maria = frame : clientRow.clientRow {
+      fill[0].color: colors.theme.surface,
+
+      energy {
+        energyBarTrack {
+          fill[0].color: colors.theme.surface-raised
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          fill[0].color: colors.theme.surface-raised
+        }
+      }
+
+      who {
+        picture {
+          fill[0].color: colors.theme.card-engine
+        }
+      }
+    }
+
+    dan = frame : clientRow.clientRow {
+      who {
+        picture {
+          fill[0].color: colors.theme.card-warm-up,
+
+          initial {
+            contents: "D"
+          }
+        }
+
+        person {
+          contents: "Dan"
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          feltBar {
+            width: 34px
+          }
+        }
+      }
+
+      energy {
+        energyBarTrack {
+          energyBar {
+            width: 12px
+          }
+        }
+      }
+
+      need {
+        says {
+          contents: "Missed two workouts"
+        }
+      }
+
+      done {
+        count {
+          contents: "1 of 3"
+        }
+      }
+    }
+
+    elena = frame : clientRow.clientRow {
+      who {
+        picture {
+          fill[0].color: colors.theme.card-strength,
+
+          initial {
+            contents: "E"
+          }
+        }
+
+        person {
+          contents: "Elena"
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          feltBar {
+            width: 54px
+          }
+        }
+      }
+
+      energy {
+        energyBarTrack {
+          energyBar {
+            width: 44px
+          }
+        }
+      }
+
+      need {
+        says {
+          contents: "10 kg over the plan"
+        }
+      }
+
+      done {
+        count {
+          contents: "4 of 4"
+        }
+      }
+    }
+
+    ion = frame : clientRow.clientRow {
+      who {
+        picture {
+          fill[0].color: colors.theme.line,
+
+          initial {
+            contents: "I"
+          }
+        }
+
+        person {
+          contents: "Ion"
+        }
+      }
+
+      need {
+        says {
+          fill[0].color: colors.theme.text-muted,
+          contents: "On plan"
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          feltBar {
+            width: 44px
+          }
+        }
+      }
+
+      energy {
+        energyBarTrack {
+          energyBar {
+            width: 34px
+          }
+        }
+      }
+
+      done {
+        count {
+          contents: "4 of 4"
+        }
+      }
+    }
+
+    sofia = frame : clientRow.clientRow {
+      who {
+        picture {
+          fill[0].color: colors.theme.line,
+
+          initial {
+            contents: "S"
+          }
+        }
+
+        person {
+          contents: "Sofia"
+        }
+      }
+
+      need {
+        says {
+          fill[0].color: colors.theme.text-muted,
+          contents: "On plan"
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          feltBar {
+            width: 54px
+          }
+        }
+      }
+
+      energy {
+        energyBarTrack {
+          energyBar {
+            width: 54px
+          }
+        }
+      }
+
+      done {
+        count {
+          contents: "3 of 3"
+        }
+      }
+    }
+
+    radu = frame : clientRow.clientRow {
+      who {
+        picture {
+          fill[0].color: colors.theme.line,
+
+          initial {
+            contents: "R"
+          }
+        }
+
+        person {
+          contents: "Radu"
+        }
+      }
+
+      need {
+        says {
+          fill[0].color: colors.theme.text-muted,
+          contents: "On plan"
+        }
+      }
+
+      felt {
+        feltBarTrack {
+          feltBar {
+            width: 34px
+          }
+        }
+      }
+
+      energy {
+        energyBarTrack {
+          energyBar {
+            width: 24px
+          }
+        }
+      }
+
+      done {
+        count {
+          contents: "3 of 3"
+        }
+      }
+    }
+  }
+
+  mariaPanel = frame {
+    left: 888px,
+    top: 168px,
+    width: 360px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.card-engine,
+    corner-radius: radius.radius.panel,
+    padding: 22px,
+    children: [heading, quote, weeks, replies, composer],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, openButton],
+
+      title = text {
+        fill: colors.theme.on-card,
+        contents: "Maria",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      openButton = frame : button.small {}
+    }
+
+    quote = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "“My left knee hurt from the third set. I stopped at 50 kg.”",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    weeks = frame {
+      width: 100%,
+      height: 170px,
+      layout: {stack: {justify-content: .space-between, align-items: .end}},
+      children: [five, six, seven, now],
+
+      five = frame {
+        width: 72px,
+        layout: {
+          stack: {direction: .column, align-items: .center, item-gap: 6px}
+        },
+        children: [amount, column, week],
+
+        amount = text {
+          fill: colors.theme.on-card,
+          contents: "52.5",
+          font-size: 14,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        column = frame {
+          width: 100%,
+          height: 105px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: radius.radius.choice
+        }
+
+        week = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Week 1",
+          font-size: 14,
+          font-family: "Onest"
+        }
+      }
+
+      six = frame {
+        width: 72px,
+        layout: {
+          stack: {direction: .column, align-items: .center, item-gap: 6px}
+        },
+        children: [amount, column, week],
+
+        amount = text {
+          fill: colors.theme.on-card,
+          contents: "55",
+          font-size: 14,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        column = frame {
+          width: 100%,
+          height: 112px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: radius.radius.choice
+        }
+
+        week = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Week 2",
+          font-size: 14,
+          font-family: "Onest"
+        }
+      }
+
+      seven = frame {
+        width: 72px,
+        layout: {
+          stack: {direction: .column, align-items: .center, item-gap: 6px}
+        },
+        children: [amount, column, week],
+
+        amount = text {
+          fill: colors.theme.on-card,
+          contents: "55",
+          font-size: 14,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        column = frame {
+          width: 100%,
+          height: 112px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: radius.radius.choice
+        }
+
+        week = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Week 3",
+          font-size: 14,
+          font-family: "Onest"
+        }
+      }
+
+      now = frame {
+        width: 72px,
+        layout: {
+          stack: {direction: .column, align-items: .center, item-gap: 6px}
+        },
+        children: [amount, column, week],
+
+        amount = text {
+          fill: colors.theme.on-card,
+          contents: "50 kg",
+          font-size: 14,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        column = frame {
+          width: 100%,
+          height: 98px,
+          fill: colors.theme.on-card,
+          corner-radius: radius.radius.choice
+        }
+
+        week = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Now",
+          font-size: 14,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    replies = frame {
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [skip, video, talk],
+
+      skip = frame : button.small {
+        width: .auto,
+        padding-top: 0px,
+        padding-left: 14px,
+        padding-bottom: 0px,
+        padding-right: 14px,
+
+        label {
+          contents: "Skip squats this week",
+          font-style: "Regular"
+        }
+      }
+
+      video = frame : button.small {
+        width: .auto,
+        padding-top: 0px,
+        padding-left: 14px,
+        padding-bottom: 0px,
+        padding-right: 14px,
+
+        label {
+          contents: "Send me a video of a set",
+          font-style: "Regular"
+        }
+      }
+
+      talk = frame : button.small {
+        width: .auto,
+        padding-top: 0px,
+        padding-left: 14px,
+        padding-bottom: 0px,
+        padding-right: 14px,
+
+        label {
+          contents: "Let’s talk today",
+          font-style: "Regular"
+        }
+      }
+    }
+
+    composer = frame {
+      width: 316px,
+      layout: {stack: {justify-content: .space-between}},
+      children: [entry, sendButton],
+
+      entry = frame {
+        width: 256px,
+        height: 52px,
+        layout: {stack: {align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: value,
+
+        value = text {
+          fill: colors.theme.on-card-muted,
+          contents: "Write to Maria",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+      }
+
+      sendButton = frame {
+        width: 52px,
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.card-paper,
+          contents: upIcon
+        }
+      }
+    }
+  }
+}

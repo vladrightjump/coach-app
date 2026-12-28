@@ -1,0 +1,436 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+
+// The week on paper, A4 on its side. White cards and thin edges save ink.
+export coachPrint = frame {
+  width: 1170px,
+  height: 520px,
+  fill: #ffffff,
+  children: [printHead, printWeek]
+
+  printHead = frame {
+    left: 32px,
+    top: 32px,
+    width: 1106px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [name, dates]
+
+    name = text {
+      fill: #0c0c0d,
+      contents: "Mihai",
+      font-size: 24,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    dates = text {
+      fill: #0c0c0d,
+      contents: "28 December to 3 January",
+      font-size: 15,
+      font-family: "Onest"
+    }
+  }
+
+  printWeek = frame {
+    left: 32px,
+    top: 92px,
+    layout: {stack: {item-gap: 12px}},
+    children: [printDay0, printDay1, printDay2, printDay3, printDay4, printDay5, printDay6]
+
+    printDay0 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: [dayName, item0, item1, item2]
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Mon 28",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      item0 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 52px,
+          fill: #e0b01f,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "A Warm-up",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "RowErg 500 m\nGlute bridge 2 × 15",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      item1 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 52px,
+          fill: #4f7fe0,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "B Strength",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "Back squat 4 × 5, 80 kg\nRDL 3 × 8, 60 kg",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      item2 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 52px,
+          fill: #e07a5f,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "C Engine",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "4 rounds for time\nRun, bike, wall ball",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    printDay1 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: [dayName, item0]
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Tue 29",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      item0 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #4caf72,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "A Easy run",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "40 min",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    printDay2 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: [dayName, item0, item1]
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Wed 30",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      item0 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #e0b01f,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "A Warm-up",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "3 rounds, 200 m easy",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      item1 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #4f7fe0,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "B Bench",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "8, 5, 3, 1",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    printDay3 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: dayName
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Thu 31",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    printDay4 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: [dayName, item0, item1]
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Fri 1",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      item0 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #4caf72,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "A Core",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "Plank 3 × 45 s",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      item1 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #e07a5f,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "B Row intervals",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "6 × 500 m, 2:04",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    printDay5 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: [dayName, item0]
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Sat 2",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      item0 = frame {
+        layout: {stack: {item-gap: 8px}},
+        children: [edge, words]
+
+        edge = frame {
+          width: 4px,
+          height: 35px,
+          fill: #d569ac,
+          corner-radius: 2px
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column, item-gap: 1px}},
+          children: [name, what]
+
+          name = text {
+            fill: #0c0c0d,
+            contents: "A Test",
+            font-size: 13,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          what = text {
+            width: 132px,
+            fill: #0c0c0d,
+            contents: "Back squat, 1 rep max",
+            font-size: 12,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    printDay6 = frame {
+      width: 148px,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      children: dayName
+
+      dayName = text {
+        fill: #0c0c0d,
+        contents: "Sun 3",
+        font-size: 14,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}

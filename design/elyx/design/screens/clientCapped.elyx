@@ -1,0 +1,216 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/check.svg" as checkIcon
+import "icons/left.svg" as leftIcon
+
+// Client: stopped by the limit, so rounds and reps instead of a time.
+export clientCapped = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: leftIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "Engine, easier",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 112px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    children: [title, two, cal, ran, capWords]
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Your score",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    two = frame {
+      layout: {stack: {item-gap: 16px}},
+      children: [s0, s1]
+
+      s0 = frame {
+        width: 167px,
+        layout: {stack: {direction: .column, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.card,
+        padding: [18px, 0px],
+        children: [number, unit]
+
+        number = text {
+          fill: colors.theme.on-card,
+          contents: "3",
+          font-size: typography.fontSize.number-hero,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.number-hero
+        }
+
+        unit = text {
+          fill: colors.theme.on-card-muted,
+          contents: "rounds",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      s1 = frame {
+        width: 167px,
+        layout: {stack: {direction: .column, align-items: .center}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.card,
+        padding: [18px, 0px],
+        children: [number, unit]
+
+        number = text {
+          fill: colors.theme.on-card,
+          contents: "10",
+          font-size: typography.fontSize.number-hero,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.number-hero
+        }
+
+        unit = text {
+          fill: colors.theme.on-card-muted,
+          contents: "reps",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    cal = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, entry]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "Calories",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      entry = frame {
+        width: 150px,
+        height: 56px,
+        layout: {stack: {justify-content: .end, align-items: .center, item-gap: 6px}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: [value, unit]
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "240",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+
+        unit = text {
+          fill: colors.theme.on-card-muted,
+          contents: "cal",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    ran = frame {
+      height: 48px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [box, ranWords]
+
+      box = frame {
+        width: 24px,
+        height: 24px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: #0c0c0d,
+        corner-radius: 8px,
+        children: glyph
+
+        glyph = asset {
+          width: 16px,
+          height: 16px,
+          fill: #ffffff,
+          contents: checkIcon
+        }
+      }
+
+      ranWords = text {
+        fill: colors.theme.on-card,
+        contents: "I ran out of time",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+    }
+
+    capWords = text {
+      width: 340px,
+      fill: colors.theme.on-card-muted,
+      contents: "Stopped at 20:00. You come after everyone who finished.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest",
+      line-height: typography.lineHeight.detail
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Save",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

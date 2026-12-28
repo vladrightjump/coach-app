@@ -1,0 +1,64 @@
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "icons/today.svg" as todayIcon
+import "icons/group.svg" as groupIcon
+import "icons/chart.svg" as chartIcon
+
+// Today, group and progress. The white thumb slides to the chosen tab.
+export tabBar = frame {
+  left: 0px,
+  top: 0px,
+  width: 216px,
+  height: spacing.size.tall,
+  layout: {stack: {}},
+  fill: colors.theme.action,
+  corner-radius: 22px,
+  padding: spacing.spacing.space-2,
+  children: [today, groupTab, progress],
+
+  today = frame {
+    width: 66.67px,
+    height: 48px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.on-action,
+    corner-radius: 15px,
+    children: glyph,
+
+    glyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.action,
+      contents: todayIcon
+    }
+  }
+
+  groupTab = frame {
+    width: 66.67px,
+    height: 48px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: 15px,
+    children: glyph,
+
+    glyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-action,
+      contents: groupIcon
+    }
+  }
+
+  progress = frame {
+    width: 66.67px,
+    height: 48px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: 15px,
+    children: glyph,
+
+    glyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-action,
+      contents: chartIcon
+    }
+  }
+}

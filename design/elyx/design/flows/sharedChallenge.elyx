@@ -1,0 +1,77 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientRanking.elyx" as clientRanking
+import "design/screens/coachSettings.elyx" as coachSettings
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "A challenge for two teams"
+  }
+
+  about {
+    contents: "One section, one ranking."
+  }
+}
+
+coachSettingsStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Also for"
+    }
+  }
+
+  what {
+    contents: "Switch on the other team."
+  }
+
+  motion {
+    contents: "Motion: the switch slides, 160 ms."
+  }
+}
+
+coachSettingsStep = frame : coachSettings.coachSettings {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  connections[0].target: clientRankingStep,
+  connections[0].label: "They do it"
+}
+
+clientRankingStepNote = frame : note.later {
+  left: 2540px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. One ranking"
+    }
+  }
+
+  what {
+    contents: "What counts is written on top."
+  }
+
+  motion {
+    contents: "Motion: places move up and down, 320 ms, when a result comes in."
+  }
+}
+
+clientRankingStep = frame : clientRanking.clientRanking {
+  left: 2540px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

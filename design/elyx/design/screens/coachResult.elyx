@@ -1,0 +1,356 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/chip.elyx" as chip
+import "design/blocks/comment.elyx" as comment
+import "design/blocks/mediaTile.elyx" as mediaTile
+import "design/screens/coachWeek.elyx" as coachWeek
+import "icons/up.svg" as upIcon
+import "icons/x.svg" as xIcon
+
+// Coach: one result, with what was planned and the talk about it.
+export coachResult = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, shade, dialog]
+
+  page = frame : coachWeek.coachWeek {
+    left: 0px,
+    top: 0px
+  }
+
+  shade = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 410px,
+    top: 30px,
+    width: 460px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    fill: colors.theme.ground,
+    border: colors.theme.line,
+    shadow: {drop-shadow: {color: #0c0c0d1a, offset: point(0px, 12px), blur-radius: 28px, spread: 0px}},
+    corner-radius: radius.radius.panel,
+    padding: 24px,
+    children: [sheetHead, about, peopleChips, sets, clip, said, writeRow]
+
+    sheetHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [leftSide, closeButton]
+
+      leftSide = frame {
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        children: sheetTitle
+
+        sheetTitle = text {
+          fill: colors.theme.text,
+          contents: "B Back squat",
+          font-size: typography.fontSize.title-tab,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-tab
+        }
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    about = text {
+      fill: colors.theme.text-muted,
+      contents: "Mihai, Monday 28 December",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    peopleChips = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [choice0, choice1, choice2, choice3]
+
+      choice0 = frame : chip.chosen {
+        label {
+          contents: "Mihai"
+        }
+      }
+
+      choice1 = frame : chip.choice {
+        label {
+          contents: "Elena"
+        }
+      }
+
+      choice2 = frame : chip.choice {
+        label {
+          contents: "Dan"
+        }
+      }
+
+      choice3 = frame : chip.choice {
+        label {
+          contents: "2 not yet"
+        }
+      }
+    }
+
+    sets = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      children: [setHead, s1, s2, s3, s4]
+
+      setHead = frame {
+        width: 100%,
+        layout: {stack: {}},
+        children: [a, b, c]
+
+        a = text {
+          width: 60px,
+          fill: colors.theme.text-muted,
+          contents: "Set",
+          font-size: typography.fontSize.small,
+          font-family: "Onest",
+          line-height: typography.lineHeight.small
+        }
+
+        b = text {
+          width: 130px,
+          fill: colors.theme.text-muted,
+          contents: "Planned",
+          font-size: typography.fontSize.small,
+          font-family: "Onest",
+          line-height: typography.lineHeight.small
+        }
+
+        c = text {
+          fill: colors.theme.text-muted,
+          contents: "Lifted",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      s1 = frame {
+        width: 100%,
+        height: 36px,
+        layout: {stack: {align-items: .center}},
+        children: [nth, planned, lifted]
+
+        nth = text {
+          width: 60px,
+          fill: colors.theme.text-muted,
+          contents: "1",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        planned = text {
+          width: 130px,
+          fill: colors.theme.text,
+          contents: "5 × 80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        lifted = text {
+          fill: colors.theme.text,
+          contents: "5 × 82.5 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      s2 = frame {
+        width: 100%,
+        height: 36px,
+        layout: {stack: {align-items: .center}},
+        children: [nth, planned, lifted]
+
+        nth = text {
+          width: 60px,
+          fill: colors.theme.text-muted,
+          contents: "2",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        planned = text {
+          width: 130px,
+          fill: colors.theme.text,
+          contents: "5 × 80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        lifted = text {
+          fill: colors.theme.text,
+          contents: "5 × 82.5 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      s3 = frame {
+        width: 100%,
+        height: 36px,
+        layout: {stack: {align-items: .center}},
+        children: [nth, planned, lifted]
+
+        nth = text {
+          width: 60px,
+          fill: colors.theme.text-muted,
+          contents: "3",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        planned = text {
+          width: 130px,
+          fill: colors.theme.text,
+          contents: "5 × 80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        lifted = text {
+          fill: colors.theme.text,
+          contents: "5 × 82.5 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      s4 = frame {
+        width: 100%,
+        height: 36px,
+        layout: {stack: {align-items: .center}},
+        children: [nth, planned, lifted]
+
+        nth = text {
+          width: 60px,
+          fill: colors.theme.text-muted,
+          contents: "4",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        planned = text {
+          width: 130px,
+          fill: colors.theme.text,
+          contents: "5 × 80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        lifted = text {
+          fill: colors.theme.text,
+          contents: "5 × 80 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    clip = frame : mediaTile.video {
+      picture {
+
+      }
+
+      words {
+        name {
+          contents: "Last set"
+        }
+
+        sub {
+          contents: "Video from Mihai, 0:18"
+        }
+      }
+    }
+
+    said = frame : comment.theirs {
+      about {
+        contents: "Mihai, 18:20"
+      }
+
+      bubble {
+        words {
+          contents: "The last set was hard"
+        }
+      }
+    }
+
+    writeRow = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [entry, sendButton]
+
+      entry = frame {
+        width: 348px,
+        height: 52px,
+        layout: {stack: {align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: hint
+
+        hint = text {
+          fill: colors.theme.text-muted,
+          contents: "Write to Mihai",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+      }
+
+      sendButton = frame {
+        width: 52px,
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.on-action,
+          contents: upIcon
+        }
+      }
+    }
+  }
+}

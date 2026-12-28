@@ -1,0 +1,16 @@
+export radius = tokens {
+  // The check mark on a done card.
+  check: 8,
+  // The thumb inside a track, bars in a chart, small tags.
+  thumb: 12,
+  // Choices, pictures of people and icon buttons.
+  choice: 14,
+  // Buttons, tracks and one-line fields.
+  control: 16,
+  // Tall buttons, sliders, list rows and notes.
+  large: 20,
+  // Cards in a stack.
+  card: 24,
+  // Coach side panels and dialogs.
+  panel: 28
+}

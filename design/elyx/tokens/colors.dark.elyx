@@ -1,0 +1,43 @@
+import "./colors.elyx" as base
+
+// Card colors are missing on purpose: they stay the same in the dark theme.
+@context(appearance="dark")
+file {}
+
+export darkTheme = tokens : base.theme {
+  // The page. Every screen starts here.
+  ground: #0c0c0d,
+  // Fields, tracks and quiet buttons on ground.
+  surface: #1c1c1f,
+  // The moving thumb inside a surface track.
+  surface-raised: #38383d,
+  // Dividers in tables and empty tracks. Never the only sign of a control.
+  line: #323236,
+  // Body copy and titles on ground, surface and surface-raised.
+  text: .white,
+  // Details on ground, surface and surface-raised. Never for something a person must act on.
+  text-muted: #b0b0b7,
+  // The one main button of a view, the selected choice, the tab bar.
+  action: .white,
+  // Action while the pointer is over it.
+  action-hover: #dcdce0,
+  // Text and icons on action and action-hover.
+  on-action: #0c0c0d,
+  // Deleting, errors and a cheer you gave. Text on ground and surface, always with a word or an icon.
+  alert: #ffa28d,
+  // Marks swap: light on the dark page, deep on the white action tile.
+  mark-warm-up: #ffeaa6,
+  mark-strength: #cfe0ff,
+  mark-engine: #ffd9cc,
+  mark-easy: #d2efd9,
+  mark-cooldown: #e4dcfb,
+  mark-test: #fbcfe6,
+  mark-warm-up-on-action: #b07d00,
+  mark-strength-on-action: #4a78dd,
+  mark-engine-on-action: #dd5f3c,
+  mark-easy-on-action: #2f9654,
+  mark-cooldown-on-action: #7b62c6,
+  mark-test-on-action: #c0417f,
+  // What dims the page behind a sheet or a dialog.
+  scrim: #000000a6
+}

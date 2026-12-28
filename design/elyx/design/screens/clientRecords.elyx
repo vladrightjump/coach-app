@@ -1,0 +1,504 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/chart.svg" as chartIcon
+import "icons/group.svg" as groupIcon
+import "icons/plus.svg" as plusIcon
+import "icons/right.svg" as rightIcon
+import "icons/today.svg" as todayIcon
+
+// Client: records in four groups. Words say what changed, not only color.
+export clientRecords = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, groups, tabs]
+
+  topBar = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [titleText, addRecord]
+
+    titleText = text {
+      fill: colors.theme.text,
+      contents: "Progress",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+
+    addRecord = frame {
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 16px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Add",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  groups = frame {
+    left: 22px,
+    top: 112px,
+    width: 346px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    children: [g1, rec1, rec2, rec3, g2, rec4, rec5, g3, rec6, g4, rec7]
+
+    g1 = text {
+      fill: colors.theme.text,
+      contents: "Lifts",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    rec1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [title, sub]
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Back squat",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "New this week",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "100 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "up 2.5",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    rec2 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Deadlift",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "130 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "up 5",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    rec3 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Bench press",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "72.5 kg",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "same",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    g2 = text {
+      fill: colors.theme.text,
+      contents: "Running and ergs",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    rec4 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "2000 m row",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "8:12",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "6 s faster",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    rec5 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "5 km run",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "24:50",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "30 s faster",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    g3 = text {
+      fill: colors.theme.text,
+      contents: "Gymnastics",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    rec6 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "Pull-ups",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "9",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "up 2",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+
+    g4 = text {
+      fill: colors.theme.text,
+      contents: "Benchmarks",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    rec7 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 10px}},
+      padding: [10px, 0px],
+      children: [words, value, chevron]
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: title
+
+        title = text {
+          fill: colors.theme.text,
+          contents: "HYROX fitness test",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      value = frame {
+        layout: {stack: {direction: .column, align-items: .end, item-gap: 1px}},
+        children: [number, change]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "34:50",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        change = text {
+          fill: colors.theme.text-muted,
+          contents: "30 s faster",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      chevron = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text-muted,
+        contents: rightIcon
+      }
+    }
+  }
+
+  tabs = frame {
+    left: 87px,
+    top: 756px,
+    height: 64px,
+    layout: {stack: {}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.card,
+    padding: 8px,
+    children: [tab0, tab1, tab2]
+
+    tab0 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: todayIcon
+      }
+    }
+
+    tab1 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: groupIcon
+      }
+    }
+
+    tab2 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-action,
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.action,
+        contents: chartIcon
+      }
+    }
+  }
+}

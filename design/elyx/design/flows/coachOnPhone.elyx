@@ -1,0 +1,168 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachPhoneBeside.elyx" as coachPhoneBeside
+import "design/screens/coachPhoneClients.elyx" as coachPhoneClients
+import "design/screens/coachPhoneMore.elyx" as coachPhoneMore
+import "design/screens/coachPhoneSelect.elyx" as coachPhoneSelect
+import "design/screens/coachPhoneWeek.elyx" as coachPhoneWeek
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "The coach on a phone"
+  }
+
+  about {
+    contents: "The same plan with one hand."
+  }
+}
+
+coachPhoneWeekStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "1. The week"
+    }
+  }
+
+  what {
+    contents: "One row of controls, one row of people."
+  }
+
+  motion {
+    contents: "Motion: the days scroll, the head stays."
+  }
+}
+
+coachPhoneWeekStep = frame : coachPhoneWeek.coachPhoneWeek {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPhoneMoreStep,
+  connections[0].label: "More"
+}
+
+coachPhoneMoreStepNote = frame : note.later {
+  left: 570px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. More"
+    }
+  }
+
+  what {
+    contents: "Everything else, in one sheet."
+  }
+
+  motion {
+    contents: "Motion: the sheet follows the finger, and closes when pulled down."
+  }
+}
+
+coachPhoneMoreStep = frame : coachPhoneMore.coachPhoneMore {
+  left: 570px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPhoneSelectStep,
+  connections[0].label: "Select"
+}
+
+coachPhoneSelectStepNote = frame : note.later {
+  left: 1140px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "3. Tick and act"
+    }
+  }
+
+  what {
+    contents: "The bar takes the place of the tabs."
+  }
+
+  motion {
+    contents: "Motion: the tabs turn into the bar, 240 ms."
+  }
+}
+
+coachPhoneSelectStep = frame : coachPhoneSelect.coachPhoneSelect {
+  left: 1140px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPhoneBesideStep,
+  connections[0].label: "See Mihai"
+}
+
+coachPhoneBesideStepNote = frame : note.later {
+  left: 1710px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "4. Results beside the plan"
+    }
+  }
+
+  what {
+    contents: "The panel is a sheet here."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises from the bottom, 280 ms."
+  }
+}
+
+coachPhoneBesideStep = frame : coachPhoneBeside.coachPhoneBeside {
+  left: 1710px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPhoneClientsStep,
+  connections[0].label: "Clients"
+}
+
+coachPhoneClientsStepNote = frame : note.later {
+  left: 2280px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "5. Clients"
+    }
+  }
+
+  what {
+    contents: "Who needs you, and how far each plan goes."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachPhoneClientsStep = frame : coachPhoneClients.coachPhoneClients {
+  left: 2280px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

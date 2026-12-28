@@ -1,0 +1,433 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "icons/chart.svg" as chartIcon
+import "icons/group.svg" as groupIcon
+import "icons/today.svg" as todayIcon
+
+// Client: what counts is said on top. Two people can share a place. Stopped by the limit comes last.
+export clientRanking = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [title, about, tabsRow, list, tabs]
+
+  title = text {
+    left: 22px,
+    top: 52px,
+    fill: colors.theme.text,
+    contents: "Engine",
+    font-size: typography.fontSize.title-screen,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-screen
+  }
+
+  about = text {
+    left: 22px,
+    top: 92px,
+    fill: colors.theme.text-muted,
+    contents: "Time, less is better. Morning and Evening.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+
+  tabsRow = frame {
+    left: 16px,
+    top: 126px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [v0, v1, v2]
+
+    v0 = frame {
+      width: 116px,
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.surface-raised,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "As written",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    v1 = frame {
+      width: 116px,
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Easier",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    v2 = frame {
+      width: 116px,
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Hardest",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  list = frame {
+    left: 16px,
+    top: 196px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    children: [rank0, rank1, rank2, rank3, rank4, rest]
+
+    rank0 = frame {
+      width: 358px,
+      height: 64px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.card,
+      padding: [0px, 14px],
+      children: [nth, pic, words, score]
+
+      nth = text {
+        width: 22px,
+        fill: colors.theme.text-muted,
+        contents: "1",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-strength
+
+        initial {
+          contents: "A"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: name
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Andrei",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      score = text {
+        fill: colors.theme.text,
+        contents: "15:52",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    rank1 = frame {
+      width: 358px,
+      height: 64px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      fill: colors.theme.card-engine,
+      corner-radius: radius.radius.card,
+      padding: [0px, 14px],
+      children: [nth, pic, words, score]
+
+      nth = text {
+        width: 22px,
+        fill: colors.theme.on-card-muted,
+        contents: "2",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-warm-up
+
+        initial {
+          contents: "Y"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.on-card,
+          contents: "You",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.on-card-muted,
+          contents: "26 s faster",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      score = text {
+        fill: colors.theme.on-card,
+        contents: "16:18",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    rank2 = frame {
+      width: 358px,
+      height: 64px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.card,
+      padding: [0px, 14px],
+      children: [nth, pic, words, score]
+
+      nth = text {
+        width: 22px,
+        fill: colors.theme.text-muted,
+        contents: "2",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-engine
+
+        initial {
+          contents: "E"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: name
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Elena",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      score = text {
+        fill: colors.theme.text,
+        contents: "16:18",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    rank3 = frame {
+      width: 358px,
+      height: 64px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.card,
+      padding: [0px, 14px],
+      children: [nth, pic, words, score]
+
+      nth = text {
+        width: 22px,
+        fill: colors.theme.text-muted,
+        contents: "4",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-warm-up
+
+        initial {
+          contents: "D"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Dan",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "Evening",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      score = text {
+        fill: colors.theme.text,
+        contents: "17:11",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    rank4 = frame {
+      width: 358px,
+      height: 64px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      corner-radius: radius.radius.card,
+      padding: [0px, 14px],
+      children: [nth, pic, words, score]
+
+      nth = text {
+        width: 22px,
+        fill: colors.theme.text-muted,
+        contents: "5",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-easy
+
+        initial {
+          contents: "S"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Sofia",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "Stopped at 20:00",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      score = text {
+        fill: colors.theme.text,
+        contents: "3 + 10",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    rest = text {
+      fill: colors.theme.text-muted,
+      contents: "Radu and Ion have not done it yet.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  tabs = frame {
+    left: 87px,
+    top: 756px,
+    height: 64px,
+    layout: {stack: {}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.card,
+    padding: 8px,
+    children: [tab0, tab1, tab2]
+
+    tab0 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: todayIcon
+      }
+    }
+
+    tab1 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-action,
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.action,
+        contents: groupIcon
+      }
+    }
+
+    tab2 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: chartIcon
+      }
+    }
+  }
+}

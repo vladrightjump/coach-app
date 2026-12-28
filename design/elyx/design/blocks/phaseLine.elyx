@@ -1,0 +1,46 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// What these weeks are for. Shown only when there is a phase.
+export phaseLine = frame {
+  left: 0px,
+  top: 0px,
+  width: 1216px,
+  height: 36px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.thumb,
+  padding: [0px, 14px],
+  children: [nameSide, toGo]
+
+  nameSide = frame {
+    layout: {stack: {align-items: .baseline, item-gap: 8px}},
+    children: [name, weekWords]
+
+    name = text {
+      fill: colors.theme.text,
+      contents: "Build",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    weekWords = text {
+      fill: colors.theme.text-muted,
+      contents: "Week 2 of 4",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  toGo = text {
+    fill: colors.theme.text-muted,
+    contents: "9 weeks to HYROX Bucharest",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}

@@ -1,0 +1,104 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// Five steps for a result that is a feeling. The words of the chosen one stand below.
+export faces = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {item-gap: 8px}},
+  children: [face0, face1, face2, face3, face4]
+
+  face0 = frame {
+    width: 60px,
+    height: 60px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: opacity(colors.theme.card-paper, 78%),
+    corner-radius: radius.radius.large,
+    children: number
+
+    number = text {
+      fill: colors.theme.on-card,
+      contents: "1",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+
+  face1 = frame {
+    width: 60px,
+    height: 60px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: opacity(colors.theme.card-paper, 78%),
+    corner-radius: radius.radius.large,
+    children: number
+
+    number = text {
+      fill: colors.theme.on-card,
+      contents: "2",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+
+  face2 = frame {
+    width: 60px,
+    height: 60px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: opacity(colors.theme.card-paper, 78%),
+    corner-radius: radius.radius.large,
+    children: number
+
+    number = text {
+      fill: colors.theme.on-card,
+      contents: "3",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+
+  face3 = frame {
+    width: 60px,
+    height: 60px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: colors.theme.on-card,
+    corner-radius: radius.radius.large,
+    children: number
+
+    number = text {
+      fill: colors.theme.card-paper,
+      contents: "4",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+
+  face4 = frame {
+    width: 60px,
+    height: 60px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: opacity(colors.theme.card-paper, 78%),
+    corner-radius: radius.radius.large,
+    children: number
+
+    number = text {
+      fill: colors.theme.on-card,
+      contents: "5",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+}

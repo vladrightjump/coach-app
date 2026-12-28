@@ -1,0 +1,86 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientRecords.elyx" as clientRecords
+import "design/screens/clientScore.elyx" as clientScore
+import "design/screens/clientTeamChat.elyx" as clientTeamChat
+import "design/screens/clientTodayFull.elyx" as clientTodayFull
+import "design/screens/coachClientsReach.elyx" as coachClientsReach
+import "design/screens/coachDayEach.elyx" as coachDayEach
+import "design/screens/coachPhoneMore.elyx" as coachPhoneMore
+import "design/screens/coachSettings.elyx" as coachSettings
+import "design/screens/coachWeek.elyx" as coachWeek
+import "design/screens/coachWeekMenus.elyx" as coachWeekMenus
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "New screens in the dark"
+  }
+
+  about {
+    contents: "The cards keep their colors. Everything around them turns."
+  }
+}
+
+@with-context(appearance="dark")
+coachWeekDark = frame : coachWeek.coachWeek {
+  left: 0px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+coachWeekMenusDark = frame : coachWeekMenus.coachWeekMenus {
+  left: 1340px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+coachSettingsDark = frame : coachSettings.coachSettings {
+  left: 2680px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+coachDayEachDark = frame : coachDayEach.coachDayEach {
+  left: 5100px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+coachClientsReachDark = frame : coachClientsReach.coachClientsReach {
+  left: 6440px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+clientTodayFullDark = frame : clientTodayFull.clientTodayFull {
+  left: 7780px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+clientScoreDark = frame : clientScore.clientScore {
+  left: 8230px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+clientRecordsDark = frame : clientRecords.clientRecords {
+  left: 8680px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+clientTeamChatDark = frame : clientTeamChat.clientTeamChat {
+  left: 9130px,
+  top: 200px
+}
+
+@with-context(appearance="dark")
+coachPhoneMoreDark = frame : coachPhoneMore.coachPhoneMore {
+  left: 9580px,
+  top: 200px
+}

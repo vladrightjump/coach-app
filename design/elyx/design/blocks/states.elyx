@@ -1,0 +1,200 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/clock.svg" as clockIcon
+
+// Empty: says what comes here and offers the first step.
+export empty = frame {
+  left: 0px,
+  top: 0px,
+  width: 300px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+  children: [title, about, action]
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "Nothing yet",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  about = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Write what Mihai does on Tuesday.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  action = frame {
+    height: 44px,
+    layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.choice,
+    padding: [0px, 16px],
+    children: label
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Write the day",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+// Failed: what was loaded before stays on the page.
+export failed = frame {
+  left: 340px,
+  top: 0px,
+  width: 300px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+  children: [title, about, action]
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "This didn't load",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  about = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Check the connection, then try again.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  action = frame {
+    height: 44px,
+    layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.choice,
+    padding: [0px, 16px],
+    children: label
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Try again",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}
+
+// No signal: the results are safe on the phone.
+export offline = frame {
+  left: 680px,
+  top: 0px,
+  width: 358px,
+  height: 52px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  padding: [0px, 16px],
+  children: [words, action]
+
+  words = text {
+    width: 100%,
+    fill: colors.theme.text,
+    contents: "2 results wait for a signal",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  action = text {
+    fill: colors.theme.text,
+    contents: "Send now",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// A day the coach wrote and nobody sees yet.
+export hidden = frame {
+  left: 680px,
+  top: 80px,
+  width: 420px,
+  height: 48px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  padding: [0px, 16px],
+  children: [glyph, words, action]
+
+  glyph = asset {
+    width: 18px,
+    height: 18px,
+    fill: colors.theme.text,
+    contents: clockIcon
+  }
+
+  words = text {
+    width: 100%,
+    fill: colors.theme.text,
+    contents: "They see it on Sunday at 18:00",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  action = text {
+    fill: colors.theme.text,
+    contents: "Show it now",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Says what happened. Undo stays for 8 seconds.
+export toast = frame {
+  left: 680px,
+  top: 160px,
+  width: 320px,
+  height: 56px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.action,
+  corner-radius: radius.radius.control,
+  padding: [0px, 6px, 0px, 18px],
+  children: [words, undoButton]
+
+  words = text {
+    fill: colors.theme.on-action,
+    contents: "Sent to 4 people",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  undoButton = frame {
+    height: 44px,
+    layout: {stack: {align-items: .center}},
+    fill: colors.theme.action-hover,
+    corner-radius: radius.radius.thumb,
+    padding: [0px, 14px],
+    children: label
+
+    label = text {
+      fill: colors.theme.on-action,
+      contents: "Undo",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

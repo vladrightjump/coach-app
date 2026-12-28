@@ -1,0 +1,306 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/stepper.elyx" as stepper
+import "design/controls/switch.elyx" as switch
+import "icons/left.svg" as leftIcon
+
+// Client: you. Best lifts drive every percentage the coach writes.
+export clientYou = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, page, actions],
+
+  topBar = frame {
+    left: 20px,
+    top: 48px,
+    width: 350px,
+    height: 44px,
+    layout: {stack: {align-items: .center}},
+    children: backButton,
+
+    backButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      children: glyph,
+
+      glyph = asset {
+        width: 24px,
+        height: 24px,
+        fill: colors.theme.text,
+        contents: leftIcon
+      }
+    }
+  }
+
+  page = frame {
+    left: 0px,
+    top: 104px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-4}},
+    padding: [0px, 20px],
+    children: [heading, best, lifts, settings],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, email],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+
+      email = text {
+        fill: colors.theme.text-muted,
+        contents: "mihai@example.com",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    best = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [heading, why],
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, units],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Your best lifts",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        units = frame {
+          width: 118px,
+          height: 48px,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          fill: colors.theme.surface,
+          corner-radius: radius.radius.control,
+          padding: 4px,
+          children: [kilo, pound],
+
+          kilo = frame {
+            width: 54px,
+            height: 40px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.theme.surface-raised,
+            shadow: {
+              drop-shadow: {
+                color: #0c0c0d14,
+                offset: point(0px, 2px),
+                blur-radius: 8px,
+                spread: 0px
+              }
+            },
+            corner-radius: radius.radius.thumb,
+            children: label,
+
+            label = text {
+              fill: colors.theme.text,
+              contents: "kg",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          pound = frame {
+            width: 54px,
+            height: 40px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            corner-radius: radius.radius.thumb,
+            children: label,
+
+            label = text {
+              fill: colors.theme.text,
+              contents: "lb",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+      }
+
+      why = text {
+        fill: colors.theme.text-muted,
+        contents: "Ana’s percentages use these.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    lifts = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.card,
+      padding: [4px, 8px, 4px, 20px],
+      children: [squat, deadlift, press],
+
+      squat = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.on-card,
+          contents: "Back squat",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.onCard {
+          middle {
+            value {
+              contents: "100"
+            }
+          }
+        }
+      }
+
+      deadlift = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.on-card,
+          contents: "Deadlift",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.onCard {
+          middle {
+            value {
+              contents: "130"
+            }
+          }
+        }
+      }
+
+      press = frame {
+        width: 100%,
+        height: 60px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, amount],
+
+        caption = text {
+          fill: colors.theme.on-card,
+          contents: "Shoulder press",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        amount = frame : stepper.onCard {
+          middle {
+            value {
+              contents: "57.5"
+            }
+          }
+        }
+      }
+    }
+
+    settings = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      children: [reminders, cheers, hidden],
+
+      reminders = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, control],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Remind me on training days",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        control = frame : switch.switchOn {}
+      }
+
+      cheers = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, control],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Tell me when someone cheers",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        control = frame : switch.switchOn {}
+      }
+
+      hidden = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [caption, control],
+
+        caption = text {
+          fill: colors.theme.text,
+          contents: "Hide my results from the group",
+          font-size: typography.fontSize.body,
+          font-family: "Onest"
+        }
+
+        control = frame : switch.switchOff {}
+      }
+    }
+  }
+
+  actions = frame {
+    left: 0px,
+    top: 700px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+    padding: [0px, 20px],
+    children: [signOutButton, stopButton],
+
+    signOutButton = frame : button.quiet {
+      width: 100%,
+
+      label {
+        contents: "Sign out"
+      }
+    }
+
+    stopButton = frame : button.danger {
+      width: 100%
+    }
+  }
+}
