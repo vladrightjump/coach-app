@@ -219,7 +219,8 @@ export function usePeople(ws: string) {
           .order('created_at'),
       ]);
       const members = must(people) as Person[];
-      return { members, clients: members.filter((p) => p.role === 'client'), coaches: members.filter((p) => p.role === 'coach').sort((a, b) => a.joined_at.localeCompare(b.joined_at)), invites: must(invites) as Invite[] };
+      const links = must(invites) as Invite[];
+      return { members, clients: members.filter((p) => p.role === 'client'), coaches: members.filter((p) => p.role === 'coach').sort((a, b) => a.joined_at.localeCompare(b.joined_at)), invites: links.filter((i) => i.role === 'client'), coachInvites: links.filter((i) => i.role === 'coach') };
     },
   });
 }

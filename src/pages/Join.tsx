@@ -93,7 +93,7 @@ export function Join() {
     <main className="gate">
       <div>
         <h1>Hi {person}</h1>
-        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'client' && ' Your coach will see your workouts, results and notes. The group sees your scores, such as times and rounds, unless you hide them.'}</p>
+        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'coach' && " You'll see every client with their results, messages and notes, and you can write their plans."}{role === 'client' && ' Your coach will see your workouts, results and notes. The group sees your scores, such as times and rounds, unless you hide them.'}</p>
       </div>
       {session ? (
         <>

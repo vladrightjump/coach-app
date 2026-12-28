@@ -1,6 +1,7 @@
 /* What the weeks are for. In a week and in a month the line stands on the columns of the days it covers. */
 .phase-line > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); min-width: 0; font-size: 15px; line-height: 1.4 } .phase-line b, .own-phase b { font-weight: 600; overflow-wrap: anywhere } .phase-line .muted { overflow-wrap: anywhere } .phase-line b + .muted { margin-left: 4px }
 .focus { font-size: 13px; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere }
+.day-focus { display: block; overflow-wrap: anywhere }
 .month-week > .phase-line { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid } .month-week:has(> .phase-line) > div:first-child { grid-row: span 2 } .month-week > .phase-line > p { flex-wrap: nowrap; justify-content: start; gap: 6px; padding: 3px 10px; border-radius: var(--radius-check); background: var(--surface); font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden } .month-week > .phase-line > p > span { overflow: hidden; text-overflow: ellipsis }
 .week-load { display: grid; justify-items: start; gap: 4px; width: 100% } .week-load .load-bar { width: 56px }
 .load-line .load-bar { display: inline-flex; width: 72px; margin-right: var(--space-2); vertical-align: middle } .load-line .load-bar > span { flex: 1 }

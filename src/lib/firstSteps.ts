@@ -10,5 +10,5 @@ export function stepsOf({ written, invites, clients }: { written: boolean; invit
 export function useFirstSteps(ws: string, enabled = true): FirstSteps | undefined {
   const people = usePeople(ws);
   const plan = useHasPlan(ws, enabled);
-  return people.data && plan.data !== undefined ? stepsOf({ written: plan.data, invites: people.data.invites.filter((i) => i.role === 'client').length, clients: people.data.clients.length }) : undefined;
+  return people.data && plan.data !== undefined ? stepsOf({ written: plan.data, invites: people.data.invites.length, clients: people.data.clients.length }) : undefined;
 }
