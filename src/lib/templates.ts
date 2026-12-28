@@ -6,7 +6,7 @@ import type { Exercise } from './types.ts';
 import { titleOf } from './workout.ts';
 
 export type TemplateKind = 'section' | 'day' | 'week';
-export type Template = { id: string; kind: TemplateKind; name: string; /** In days. */ length: number; parts: Loose[] };
+export type Template = { id: string; kind: TemplateKind; name: string; /** In days. */ length: number; parts: Loose[]; tags: string[] };
 export const KIND_NAMES: Record<TemplateKind, string> = { section: 'Sections', day: 'Days', week: 'Weeks' };
 
 /** What a few sections are together: one section, a day, or a week. */
@@ -29,7 +29,7 @@ export function goneFrom({ parts }: Pick<Template, 'parts'>, library: Pick<Exerc
 export function findTemplates(all: Template[], text: string): Template[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   return all.filter((t) => {
-    const all = `${t.name} ${t.parts.flatMap((p) => [titleOf(p), ...p.items.map((i) => i.name)]).join(' ')}`.toLowerCase();
+    const all = `${t.name} ${t.tags.join(' ')} ${t.parts.flatMap((p) => [titleOf(p), ...p.items.map((i) => i.name)]).join(' ')}`.toLowerCase();
     return words.every((w) => all.includes(w));
   });
 }
@@ -40,7 +40,7 @@ export function useTemplates(ws: string, enabled = true) {
     queryKey: keyOf(ws),
     enabled,
     staleTime: 30_000,
-    queryFn: async () => must(await supabase.from('templates').select('id, kind, name, length, parts').eq('workspace_id', ws).is('archived_at', null).in('kind', ['section', 'day', 'week']).order('name')) as Template[],
+    queryFn: async () => must(await supabase.from('templates').select('id, kind, name, length, parts, tags').eq('workspace_id', ws).is('archived_at', null).in('kind', ['section', 'day', 'week']).order('name')) as Template[],
   });
 }
 export function useTemplateActions(ws: string) {
@@ -49,10 +49,10 @@ export function useTemplateActions(ws: string) {
   /** Under a name that is taken, it takes the place of the old one. Plans made from that stay as they are. */
   const save = useMutation({
     mutationFn: async ({ replace, ...row }: Omit<Template, 'length'> & { replace: boolean }) => {
-      const { id, kind, name, parts } = row;
+      const { id, kind, name, parts, tags } = row;
       const length = lengthOf(kind, parts);
-      if (replace) must(await supabase.from('templates').update({ parts, length }).eq('id', id).select('id').single());
-      else must(await supabase.from('templates').insert({ id, workspace_id: ws, kind, name, length, parts }).select('id').single());
+      if (replace) must(await supabase.from('templates').update({ parts, length, tags }).eq('id', id).select('id').single());
+      else must(await supabase.from('templates').insert({ id, workspace_id: ws, kind, name, length, parts, tags }).select('id').single());
     },
     onSettled: refresh,
   });

@@ -6,14 +6,14 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-${name}.png` });
 };
 
-test('a coach makes a new password link for a client', async ({ page }) => {
+test('a coach makes a new password link for a client', async ({ page, baseURL }) => {
   await serve(page, 'coach');
   await signIn(page, '/clients/user-2');
   await page.getByRole('button', { name: 'New password link' }).scrollIntoViewIfNeeded();
   await shot(page, 'password-account');
   await page.getByRole('button', { name: 'New password link' }).click();
   await page.getByRole('button', { name: 'Make a link' }).click();
-  await expect(page.getByTestId('invite-link')).toHaveText(`http://localhost:4173/reset/${'b'.repeat(64)}`);
+  await expect(page.getByTestId('invite-link')).toHaveText(`${baseURL}/reset/${'b'.repeat(64)}`);
   await shot(page, 'password-link');
 });
 

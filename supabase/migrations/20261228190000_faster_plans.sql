@@ -29,13 +29,15 @@ create table public.templates (
   -- In days.
   length integer not null default 1 check (length between 1 and 400),
   parts jsonb not null check (jsonb_typeof(parts) = 'array' and jsonb_array_length(parts) between 1 and 2000 and pg_column_size(parts) <= 2000000),
+  -- Words the coach picked to find it again, such as Strength or HYROX.
+  tags text[] not null default '{}' check (cardinality(tags) <= 10 and char_length(array_to_string(tags, '', '')) <= 300),
   archived_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index templates_workspace on public.templates (workspace_id);
 alter table public.templates enable row level security;
 revoke all on public.templates from anon, authenticated;
-grant select, insert (id, workspace_id, kind, name, length, parts), update (name, length, parts, archived_at) on public.templates to authenticated;
+grant select, insert (id, workspace_id, kind, name, length, parts, tags), update (name, length, parts, tags, archived_at) on public.templates to authenticated;
 create policy "coaches read templates" on public.templates
   for select to authenticated using (private.is_coach(workspace_id));
 create policy "coaches save templates" on public.templates

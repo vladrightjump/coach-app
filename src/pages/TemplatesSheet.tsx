@@ -78,7 +78,7 @@ function SaveForm({ parts, kind, start }: { parts: Loose[]; kind: TemplateKind; 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!said) return;
-    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); } });
+    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, tags: old?.tags ?? [], name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); } });
   }
   return (
     <form className="stack" onSubmit={submit}>

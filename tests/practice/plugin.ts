@@ -84,7 +84,7 @@ function fill(state: State) {
   }
   // Two templates made from the plan above.
   const written = state.workout_parts.filter((p) => String(p.day) >= monday && String(p.day) <= addDays(monday, 4)) as unknown as Part[];
-  const template = (kind: string, name: string, length: number, parts: Part[]) => state.templates.push({ id: `t${n++}`, workspace_id: 'ws-1', kind, name, length, parts: loosen(parts, parts[0]!.day), archived_at: null });
+  const template = (kind: string, name: string, length: number, parts: Part[]) => state.templates.push({ id: `t${n++}`, workspace_id: 'ws-1', kind, name, length, parts: loosen(parts, parts[0]!.day), tags: [], archived_at: null });
   template('week', 'Base week', 7, written);
   template('section', 'Bench day', 1, written.filter((p) => p.day === addDays(monday, 2) && p.kind === 'strength'));
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));

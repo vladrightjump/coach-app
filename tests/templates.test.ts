@@ -33,7 +33,7 @@ describe('copies', () => {
     expect([kindOf(week.slice(0, 1)), lengthOf('section', week.slice(0, 1))]).toEqual(['section', 1]);
   });
   it('are described, found, and say which exercises are gone', () => {
-    const template: Template = { id: 't', kind: 'week', name: 'Base', length: 7, parts: week };
+    const template: Template = { id: 't', kind: 'week', name: 'Base', length: 7, tags: [], parts: week };
     expect(aboutOf(template)).toBe('3 sections on 2 days');
     expect(findTemplates([template], 'squat base')).toHaveLength(1);
     expect(findTemplates([template], 'bench')).toHaveLength(0);
