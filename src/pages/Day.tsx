@@ -21,7 +21,8 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate, TemplatesSheet } from './TemplatesSheet.tsx';
-import { MINUTES, MOST_ITEMS, Section, SectionSheet, type Change } from './Section.tsx';
+import { MOST_ITEMS, Section } from './Section.tsx';
+import { MINUTES, SectionSheet, type Change } from './section/Settings.tsx';
 import { useMember } from './Shell.tsx';
 
 /** One day on one page, with what the client sees next to it. */
