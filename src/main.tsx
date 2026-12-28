@@ -2,6 +2,7 @@ import '@fontsource-variable/onest';
 import './tokens.css';
 import './app.css';
 import './ui/parts.css';
+import './pages/templates.css';
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterProvider } from '@tanstack/react-router';
@@ -23,6 +24,7 @@ import { Privacy } from './pages/Privacy.tsx';
 import { Progress } from './pages/Results.tsx';
 import { Reset } from './pages/Reset.tsx';
 import { Shell, useMember } from './pages/Shell.tsx';
+import { Templates } from './pages/Templates.tsx';
 import { Today } from './pages/Today.tsx';
 import { You } from './pages/You.tsx';
 import { ToastProvider } from './ui/Toast.tsx';
@@ -43,13 +45,10 @@ const privacy = createRoute({ getParentRoute: () => root, path: '/privacy', comp
 const reset = createRoute({ getParentRoute: () => root, path: '/reset/$token', component: Reset });
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: Shell });
 const home = createRoute({ getParentRoute: () => shell, path: '/', component: Home });
-const exercises = createRoute({
-  getParentRoute: () => shell,
-  path: '/exercises',
-  component: Exercises,
-  // The open exercise is in the address, so the back button closes it.
-  validateSearch: (search): { open?: string } => (typeof search.open === 'string' ? { open: search.open } : {}),
-});
+// What is open is in the address, so the back button closes it.
+const opened = (search: Record<string, unknown>): { open?: string } => (typeof search.open === 'string' ? { open: search.open } : {});
+const exercises = createRoute({ getParentRoute: () => shell, path: '/exercises', component: Exercises, validateSearch: opened });
+const templates = createRoute({ getParentRoute: () => shell, path: '/templates', component: forCoach(Templates), validateSearch: opened });
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
 const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
@@ -93,7 +92,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string } => (isDay(search.day) ? { day: search.day } : {}),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

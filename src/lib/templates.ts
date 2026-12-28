@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { must } from './data.ts';
 import type { Loose } from './spread.ts';
 import { supabase } from './supabase.ts';
-import type { Exercise } from './types.ts';
+import type { Exercise, SectionKind } from './types.ts';
 import { titleOf } from './workout.ts';
 
 export type TemplateKind = 'section' | 'day' | 'week';
@@ -13,12 +13,18 @@ export const KIND_NAMES: Record<TemplateKind, string> = { section: 'Sections', d
 export const kindOf = (parts: Loose[]): TemplateKind => (parts.length === 1 ? 'section' : parts.every((p) => p.offset === parts[0]!.offset) ? 'day' : 'week');
 export const lengthOf = (kind: TemplateKind, parts: Loose[]) => Math.max(kind === 'week' ? 7 : 1, ...parts.map((p) => p.offset + 1));
 
-/** What is in it: the exercises of a section, the sections of a day, or how much a week has. */
-export function aboutOf({ kind, parts }: Pick<Template, 'kind' | 'parts'>): string {
-  if (kind === 'section') return parts[0]!.items.map((i) => i.name).join(', ') || parts[0]!.note.split('\n')[0]!;
-  if (kind === 'day') return parts.map((p) => titleOf(p)).join(', ');
-  const days = new Set(parts.map((p) => p.offset)).size;
-  return `${parts.length} ${parts.length === 1 ? 'section' : 'sections'} on ${days} ${days === 1 ? 'day' : 'days'}`;
+type Content = Pick<Template, 'kind' | 'parts'>;
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** How much it is: "Day, 3 sections, 65 min". */
+export function sizeOf({ kind, parts }: Content): string {
+  const minutes = parts.reduce((n, p) => n + (p.minutes ?? 0), 0);
+  const much = { section: '', day: count(parts.length, 'section'), week: count(new Set(parts.map((p) => p.offset)).size, 'day') }[kind];
+  return [{ section: 'Section', day: 'Day', week: 'Week' }[kind], much, minutes && `${minutes} min`].filter(Boolean).join(', ');
+}
+/** What is in it, for a list. A single section names its exercises, the rest is told by its size. */
+export function aboutOf({ kind, parts }: Content): string {
+  const inside = kind === 'section' && (parts[0]!.items.map((i) => i.name).join(', ') || parts[0]!.note.split('\n')[0]);
+  return inside ? `Section, ${inside}` : sizeOf({ kind, parts });
 }
 /** Exercises that were deleted from the library since. They still work, but the coach should know. */
 export function goneFrom({ parts }: Pick<Template, 'parts'>, library: Pick<Exercise, 'id'>[]): string[] {
@@ -32,6 +38,22 @@ export function findTemplates(all: Template[], text: string): Template[] {
     const all = `${t.name} ${t.tags.join(' ')} ${t.parts.flatMap((p) => [titleOf(p), ...p.items.map((i) => i.name)]).join(' ')}`.toLowerCase();
     return words.every((w) => all.includes(w));
   });
+}
+
+export type Narrow = { text: string; kind: TemplateKind | null; /** The kind of training of a single section. Days and weeks have several. */ training: SectionKind | null; tag: string | null };
+export const ANY: Narrow = { text: '', kind: null, training: null, tag: null };
+/** Only templates where all of it is true. */
+export const narrow = (all: Template[], { text, kind, training, tag }: Narrow): Template[] =>
+  findTemplates(all, text).filter((t) => (!kind || t.kind === kind) && (!training || (t.kind === 'section' && t.parts[0]!.kind === training)) && (!tag || t.tags.includes(tag)));
+
+/** As many as the database keeps. */
+export const MOST_TAGS = 10;
+export const tagsIn = (all: Template[]): string[] => [...new Set(all.flatMap((t) => t.tags))].sort((a, b) => a.localeCompare(b));
+/** Reads tags between commas. One that is in use keeps its spelling, so "hyrox" and "HYROX" are the same. */
+export function tagsFrom(text: string, known: string[]): string[] {
+  const spelled = new Map(known.map((t) => [t.toLowerCase(), t]));
+  const said = text.split(',').map((t) => t.trim()).filter(Boolean);
+  return [...new Map(said.map((t) => [t.toLowerCase(), spelled.get(t.toLowerCase()) ?? t] as const).toReversed()).values()].toReversed();
 }
 
 const keyOf = (ws: string) => ['templates', ws];
@@ -60,5 +82,10 @@ export function useTemplateActions(ws: string) {
     mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => void must(await supabase.from('templates').update({ archived_at: hidden ? new Date().toISOString() : null }).eq('id', id).select('id').single()),
     onSettled: refresh,
   });
-  return { save, hide };
+  /** The sections stay as they are, and so do plans made from them. */
+  const rename = useMutation({
+    mutationFn: async ({ id, name, tags }: Pick<Template, 'id' | 'name' | 'tags'>) => void must(await supabase.from('templates').update({ name, tags }).eq('id', id).select('id').single()),
+    onSettled: refresh,
+  });
+  return { save, rename, hide };
 }

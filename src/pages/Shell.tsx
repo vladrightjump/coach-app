@@ -12,6 +12,7 @@ import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { inLibrary } from './Library.tsx';
 import { Questions } from './Questions.tsx';
 import { SignIn } from './SignIn.tsx';
 
@@ -83,13 +84,13 @@ function CoachTabs({ path, me }: { path: string; me: Me }) {
   const messages = useMessages(me);
   const { reads } = useReads(me);
   const news = unread(messages.data, reads, me).size;
-  // A day opens from the plan, and a coach's own training from the You tab.
-  const at = path === '/day' ? '/plan' : path === '/today' || path === '/group' ? '/you' : path;
+  // A day opens from the plan, a coach's own training from the You tab, and all parts of the library from one.
+  const at = path === '/day' ? '/plan' : inLibrary(path) ? '/exercises' : path === '/today' || path === '/group' ? '/you' : path;
   return (
     <Tabs path={at} tabs={[
       { to: '/plan', name: 'Plan', icon: 'today' },
       { to: '/clients', name: 'Clients', icon: 'people' },
-      { to: '/exercises', name: 'Exercises', icon: 'weights' },
+      { to: '/exercises', name: 'Library', icon: 'library' },
       { to: '/inbox', name: 'Inbox', icon: 'chat', extra: news > 0 && <span className="number" aria-label={`${news} new`}>{news}</span> },
       { to: '/you', name: 'You', icon: 'person' },
     ]} />

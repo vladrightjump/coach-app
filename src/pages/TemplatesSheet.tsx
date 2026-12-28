@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
+import { useLibrary } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import type { Loose } from '../lib/spread.ts';
-import { aboutOf, findTemplates, goneFrom, KIND_NAMES, kindOf, useTemplateActions, useTemplates, type Template, type TemplateKind } from '../lib/templates.ts';
-import { useLibrary } from '../lib/data.ts';
+import { aboutOf, ANY, goneFrom, KIND_NAMES, kindOf, MOST_TAGS, narrow, tagsFrom, tagsIn, useTemplateActions, useTemplates, type Narrow, type Template, type TemplateKind } from '../lib/templates.ts';
+import { SECTIONS, type Exercise } from '../lib/types.ts';
 import { newId } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -17,42 +18,21 @@ type Props = {
   keep?: { label: string; onKeep: () => void };
   onClose: () => void;
 };
-/** Everything the coach saved to use again. */
+/** The templates over the plan or a day. A tap adds one. */
 export function TemplatesSheet({ kinds, onPick, keep, onClose }: Props) {
   const me = useMember();
-  const toast = useToast();
   const { data, isError, refetch } = useTemplates(me.workspaceId);
   const { data: library } = useLibrary(me.workspaceId);
-  const { hide } = useTemplateActions(me.workspaceId);
-  const [text, setText] = useState('');
+  const [by, setBy] = useState(ANY);
   const all = (data ?? []).filter((t) => kinds.includes(t.kind));
-  const found = findTemplates(all, text);
-  const failed = (e: unknown) => toast({ text: explain(e) });
-  const remove = (t: Template) => hide.mutate({ id: t.id, hidden: true }, { onError: failed, onSuccess: () => toast({ text: `${t.name} deleted`, undo: () => hide.mutate({ id: t.id, hidden: false }, { onError: failed }) }) });
   return (
     <Sheet label="Templates" className="full" onClose={onClose}>
       <SheetHead title="Templates" />
       {isError && !data ? <Failed retry={() => void refetch()} /> : !data ? <Loading /> : (
-        <div className="ready templates">
-          {all.length > 5 && <input type="search" className="in" aria-label="Find a template" placeholder="Name or exercise" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />}
-          {kinds.map((k) => {
-            const some = found.filter((t) => t.kind === k);
-            return some.length > 0 && (
-              <section key={k} aria-label={KIND_NAMES[k]}>
-                {kinds.length > 1 && <h3>{KIND_NAMES[k]}</h3>}
-                {some.map((t) => {
-                  const gone = library ? goneFrom(t, library) : [];
-                  return (
-                    <div key={t.id} className="row">
-                      <button type="button" onClick={() => onPick(t)}><span><b>{t.name}</b><span className="muted detail">{aboutOf(t)}</span>{gone.length > 0 && <span className="muted detail">{gone.join(', ')} {gone.length > 1 ? 'are' : 'is'} no longer in your library</span>}</span><Icon name="plus" size={20} /></button>
-                      <button type="button" className="ic" aria-label={`Delete the template ${t.name}`} onClick={() => remove(t)}><Icon name="trash" size={20} /></button>
-                    </div>
-                  );
-                })}
-              </section>
-            );
-          })}
-          {!found.length && <p className="muted">{all.length ? 'No template has that in it.' : 'Nothing saved yet. Write a section, a day or a week once, save it, and add it again here.'}</p>}
+        <div className="template-sheet">
+          {all.length > 0
+            ? <><TemplateFinder by={by} onChange={setBy} /><TemplateList all={all} library={library} kinds={kinds} by={by} onChange={setBy} onPick={onPick} /></>
+            : <p className="muted">Nothing saved yet. Write a section, a day or a week once, save it, and add it again here.</p>}
           {keep && <button type="button" className="btn quiet wide" onClick={keep.onKeep}><Icon name="plus" size={20} />{keep.label}</button>}
         </div>
       )}
@@ -60,7 +40,77 @@ export function TemplatesSheet({ kinds, onPick, keep, onClose }: Props) {
   );
 }
 
-/** Asks for a name, and keeps the sections under it. */
+type Filter = { by: Narrow; onChange: (by: Narrow) => void };
+export const TemplateFinder = ({ by, onChange }: Filter) => (
+  <div className="template-finder"><Icon name="search" /><input type="search" className="in" aria-label="Find a template" placeholder="Name, exercise or tag" value={by.text} onChange={(e) => onChange({ ...by, text: e.target.value })} autoComplete="off" /></div>
+);
+
+type ListProps = Filter & {
+  all: Template[];
+  /** Left out while it loads. Then nothing is said about exercises that are gone. */
+  library: Exercise[] | undefined;
+  kinds?: TemplateKind[];
+  /** The one that is open beside the list. Left out where a tap adds the template. */
+  openId?: string;
+  onPick: (template: Template) => void;
+};
+const KINDS = Object.keys(KIND_NAMES) as TemplateKind[];
+/** The chips and the rows, the same in the library and over a plan. */
+export function TemplateList({ all, library, kinds = KINDS, by, onChange, openId, onPick }: ListProps) {
+  const found = narrow(all, by);
+  const trainings = SECTIONS.filter((s) => all.some((t) => t.kind === 'section' && t.parts[0]!.kind === s.id));
+  return (
+    <div className="template-list">
+      <div className="chips" role="group" aria-label="Show">
+        <button type="button" className="chip" aria-pressed={!by.kind && !by.training && !by.tag} onClick={() => onChange({ ...ANY, text: by.text })}>All</button>
+        {KINDS.filter((k) => kinds.includes(k)).map((k) => <button key={k} type="button" className="chip" aria-pressed={by.kind === k} onClick={() => onChange({ ...by, kind: by.kind === k ? null : k, training: k === 'section' ? by.training : null })}>{KIND_NAMES[k]}</button>)}
+        {trainings.map((s) => <button key={s.id} type="button" className="chip" aria-pressed={by.training === s.id} onClick={() => onChange({ ...by, kind: by.kind === 'section' ? 'section' : null, training: by.training === s.id ? null : s.id })}><i className={s.id} />{s.name}</button>)}
+        {tagsIn(all).map((tag) => <button key={`#${tag}`} type="button" className="chip" aria-pressed={by.tag === tag} onClick={() => onChange({ ...by, tag: by.tag === tag ? null : tag })}>{tag}</button>)}
+      </div>
+      <p className="hide" role="status">{found.length === 1 ? '1 template' : `${found.length} templates`}</p>
+      <div className="rows">
+        {found.map((t) => (
+          <button key={t.id} type="button" className="row template-row" aria-current={t.id === openId} onClick={() => onPick(t)}>
+            <Colors template={t} />
+            <span><b>{t.name}</b><span className="muted detail about">{aboutOf(t)}</span>{library && <Gone names={goneFrom(t, library)} />}</span>
+            {t.tags.length > 0 && <span className="muted detail tags">{t.tags.join(', ')}</span>}
+          </button>
+        ))}
+      </div>
+      {!found.length && (
+        <div className="empty">
+          <h3>No template fits</h3>
+          <button type="button" className="btn quiet" onClick={() => onChange(ANY)}>Show all templates</button>
+        </div>
+      )}
+    </div>
+  );
+}
+/** One thin mark for each kind of training in it. The row says in words what it has. */
+function Colors({ template }: { template: Template }) {
+  const kinds = new Set(template.parts.map((p) => p.kind));
+  const shown = SECTIONS.filter((s) => kinds.has(s.id));
+  return <span className="colors" aria-hidden="true" title={shown.map((s) => s.name).join(', ')}>{shown.map((s) => <i key={s.id} className={s.id} />)}</span>;
+}
+export const Gone = ({ names }: { names: string[] }) => (names.length ? <span className="detail gone">{names.join(', ')} {names.length > 1 ? 'are' : 'is'} no longer in your library</span> : null);
+
+/** Tags as words between commas, with the ones in use to tap. */
+export function TagsField({ text, known, onChange }: { text: string; known: string[]; onChange: (text: string) => void }) {
+  const tags = tagsFrom(text, known);
+  return (
+    <>
+      <label className="field">Tags<input className="in" value={text} onChange={(e) => onChange(e.target.value)} placeholder="HYROX, strength" maxLength={300} autoComplete="off" aria-describedby="tags-hint" /></label>
+      <p id="tags-hint" className="muted detail">{tags.length > MOST_TAGS ? `Up to ${MOST_TAGS} tags fit. Take ${tags.length - MOST_TAGS} away.` : 'You can leave this empty. Put a comma between two tags.'}</p>
+      {known.length > 0 && (
+        <div className="wrap" role="group" aria-label="Tags you use">
+          {known.map((tag) => <button key={tag} type="button" className="chip" aria-pressed={tags.includes(tag)} onClick={() => onChange((tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag]).join(', '))}>{tag}</button>)}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Asks for a name and tags, and keeps the sections under them. */
 export function SaveTemplate({ parts, kind = kindOf(parts), name, onClose }: { parts: Loose[]; kind?: TemplateKind; name: string; onClose: () => void }) {
   const title = `Save the ${kind} as a template`;
   return <Sheet label={title} onClose={onClose}><SheetHead title={title} /><SaveForm parts={parts} kind={kind} start={name} /></Sheet>;
@@ -72,21 +122,27 @@ function SaveForm({ parts, kind, start }: { parts: Loose[]; kind: TemplateKind; 
   const { data = [] } = useTemplates(me.workspaceId);
   const { save } = useTemplateActions(me.workspaceId);
   const [name, setName] = useState(start);
+  /** Null until the coach touches the tags, so a template that is replaced keeps its own. */
+  const [typed, setTyped] = useState<string | null>(null);
   const [id] = useState(newId);
   const said = name.trim();
   const old = data.find((t) => t.kind === kind && t.name.toLowerCase() === said.toLowerCase());
+  const known = tagsIn(data);
+  const text = typed ?? old?.tags.join(', ') ?? '';
+  const tags = tagsFrom(text, known);
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!said) return;
-    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, tags: old?.tags ?? [], name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); } });
+    save.mutate({ id: old?.id ?? id, replace: Boolean(old), kind, tags, name: said, parts }, { onSuccess: () => { toast({ text: `${said} is saved in your templates` }); close(); } });
   }
   return (
     <form className="stack" onSubmit={submit}>
       <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} maxLength={80} autoComplete="off" autoFocus /></label>
       <p className="muted detail">{aboutOf({ kind, parts })}</p>
       {old && <p className="detail">You have one with this name. This takes its place, and plans made from it stay as they are.</p>}
+      <TagsField text={text} known={known} onChange={setTyped} />
       {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
-      <button type="submit" className="btn wide tall" disabled={!said || save.isPending}>{old ? 'Replace the template' : 'Save the template'}</button>
+      <button type="submit" className="btn wide tall" disabled={!said || tags.length > MOST_TAGS || save.isPending}>{old ? 'Replace the template' : 'Save the template'}</button>
     </form>
   );
 }

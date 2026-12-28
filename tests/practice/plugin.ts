@@ -82,11 +82,17 @@ function fill(state: State) {
       state.part_logs.push({ ...log, part_id: one.id, seconds: null, rounds: null, reps: null }, { ...log, part_id: all.id, seconds: whole, rounds: null, reps: null });
     }
   }
-  // Two templates made from the plan above.
+  // Templates made from the plan above. One has an exercise that was deleted since.
   const written = state.workout_parts.filter((p) => String(p.day) >= monday && String(p.day) <= addDays(monday, 4)) as unknown as Part[];
-  const template = (kind: string, name: string, length: number, parts: Part[]) => state.templates.push({ id: `t${n++}`, workspace_id: 'ws-1', kind, name, length, parts: loosen(parts, parts[0]!.day), tags: [], archived_at: null });
-  template('week', 'Base week', 7, written);
-  template('section', 'Bench day', 1, written.filter((p) => p.day === addDays(monday, 2) && p.kind === 'strength'));
+  const on = (day: number, ...kinds: string[]) => written.filter((p) => p.day === addDays(monday, day) && (!kinds.length || kinds.includes(p.kind)));
+  const template = (kind: string, name: string, parts: Part[], tags: string[] = []) => state.templates.push({ id: `t${n++}`, workspace_id: 'ws-1', kind, name, length: kind === 'week' ? 7 : 1, parts: loosen(parts, parts[0]!.day), tags, archived_at: null });
+  template('week', 'Base week', written, ['HYROX', 'Base']);
+  template('day', 'Strength, Monday', on(0, 'warm_up', 'strength', 'engine'), ['Base']);
+  template('section', 'Bench day', on(2, 'strength'), ['Base']);
+  template('section', 'Compromised run', on(0, 'engine'), ['HYROX']);
+  template('section', 'Row and glutes', on(0, 'warm_up'), ['HYROX']);
+  template('section', 'Three easy rounds', on(2, 'warm_up'));
+  template('section', 'Long cooldown', on(0, 'cooldown').map((p) => ({ ...p, items: [...p.items, { ...p.items[1]!, id: 'gone', exercise_id: 'gone', name: 'Sleeping Pigeon' }] })));
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
 }

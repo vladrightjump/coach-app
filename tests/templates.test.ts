@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loosen, spread } from '../src/lib/spread.ts';
-import { aboutOf, findTemplates, goneFrom, kindOf, lengthOf, type Template } from '../src/lib/templates.ts';
+import { aboutOf, ANY, findTemplates, goneFrom, kindOf, lengthOf, narrow, sizeOf, tagsFrom, tagsIn, type Template } from '../src/lib/templates.ts';
 import type { PartDraft } from '../src/lib/workout.ts';
 
 const squat = { id: 'i1', exercise_id: 'e1', name: 'Back Squat', sets: 3, reps: '5', pct: 80, kg: null, rest: null };
@@ -34,11 +34,38 @@ describe('copies', () => {
   });
   it('are described, found, and say which exercises are gone', () => {
     const template: Template = { id: 't', kind: 'week', name: 'Base', length: 7, tags: [], parts: week };
-    expect(aboutOf(template)).toBe('3 sections on 2 days');
+    expect(aboutOf(template)).toBe('Week, 2 days, 60 min');
+    expect(aboutOf({ kind: 'day', parts: week.slice(0, 2) })).toBe('Day, 2 sections, 40 min');
+    expect(aboutOf({ kind: 'section', parts: week.slice(0, 1) })).toBe('Section, Back Squat');
+    expect(sizeOf({ kind: 'section', parts: week.slice(0, 1) })).toBe('Section, 20 min');
+    expect(sizeOf({ kind: 'section', parts: [{ ...week[0]!, minutes: null }] })).toBe('Section');
     expect(findTemplates([template], 'squat base')).toHaveLength(1);
     expect(findTemplates([template], 'bench')).toHaveLength(0);
     expect(goneFrom(template, [])).toEqual(['Back Squat']);
     expect(goneFrom(template, [{ id: 'e1' }])).toEqual([]);
+  });
+});
+
+describe('finding templates', () => {
+  const one = (id: string, kind: Template['kind'], part: PartDraft['kind'], tags: string[]): Template => ({ id, kind, name: id, length: 1, tags, parts: loosen([draft('2026-12-28', 1, 'One', { kind: part })], '2026-12-28') });
+  const all = [one('warm', 'section', 'warm_up', ['HYROX']), one('warm too', 'section', 'warm_up', []), one('squats', 'section', 'strength', ['HYROX']), one('monday', 'day', 'warm_up', ['HYROX', 'Base'])];
+  const ids = (by: Partial<typeof ANY>) => narrow(all, { ...ANY, ...by }).map((t) => t.id);
+
+  it('by the kind of training and a tag shows only sections with both', () => {
+    expect(ids({ training: 'warm_up', tag: 'HYROX' })).toEqual(['warm']);
+  });
+  it('works with one filter, with none, and with words', () => {
+    expect(ids({})).toHaveLength(4);
+    expect(ids({ kind: 'day' })).toEqual(['monday']);
+    expect(ids({ training: 'warm_up' })).toEqual(['warm', 'warm too']);
+    expect(ids({ tag: 'HYROX', text: 'warm' })).toEqual(['warm']);
+  });
+  it('offers the tags in use once each, in order', () => {
+    expect(tagsIn(all)).toEqual(['Base', 'HYROX']);
+  });
+  it('reads tags between commas, once each, and written like the ones in use', () => {
+    expect(tagsFrom(' hyrox, Legs ,, legs,Heavy day ', ['HYROX'])).toEqual(['HYROX', 'Legs', 'Heavy day']);
+    expect(tagsFrom(' , ', [])).toEqual([]);
   });
 });
 
