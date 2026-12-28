@@ -134,7 +134,7 @@ function Days({ program }: { program: FullProgram }) {
       </div>
       {phone && !ticking && <ProgramWeek day={day} length={length} onPick={go} />}
       {note && <div className="program-note"><p className="detail"><Icon name="person" size={18} />{note}</p>{!personal && <button type="button" className="see" onClick={() => setOpen('again')}>Save as a new one</button>}</div>}
-      {load !== null && <LoadLine load={load} before={totalOf(loadsOn(parts.filter((p) => before.includes(p.day)), before))} />}
+      {load !== null && <LoadLine aim={null} load={load} before={totalOf(loadsOn(parts.filter((p) => before.includes(p.day)), before))} />}
       <Week day={search.day && dateOf(day)} days={days} parts={shown} loading={false} loads={loads} view={view} pasting={change.isPending} onDrop={drop}
         onPaste={copied && !ticks.on ? (d) => void add(copied.sections, numberOf(d), `${many(copied.sections.length, 'section')} pasted`).catch(failed) : undefined}
         empty={(

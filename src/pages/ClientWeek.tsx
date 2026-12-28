@@ -1,16 +1,19 @@
 import { dayNumber, shortWeekday, today, weekday } from '../lib/days.ts';
 import { formatLine, markOf } from '../lib/format.ts';
+import type { PhaseOf } from '../lib/phases.ts';
 import type { Unit } from '../lib/units.ts';
 import { letterOf, prescription, timeAndEffort, titleOf, type Part } from '../lib/workout.ts';
 import { Mark } from '../ui/Mark.tsx';
 import { Marks } from '../ui/Marks.tsx';
 import { Went } from '../ui/Went.tsx';
+import { Focus } from './plan/PhaseLine.tsx';
 import './client-week.css';
 
 type Props = {
   days: string[];
   /** Only what is planned for this person. */
   parts: Part[];
+  phaseOf: PhaseOf;
   best: Map<string, number>;
   body: number | null | undefined;
   unit: Unit;
@@ -22,7 +25,7 @@ type Props = {
 };
 
 /** The own week on a laptop, seven days next to each other. Only to read and to log. */
-export function ClientWeek({ days, parts, best, body, unit, hidden, resultOf, isDone, onOpen }: Props) {
+export function ClientWeek({ days, parts, phaseOf, best, body, unit, hidden, resultOf, isDone, onOpen }: Props) {
   return (
     <div className="own-week">
       {days.map((d) => {
@@ -30,6 +33,7 @@ export function ClientWeek({ days, parts, best, body, unit, hidden, resultOf, is
         return (
           <section key={d} aria-label={weekday(d)}>
             <h2 aria-current={d === today() ? 'date' : undefined}><span>{shortWeekday(d)}</span><span>{dayNumber(d)}</span></h2>
+            <Focus day={d} days={days} phaseOf={phaseOf} />
             {on.map((p, n) => {
               return (
                 <button key={p.id} type="button" className={`card part ${p.kind}`} aria-haspopup="dialog" onClick={() => onOpen(p.id)}>

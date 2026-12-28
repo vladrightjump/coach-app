@@ -10,6 +10,8 @@ import { loadsOn, totalOf } from '../lib/load.ts';
 import { wentOf } from '../lib/result.ts';
 import { useStarts } from '../lib/programHooks.ts';
 import { dayOf } from '../lib/programs.ts';
+import { usePhases } from '../lib/phaseHooks.ts';
+import { aimOf, lengthOf, phaseOn } from '../lib/phases.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
@@ -30,9 +32,11 @@ import { setCopied, useCopied } from './plan/copied.ts';
 import type { CardView } from './plan/PartCard.tsx';
 import { People } from './plan/People.tsx';
 import './plan/plan.css';
+import { PhaseLine } from './plan/PhaseLine.tsx';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
 import { Week } from './plan/Week.tsx';
 import { NEW, ProgramForm } from './ProgramForm.tsx';
+import { PhaseSheet } from './PhaseSheet.tsx';
 import { PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { countOf, focusSoon, SelectionBar, useTicks } from './Selection.tsx';
 import { SendSheet } from './SendSheet.tsx';
@@ -73,7 +77,6 @@ export function Plan() {
   const layers = useLayers();
   const results = !month && layers.shows('results');
   const went = useWent(me.userId, me.workspaceId, { user: who, from: shown[0]!, to: shown.at(-1)! }, { enabled: results && people.isSuccess && teams.isSuccess, sets: who !== null });
-  const [beside, setBeside] = useState(false);
   const ticks = useTicks();
   const copied = useCopied(me.workspaceId);
   /** What each copy saves, kept until it worked, so trying again never makes a second one. */
@@ -81,7 +84,7 @@ export function Plan() {
   /** The second tap of a double tap comes before the page is drawn again, so the state alone is too late. */
   const busy = useRef(false);
   const [placing, setPlacing] = useState(false);
-  const [open, setOpen] = useState<'templates' | 'keep' | 'program' | 'when' | null>(null);
+  const [open, setOpen] = useState<'templates' | 'keep' | 'program' | 'when' | 'phase' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
   const failed = (e: unknown) => toast({ text: explain(e) });
@@ -91,9 +94,13 @@ export function Plan() {
   const parts = (week.data ?? []).filter((p) => mine(p));
   const last = (before.data ?? []).filter((p) => isTarget(p) && !p.own_day);
   const loads = loadsOn(parts, days);
-  const load = month || !layers.shows('load') ? null : totalOf(loads);
+  const load = totalOf(loads);
   const loadBefore = totalOf(loadsOn((before.data ?? []).filter((p) => mine(p, ownBefore.data)), days.map((d) => addDays(d, -7))));
   const target = { user_id: who, team_id: teamId };
+  const phases = usePhases(me);
+  const phaseOf = (d: string) => phaseOn(phases.data ?? [], target, d, teams.data);
+  const phase = phaseOf(day);
+  const aim = aimOf(days, phaseOf);
   const own7 = parts.filter(isTarget);
   const chosen = parts.filter((p) => ticks.on?.has(p.id));
   // The boxes of a month are always there, so ticking starts with the first one.
@@ -142,7 +149,7 @@ export function Plan() {
   }
   const onPaste = copied && !ticking ? (d: string) => void place(copied, copied.sections, d, `${many(copied.sections.length, 'section')} pasted`) : undefined;
   const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7)), days[0]!, 'Last week is copied'));
-  const loadLine = load !== null && <LoadLine load={load} before={loadBefore} />;
+  const loadLine = !month && layers.shows('load') && (load !== null || aim) && <LoadLine load={load} before={loadBefore} aim={aim} />;
   const onAdd = () => setOpen('templates');
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;
   const empty = (
@@ -159,10 +166,11 @@ export function Plan() {
     <>
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
         actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onProgram: !month && own7.length > 0 && (() => setOpen('program')), onCopyLast,
-          onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)) }}
+          onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)),
+          onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person' }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
-        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: beside, onFlip: () => setBeside(!beside) }} />
+        load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: Boolean(search.beside), onFlip: () => go({ beside: search.beside ? undefined : 'results' }) }} />
       <div className="beside">
         <div>
           <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
@@ -170,10 +178,10 @@ export function Plan() {
           {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
           {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
           {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
-            : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={placing} />)
-            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
+            : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} />)
+            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={<PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
         </div>
-        {beside && <Beside day={day} month={month} person={person} team={team} onClose={() => setBeside(false)} />}
+        {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
@@ -181,6 +189,7 @@ export function Plan() {
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(own7, days[0]!)} name="" onClose={() => setOpen(null)} />}
       {open === 'program' && <ProgramForm title="Make a program" button="Make the program" start={NEW} parts={loosen(own7, days[0]!)} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setOpen(null)} />}
       {open === 'when' && <PublishSheet to={target} name={(person ?? team)?.name} onClose={() => setOpen(null)} />}
+      {open === 'phase' && <PhaseSheet to={target} name={(person ?? team)?.name} day={day} onClose={() => setOpen(null)} />}
       {adding && (
         <SendSheet verb="Add" what={adding.name} sections={adding.parts} first={adding.kind === 'week' ? days[0]! : day} to={[target]} choices={choices}
           onSent={(text, back) => toast({ text, undo: undo(back.hide!) })} onClose={() => setAdding(null)} />

@@ -200,8 +200,35 @@ test('nothing is guessed while results load or fail, and nobody has results in a
   const panel = await look(page, 'See Mihai');
   await expect(panel.getByText('The last set was hard')).toBeVisible();
   state.feedback = [];
+  // It is still open after that.
   await page.reload();
-  await expect((await look(page, 'See Mihai')).getByText('No results yet.')).toBeVisible();
+  await expect(panel.getByText('No results yet.')).toBeVisible();
+});
+
+test('what stands beside the plan is still there after a look at a day', async ({ page }) => {
+  test.skip(phone(), 'A phone has a sheet, which is closed before a day opens.');
+  const state = await serve(page, 'coach');
+  group(state);
+  await signIn(page, '/plan?who=user-2');
+  await page.getByRole('button', { name: 'See Mihai' }).click();
+  const beside = page.getByRole('complementary');
+  await beside.getByRole('button', { name: 'Notes' }).click();
+  const notes = beside.getByRole('button', { name: 'Notes' });
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
+  await day(page, 'Monday').getByRole('link', { name: 'Open Monday' }).click();
+  await page.getByRole('link', { name: 'Back to the week' }).click();
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
+  await day(page, 'Monday').getByRole('link', { name: 'Open Monday' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
+  // Closed, it stays closed.
+  await beside.getByRole('button', { name: 'Close' }).click();
+  await expect(beside).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'See Mihai' })).toBeFocused();
+  await day(page, 'Monday').getByRole('link', { name: 'Open Monday' }).click();
+  await page.getByRole('link', { name: 'Back to the week' }).click();
+  await expect(day(page, 'Monday')).toBeVisible();
+  await expect(beside).toHaveCount(0);
 });
 
 test('thirty people with long names fit', async ({ page }) => {

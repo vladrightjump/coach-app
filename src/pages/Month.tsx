@@ -1,17 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { dayMonth, dayNumber, monthOf, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
+import { aimOf, type PhaseOf } from '../lib/phases.ts';
 import { isHidden } from '../lib/when.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Check } from '../ui/Check.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { WeekLoad } from '../ui/LoadBars.tsx';
 import { laterWords } from './plan/Later.tsx';
 import type { CardView } from './plan/PartCard.tsx';
+import { PhaseLine } from './plan/PhaseLine.tsx';
 
-type Props = { day: string; parts: Part[]; view: CardView; /** Something is copied, so each day can take it. */ onPaste: ((day: string) => void) | undefined; pasting: boolean };
+type Props = { day: string; parts: Part[]; view: CardView; phaseOf: PhaseOf; /** Something is copied, so each day can take it. */ onPaste: ((day: string) => void) | undefined; pasting: boolean };
 
 /** A month at once: what each day has, by name on a laptop and by color on a phone. Each week can be ticked. */
-export function Month({ day, parts, view: { phone, who, ticks, load, forCoach }, onPaste, pasting }: Props) {
+export function Month({ day, parts, view: { phone, who, ticks, load, forCoach }, phaseOf, onPaste, pasting }: Props) {
   const weeks = monthOf(day);
   const most = phone ? 5 : 3;
   return (
@@ -19,13 +22,13 @@ export function Month({ day, parts, view: { phone, who, ticks, load, forCoach },
       <div className="month-week month-days" aria-hidden="true"><i />{weeks[0]!.map((d) => <small key={d}>{shortWeekday(d)}</small>)}</div>
       {weeks.map((days) => {
         const inWeek = parts.filter((p) => days.includes(p.day));
-        const total = load ? totalOf(loadsOn(inWeek, days)) : null;
         return (
           <section key={days[0]} className="month-week" aria-label={weekName(days[0]!)}>
             <div>
               {inWeek.length > 0 && <Check on={inWeek.every((p) => ticks.on?.has(p.id))} label={`Tick the week ${weekName(days[0]!)}`} onFlip={() => ticks.flip(inWeek.map((p) => p.id))} />}
-              {total !== null && <small className="muted"><span className={phone ? 'hide' : undefined}>Load </span>{total}</small>}
+              {load && <WeekLoad load={totalOf(loadsOn(inWeek, days))} aim={aimOf(days, phaseOf)} phone={phone} />}
             </div>
+            <PhaseLine days={days} phaseOf={phaseOf} month />
             {days.map((d) => {
               const on = inWeek.filter((p) => p.day === d);
               const later = forCoach ? '' : laterWords(on);
