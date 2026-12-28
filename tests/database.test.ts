@@ -85,7 +85,7 @@ describe('invites', () => {
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect(await as(null, 'select * from invite_preview($1)', [token])).toEqual([{ workspace_name: 'One', person: 'Elena', role: 'client' }]);
     await as(NEWCOMER, 'select accept_invite($1)', [token]);
-    expect(await as(NEWCOMER, 'select role, name from members')).toEqual([{ role: 'client', name: 'Elena' }]);
+    expect(await as(NEWCOMER, `select role, name from members where role = 'client'`)).toEqual([{ role: 'client', name: 'Elena' }]);
     await expect(as(OTHER_COACH, 'select accept_invite($1)', [token])).rejects.toThrow(/invite_invalid/);
     expect(await as(null, 'select * from invite_preview($1)', [token])).toEqual([]);
   });
@@ -183,14 +183,14 @@ describe('new password links', () => {
 });
 
 describe('members', () => {
-  it('lets clients see only themselves and give themselves nothing', async () => {
-    expect(await as(CLIENT, 'select name from members')).toEqual([{ name: 'Dan' }]);
+  it('lets clients see only themselves and their coach, and give themselves nothing', async () => {
+    expect(await as(CLIENT, 'select name from members order by name')).toEqual([{ name: 'Ana' }, { name: 'Dan' }]);
     await expect(as(CLIENT, `update members set role = 'coach'`)).rejects.toThrow(/permission denied/);
     await expect(as(CLIENT, `insert into members values ($1, $2, 'coach', 'Dan')`, [otherWs, CLIENT])).rejects.toThrow(/permission denied/);
   });
 
   it('lets a coach remove a client but not a coach', async () => {
-    expect(await as(CLIENT, 'delete from members returning name')).toEqual([]);
+    expect(await as(CLIENT, 'delete from members where user_id <> $1 returning name', [CLIENT])).toEqual([]);
     expect(await as(COACH, `delete from members where name in ('Dan', 'Ana') returning name`)).toEqual([{ name: 'Dan' }]);
     expect(await as(CLIENT, 'select * from exercises')).toEqual([]);
   });

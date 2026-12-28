@@ -1,0 +1,162 @@
+// Messages, group results, cheers, own days and the private bits, checked against the real migrations.
+import { readFileSync, readdirSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, expect, it } from 'vitest';
+
+const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+const [COACH, DAN, EVA, OUT, OTHER_COACH] = [id(1), id(2), id(3), id(4), id(5)];
+const db = new PGlite();
+type Row = Record<string, unknown>;
+let ws = '';
+let squat = '';
+const part: Record<string, string> = {};
+
+const as = (user: string, sql: string, params: unknown[] = []): Promise<Row[]> =>
+  db.transaction(async (tx) => {
+    await tx.query(`select set_config('test.uid', $1, true)`, [user]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query<Row>(sql, params)).rows;
+  });
+const plan = async (columns: Row) => {
+  const all: Row = { workspace_id: ws, day: '2026-12-28', kind: 'engine', name: 'Engine', score: 'time', ...columns };
+  const keys = Object.keys(all);
+  return String((await as(COACH, `insert into workout_parts (${keys.join()}) values (${keys.map((_, i) => `$${i + 1}`).join()}) returning id`, Object.values(all)))[0]!.id);
+};
+const time = (user: string, p: string, seconds: number, day = '2026-12-28') =>
+  as(user, 'insert into part_logs (workspace_id, part_id, user_id, day, seconds) values ($1, $2, $3, $4, $5)', [ws, p, user, day, seconds]);
+const group = (user: string, p: string) => as(user, 'select name, seconds, better_by, cheers, cheered from group_results($1)', [p]);
+const write = (user: string, client: string, body = 'Hi', sender = user) =>
+  as(user, 'insert into messages (workspace_id, client_id, sender_id, body) values ($1, $2, $3, $4)', [ws, client, sender, body]);
+
+beforeAll(async () => {
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; grant usage on schema auth, public to anon, authenticated;
+    create table auth.users (id uuid primary key, email text);
+    create table auth.sessions (id serial, user_id uuid);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    insert into auth.users (id) select unnest(array['${[COACH, DAN, EVA, OUT, OTHER_COACH].join(`','`)}'])::uuid;
+  `);
+  for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
+  await db.exec(`insert into private.starter_exercises (name, kind, measure) values ('Back Squat', 'strength', 'weight_reps')`);
+  ws = String((await db.query<Row>(`select private.new_workspace('One') id`)).rows[0]!.id);
+  const other = String((await db.query<Row>(`select private.new_workspace('Two') id`)).rows[0]!.id);
+  squat = String((await db.query<Row>('select id from exercises where workspace_id = $1', [ws])).rows[0]!.id);
+  await db.query(
+    `insert into members (workspace_id, user_id, role, name) values ($1, $3, 'coach', 'Ana'), ($1, $4, 'client', 'Dan'), ($1, $5, 'client', 'Eva'), ($1, $6, 'client', 'Out'), ($2, $7, 'coach', 'Mia')`,
+    [ws, other, COACH, DAN, EVA, OUT, OTHER_COACH],
+  );
+  const [team] = await as(COACH, `insert into teams (id, workspace_id, name) values (gen_random_uuid(), $1, 'Morning') returning id`, [ws]);
+  for (const p of [DAN, EVA]) await as(COACH, 'insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, team!.id, p]);
+  part.before = await plan({ team_id: team!.id, day: '2026-12-21', name: 'engine ' });
+  part.team = await plan({ team_id: team!.id });
+  part.dan = await plan({ user_id: DAN });
+  await time(DAN, part.before!, 1000, '2026-12-21');
+  await time(DAN, part.team!, 960);
+  await time(EVA, part.team!, 990);
+  await time(DAN, part.dan!, 100);
+});
+
+it('shows clients their coach, but not each other', async () => {
+  const names = async (u: string) => (await as(u, 'select name from members order by name')).map((r) => r.name);
+  expect(await names(DAN)).toEqual(['Ana', 'Dan']);
+  expect(await names(COACH)).toEqual(['Ana', 'Dan', 'Eva', 'Out']);
+  expect(await names(OTHER_COACH)).toEqual(['Mia']);
+});
+
+it('keeps a conversation between the client and the coach', async () => {
+  await write(DAN, DAN, 'Knee hurts');
+  await write(COACH, DAN, 'Skip squats');
+  await expect(write(EVA, DAN)).rejects.toThrow(/row-level security/);
+  await expect(write(DAN, DAN, 'Fake', COACH)).rejects.toThrow(/row-level security/);
+  await expect(write(OTHER_COACH, DAN)).rejects.toThrow(/row-level security/);
+  await expect(write(DAN, DAN, '  ')).rejects.toThrow(/check/);
+  await expect(as(DAN, `update messages set body = 'x'`)).rejects.toThrow(/permission denied/);
+  await expect(as(DAN, `insert into messages (workspace_id, client_id, sender_id, body, created_at) values ($1, $2, $2, 'Old', '2020-01-01')`, [ws, DAN])).rejects.toThrow(/permission denied/);
+  for (const [who, count] of [[DAN, 2], [COACH, 2], [EVA, 0], [OTHER_COACH, 0]] as const) expect(await as(who, 'select id from messages')).toHaveLength(count);
+});
+
+it('lets people mark only their own reading', async () => {
+  const read = (u: string, client: string, who = u) => as(u, 'insert into message_reads (workspace_id, client_id, user_id) values ($1, $2, $3)', [ws, client, who]);
+  await read(COACH, DAN);
+  await read(DAN, DAN);
+  await expect(read(EVA, DAN)).rejects.toThrow(/row-level security/);
+  await expect(read(EVA, EVA, DAN)).rejects.toThrow(/row-level security/);
+  expect(await as(DAN, 'select user_id from message_reads')).toEqual([{ user_id: DAN }]);
+});
+
+it('shows times to the people of a part, and nothing else of them', async () => {
+  const rows = [{ name: 'Dan', seconds: 960, better_by: 40, cheers: 0, cheered: false }, { name: 'Eva', seconds: 990, better_by: null, cheers: 0, cheered: false }];
+  expect(await group(EVA, part.team!)).toEqual(rows);
+  expect(await group(COACH, part.team!)).toEqual(rows);
+  expect(await group(OUT, part.team!)).toEqual([]);
+  expect(await group(OTHER_COACH, part.team!)).toEqual([]);
+  expect(await group(DAN, part.dan!)).toEqual([]);
+  expect(await group(COACH, part.dan!)).toEqual([]);
+  expect(await as(EVA, 'select user_id from part_logs')).toEqual([{ user_id: EVA }]);
+});
+
+it('counts a cheer once, never for yourself, and only inside the group', async () => {
+  const cheer = (u: string, person: string, on = true) => as(u, 'select cheer($1, $2, $3)', [part.team, person, on]);
+  await cheer(EVA, DAN);
+  await cheer(EVA, DAN);
+  expect((await group(EVA, part.team!))[0]).toMatchObject({ cheers: 1, cheered: true });
+  expect((await group(DAN, part.team!))[0]).toMatchObject({ cheers: 1, cheered: false });
+  await expect(cheer(DAN, DAN)).rejects.toThrow(/not_allowed/);
+  await expect(cheer(OUT, DAN)).rejects.toThrow(/not_allowed/);
+  await cheer(EVA, DAN, false);
+  expect((await group(EVA, part.team!))[0]).toMatchObject({ cheers: 0 });
+  await expect(as(EVA, 'select * from cheers')).rejects.toThrow(/permission denied/);
+});
+
+it('hides someone from the group when they ask for it', async () => {
+  const hide = (u: string, owner: string) => as(u, 'insert into settings (workspace_id, user_id, hidden) values ($1, $2, true)', [ws, owner]);
+  await expect(hide(EVA, DAN)).rejects.toThrow(/row-level security/);
+  await hide(DAN, DAN);
+  expect((await group(EVA, part.team!)).map((r) => r.name)).toEqual(['Eva']);
+  expect((await group(DAN, part.team!)).map((r) => r.name)).toEqual(['Dan', 'Eva']);
+  await expect(as(EVA, 'select cheer($1, $2, true)', [part.team, DAN])).rejects.toThrow(/not_allowed/);
+  expect(await as(COACH, 'select * from settings')).toEqual([]);
+});
+
+it('gives answers to the coach, and notes to the coach only', async () => {
+  await as(DAN, `insert into intake (workspace_id, user_id, goal, days) values ($1, $2, 'First race', '{1,3}')`, [ws, DAN]);
+  await expect(as(DAN, `update intake set days = '{9}'`)).rejects.toThrow(/check/);
+  expect(await as(COACH, 'select goal from intake')).toEqual([{ goal: 'First race' }]);
+  expect(await as(EVA, 'select goal from intake')).toEqual([]);
+  await as(COACH, `insert into coach_notes (workspace_id, user_id, note) values ($1, $2, 'Old knee injury')`, [ws, DAN]);
+  expect(await as(DAN, 'select note from coach_notes')).toEqual([]);
+  await expect(as(EVA, `insert into coach_notes (workspace_id, user_id, note) values ($1, $2, 'Hi')`, [ws, EVA])).rejects.toThrow(/row-level security/);
+});
+
+it('lets only coaches set a level', async () => {
+  expect(await as(COACH, 'update members set level = 2 where user_id = $1 returning level', [DAN])).toEqual([{ level: 2 }]);
+  expect(await as(DAN, 'update members set level = 3 where user_id = $1 returning level', [DAN])).toEqual([]);
+  await expect(as(COACH, `update members set role = 'coach' where user_id = $1`, [DAN])).rejects.toThrow(/permission denied/);
+});
+
+it('changes a day for one person and puts it back', async () => {
+  const shared = await plan({ day: '2026-12-30', name: 'Squats' });
+  const parts = JSON.stringify([{ position: 1, kind: 'strength', name: 'Box squats', note: '', minutes: 20, score: 'done', items: [{ id: 'a', exercise_id: squat }] }]);
+  const own = (u: string, person: string, day = '2026-12-30') => as(u, 'select plan_own_day($1, $2, $3, $4::jsonb)', [ws, person, day, parts]);
+  await expect(own(EVA, EVA)).rejects.toThrow(/not_allowed/);
+  await expect(own(COACH, OTHER_COACH)).rejects.toThrow();
+  await expect(own(COACH, DAN, '2026-12-28')).rejects.toThrow(/already_logged/);
+  await own(COACH, EVA);
+  expect(await as(EVA, `select name from workout_parts where own_day`)).toEqual([{ name: 'Box squats' }]);
+  expect(await as(EVA, 'select day from own_days')).toHaveLength(1);
+  expect(await as(OUT, 'select day from own_days')).toEqual([]);
+  await expect(as(EVA, 'select end_own_day($1, $2, $3)', [ws, EVA, '2026-12-30'])).rejects.toThrow(/not_allowed/);
+  await as(COACH, 'select end_own_day($1, $2, $3)', [ws, EVA, '2026-12-30']);
+  expect(await as(EVA, `select name from workout_parts where own_day`)).toEqual([]);
+  expect(await as(EVA, 'select day from own_days')).toEqual([]);
+  await time(EVA, shared, 60, '2026-12-30');
+  await expect(own(COACH, EVA)).rejects.toThrow(/already_logged/);
+});
+
+it('lets a client leave, and nobody else make them', async () => {
+  expect(await as(EVA, 'delete from members where user_id = $1 returning name', [OUT])).toEqual([]);
+  expect(await as(COACH, 'delete from members where user_id = $1 returning name', [COACH])).toEqual([]);
+  expect(await as(OUT, 'delete from members where user_id = $1 returning name', [OUT])).toEqual([{ name: 'Out' }]);
+  expect(await as(OUT, 'select * from workout_parts')).toEqual([]);
+});
