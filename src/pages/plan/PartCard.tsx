@@ -20,6 +20,8 @@ export type CardView = Place & {
   phone: boolean;
   /** Written for the chosen person or team, not shared with them. */
   isTarget: (p: Part) => boolean;
+  /** Can be dragged to another day. */
+  canMove: (p: Part) => boolean;
   teams: Team[] | undefined;
   /** The team whose plan is open. */
   team: string | null;
@@ -48,14 +50,14 @@ const marksOf = (p: Part, later: boolean): MarkName[] => [...(later ? (['later']
 
 /** One section in the plan. Opens its day, or is ticked while ticking. */
 export function PartCard({ part: p, n, mixed, view }: { part: Part; n: number; /** Some of its day is hidden and some isn't. */ mixed: boolean; view: CardView }) {
-  const { phone, isTarget, theirs, team, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
+  const { phone, isTarget, canMove, theirs, team, teams, best, body, unit, tell, ticks, exercises, forCoach, went, programDay } = view;
   const on = ticks.on?.has(p.id) ?? false;
   const later = !forCoach && isHidden(p);
   const how = went?.(p);
   const also = alsoFor(p, teams, team);
   return (
     <div className="tickable" data-on={on} data-ticking={ticks.on !== null} {...ticks.card(p.id, phone)}>
-      <Link {...toDay(view, p.day, p.id)} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
+      <Link {...toDay(view, p.day, p.id)} className={`card part ${p.kind}`} data-later={later} draggable={!phone && !ticks.on && canMove(p)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}>
         <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><Marks has={marksOf(p, later && mixed)} /></span>
         {exercises && (
           <>

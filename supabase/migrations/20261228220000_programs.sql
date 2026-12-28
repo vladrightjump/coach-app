@@ -53,8 +53,18 @@ alter table public.templates
   add column minutes integer check (minutes between 1 and 600),
   -- Written only for one person who was invited. It goes away with their invite.
   add column personal boolean not null default false,
+  -- One more with each change. A change says which count it was made from, so two coaches never write over each other without knowing.
+  add column edits integer not null default 0,
   add constraint templates_in_workspace unique (workspace_id, id);
 grant insert (level, days_a_week, minutes, personal), update (level, days_a_week, minutes) on public.templates to authenticated;
+create function private.count_edit() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.edits := old.edits + 1;
+  return new;
+end $$;
+create trigger templates_edited before update of name, level, length, parts, days_a_week, minutes, tags on public.templates
+  for each row execute function private.count_edit();
 
 -- A program that was given to someone. It waits until a first day is picked. From then on it is a copy, with its own name and length.
 create table public.program_starts (
@@ -699,7 +709,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function private.reaches(uuid, uuid, uuid, uuid[], uuid), private.fits_versions(jsonb), private.fits_focus(jsonb),
-  private.visible_from(uuid, uuid, uuid, uuid[], date), private.team_archived(), private.shows_result(public.workout_parts, uuid), private.fresh_items(jsonb), private.plan_withdrawn(), private.no_overlap() from public;
+  private.visible_from(uuid, uuid, uuid, uuid[], date), private.team_archived(), private.shows_result(public.workout_parts, uuid), private.fresh_items(jsonb), private.plan_withdrawn(), private.no_overlap(), private.count_edit() from public;
 revoke all on function public.programs_of(uuid, uuid), public.start_program(uuid, date), public.give_program(uuid, uuid, uuid[], date), public.stop_program(uuid, date),
   public.create_invite(uuid, text, uuid), public.renew_invite(uuid), public.ranking(uuid), public.benchmark_results(uuid, uuid), public.own_phases(uuid) from public, anon, authenticated;
 grant execute on function public.programs_of(uuid, uuid), public.start_program(uuid, date), public.give_program(uuid, uuid, uuid[], date), public.stop_program(uuid, date),

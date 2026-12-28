@@ -5,7 +5,7 @@ import { apply, outboxFor, type Op, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
 import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
-import { addDays } from './days.ts';
+import { addDays, today } from './days.ts';
 import { hasVersions, type DoneVersion } from './versions.ts';
 
 const PART = 'id, workspace_id, user_id, team_id, also_teams, day, position, kind, name, note, tips, media, minutes, effort, score, better, also, benchmark, format, items, versions, own_day, visible_from, start_id';
@@ -114,7 +114,7 @@ export type DaySave = {
   own?: { person: string; day: string; to: 'on' | 'off' } | null;
 };
 
-const readOwnDays = async (ws: string, from: string, to: string) => new Set((must(await supabase.from('own_days').select('user_id, day').eq('workspace_id', ws).gte('day', from).lte('day', to).retry(false)) as { user_id: string; day: string }[]).map((d) => ownDay(d.user_id, d.day)));
+const readOwnDays = async (ws: string, from: string, to: string) => new Set((await everyRow<{ user_id: string; day: string }>((a, b) => supabase.from('own_days').select('user_id, day').eq('workspace_id', ws).gte('day', from).lte('day', to).order('user_id').order('day').range(a, b).retry(false))).map((d) => ownDay(d.user_id, d.day)));
 /** Days that one person does differently, as "person|day". Clients get only their own. */
 export function useOwnDays(ws: string, from: string, to: string) {
   return useQuery({
@@ -138,7 +138,8 @@ export function useRows<T extends keyof Rows>(table: T, me: string, ws: string, 
   const query = useQuery({
     queryKey: ['rows', table, ws, user, from ?? null, to ?? null],
     enabled,
-    staleTime: 30_000,
+    // Nobody else logs for this person, so their earlier days change only from here, and then they are read again.
+    staleTime: user === me && to && to < today() ? 10 * 60_000 : 30_000,
     queryFn: () =>
       everyRow<Rows[T]>((a, b) => {
         let q = supabase.from(table).select('*').eq('workspace_id', ws);
@@ -206,12 +207,16 @@ export function useWaiting(me: string) {
 
 export const bestOf = (bests: Best[] | undefined, user: string) => new Map((bests ?? []).filter((b) => b.user_id === user).map((b) => [b.exercise_id, b.kg]));
 
-/** False while nothing was ever planned for this person. */
-export function useHasPlan(ws: string, enabled: boolean) {
+/** False while nothing was ever planned for this person, or for anyone when it is null. */
+export function useHasPlan(ws: string, person: string | null, enabled: boolean) {
   return useQuery({
-    queryKey: ['parts', ws, 'any'],
+    queryKey: ['parts', ws, 'any', person],
     enabled,
     staleTime: 30_000,
-    queryFn: async () => (must(await supabase.from('workout_parts').select('id').eq('workspace_id', ws).is('archived_at', null).limit(1)) as unknown[]).length > 0,
+    queryFn: async () => {
+      const all = supabase.from('workout_parts').select('id').eq('workspace_id', ws).is('archived_at', null);
+      // The database checks each row it looks at, so those of other people are left out before that.
+      return (must(await (person ? all.or(`user_id.is.null,user_id.eq.${person}`) : all).limit(1)) as unknown[]).length > 0;
+    },
   });
 }

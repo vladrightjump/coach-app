@@ -396,6 +396,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       // Tests put bests straight into the state, without a history.
       if (['best_lifts', 'records', 'set_logs'].includes(name)) said();
       const rows = state[name];
+      if (name === 'templates') rows.forEach((r) => { r.edits ??= 0; });
       const keys = url.searchParams.get('on_conflict')?.split(',');
       const test = (r: Row) =>
         [...url.searchParams].every(([k, v]) => {
@@ -448,6 +449,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (method === 'PATCH') hit.forEach((r) => {
         const moved = name === 'workout_parts' && body.day && body.day !== r.day;
         Object.assign(r, body);
+        if (name === 'templates' && !('archived_at' in body)) r.edits = Number(r.edits) + 1;
         if (moved) place(r);
       });
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
@@ -456,7 +458,9 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (method === 'DELETE' && name === 'set_logs') tested(hit, true);
       if ((method === 'DELETE' && (name === 'publish_rules' || name === 'team_members')) || (method === 'PATCH' && name === 'teams' && 'archived_at' in body)) recount();
       if (method === 'DELETE' && name === 'labels') state.label_people = state.label_people.filter((l) => !hit.some((h) => h.id === l.label_id));
-      return give(hit);
+      // Only talks are read in pages here.
+      const [skip, most] = ['offset', 'limit'].map((k) => Number(url.searchParams.get(k) ?? 0));
+      return give(name === 'messages' || name === 'team_messages' ? hit.slice(skip, skip! + (most || hit.length)) : hit);
     }
     const table = path === '/rest/v1/exercises' ? state.exercises : state.videos;
     if (method === 'POST') {

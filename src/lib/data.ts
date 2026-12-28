@@ -227,7 +227,11 @@ export function usePeople(ws: string) {
 
 export function usePeopleActions(ws: string) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: ['people', ws] });
+  /** Someone who leaves is also gone from teams, labels and programs, and a plan only for an invite goes away with it. */
+  const refresh = () => {
+    for (const key of ['teams', 'team-sizes', 'labels', 'starts', 'reach', 'templates']) void client.invalidateQueries({ queryKey: [key, ws] });
+    return client.invalidateQueries({ queryKey: ['people', ws] });
+  };
   /** Makes a link for a client, or for another coach, who sees and does everything here. */
   const invite = useMutation({
     mutationFn: async ({ person, program = null, role = 'client' }: { person: string; /** A program that waits for them. Not for a coach. */ program?: string | null; role?: Role }) => must(await supabase.rpc('create_invite', { ws, person, program, role })) as string,

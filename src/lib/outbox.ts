@@ -49,8 +49,8 @@ export class Outbox {
   private readonly send: Send;
   /** Called for each thing that arrived, before it leaves the list. */
   onSent: (op: Op) => void = () => {};
-  /** Called when nothing more can be sent for now, and with true when the server refused something. */
-  onSettled: (refused: boolean) => void = () => {};
+  /** Called when nothing more can be sent for now, with true when the server refused something, and with everything it answered. */
+  onSettled: (refused: boolean, answered: Op[]) => void = () => {};
 
   constructor(store: Store, name: string, send: Send) {
     this.store = store;
@@ -100,13 +100,13 @@ export class Outbox {
     if (this.running || !this.ops.length) return;
     this.running = true;
     let refused = false;
-    let some = false;
+    const answered: Op[] = [];
     try {
       while (this.ops[0]) {
         const op = this.ops[0];
         const result = await this.send(op).catch((): Result => 'later');
         if (result === 'later') break;
-        some = true;
+        answered.push(op);
         refused ||= result === 'refused';
         if (result === 'sent') this.onSent(op);
         const done = JSON.stringify(op);
@@ -114,7 +114,7 @@ export class Outbox {
         // A newer change to the same row may have replaced it meanwhile. That one stays.
         this.set(this.ops.filter((o) => JSON.stringify(o) !== done));
       }
-      if (some) this.onSettled(refused);
+      if (answered.length) this.onSettled(refused, answered);
     } finally {
       this.running = false;
     }
@@ -158,11 +158,28 @@ export function outboxFor(userId: string): Outbox {
   return box;
 }
 
+/** What else the database changes, or counts, from what is in a table. */
+const FOLLOWS: Partial<Record<Table, string[]>> = {
+  part_logs: ['rows benchmarks', 'group', 'last-time', 'last-versions', 'last-version'],
+  records: ['rows best_lifts'],
+  best_lifts: ['rows records'],
+};
+const TESTED = ['rows records', 'rows best_lifts'];
+/** True when a list with this key can be different now that this arrived. Lists of other days and people stay, because a year of sets takes long to read. */
+export function touches({ table, row }: Op, [kind, name, , user, from, to]: readonly unknown[]): boolean {
+  if (kind === 'rows' && name === table) {
+    if (typeof user !== 'string' && user) return true; // One talk.
+    return (!user || !row.user_id || user === row.user_id) && (!from || !row.day || String(row.day) >= String(from)) && (!to || !row.day || String(row.day) <= String(to));
+  }
+  return [...(FOLLOWS[table] ?? []), ...(table === 'set_logs' && row.test ? TESTED : [])].includes(kind === 'rows' ? `rows ${String(name)}` : String(kind));
+}
+
 /** Keeps trying while the app is open. Returns a function that stops it. */
 export function keepSending(box: Outbox, client: QueryClient, onRefused: () => void): () => void {
-  box.onSettled = (refused) => {
+  box.onSettled = (refused, answered) => {
+    const lists = { predicate: ({ queryKey }: { queryKey: readonly unknown[] }) => answered.some((op) => touches(op, queryKey)) };
     // A first read that is still on its way may have missed what was just sent, and isn't read again by itself.
-    void client.cancelQueries({ queryKey: ['rows'] }).then(() => client.invalidateQueries({ queryKey: ['rows'] }));
+    void client.cancelQueries(lists).then(() => client.invalidateQueries(lists));
     if (refused) onRefused();
   };
   // Shown from here on, so a message or a body weight doesn't blink away until it is read again.

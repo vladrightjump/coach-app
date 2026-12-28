@@ -4,6 +4,7 @@ import type { Loose } from './spread.ts';
 import { plain } from './rich.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise, SectionKind } from './types.ts';
+import { insideOf, versionsOf } from './versions.ts';
 import { many, titleOf } from './workout.ts';
 
 export type TemplateKind = 'section' | 'day' | 'week';
@@ -29,13 +30,13 @@ export function aboutOf({ kind, parts }: Content): string {
 /** Exercises that were deleted from the library since. They still work, but the coach should know. */
 export function goneFrom({ parts }: Pick<Template, 'parts'>, library: Pick<Exercise, 'id'>[]): string[] {
   const known = new Set(library.map((e) => e.id));
-  return [...new Map(parts.flatMap((p) => p.items).filter((i) => !known.has(i.exercise_id)).map((i) => [i.exercise_id, i.name])).values()];
+  return [...new Map(parts.flatMap(versionsOf).flatMap((v) => v.items).filter((i) => !known.has(i.exercise_id)).map((i) => [i.exercise_id, i.name])).values()];
 }
 /** Every word has to be in the name or in what is inside. */
 export function findTemplates(all: Template[], text: string): Template[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   return all.filter((t) => {
-    const all = `${t.name} ${t.tags.join(' ')} ${t.parts.flatMap((p) => [titleOf(p), ...p.items.map((i) => i.name)]).join(' ')}`.toLowerCase();
+    const all = `${t.name} ${t.tags.join(' ')} ${t.parts.flatMap((p) => [titleOf(p), ...insideOf(p)]).join(' ')}`.toLowerCase();
     return words.every((w) => all.includes(w));
   });
 }

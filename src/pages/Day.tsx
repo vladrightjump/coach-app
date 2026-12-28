@@ -1,7 +1,7 @@
 import { Link, useBlocker, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
-import { addTo, dateOf, DAY_ONE, fitLength, numberOf, stateOf, toParts, weekLine, withDay, type FullProgram } from '../lib/programs.ts';
+import { changedTo, useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
+import { addTo, dateOf, dayIn, DAY_ONE, fitLength, isSame, numberOf, stateOf, toParts, weekLine, withDay, type FullProgram } from '../lib/programs.ts';
 import { useLibrary, usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
@@ -68,13 +68,17 @@ export function ProgramDay() {
   const { day: number = 1, part } = useSearch({ from: '/app/programs/$id/day' });
   const { data: program, isError, refetch } = useProgram(me.workspaceId, id);
   const starts = useStarts(me.workspaceId, null);
-  if (program === null || (program && number > program.length)) return <div className="empty"><h2>This day isn't in the program</h2><Link className="btn quiet" to="/programs">Back to programs</Link></div>;
+  /** Once it is open it stays, also when another coach makes the program shorter, or what was typed would be gone. */
+  const [open, setOpen] = useState('');
+  const key = `${id}|${number}`;
+  if (program && number <= program.length && open !== key) setOpen(key);
+  if (program === null || (program && number > program.length && open !== key)) return <div className="empty"><h2>This day isn't in the program</h2><Link className="btn quiet" to="/programs">Back to programs</Link></div>;
   if (!program) return isError ? <Failed retry={() => void refetch()} /> : <Loading />;
   const day = dateOf(number);
   const all = toParts(program.parts, me.workspaceId);
   const nextPosition = (d: string) => all.filter((p) => p.day === d).length + 1;
   const started = Boolean(starts.data?.some((s) => s.program_id === id && ['running', 'ahead'].includes(stateOf(s))));
-  return <Editor key={`${id}|${day}`} program={program} started={started} day={day} person={null} team={null} all={all.filter((p) => p.day === day)} members={[]} teams={[]} ownDays={NO_DAYS} days={[]} nextPosition={nextPosition} part={part} />;
+  return <Editor key={key} program={program} started={started} day={day} person={null} team={null} all={all.filter((p) => p.day === day)} members={[]} teams={[]} ownDays={NO_DAYS} days={[]} nextPosition={nextPosition} part={part} />;
 }
 const NO_DAYS = new Set<string>();
 
@@ -108,6 +112,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       .map((p) => ({ key: p.id, copy: newId(), part: p, draft: { ...draftOf(p), name: ownName(p) } })),
   );
   const [cards, setCards] = useState(start);
+  /** The copy of the program that these sections are from, or the newer one that the coach was told about. */
+  const [seen, setSeen] = useState(program);
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
   /** The version that is open in each section. The settings and what they see follow it. */
@@ -224,14 +230,24 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     toWeek();
   }
 
-  function saveProgram({ id, parts: old, length }: FullProgram) {
+  function saveProgram({ id, parts: old, length, edits }: FullProgram) {
     const loose = (some: Card[]) => loosen(some.map((c) => finished(c.draft)), DAY_ONE);
     const parts = addTo(withDay(old, numberOf(day), loose(kept.filter(isHere))), loose(kept.filter((c) => !isHere(c))), 1);
-    changeProgram.mutate({ id, parts, length: fitLength(length, parts) }, { onSuccess: () => leave(`${name(day)} is saved`, () => void changeProgram.mutateAsync({ id, parts: old, length }).catch(failed)), onError: failed });
+    changeProgram.mutate({ id, edits, parts, length: fitLength(length, parts) }, {
+      // Undo puts back the whole copy from before, so only while nothing came after it.
+      onSuccess: () => leave(`${name(day)} is saved`, () => void changeProgram.mutateAsync({ id, edits: edits + 1, parts: old, length }).catch((e: unknown) => (changedTo(e) ? toast({ text: "The program changed after that, so this can't be undone" }) : failed(e)))),
+      onError: (e) => {
+        const now = changedTo(e);
+        if (!now) return failed(e);
+        const theirs = !isSame(dayIn(old, numberOf(day)), dayIn(now.parts, numberOf(day)));
+        setSeen(now);
+        toast({ text: theirs ? `Someone changed ${name(day)} meanwhile. Yours is still here. Tap Done to put it in place of theirs.` : 'Someone changed other days of this program meanwhile. Yours is still here. Tap Done to save it.' });
+      },
+    });
   }
   function save() {
     if (!dirty) return toWeek();
-    if (program) return saveProgram(program);
+    if (seen) return saveProgram(seen);
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
     const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));

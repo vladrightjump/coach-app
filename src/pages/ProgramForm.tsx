@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { explain } from '../lib/errors.ts';
-import { useProgramActions } from '../lib/programHooks.ts';
+import { changedTo, useProgramActions } from '../lib/programHooks.ts';
 import { weeksIn, type FullProgram } from '../lib/programs.ts';
 import type { Loose } from '../lib/spread.ts';
 import { many, newId } from '../lib/workout.ts';
@@ -19,8 +19,9 @@ type Props = {
   start: About;
   /** What is in it. Its last day decides how short the program can be. */
   parts: Loose[];
-  /** The program to change. Left out for a new one. */
+  /** The program to change, and which copy of it. Left out for a new one. */
   id?: string;
+  edits?: number;
   onSaved: (id: string) => void;
   onClose: () => void;
 };
@@ -28,12 +29,13 @@ type Props = {
 export function ProgramForm({ title, onClose, ...props }: Props) {
   return <Sheet label={title} onClose={onClose}><SheetHead title={title} /><Form {...props} /></Sheet>;
 }
-function Form({ button, start, parts, id: old, onSaved }: Omit<Props, 'title' | 'onClose'>) {
+function Form({ button, start, parts, id: old, edits = 0, onSaved }: Omit<Props, 'title' | 'onClose'>) {
   const me = useMember();
   const close = useClose();
   const { make, change } = useProgramActions(me.workspaceId);
   const [about, setAbout] = useState(start);
   const [id] = useState(old ?? newId);
+  const [seen, setSeen] = useState(edits);
   const set = (patch: Partial<About>) => setAbout({ ...about, ...patch });
   const saving = old ? change : make;
   const after = parts.filter((p) => p.offset >= about.length).length;
@@ -41,8 +43,10 @@ function Form({ button, start, parts, id: old, onSaved }: Omit<Props, 'title' | 
     e.preventDefault();
     const next = { ...about, name: about.name.trim(), level: about.level.trim() };
     try {
-      await (old ? change.mutateAsync({ id, ...next }) : make.mutateAsync({ id, ...next, parts, tags: [], personal: false }));
-    } catch {
+      await (old ? change.mutateAsync({ id, edits: seen, ...next }) : make.mutateAsync({ id, ...next, parts, tags: [], personal: false }));
+    } catch (e) {
+      const now = changedTo(e);
+      if (now) setSeen(now.edits); // What is typed stays, and saving again puts it in place of theirs.
       return; // Said below.
     }
     close();

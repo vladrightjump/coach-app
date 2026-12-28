@@ -3,7 +3,7 @@ import type { Op, Row } from './outbox.ts';
 import { changeText, GOALS, goalOf, keyOf, valueText, type Goal } from './test.ts';
 import type { Exercise } from './types.ts';
 import { toPlates, toUnit, weight, type Unit } from './units.ts';
-import { amountOf, clock, recordWords, type AmountUnit, type From, type Item, type Part, type PlanSet, type SetLog } from './workout.ts';
+import { amountOf, clock, recordWords, type AmountUnit, type From, type Item, type Part, type Best, type PlanSet, type SetLog } from './workout.ts';
 
 /** One result in the history of someone. Kilograms, reps, seconds, meters or calories, by its key. */
 export type Rec = {
@@ -40,6 +40,12 @@ export function bestFrom(all: Rec[]): number | null {
   const counted = lifts.filter((r) => Date.parse(r.created_at) >= since);
   return counted.length ? Math.max(...counted.map((r) => r.value)) : null;
 }
+/** The bests that were said on this phone and wait to be sent. The database puts each in the history. */
+export const saidBests = (waiting: Op[]): Rec[] =>
+  waiting.filter((o) => o.table === 'best_lifts' && o.kind === 'save').map(({ row }) => {
+    const { workspace_id, user_id, exercise_id, kg, updated_at } = row as Best;
+    return { id: '', workspace_id, user_id, exercise_id, key: ONE_REP, value: kg, day: updated_at.slice(0, 10), part_id: null, item_id: null, set_no: null, set_best: true, created_at: updated_at };
+  });
 /** The best of one kind of result. It is what a percentage counts from. */
 export function bestValue(all: Rec[], exerciseId: string, key: string): number | null {
   const same = all.filter((r) => r.exercise_id === exerciseId && r.key === key);

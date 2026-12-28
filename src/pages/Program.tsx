@@ -6,7 +6,7 @@ import { explain } from '../lib/errors.ts';
 import { useTold } from '../lib/history.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
-import { useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
+import { changedTo, useProgram, useProgramActions, useStarts } from '../lib/programHooks.ts';
 import { addTo, dateOf, fitLength, lengthText, moveBy, numberOf, stateOf, takeOut, toParts, type FullProgram, type Start } from '../lib/programs.ts';
 import { loosen, type Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
@@ -55,7 +55,7 @@ function noteOf(starts: Start[], nameOf: (s: Start) => string, personal: boolean
 function Days({ program }: { program: FullProgram }) {
   const me = useMember();
   const { workspaceId: ws } = me;
-  const { id, name, length, parts: sections } = program;
+  const { id, name, length, parts: sections, edits } = program;
   const phone = usePhone();
   const toast = useToast();
   const navigate = useNavigate();
@@ -69,6 +69,12 @@ function Days({ program }: { program: FullProgram }) {
   const layers = useLayers();
   const ticks = useTicks();
   const copied = useCopied(ws);
+  // A section is known by its place, so in another copy of the program the ticks would mean others.
+  const [ticked, setTicked] = useState(edits);
+  if (ticked !== edits) {
+    setTicked(edits);
+    ticks.stop();
+  }
   const [open, setOpen] = useState<'templates' | 'keep' | 'about' | 'again' | 'give' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
@@ -79,6 +85,8 @@ function Days({ program }: { program: FullProgram }) {
   const load = layers.shows('load') ? totalOf(loads) : null;
   const before = day > 7 ? weekAround(day - 7, length).map(dateOf) : [];
   const failed = (e: unknown) => toast({ text: explain(e) });
+  /** Undo puts back the whole copy from before, so only while nothing came after it. */
+  const tooLate = (e: unknown) => (changedTo(e) ? toast({ text: "The program changed after that, so this can't be undone" }) : failed(e));
   const go = (to: number) => void navigate({ to: '/programs/$id', params: { id }, search: { day: to }, replace: true, resetScroll: false });
   const nameOf = (s: Start) => (s.user_id === me.userId ? 'You' : (people.data?.members.find((m) => m.user_id === s.user_id)?.name ?? 'Someone'));
   /** Written for one person who was invited, so it isn't given to others and isn't in the library. */
@@ -90,10 +98,8 @@ function Days({ program }: { program: FullProgram }) {
   /** Saves the whole program, and says it when the program had to get longer. */
   async function save(next: Loose[], said: string) {
     const now = fitLength(length, next);
-    // A section is known by its place, so from here on what is ticked would mean others.
-    ticks.stop();
-    await change.mutateAsync({ id, parts: next, length: now });
-    toast({ text: now > length ? `${said}. The program is ${lengthText(now)} now` : said, undo: () => change.mutate({ id, parts: sections, length }, { onError: failed }) });
+    await change.mutateAsync({ id, edits, parts: next, length: now });
+    toast({ text: now > length ? `${said}. The program is ${lengthText(now)} now` : said, undo: () => change.mutate({ id, edits: edits + 1, parts: sections, length }, { onError: tooLate }) });
   }
   const add = (more: Loose[], to: number, said: string) => save(addTo(sections, more, to), said);
   const drop = (part: string, to: string) => {
@@ -105,7 +111,7 @@ function Days({ program }: { program: FullProgram }) {
     onSuccess: () => toast({ text: program.archived_at ? `${name} is in use again` : `${name} is archived`, undo: () => archive.mutate({ id, archived: Boolean(program.archived_at) }, { onError: failed }) }),
   });
   const { tell: told } = useTold(me.userId, me.workspaceId, null, [], me.settings.unit);
-  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
+  const view: CardView = { phone, who: undefined, program: id, isTarget: () => true, canMove: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
   const items: (MenuItem | false)[] = [
     shown.length > 0 && !ticks.on && { name: 'Select', icon: 'check', onPick: () => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); } },
     { name: 'Add a template', icon: 'plus', onPick: () => setOpen('templates') },
@@ -153,7 +159,7 @@ function Days({ program }: { program: FullProgram }) {
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {adding && <DaySheet title={`Add ${adding.name}`} button="Add to the program" length={length} start={numberOf(adding.kind === 'week' ? days[0]! : dateOf(day))} onPick={(n) => add(adding.parts, n, `${adding.name} is added`)} onClose={() => setAdding(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(shown, days[0]!)} name="" onClose={() => setOpen(null)} />}
-      {open === 'about' && <ProgramForm title="Name and length" button="Save" id={id} start={about} parts={sections} onSaved={() => undefined} onClose={() => setOpen(null)} />}
+      {open === 'about' && <ProgramForm title="Name and length" button="Save" id={id} edits={edits} start={about} parts={sections} onSaved={() => toast({ text: 'The program is saved' })} onClose={() => setOpen(null)} />}
       {open === 'again' && <ProgramForm title="Save as a new one" button="Save the new program" start={{ ...about, name: `${name} 2`.slice(-80) }} parts={sections} onSaved={(next) => { toast({ text: 'This is the new program' }); void navigate({ to: '/programs/$id', params: { id: next } }); }} onClose={() => setOpen(null)} />}
       {open === 'give' && <GiveSheet program={program} onClose={() => setOpen(null)} />}
     </>

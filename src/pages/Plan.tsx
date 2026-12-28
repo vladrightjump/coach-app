@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { usePeople, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
-import { addDays, monthOf, today, weekday, weekOf } from '../lib/days.ts';
+import { addDays, daysBetween, monthOf, today, weekday, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useTold } from '../lib/history.ts';
@@ -21,7 +21,7 @@ import { useRules } from '../lib/publish.ts';
 import { ruleWords } from '../lib/when.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, useWent, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
-import { inPlanOf, isFor, many, ownDay, type Part } from '../lib/workout.ts';
+import { inPlanOf, isFor, many, ownDay, titleOf, type Part } from '../lib/workout.ts';
 import type { Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
 import { WordsBar } from '../ui/ActionBar.tsx';
@@ -44,8 +44,8 @@ import { FirstSteps } from './FirstSteps.tsx';
 import { NEW, ProgramForm } from './ProgramForm.tsx';
 import { PhaseSheet } from './PhaseSheet.tsx';
 import { PublishSheet, ruleNow } from './PublishSheet.tsx';
-import { countOf, focusSoon, SelectionBar, useTicks } from './Selection.tsx';
-import { SendSheet } from './SendSheet.tsx';
+import { canMove, countOf, focusSoon, placesAfter, SelectionBar, useTicks } from './Selection.tsx';
+import { Said, SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
 import { SaveTemplate, TemplatesSheet } from './TemplatesSheet.tsx';
 
@@ -105,7 +105,10 @@ export function Plan() {
   const { tell, records } = useTold(me.userId, me.workspaceId, who, parts, unit);
   const last = (before.data ?? []).filter((p) => isTarget(p) && p.team_id === teamId && !p.own_day);
   /** Sections that another team shares with this one are copied there, or both copies would bring them. */
-  const sharedBy = teams.data?.filter((t) => (before.data ?? []).some((p) => isTarget(p) && p.team_id === t.id && t.id !== teamId)).map((t) => t.name) ?? [];
+  const ofOthers = new Set((before.data ?? []).filter((p) => isTarget(p) && p.team_id !== teamId && !p.own_day).map((p) => p.team_id));
+  const sharing = teams.data?.filter((t) => ofOthers.has(t.id)).map((t) => t.name) ?? [];
+  // The list of teams has no archived ones.
+  const sharedBy = ofOthers.size > sharing.length ? [...sharing, 'a team you archived'] : sharing;
   const loads = loadsOn(parts, days);
   const load = totalOf(loads);
   const loadBefore = totalOf(loadsOn((before.data ?? []).filter((p) => mine(p, ownBefore.data)), days.map((d) => addDays(d, -7))));
@@ -120,7 +123,6 @@ export function Plan() {
   const ticking = month ? chosen.length > 0 : ticks.on !== null;
   const choices = choicesOf(me.userId, members, teams.data);
   const undo = (hide: string[]) => () => void saveDay.mutateAsync({ hide }).catch(failed);
-  const nextPosition = (d: string) => Math.max(0, ...(week.data ?? []).filter((p) => p.day === d).map((p) => p.position)) + 1;
   const different = who ? days.filter((d) => own.data?.has(ownDay(who, d))) : [];
   /** Nothing before the answers are here, because "Not done" would be a guess. */
   function wentIn(p: Part) {
@@ -137,7 +139,7 @@ export function Plan() {
   }
   /** What this person did or started, when that is known. */
   const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
-  const view: CardView = { phone, who: search.who, isTarget, theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
+  const view: CardView = { phone, who: search.who, isTarget, canMove: (p) => canMove(p, target), theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
 
   const page = `${days[0]} ${keyOf(target)}`;
   /** Without their numbers the page would say percentages where they need kilograms. */
@@ -148,9 +150,17 @@ export function Plan() {
     window.print();
   }
 
-  function drop(id: string, d: string) {
-    const part = parts.find((p) => p.id === id);
-    if (part && part.day !== d) change.mutate({ id: part.id, patch: { day: d, position: nextPosition(d) } }, { onError: failed });
+  async function drop(id: string, d: string) {
+    const part = parts.find((p) => p.id === id && canMove(p, target));
+    if (!part || part.day === d) return;
+    try {
+      const [place] = await placesAfter(me.workspaceId, [part], daysBetween(part.day, d));
+      await change.mutateAsync({ id, patch: { day: d, position: place!.position } });
+      toast({ text: `${titleOf(part)} moved to ${weekday(d)}`, undo: () => change.mutate({ id, patch: { day: part.day, position: part.position } }, { onError: failed }) });
+    } catch (e) {
+      if (e instanceof Said) toast({ text: e.message });
+      else failed(e);
+    }
   }
   /** Copies sections into the open plan, from a day on. `of` tells one copy from the next. */
   async function place(of: unknown, sections: Loose[], first: string, said: string) {
@@ -204,7 +214,7 @@ export function Plan() {
           {!month && week.isSuccess && !parts.length && <FirstSteps day={day} />}
           {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
             : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} />)
-            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={<PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
+            : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={<PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={(id, d) => void drop(id, d)} empty={empty} />}
         </div>
         {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>

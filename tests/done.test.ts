@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { countedIn, countOf, countText, didOf, setsText, type Results } from '../src/lib/done.ts';
 import { labelsOf, peopleWith, type Label } from '../src/lib/labels.ts';
 import { goalLine, timeOn, trainsOn, withTime } from '../src/lib/profile.ts';
-import { commentsOn, type Message } from '../src/lib/social.ts';
+import { within, type Message } from '../src/lib/social.ts';
 import type { Exercise } from '../src/lib/types.ts';
 import { ownDay, type Item, type Part, type SetLog } from '../src/lib/workout.ts';
 
@@ -49,7 +49,7 @@ describe('how a section went', () => {
 
 it('finds the comments on one result', () => {
   const all = [{ id: '1', part_id: 'p', client_id: 'a' }, { id: '2', part_id: null, client_id: 'a' }, { id: '3', part_id: 'p', client_id: 'b' }] as Message[];
-  expect(commentsOn(all, 'p', 'a').map((m) => m.id)).toEqual(['1']);
+  expect(within(all, { part_id: 'p', client_id: 'a' }).map((m) => m.id)).toEqual(['1']);
 });
 
 it('picks everyone with one of the chosen labels once', () => {
