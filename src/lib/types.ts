@@ -1,0 +1,41 @@
+export type Role = 'coach' | 'client';
+export type Me = { userId: string; workspaceId: string; workspace: string; role: Role; name: string };
+
+export const KINDS = [
+  { id: 'warm_up', name: 'Warm-up' },
+  { id: 'strength', name: 'Strength' },
+  { id: 'engine', name: 'Engine' },
+  { id: 'easy', name: 'Easy and core' },
+] as const;
+export type Kind = (typeof KINDS)[number]['id'];
+
+export const MEASURES = [
+  { id: 'weight_reps', name: 'Weight and reps' },
+  { id: 'reps', name: 'Reps' },
+  { id: 'time', name: 'Time' },
+  { id: 'distance_time', name: 'Distance and time' },
+] as const;
+export type Measure = (typeof MEASURES)[number]['id'];
+
+export type Video = {
+  id: string;
+  exercise_id: string;
+  youtube_id: string;
+  title: string;
+  start_seconds: number;
+  position: number;
+  checked_at: string;
+  unavailable: boolean;
+};
+export type Exercise = {
+  id: string;
+  name: string;
+  synonyms: string[];
+  kind: Kind;
+  measure: Measure;
+  equipment: string;
+  muscles: string[];
+  videos: Video[];
+  hasVideo: boolean;
+};
+export type ExerciseDraft = Pick<Exercise, 'name' | 'synonyms' | 'kind' | 'measure' | 'equipment' | 'muscles'> & { instructions: string };

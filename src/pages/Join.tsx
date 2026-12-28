@@ -1,0 +1,118 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { useState, type FormEvent } from 'react';
+import { explain } from '../lib/errors.ts';
+import { useSession } from '../lib/session.ts';
+import { supabase } from '../lib/supabase.ts';
+import { Failed, Loading } from '../ui/State.tsx';
+
+type Preview = { workspace_name: string; person: string; role: 'coach' | 'client' };
+const MESSAGES: Record<string, string> = {
+  email_exists: 'This email already has an account. Sign in with it below, then join.',
+  email_invalid: 'Check the email address.',
+  password_invalid: 'Use a password of 10 to 72 characters that is hard to guess.',
+  invite_invalid: 'This link was already used or has expired. Ask for a new one.',
+};
+
+export function Join() {
+  const { token } = useParams({ from: '/join/$token' });
+  const session = useSession();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [known, setKnown] = useState(false);
+  const preview = useQuery({
+    queryKey: ['invite', token],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error: failure } = await supabase.rpc('invite_preview', { token });
+      if (failure) throw failure;
+      return (data as Preview[])[0] ?? null;
+    },
+  });
+
+  async function accept() {
+    const { error: failure } = await supabase.rpc('accept_invite', { token });
+    if (failure?.message === 'already_member') return setError('This account is already in this group. Sign out first to join as someone else.');
+    if (failure) return setError(MESSAGES[failure.message] ?? explain(failure));
+    await client.invalidateQueries({ queryKey: ['me'] });
+    await navigate({ to: '/', replace: true });
+  }
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get('email')).trim();
+    const password = String(form.get('password'));
+    void run(async () => {
+      if (!known) {
+        const { error: failure } = await supabase.functions.invoke('join', { body: { token, email, password } });
+        if (failure) {
+          const body = failure instanceof FunctionsHttpError ? await failure.context.json().catch(() => null) : null;
+          if (body?.error === 'email_exists') setKnown(true);
+          return setError(MESSAGES[body?.error] ?? explain(failure));
+        }
+      }
+      const { error: failure } = await supabase.auth.signInWithPassword({ email, password });
+      if (failure) {
+        setKnown(true);
+        return setError(explain(failure));
+      }
+      await accept();
+    });
+  }
+
+  if (preview.isPending || session === undefined) return <main className="gate"><Loading /></main>;
+  if (preview.isError) return <main className="gate"><Failed retry={() => void preview.refetch()} /></main>;
+  if (!preview.data) {
+    return (
+      <main className="gate">
+        <h1>This link has ended</h1>
+        <p className="muted">It was already used or it expired. Ask your coach for a new one.</p>
+        <a className="btn quiet" href="/">Go to sign in</a>
+      </main>
+    );
+  }
+  const { workspace_name, person, role } = preview.data;
+  return (
+    <main className="gate">
+      <div>
+        <h1>Hi {person}</h1>
+        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.</p>
+      </div>
+      {session ? (
+        <>
+          <p>You're signed in as {session.user.email}.</p>
+          {error && <p className="alert detail" role="alert">{error}</p>}
+          <button type="button" className="btn wide" disabled={busy} onClick={() => void run(accept)}>Join with this account</button>
+          <button type="button" className="btn quiet wide" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Use another account</button>
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <label className="field">Email<input className="in" name="email" type="email" autoComplete="username" required /></label>
+          <label className="field">
+            {known ? 'Password' : 'Choose a password'}
+            <input className="in" name="password" type="password" autoComplete={known ? 'current-password' : 'new-password'} minLength={known ? undefined : 10} maxLength={72} required />
+            {!known && <small>At least 10 characters</small>}
+          </label>
+          {role === 'client' && <p className="muted detail">Your coach will see your workouts, results and notes in this app.</p>}
+          {error && <p className="alert detail" role="alert">{error}</p>}
+          <button className="btn wide" disabled={busy}>{busy ? 'Joining' : 'Join'}</button>
+          {!known && <button type="button" className="btn quiet wide" onClick={() => { setKnown(true); setError(''); }}>I already have an account</button>}
+        </form>
+      )}
+    </main>
+  );
+}

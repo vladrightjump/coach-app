@@ -1,0 +1,93 @@
+import type { Page, Route } from '@playwright/test';
+
+/** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
+const KINDS = ['warm_up', 'strength', 'engine', 'easy'];
+const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64');
+const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
+
+type Row = Record<string, unknown>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[] };
+
+export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
+  const now = new Date().toISOString();
+  const named = (id: string, name: string, kind: string, equipment: string, synonyms: string[] = []): Row => ({
+    id, name, kind, equipment, synonyms, measure: 'weight_reps', muscles: ['quadriceps', 'glutes'], instructions: `Stand tall.\nMove with control.`, archived_at: null,
+  });
+  const state: State = {
+    member,
+    joined: [],
+    exercises: [
+      named('e1', 'Back Squat', 'strength', 'barbell', ['BS', 'genuflexiuni']),
+      named('e2', 'Front Squat', 'strength', 'barbell', ['FS']),
+      named('e3', 'Wall Ball', 'engine', 'medicine ball', ['WB']),
+      named('e4', 'Plank', 'easy', ''),
+      ...Array.from({ length: 60 }, (_, i) => named(`x${i}`, `Drill ${String(i + 1).padStart(2, '0')}`, KINDS[i % 4]!, 'bands')),
+    ],
+    videos: [{ id: 'v1', exercise_id: 'e1', youtube_id: 'aaaaaaaaaaa', title: 'How to back squat', start_seconds: 0, position: 1, checked_at: now, unavailable: false }],
+    invites: [],
+    people: [{ user_id: 'user-2', name: 'Mihai', role: 'client', joined_at: now }],
+  };
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+
+  await page.route('https://i.ytimg.com/**', (r) => r.fulfill({ body: PIXEL, contentType: 'image/gif' }));
+  await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ body: '<body>player</body>', contentType: 'text/html' }));
+  await page.route('https://*.supabase.co/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const method = req.method();
+    if (method === 'OPTIONS') return json(route, {});
+    const path = url.pathname;
+    const body = req.postData() ? (req.postDataJSON() as Row) : {};
+    const single = req.headers().accept?.includes('vnd.pgrst.object') ?? false;
+    const id = url.searchParams.get('id')?.replace('eq.', '');
+    const give = (rows: Row[]) => json(route, single ? rows[0] : rows);
+
+    if (path === '/auth/v1/token') {
+      if (body.password === 'wrong-password') return json(route, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+      const payload = Buffer.from(JSON.stringify({ sub: USER.id, exp: 4102444800 })).toString('base64url');
+      return json(route, { access_token: `e30.${payload}.sig`, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: USER });
+    }
+    if (path.startsWith('/auth/v1/')) return json(route, method === 'GET' ? USER : {});
+    if (path === '/functions/v1/join') {
+      state.joined.push(body);
+      return json(route, { ok: true });
+    }
+    if (path === '/functions/v1/video-info') {
+      return json(route, { videos: (body.ids as string[]).map((v) => (v === 'ggggggggggg' ? { id: v, status: 'unavailable', title: '' } : { id: v, status: 'ok', title: `Video ${v}` })) });
+    }
+    if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Mihai', role: 'client' }] : []);
+    if (path === '/rest/v1/rpc/accept_invite') {
+      state.member = true;
+      return json(route, 'ws-1');
+    }
+    if (path === '/rest/v1/rpc/create_invite') {
+      state.invites.push({ id: 'i1', name: body.person, expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString() });
+      return json(route, 'a'.repeat(64));
+    }
+    if (path === '/rest/v1/members') {
+      if (method === 'DELETE') return give(state.people.splice(0, 1));
+      if (url.searchParams.has('user_id')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching" } }] : []);
+      return json(route, state.people);
+    }
+    if (path === '/rest/v1/invites') return give(method === 'DELETE' ? state.invites.splice(0, 1) : state.invites);
+    const table = path === '/rest/v1/exercises' ? state.exercises : state.videos;
+    if (method === 'POST') {
+      const row = { id: `n${table.length}`, archived_at: null, unavailable: false, checked_at: now, title: '', start_seconds: 0, position: 1, ...body };
+      table.push(row);
+      return json(route, single ? row : [row], 201);
+    }
+    const match = table.filter((r) => (id ? r.id === id : table !== state.exercises || !r.archived_at));
+    if (method === 'PATCH') match.forEach((r) => Object.assign(r, body));
+    if (method === 'DELETE') match.forEach((r) => table.splice(table.indexOf(r), 1));
+    return give(match.slice().sort((a, b) => (table === state.exercises ? String(a.name).localeCompare(String(b.name)) : Number(a.position) - Number(b.position))));
+  });
+  return state;
+}
+
+export async function signIn(page: Page) {
+  await page.goto('/');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}

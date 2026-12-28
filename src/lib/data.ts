@@ -1,0 +1,217 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from './supabase.ts';
+import type { Exercise, ExerciseDraft, Me, Role, Video } from './types.ts';
+import type { VideoLink } from './youtube.ts';
+
+type Failure = { message: string; code?: string } | null;
+/** Supabase returns errors instead of throwing them. */
+function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
+  if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code });
+  return res.data as NonNullable<T>;
+}
+
+export function useMe(userId: string | undefined) {
+  return useQuery({
+    queryKey: ['me', userId],
+    enabled: Boolean(userId),
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Me | null> => {
+      const rows = must(
+        await supabase.from('members').select('workspace_id, role, name, workspaces(name)').eq('user_id', userId!).order('joined_at').limit(1),
+      ) as unknown as { workspace_id: string; role: Role; name: string; workspaces: { name: string } }[];
+      const row = rows[0];
+      return row ? { userId: userId!, workspaceId: row.workspace_id, workspace: row.workspaces.name, role: row.role, name: row.name } : null;
+    },
+  });
+}
+
+/** The server sends at most 1,000 rows at a time, so longer lists are read in pages. */
+async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Failure }>): Promise<T[]> {
+  const all: T[] = [];
+  for (;;) {
+    const rows = must(await page(all.length, all.length + 999)) as T[];
+    all.push(...rows);
+    if (rows.length < 1000) return all;
+  }
+}
+
+const VIDEO = 'id, exercise_id, youtube_id, title, start_seconds, position, checked_at, unavailable';
+const libraryKey = (ws: string) => ['library', ws];
+
+export function useLibrary(ws: string) {
+  return useQuery({
+    queryKey: libraryKey(ws),
+    staleTime: 60_000,
+    queryFn: async (): Promise<Exercise[]> => {
+      const [exercises, videos] = await Promise.all([
+        everyRow<Omit<Exercise, 'videos' | 'hasVideo'>>((a, b) =>
+          supabase
+            .from('exercises')
+            .select('id, name, synonyms, kind, measure, equipment, muscles')
+            .eq('workspace_id', ws)
+            .is('archived_at', null)
+            .order('name')
+            .order('id')
+            .range(a, b),
+        ),
+        everyRow<Video>((a, b) => supabase.from('exercise_videos').select(VIDEO).eq('workspace_id', ws).order('position').order('id').range(a, b)),
+      ]);
+      const byExercise = new Map<string, Video[]>();
+      for (const v of videos) byExercise.set(v.exercise_id, [...(byExercise.get(v.exercise_id) ?? []), v]);
+      return exercises.map((e) => {
+        const own = byExercise.get(e.id) ?? [];
+        return { ...e, videos: own, hasVideo: own.some((v) => !v.unavailable) };
+      });
+    },
+  });
+}
+
+export function useInstructions(id: string) {
+  return useQuery({
+    queryKey: ['instructions', id],
+    queryFn: async () => must(await supabase.from('exercises').select('instructions').eq('id', id).single()).instructions as string,
+  });
+}
+
+export function useSaveExercise(ws: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, draft }: { id: string | null; draft: ExerciseDraft }): Promise<string> => {
+      if (id) {
+        must(await supabase.from('exercises').update(draft).eq('id', id).select('id').single());
+        return id;
+      }
+      return must(await supabase.from('exercises').insert({ ...draft, workspace_id: ws }).select('id').single()).id as string;
+    },
+    onSuccess: async (id) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: libraryKey(ws) }),
+        client.invalidateQueries({ queryKey: ['instructions', id] }),
+      ]);
+    },
+  });
+}
+
+export function useArchive(ws: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
+      must(await supabase.from('exercises').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: libraryKey(ws) }),
+  });
+}
+
+type Info = { id: string; status: 'ok' | 'unavailable' | 'unknown'; title: string };
+async function lookUp(ids: string[]): Promise<Info[]> {
+  const res = await supabase.functions.invoke<{ videos: Info[] }>('video-info', { body: { ids } });
+  if (res.error) throw res.error;
+  return res.data!.videos;
+}
+
+export function useVideoActions(ws: string) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: libraryKey(ws) });
+  const add = useMutation({
+    mutationFn: async ({ exercise, link }: { exercise: Exercise; link: VideoLink }) => {
+      const [info] = await lookUp([link.id]);
+      if (info?.status === 'unavailable') throw Object.assign(new Error('unavailable'), { code: 'video_unavailable' });
+      must(
+        await supabase
+          .from('exercise_videos')
+          .insert({
+            workspace_id: ws,
+            exercise_id: exercise.id,
+            youtube_id: link.id,
+            title: info?.title ?? '',
+            start_seconds: link.start,
+            position: Math.max(-1, ...exercise.videos.map((v) => v.position)) + 1,
+          })
+          .select('id')
+          .single(),
+      );
+    },
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: async (video: Video) => {
+      must(await supabase.from('exercise_videos').delete().eq('id', video.id).select('id').single());
+    },
+    onSuccess: refresh,
+  });
+  const makeFirst = useMutation({
+    mutationFn: async ({ exercise, video }: { exercise: Exercise; video: Video }) => {
+      const position = Math.min(...exercise.videos.map((v) => v.position)) - 1;
+      must(await supabase.from('exercise_videos').update({ position }).eq('id', video.id).select('id').single());
+    },
+    onSuccess: refresh,
+  });
+  return { add, remove, makeFirst };
+}
+
+const STALE = 25 * 86_400_000;
+/**
+ * Titles must be refreshed within 30 days, and videos get deleted. When a coach
+ * opens the library, the oldest ones are checked again, up to 25 at a time.
+ */
+export async function recheckVideos(library: Exercise[]): Promise<boolean> {
+  const old = library
+    .flatMap((e) => e.videos)
+    .filter((v) => Date.now() - Date.parse(v.checked_at) > STALE)
+    .sort((a, b) => a.checked_at.localeCompare(b.checked_at));
+  const ids = [...new Set(old.map((v) => v.youtube_id))].slice(0, 25);
+  if (!ids.length) return false;
+  const known = (await lookUp(ids)).filter((i) => i.status !== 'unknown');
+  await Promise.all(
+    known.map(async (i) => {
+      const patch = { checked_at: new Date().toISOString(), unavailable: i.status === 'unavailable', ...(i.title ? { title: i.title } : {}) };
+      const { error } = await supabase.from('exercise_videos').update(patch).eq('youtube_id', i.id);
+      if (error) throw error;
+    }),
+  );
+  return known.length > 0;
+}
+
+export type Person = { user_id: string; name: string; role: Role; joined_at: string };
+export type Invite = { id: string; name: string; expires_at: string };
+
+export function usePeople(ws: string) {
+  return useQuery({
+    queryKey: ['people', ws],
+    queryFn: async () => {
+      const [people, invites] = await Promise.all([
+        supabase.from('members').select('user_id, name, role, joined_at').eq('workspace_id', ws).order('name'),
+        supabase
+          .from('invites')
+          .select('id, name, expires_at')
+          .eq('workspace_id', ws)
+          .is('used_at', null)
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at'),
+      ]);
+      return { clients: (must(people) as Person[]).filter((p) => p.role === 'client'), invites: must(invites) as Invite[] };
+    },
+  });
+}
+
+export function usePeopleActions(ws: string) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: ['people', ws] });
+  const invite = useMutation({
+    mutationFn: async (person: string) => must(await supabase.rpc('create_invite', { ws, person })) as string,
+    onSuccess: refresh,
+  });
+  const cancel = useMutation({
+    mutationFn: async (id: string) => {
+      must(await supabase.from('invites').delete().eq('id', id).select('id').single());
+    },
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: async (userId: string) => {
+      must(await supabase.from('members').delete().eq('workspace_id', ws).eq('user_id', userId).select('user_id').single());
+    },
+    onSuccess: refresh,
+  });
+  return { invite, cancel, remove };
+}

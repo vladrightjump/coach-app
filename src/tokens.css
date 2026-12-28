@@ -1,0 +1,57 @@
+/* Tokens of the Stack design system. */
+:root {
+  color-scheme: light dark;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ground: #ffffff;
+  --surface: #f3f3f4;
+  --surface-raised: #ffffff;
+  --line: #e4e4e7;
+  --text: #0c0c0d;
+  --text-muted: #66666b;
+  --action: #0c0c0d;
+  --action-hover: #2b2b2e;
+  --on-action: #ffffff;
+  --alert: #b42a12;
+  --card-warm-up: #ffeaa6;
+  --card-strength: #cfe0ff;
+  --card-engine: #ffd9cc;
+  --card-easy: #d2efd9;
+  --on-card: #0c0c0d;
+  --on-card-muted: #45454a;
+  --card-paper: #ffffff;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --radius-check: 8px;
+  --radius-thumb: 12px;
+  --radius-choice: 14px;
+  --radius-control: 16px;
+  --radius-large: 20px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --shadow-stack: 0 -6px 16px rgba(12, 12, 13, 0.06);
+  --shadow-thumb: 0 2px 6px rgba(12, 12, 13, 0.1);
+  --shadow-held: 0 24px 48px rgba(12, 12, 13, 0.2);
+  --size-tap: 44px;
+  --size-control: 52px;
+  --size-tall: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0c0c0d;
+    --surface: #1c1c1f;
+    --surface-raised: #38383d;
+    --line: #323236;
+    --text: #ffffff;
+    --text-muted: #b0b0b7;
+    --action: #ffffff;
+    --action-hover: #dcdce0;
+    --on-action: #0c0c0d;
+    --alert: #ffa28d;
+  }
+}
