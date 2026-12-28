@@ -6,6 +6,8 @@ import { usePhone } from '../lib/device.ts';
 import { DID_WORDS } from '../lib/done.ts';
 import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
+import { usePhases } from '../lib/phaseHooks.ts';
+import { phaseOn } from '../lib/phases.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { resultOf } from '../lib/result.ts';
 import { asksOf, yourScore } from '../lib/scores.ts';
@@ -29,6 +31,7 @@ import { ClientWeek } from './ClientWeek.tsx';
 import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
+import { OwnPhase } from './plan/PhaseLine.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -52,6 +55,8 @@ export function Today() {
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: me.userId });
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
+  const phases = usePhases(me).data;
+  const phaseOf = (d: string) => phaseOn(phases ?? [], { user_id: me.userId, team_id: null }, d, teams.data);
   const planned = useHasPlan(me.workspaceId, me.role === 'client');
   const { unit } = me.settings;
   const library = useLibrary(me.workspaceId);
@@ -136,6 +141,7 @@ export function Today() {
           </div>
         </>
       )}
+      {!loading && <OwnPhase day={day} days={weekly && days} phaseOf={phaseOf} goal={{ ws: me.workspaceId, person: me.userId }} />}
       {waiting > 0 && (
         <div className="offline" role="status">
           <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
@@ -145,7 +151,7 @@ export function Today() {
       {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
         <>
           {later && <p className="muted detail week-note">{later}</p>}
-          <ClientWeek days={days} parts={mine} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
+          <ClientWeek days={days} parts={mine} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
         </>
       ) : !parts.length ? (
         <section className="card easy note rest-day" key={day}>

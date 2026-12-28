@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { dayNumber, shortWeekday, today, weekday } from '../../lib/days.ts';
+import type { PhaseOf } from '../../lib/phases.ts';
 import type { Part } from '../../lib/workout.ts';
 import { Check } from '../../ui/Check.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -9,6 +10,7 @@ import { Loading } from '../../ui/State.tsx';
 import { isHidden } from '../../lib/when.ts';
 import { Later, laterWords } from './Later.tsx';
 import { PartCard, type CardView } from './PartCard.tsx';
+import { Focus } from './PhaseLine.tsx';
 
 type Props = {
   /** The day in the address. A phone opens there. */
@@ -18,6 +20,9 @@ type Props = {
   loading: boolean;
   loads: (number | null)[];
   view: CardView;
+  /** The line above the days, and the phase that each day is in. */
+  phase: ReactNode;
+  phaseOf: PhaseOf;
   /** Shown in a week without sections. */
   empty: ReactNode;
   /** Something is copied, so each day can take it. */
@@ -28,7 +33,7 @@ type Props = {
 };
 
 /** The week as seven days next to each other. On a phone, below each other. */
-export function Week({ day, days, parts, loading, loads, view, empty, onPaste, pasting, onDrop }: Props) {
+export function Week({ day, days, parts, loading, loads, view, phase, phaseOf, empty, onPaste, pasting, onDrop }: Props) {
   const { ticks, who, phone } = view;
   const [over, setOver] = useState<string | null>(null);
   const planned = loads.some((n) => n !== null);
@@ -53,8 +58,10 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
   if (phone && loading) return <Loading />;
   return (
     <>
+      {phone && phase}
       {phone && none && empty}
       <div className="week" data-empty={none}>
+        {!phone && phase}
         {days.map((d, i) => {
           const on = parts.filter((p) => p.day === d);
           const later = view.forCoach ? '' : laterWords(on);
@@ -71,6 +78,7 @@ export function Week({ day, days, parts, loading, loads, view, empty, onPaste, p
                   {ticks.on && on.length > 0 && <Check on={on.every((p) => ticks.on!.has(p.id))} label={`Tick ${weekday(d)}`} onFlip={() => ticks.flip(on.map((p) => p.id))} />}
                 </h2>
                 {bar}
+                <Focus day={d} days={days} phaseOf={phaseOf} />
                 {phone && !ticks.on && add}
               </div>
               {later && <Later words={later} />}

@@ -153,6 +153,7 @@ test('the rule works by keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'More', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('End');
+  await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('menuitem', { name: /^When they see it/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await sheet(page).getByRole('button', { name: /^A week at a time/ }).focus();
