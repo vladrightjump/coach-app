@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { isWaiting } from './records.ts';
 import { supabase } from './supabase.ts';
 
 /**
@@ -141,7 +142,8 @@ async function send(op: Op): Promise<Result> {
   const res =
     op.kind === 'save'
       ? await table.upsert(op.row, { onConflict: KEYS[op.table].join(',') })
-      : await table.delete().match(Object.fromEntries(KEYS[op.table].map((k) => [k, op.row[k]])));
+      // The record of a test that had to wait too got its id from the database meanwhile.
+      : await table.delete().match(Object.fromEntries((op.table === 'records' && isWaiting(String(op.row.id)) ? KEYS.set_logs : KEYS[op.table]).map((k) => [k, op.row[k]])));
   return res.error ? outcome(res.status) : 'sent';
 }
 /** No answer, a server problem, an expired sign-in or too many requests: worth another try. */

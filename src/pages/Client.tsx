@@ -23,7 +23,8 @@ import { NewPassword, RemovePerson } from './Clients.tsx';
 import { DueSheet } from './clients/Due.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
 import { useStates } from './clients/states.ts';
-import { BestLifts, Lifts, Tests } from './Results.tsx';
+import { Records } from './Records.tsx';
+import { Lifts } from './Results.tsx';
 import { useMember } from './Shell.tsx';
 
 export function Client() {
@@ -122,11 +123,9 @@ export function Client() {
           </div>
         </section>
         <section>
-          <Tests userId={id} />
-          <h2 className="sub">Lifts</h2>
+          <Records userId={id} head={(add) => <div className="between"><h2 className="sub">Records</h2>{add}</div>} />
+          <h2 className="sub gap-top">Lifts over time</h2>
           <Lifts userId={id} plan />
-          <h2 className="sub gap-top">Best lifts</h2>
-          <BestLifts userId={id} />
         </section>
         <section>
           <Feeling userId={id} />

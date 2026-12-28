@@ -43,7 +43,7 @@ function Content({ ws, userId, me, exercise, start }: Props) {
     <>
       <SheetHead title={exercise.name} />
       <div className="stack">
-        <p className="muted">{userId === me ? 'The most you can lift once. A good guess is fine.' : 'The most they can lift once.'}</p>
+        <p className="muted">The most you can lift once. A good guess is fine.</p>
         <Stepper big label={UNIT_NAMES[unit]} unit={unit} value={load} onChange={setLoad} step={STEP[unit]} min={STEP[unit]} max={MOST[unit]} />
         <button type="button" className="btn wide tall"
           onClick={() => { log({ table: 'best_lifts', kind: 'save', row: { workspace_id: ws, user_id: userId, exercise_id: exercise.id, kg: toKg(load, unit), updated_at: new Date().toISOString() } }); close(); }}>

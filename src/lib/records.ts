@@ -1,4 +1,4 @@
-import { monday, today } from './days.ts';
+import { dayMonth, monday, today } from './days.ts';
 import type { Op, Row } from './outbox.ts';
 import { changeText, GOALS, goalOf, keyOf, valueText, type Goal } from './test.ts';
 import type { Exercise } from './types.ts';
@@ -30,6 +30,8 @@ export const recordKey = (asked: Parameters<typeof keyOf>[0]) => { const key = k
 
 const lessIsBetter = (key: string) => goalOf(key) === 'time';
 export const isBetter = (key: string, a: number, b: number) => (lessIsBetter(key) ? a < b : a > b);
+/** "14 December", with the year when it isn't this one. */
+export const dayText = (day: string, now = today()) => `${dayMonth(day)}${day.slice(0, 4) === now.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`}`;
 const inTime = (a: Rec, b: Rec) => a.day.localeCompare(b.day) || Date.parse(a.created_at) - Date.parse(b.created_at);
 /** The 1 rep max a history gives: what someone said last, or anything higher since. The database counts the same way. */
 export function bestFrom(all: Rec[]): number | null {
@@ -178,17 +180,23 @@ export function aimText(aim: Aim, unit: Unit): string {
 export const missingRecord = (item: Pick<Item, 'plan' | 'from'>, records: Rec[]): From | null =>
   item.from && item.plan?.some((s) => s.by === 'record' && s.load !== null) && bestValue(records, item.from.exercise_id, item.from.key) === null ? item.from : null;
 
+/** The id of a record until the test it comes from has arrived. */
+const waitingId = (s: SetLog) => `${s.part_id}|${s.item_id}|${s.set_no}`;
+export const isWaiting = (id: string) => id.includes('|');
 /** The history as it will be once the tests on this phone have arrived. The database makes a record of each. */
 export function withTests(records: Rec[], waiting: Op[], fits: (row: Row) => boolean): Rec[] {
   let all = records;
   for (const { table, kind, row } of waiting) {
+    if (table === 'records' && kind === 'remove') all = all.filter((r) => r.id !== row.id);
     if (table !== 'set_logs' || !fits(row)) continue;
     const s = row as SetLog;
     if (kind === 'save' && !s.test && !all.some((r) => r.part_id === s.part_id)) continue;
-    all = all.filter((r) => !(r.part_id === s.part_id && r.user_id === s.user_id && r.item_id === s.item_id && r.set_no === s.set_no));
+    const isIt = (r: Rec) => r.part_id === s.part_id && r.user_id === s.user_id && r.item_id === s.item_id && r.set_no === s.set_no;
+    const told = all.find(isIt)?.created_at ?? s.done_at;
+    all = all.filter((r) => !isIt(r));
     if (kind !== 'save' || !s.test || !s.value || !GOALS.includes(goalOf(s.test))) continue;
     const { workspace_id, user_id, exercise_id, part_id, item_id, set_no, value, day } = s;
-    all = [...all, { id: `${part_id}|${item_id}|${set_no}`, workspace_id, user_id, exercise_id, key: s.test === 'weight|||' ? ONE_REP : s.test, value, day, part_id, item_id, set_no, set_best: false, created_at: s.done_at }];
+    all = [...all, { id: waitingId(s), workspace_id, user_id, exercise_id, key: s.test === 'weight|||' ? ONE_REP : s.test, value, day, part_id, item_id, set_no, set_best: false, created_at: told }];
   }
   return all;
 }

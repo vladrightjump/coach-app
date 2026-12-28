@@ -1,7 +1,7 @@
 import { formatOf } from './format.ts';
 import type { Exercise } from './types.ts';
 import { toUnit, weight, type Unit } from './units.ts';
-import { amountOf, clock, itemFrom, prescription, withUnit, type Item, type Line, type Part, type SetLog } from './workout.ts';
+import { amountOf, clock, itemFrom, withUnit, type Item, type Line, type Part, type SetLog } from './workout.ts';
 
 /** What a test finds out. How much is asked for stays in the reps of the exercise, such as "2000 m" or "12 min". */
 export const GOALS = ['weight', 'reps', 'time', 'distance', 'calories', 'hold'] as const;
@@ -48,12 +48,6 @@ export function keyOf({ test, reps, kg, pct }: Asked): string {
   const asked = unit ? withUnit(amount.replace(/\s/g, ''), unit) : amount.trim().toLowerCase().slice(0, 30);
   return [test, asked, kg ?? '', pct ?? ''].join('|');
 }
-/** Reads it back, to say what was tested. */
-export function lineOf(key: string, unit: Unit): string {
-  const [test, reps = '', kg, pct] = key.split('|');
-  return prescription({ id: '', exercise_id: '', name: '', sets: null, rest: null, test: test as Goal, reps, kg: kg ? Number(kg) : null, pct: pct ? Number(pct) : null }, undefined, unit);
-}
-
 export const goalOf = (key: string) => key.split('|')[0] as Goal;
 /** Results are kept in kilograms, reps, seconds, meters and calories. */
 export function valueText(goal: Goal, value: number, unit: Unit): string {
@@ -70,18 +64,6 @@ export function changeText(goal: Goal, now: number, before: number, unit: Unit):
   return `${much} ${goal === 'time' ? (by < 0 ? 'faster' : 'slower') : goal === 'hold' ? (by > 0 ? 'longer' : 'shorter') : by > 0 ? 'up' : 'down'}`;
 }
 
-export type Tested = { exerciseId: string; key: string; results: { day: string; value: number }[] };
-/** Every test someone did, each with its results from the first to the latest. The latest test comes first. */
-export function testsOf(sets: SetLog[]): Tested[] {
-  const all = new Map<string, Tested>();
-  for (const s of sets.filter((x) => x.test && x.value).toSorted((a, b) => a.day.localeCompare(b.day) || a.done_at.localeCompare(b.done_at))) {
-    const id = `${s.exercise_id}|${s.test}`;
-    const one = all.get(id) ?? { exerciseId: s.exercise_id, key: s.test!, results: [] };
-    all.set(id, one);
-    one.results.push({ day: s.day, value: s.value! });
-  }
-  return [...all.values()].sort((a, b) => b.results.at(-1)!.day.localeCompare(a.results.at(-1)!.day));
-}
 /** The result before this day in the same test. */
 export const lastResult = (sets: SetLog[], exerciseId: string, key: string, day: string): number | null =>
   sets.filter((s) => s.exercise_id === exerciseId && s.test === key && s.day < day && s.value).toSorted((a, b) => b.day.localeCompare(a.day))[0]?.value ?? null;
