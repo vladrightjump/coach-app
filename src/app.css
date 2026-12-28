@@ -287,11 +287,12 @@ h1.small { font-size: 26px }
 .segment { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-width: calc(var(--n) * 56px); min-height: var(--size-tap); padding: 4px; border-radius: var(--radius-choice); background: var(--surface) }
 .segment::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / var(--n)); border-radius: 10px; background: var(--surface-raised); box-shadow: var(--shadow-thumb); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.2s var(--ease) }
 .segment button { position: relative; display: grid; place-items: center; min-height: 36px; padding: 0 var(--space-3); border-radius: 10px; font-size: 15px; font-weight: 600 }
-.narrow > .segment { min-height: 52px }
+.narrow > .segment { min-height: 52px } .narrow > .segment + .segment { margin-top: var(--space-2) }
 .order { gap: var(--space-5); margin: var(--space-3) 6px } .order button { min-height: var(--size-tap); font-size: 15px; font-weight: 600; color: var(--text-muted); transition: color 0.2s } .order [aria-pressed='true'] { color: var(--text) }
 .places { list-style: none; margin: 0 -8px var(--space-4); padding: 0; display: grid; gap: 4px }
 .places li { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: 0 4px 0 14px; border-radius: 18px; font-variant-numeric: tabular-nums } .places li.engine { color: var(--on-card) } .places li.engine .muted { color: var(--on-card-muted) }
-.places li > .muted { flex: none; min-width: 1.2em } .places b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere }
+.places li > .muted { flex: none; min-width: 1.2em } .places b { font-weight: 600; overflow-wrap: anywhere } .places .who { flex: 1; min-width: 0; display: grid; padding: 8px 0 } .places li > b { flex: none; max-width: 45%; text-align: right }
+@media (max-width: 900px) { .places li { gap: var(--space-2) } .places li > b { max-width: 84px } .places .cheer { min-width: var(--size-tap); padding: 0 6px } }
 .cheer { display: flex; align-items: center; gap: 6px; min-width: 58px; min-height: var(--size-tap); padding: 0 8px; border-radius: var(--radius-thumb); color: var(--text-muted); font-size: 15px; transition: transform 0.2s } .cheer:active:not(:disabled) { transform: scale(0.9) } .cheer:disabled { cursor: default; color: inherit } .cheer[aria-pressed='true'] { color: var(--text) } .cheer[aria-pressed='true'] svg { fill: currentColor }
 
 .talk { display: flex; flex-direction: column; flex: 1; gap: var(--space-4) } .talk ol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; list-style: none }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLibrary, usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
-import { formatLine, markOf, withFormat } from '../lib/format.ts';
+import { formatLine, markOf, withFormat, type Format } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
 import { fill, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
@@ -12,7 +12,7 @@ import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
 import { useTold } from '../lib/history.ts';
 import { useBody } from '../lib/social.ts';
-import { usualScore } from '../lib/scores.ts';
+import { canRank, usualScore } from '../lib/scores.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
@@ -31,6 +31,7 @@ import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
 import { MOST_ITEMS, Section } from './Section.tsx';
 import { MINUTES, SectionSheet, type Change } from './section/Settings.tsx';
+import { SaveBenchmark } from './Benchmarks.tsx';
 import { useMember } from './Shell.tsx';
 
 /** One day on one page, with what the client sees next to it. */
@@ -56,6 +57,8 @@ type Card = { key: string; copy: string; part: Part | null; draft: PartDraft; tw
 type Props = { day: string; person: Person | null; team: Team | null; all: Part[]; members: Person[]; teams: Team[]; ownDays: Set<string> };
 type EditorProps = Props & { days: string[]; nextPosition: (day: string) => number; part: string | undefined };
 const same = (a: PartDraft, b: PartDraft) => JSON.stringify(finished(a)) === JSON.stringify(finished(b));
+/** A known workout with a result to compare is a benchmark under its name. */
+const known = (draft: PartDraft, format: Format | null, name: string) => { const p = withFormat(draft, format); return canRank(p.score) ? { ...p, benchmark: name } : p; };
 const byPosition = (a: Card, b: Card) => a.draft.position - b.draft.position;
 
 function Editor({ day, days, person, team, all, members, teams, ownDays, nextPosition, part }: EditorProps) {
@@ -84,6 +87,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [choosing, setChoosing] = useState<'new' | { key: string } | null>(null);
   /** The sections that are being saved as a template. */
   const [keeping, setKeeping] = useState<{ parts: Loose[]; kind: 'section' | 'day'; name: string } | null>(null);
+  /** The section that becomes a benchmark. */
+  const [comparing, setComparing] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
@@ -120,7 +125,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     return key;
   }
   function addReady(ready: Ready) {
-    const key = add('engine', (draft) => withFormat({ ...draft, name: ready.name, minutes: null, ...fill(ready, library.data ?? []) }, ready.format));
+    const key = add('engine', (draft) => known({ ...draft, name: ready.name, minutes: null, ...fill(ready, library.data ?? []) }, ready.format, ready.name));
     setChoosing(null);
     requestAnimationFrame(() => document.getElementById(`part-${key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
   }
@@ -137,7 +142,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   function addTest(key: string, ready: Ready) {
     const { items, note } = fill(ready, library.data ?? []);
     change(key, (old) => (ready.format
-      ? withFormat({ ...old, name: ready.name, note, items }, ready.format)
+      ? known({ ...old, name: ready.name, note, items }, ready.format, ready.name)
       : { ...old, note: [old.note, note].filter(Boolean).join('\n'), items: [...old.items, ...items].slice(0, MOST_ITEMS) }));
     setChoosing(null);
   }
@@ -167,6 +172,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     const forOne = who !== null;
     setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })) } }]);
   }
+  /** The saved section has it already, so nothing waits to be saved. */
+  const link = (key: string, benchmark: string) => setCards((old) => old.map((c) => (c.key === key ? { ...c, part: c.part && { ...c.part, benchmark }, draft: { ...c.draft, benchmark } } : c)));
   function remove(c: Card) {
     setSettings(null);
     setCards((old) => old.filter((x) => x.key !== c.key));
@@ -212,6 +219,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const saving = saveDay.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
+  const compared = cards.find((c) => c.key === comparing);
   /** What a template of this day has in it. */
   const ours = kept.filter((c) => isHere(c) && canEdit(c.draft));
   const filling = choosing !== null && choosing !== 'new' && cards.find((c) => c.key === choosing.key);
@@ -282,12 +290,13 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
-          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setKeeping({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
+          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setKeeping({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onBenchmark={canRank(more.draft.score) && !more.draft.benchmark && !isShared(more) ? () => setComparing(more.key) : undefined} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
       {choosing === 'new' && (
-        <LibrarySheet onTemplate={(t) => addTemplate(t.parts)} onReady={addReady} onClose={() => setChoosing(null)}
+        <LibrarySheet onSections={addTemplate} onReady={addReady} onClose={() => setChoosing(null)}
           onKeep={ours.length ? () => { setChoosing(null); setKeeping({ parts: loosen(ours.map((c) => finished(c.draft)), day), kind: 'day', name: '' }); } : undefined} />
       )}
+      {compared && <SaveBenchmark part={finished(compared.draft)} from={compared.part?.id ?? null} onSaved={(id) => link(compared.key, id)} onClose={() => setComparing(null)} />}
       {keeping && <SaveTemplate {...keeping} onClose={() => setKeeping(null)} />}
       {filling && <ReadySheet title="Fitness tests" all={TESTS.filter((t) => !t.format || !filling.draft.items.length)} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}

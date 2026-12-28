@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { benchmarkLines, readyBenchmarks, sectionOf, type BenchmarkResult } from '../src/lib/benchmarks.ts';
 import { withFormat } from '../src/lib/format.ts';
 import { loosen, spread } from '../src/lib/spread.ts';
-import { ALL, answersOf, asksOf, bestLogged, compare, fromTexts, hasTwoWays, headOf, improvedBy, inPlaces, loggedText, mainOf, moreText, scoreLine, sinceText, textsOf, toLog, usualScore, wasStopped, withAlso, withScore, type Kind, type Logged, type Value } from '../src/lib/scores.ts';
+import { ALL, answersOf, asksOf, bestLogged, byImproved, compare, fromTexts, hasTwoWays, headOf, improvedBy, inPlaces, loggedText, mainOf, moreText, scoreLine, sinceText, textsOf, toLog, usualScore, wasStopped, withAlso, withScore, type Kind, type Logged, type Value } from '../src/lib/scores.ts';
 import type { PartDraft } from '../src/lib/workout.ts';
 
 const draft = (more: Partial<PartDraft> = {}): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-28', position: 1, kind: 'engine', name: 'Engine', note: '', minutes: 20, score: 'done', format: null, items: [], own_day: false, ...more });
@@ -103,12 +103,27 @@ describe('comparing', () => {
   });
 });
 
+it('orders people by how much better they got, with shared places', () => {
+  const row = (name: string, seconds: number, before: number | null) => ({ ...time(seconds), name, before: before === null ? null : time(before) });
+  const rows = [row('A', 900, null), row('B', 800, 805), row('C', 800, 860), row('D', 1000, 990), row('E', 700, null), row('F', 600, 605)];
+  expect(byImproved('time', null, rows).map((r) => `${r.place}${r.name}`)).toEqual(['1C', '2B', '2F', '4D', '5A', '5E']);
+});
+
 describe('benchmarks', () => {
   const result = (user_id: string, day: string, seconds: number, more: Partial<BenchmarkResult> = {}): BenchmarkResult => ({ user_id, day, seconds, rounds: null, reps: null, value: null, capped: false, score: 'time', better: null, benchmark: 'b1', name: 'Friday chipper', part_id: day, ...more });
   it('have the best and the last result of everyone, under their last name', () => {
     const [chipper, test] = benchmarkLines([result('dan', '2026-12-04', 1682, { name: 'The long one' }), result('dan', '2026-11-06', 1660), result('eva', '2026-11-06', 1755), result('eva', '2026-10-01', 90, { score: 'calories' }), result('eva', '2026-09-01', 3000, { benchmark: null, name: 'My race ' })]);
     expect([chipper!.name, chipper!.people.map((p) => [p.userId, p.best.seconds, p.now.seconds, p.before?.seconds, p.all.length])]).toEqual(['The long one', [['dan', 1660, 1682, 1660, 2], ['eva', 1755, 1755, undefined, 1]]]);
     expect([test!.benchmark, test!.name]).toEqual([null, 'My race']);
+  });
+  it('never compare results of different versions', () => {
+    const lines = benchmarkLines([
+      result('dan', '2026-10-01', 1700), result('dan', '2026-11-01', 1500, { version: 'v2', version_name: 'Easier' }),
+      // The same version in a section that was written again, and one that got another name.
+      result('dan', '2026-12-01', 1450, { version: 'v9', version_name: 'easier ' }), result('dan', '2026-12-08', 1440, { version: 'v9', version_name: 'Light' }), result('eva', '2026-12-02', 1900, { version: 'main', version_name: 'As written' }),
+    ]);
+    expect(lines.map((l) => [l.version, l.people.map((p) => [p.userId, p.all.map((r) => r.seconds)])])).toEqual([['Light', [['dan', [1500, 1450, 1440]]]], ['As written', [['eva', [1900]], ['dan', [1700]]]]]);
+    expect(new Set(lines.map((l) => l.id)).size).toBe(2);
   });
   it('are ready-made when they have a result to compare', () => {
     const all = readyBenchmarks([{ id: 'x', name: 'Thruster', synonyms: [] }]);

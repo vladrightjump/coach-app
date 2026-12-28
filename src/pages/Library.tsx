@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 const PARTS = [
   { to: '/exercises', name: 'Exercises' },
   { to: '/templates', name: 'Templates' },
+  { to: '/benchmarks', name: 'Benchmarks' },
 ] as const;
 type Address = (typeof PARTS)[number]['to'];
 export const inLibrary = (path: string) => PARTS.some((p) => p.to === path);

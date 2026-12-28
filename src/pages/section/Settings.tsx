@@ -32,6 +32,8 @@ type SettingsProps = {
   onCopy: () => void;
   /** Saves it as a template. */
   onKeep: () => void;
+  /** Saves it as a workout to compare. Left out when that can't be. */
+  onBenchmark?: () => void;
   onDelete: () => void;
   onClose: () => void;
 };
@@ -50,7 +52,7 @@ export function SectionSheet(props: SettingsProps) {
   return <PagedSheet title={title} label={`${title} settings`} pages={pages} onClose={onClose}><Settings {...props} /></PagedSheet>;
 }
 
-function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onKeep, onDelete }: SettingsProps) {
+function Settings({ value, fresh, days, first, last, next, onChange, onMove, onCopy, onKeep, onBenchmark, onDelete }: SettingsProps) {
   const close = useClose();
   const set = (patch: Partial<PartDraft>) => onChange((old) => ({ ...old, ...patch }));
   const [name, setName] = useState(() => ownName(value));
@@ -74,6 +76,7 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
         <button type="button" className="btn quiet turn" disabled={last} onClick={then(() => onMove(1))}><Icon name="up" size={18} />Move down</button>
         <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={then(onCopy)}><Icon name="copy" size={18} />Copy to {weekday(next)}</button>
         <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={onKeep}><Icon name="library" size={18} />Save as template</button>
+        {onBenchmark && <button type="button" className="btn quiet" disabled={isEmpty(value)} onClick={onBenchmark}><Icon name="score" size={18} />Save as benchmark</button>}
         <button type="button" className="btn quiet alert" onClick={onDelete}><Icon name="trash" size={18} />Delete</button>
       </div>
     </div>

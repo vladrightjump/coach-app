@@ -12,6 +12,7 @@ import { isDay } from './lib/days.ts';
 import { registerWorker } from './lib/push.ts';
 import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
+import { Benchmarks } from './pages/Benchmarks.tsx';
 import { Client } from './pages/Client.tsx';
 import { Clients } from './pages/Clients.tsx';
 import { Day } from './pages/Day.tsx';
@@ -50,6 +51,7 @@ const opened = (search: Record<string, unknown>): { open?: string } => (typeof s
 const exercises = createRoute({ getParentRoute: () => shell, path: '/exercises', component: Exercises, validateSearch: opened });
 const templates = createRoute({ getParentRoute: () => shell, path: '/templates', component: forCoach(Templates), validateSearch: opened });
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
+const benchmarks = createRoute({ getParentRoute: () => shell, path: '/benchmarks', component: forCoach(Benchmarks), validateSearch: opened });
 const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
 const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
 const plan = createRoute({
@@ -92,7 +94,7 @@ const now = createRoute({
   validateSearch: (search): { day?: string; view?: 'week'; part?: string } => ({ ...(isDay(search.day) ? { day: search.day } : {}), ...(typeof search.part === 'string' ? { part: search.part } : {}), ...(search.view === 'week' ? { view: 'week' as const } : {}) }),
 });
 const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
-const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, clients, client, you])]) });
+const router = createRouter({ routeTree: root.addChildren([join, privacy, reset, shell.addChildren([home, plan, dayPage, now, messages, group, inbox, progress, exercises, templates, benchmarks, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

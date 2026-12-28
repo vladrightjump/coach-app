@@ -10,7 +10,7 @@ import { outboxFor } from '../lib/outbox.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { askFor, missingRecord } from '../lib/records.ts';
 import { resultOf } from '../lib/result.ts';
-import { asksOf, yourScore } from '../lib/scores.ts';
+import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
@@ -209,7 +209,7 @@ export function Today() {
                         {needsSession
                           ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
-                        {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
+                        {done && p.user_id === null && canRank(p.score) && loggedText(done, unit) && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
                     </div>
                   </div>

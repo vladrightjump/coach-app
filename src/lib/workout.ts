@@ -1,5 +1,4 @@
 import type { Format } from './format.ts';
-import type { Place } from './social.ts';
 import type { Goal } from './test.ts';
 import { SECTIONS, type Exercise, type SectionKind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
@@ -397,12 +396,4 @@ export function history(sets: SetLog[], exerciseId: string): Top[] {
     if (!top || now.kg > top.kg || (now.kg === top.kg && now.reps > top.reps)) days.set(s.day, now);
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
-}
-
-export type Order = 'fastest' | 'improved';
-/** Ties share a place, as they do in a race. */
-export function ranked(rows: Place[], order: Order): (Place & { place: number })[] {
-  const by = (p: Place) => (order === 'fastest' ? p.seconds : -(p.better_by ?? -Infinity));
-  const sorted = rows.toSorted((a, b) => by(a) - by(b) || a.name.localeCompare(b.name));
-  return sorted.map((p) => ({ ...p, place: sorted.findIndex((x) => by(x) === by(p)) + 1 }));
 }

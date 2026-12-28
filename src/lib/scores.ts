@@ -178,6 +178,12 @@ export function improvedBy(kind: Kind, better: Better | null | undefined, now: L
   return Math.abs(size(now) - size(before)) * -Math.sign(compare(kind, better, now, before)) || 0;
 }
 
+/** The most improved first. Equal ones share a place, and people who did it for the first time come last. */
+export function byImproved<T extends Logged & { name: string; before: Logged | null }>(kind: Kind, better: Better | null | undefined, rows: T[]): (T & { place: number })[] {
+  const all = rows.map((r) => ({ r, by: improvedBy(kind, better, r, r.before) ?? -Infinity })).sort((a, b) => (a.by === b.by ? a.r.name.localeCompare(b.r.name) : b.by - a.by));
+  return all.map(({ r, by }) => ({ ...r, place: all.findIndex((x) => x.by === by) + 1 }));
+}
+
 export type Before = Pick<PartLog, 'seconds' | 'rounds' | 'reps'> & { value: number | null; capped: boolean; score?: Score | null };
 /** Someone in a ranking. The place is the one in their level, and equal results share it. */
 export type Ranked = Before & { user_id: string; name: string; level: number; place: number; /** The last time they did it. */ before: Before | null; cheers: number; cheered: boolean };
