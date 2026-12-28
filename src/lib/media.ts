@@ -1,4 +1,5 @@
 import type { Part } from './workout.ts';
+import { parseYouTube } from './youtube.ts';
 
 /** Something to look at: from the library of the coach, or sent with a message when it has one. */
 export type Media = {
@@ -103,6 +104,16 @@ export const lengthText = (seconds: number) => `${Math.floor(seconds / 60)}:${St
 export const sizeText = (bytes: number) => (bytes < MB ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${Math.round(bytes / MB)} MB`);
 /** "18 of 30 MB". */
 export const sentText = ({ sent, size }: { sent: number; size: number }) => (size < MB ? sizeText(size) : `${Math.round(sent / MB)} of ${sizeText(size)}`);
+
+/** The video behind a link to YouTube, which plays in the app. Other links open in a new tab. */
+export const youtubeOf = ({ kind, url }: Pick<Media, 'kind' | 'url'>) => (kind === 'link' && url ? parseYouTube(url) : null);
+/** "Video, 0:24", "Picture", "YouTube" or the site of a link. */
+export function aboutMedia(m: Pick<Media, 'kind' | 'url' | 'seconds'>): string {
+  if (m.kind === 'picture') return 'Picture';
+  if (m.kind === 'video') return m.seconds ? `Video, ${lengthText(m.seconds)}` : 'Video';
+  return youtubeOf(m) ? 'YouTube' : m.url && URL.canParse(m.url) ? new URL(m.url).hostname.replace(/^www\./, '') : 'Link';
+}
+export const nameOfMedia = ({ name, kind }: Pick<Media, 'name' | 'kind'>) => name || { picture: 'Picture', video: 'Video', link: 'Link' }[kind];
 
 /** What a section shows, in its order. What was deleted meanwhile is left out. */
 export const mediaIn = ({ media }: Pick<Part, 'media'>, all: Map<string, Media> | undefined): Media[] => (media ?? []).flatMap((id) => all?.get(id) ?? []);

@@ -1,0 +1,62 @@
+import { useState, type KeyboardEvent } from 'react';
+import { downloadOf, nameOfMedia, youtubeOf, type Media } from '../lib/media.ts';
+import { embed } from '../lib/youtube.ts';
+import { Icon } from './Icon.tsx';
+import { Sheet, SheetHead } from './Sheet.tsx';
+import './media.css';
+
+type Props = { media: Media[]; /** Where the file of an item is, once that is known. */ address: (id: string) => string | undefined; start?: number; onClose: () => void };
+/** Pictures and videos, large, one at a time. */
+export function MediaView({ media, address, start = 0, onClose }: Props) {
+  const [wanted, setAt] = useState(start);
+  // One can be deleted while it is open.
+  const at = Math.min(wanted, media.length - 1);
+  const item = media[at];
+  const go = (by: -1 | 1) => { if (media[at + by]) setAt(at + by); };
+  function onKeyDown(e: KeyboardEvent) {
+    // A video uses these keys itself.
+    if (e.target instanceof HTMLVideoElement || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    go(e.key === 'ArrowLeft' ? -1 : 1);
+  }
+  return (
+    <Sheet label={item ? nameOfMedia(item) : 'Pictures and videos'} className="viewer" onClose={onClose}>
+      <SheetHead title={item ? nameOfMedia(item) : 'Pictures and videos'} />
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys do what the buttons do */}
+      <div className="view" onKeyDown={onKeyDown}>
+        {item ? <Large key={item.id} item={item} address={address(item.id)} /> : <p className="muted">This was deleted.</p>}
+        {media.length > 1 && (
+          <div className="between">
+            <button type="button" className="ic" aria-label="Previous" aria-disabled={at === 0} onClick={() => go(-1)}><Icon name="left" /></button>
+            <span className="muted detail" role="status">{at + 1} of {media.length}</span>
+            <button type="button" className="ic" aria-label="Next" aria-disabled={at === media.length - 1} onClick={() => go(1)}><Icon name="right" /></button>
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** One of them, as large as there is room. */
+export function Large({ item, address }: { item: Media; address: string | undefined }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const clip = youtubeOf(item);
+  if (clip) return <div className="large"><iframe src={embed(clip.id, clip.start)} title={nameOfMedia(item)} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
+  if (item.kind === 'link') return <div className="large words"><p>{item.url}</p><a className="btn" href={item.url ?? undefined} target="_blank" rel="noopener noreferrer">Open the link</a></div>;
+  if (!item.arrived) return <div className="large words"><p>It is still on its way. It shows up here once all of it has arrived.</p></div>;
+  if (!address) return <div className="large" role="status" aria-label="Loading" />;
+  if (broken === address) return (
+    <div className="large words" role="alert">
+      <p>{item.kind === 'video' ? "This browser can't play this video. Download it to watch it." : "This picture didn't load. Check your connection, then open it again."}</p>
+      {item.kind === 'video' && <a className="btn" href={downloadOf(address, item)} rel="noopener noreferrer">Download</a>}
+    </div>
+  );
+  return (
+    <div className="large">
+      {item.kind === 'video'
+        // oxlint-disable-next-line jsx-a11y/media-has-caption -- filmed on a phone, there are no words to show
+        ? <video src={address} controls playsInline preload="metadata" aria-label={nameOfMedia(item)} onError={() => setBroken(address)} />
+        : <img src={address} alt={nameOfMedia(item)} onError={() => setBroken(address)} />}
+    </div>
+  );
+}
