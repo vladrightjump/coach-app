@@ -8,7 +8,7 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -45,6 +45,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     titled_notes: [],
     group: [],
     asked: true,
+    lost: false,
     now: null,
     exercises: [
       named('e1', 'Back Squat', 'strength', 'barbell', ['BS', 'genuflexiuni']),
@@ -155,6 +156,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         if (moved) place(row);
         if (!old) state.workout_parts.push(row);
       }
+      if (state.lost) return route.abort('internetdisconnected');
       return json(route, null);
     }
     if (path === '/rest/v1/rpc/show_parts') {

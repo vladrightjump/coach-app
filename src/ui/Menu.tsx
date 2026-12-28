@@ -13,6 +13,8 @@ type Props = {
   icon: IconName;
   /** The button shows only its icon. */
   small?: boolean;
+  /** Can't be opened yet. It keeps the focus. */
+  disabled?: boolean;
   items: readonly MenuItem[];
   /** Stands above the lines on a phone, where the menu is a sheet. */
   top?: ReactNode;
@@ -27,7 +29,7 @@ export function stepTo(key: string, at: number, last: number) {
 }
 
 /** A button with a short menu under it. On a phone the menu is a sheet. */
-export function Menu({ name, icon, small = false, items, top }: Props) {
+export function Menu({ name, icon, small = false, disabled = false, items, top }: Props) {
   const phone = usePhone();
   const id = useId();
   const [open, setOpen] = useState<{ to: 'down' | 'up'; side: 'left' | 'right' } | null>(null);
@@ -37,6 +39,7 @@ export function Menu({ name, icon, small = false, items, top }: Props) {
   useEffect(() => { if (open) list.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); }, [open]);
 
   function toggle() {
+    if (disabled) return;
     if (open) return setOpen(null);
     const at = button.current!.getBoundingClientRect();
     const below = window.innerHeight - at.bottom;
@@ -54,7 +57,7 @@ export function Menu({ name, icon, small = false, items, top }: Props) {
   return (
     // Pressing the menu or its button must not take the focus away first, because losing it closes the menu.
     <div className="menu" onMouseDown={(e) => { if (open && !phone) e.preventDefault(); }} onBlur={(e) => { if (open && !phone && !e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
-      <button ref={button} type="button" className="menu-button" data-small={small} aria-label={small ? name : undefined} aria-haspopup="menu" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} onClick={toggle}
+      <button ref={button} type="button" className="menu-button" data-small={small} aria-label={small ? name : undefined} aria-disabled={disabled} aria-haspopup="menu" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} onClick={toggle}
         onKeyDown={(e) => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); toggle(); } }}>
         <Icon name={icon} size={20} />{!small && name}
       </button>

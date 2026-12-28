@@ -13,6 +13,7 @@ describe('what a test asks for', () => {
   it('follows the exercise and what was typed', () => {
     expect([typed('squat', 'weight_reps'), typed('pull-up', 'reps'), typed('push-up 2 min', 'reps'), typed('hang', 'time'), typed('run 5 km', 'distance_time'), typed('run 12 min', 'distance_time')].map(scheme)).toEqual(['1 rep max', 'Max reps', 'Max reps in 2 min', 'Longest hold', '5000 m for time', 'Max meters in 12 min']);
     expect(typed('squat 5x5 80%', 'weight_reps')).toMatchObject({ test: 'weight', reps: '1', sets: null, pct: null });
+    expect(typed('squat 3@RPE8', 'weight_reps')).not.toHaveProperty('plan');
     expect(goalsOf({ measure: 'distance_time' })).not.toContain('weight');
   });
   it('drops a weight that would be the result', () => {

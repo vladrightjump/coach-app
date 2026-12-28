@@ -5,10 +5,10 @@ import { Icon } from '../../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../../ui/Sheet.tsx';
 import { FEW, findChoices, keyOf, shownOf, type Choice } from './choices.ts';
 
-type Props = { all: Choice[]; /** The key of who is chosen. */ chosen: string; onPick: (choice: Choice) => void };
+type Props = { /** What a screen reader calls the row. */ label?: string; all: Choice[]; /** The key of who is chosen. */ chosen: string; onPick: (choice: Choice) => void };
 
 /** Whose plan it is. One row with the first few, and a list with a search for the others. */
-export function People({ all, chosen, onPick }: Props) {
+export function People({ label = 'Show the plan for', all, chosen, onPick }: Props) {
   const row = useRef<HTMLDivElement>(null);
   const [finding, setFinding] = useState(false);
   // On a phone the row is wider than the screen.
@@ -19,7 +19,7 @@ export function People({ all, chosen, onPick }: Props) {
   }, [chosen, all.length]);
   return (
     <>
-      <div className="chips who" role="group" aria-label="Show the plan for" ref={row}>
+      <div className="chips who" role="group" aria-label={label} ref={row}>
         {shownOf(all, chosen).map((c) => (
           <button key={keyOf(c.target)} type="button" className="chip" aria-pressed={keyOf(c.target) === chosen} onClick={() => onPick(c)}>{c.people !== undefined && <Icon name="people" size={18} />}<span>{c.name}</span></button>
         ))}
@@ -30,7 +30,7 @@ export function People({ all, chosen, onPick }: Props) {
   );
 }
 
-function FindList({ all, chosen, onPick }: Props) {
+function FindList({ all, chosen, onPick }: Omit<Props, 'label'>) {
   const close = useClose();
   const [text, setText] = useState('');
   const found = findChoices(all, text);

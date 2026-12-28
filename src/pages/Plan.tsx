@@ -9,7 +9,8 @@ import { loadsOn, totalOf } from '../lib/load.ts';
 import { loosen } from '../lib/spread.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
-import { isFor, ownDay, type Part } from '../lib/workout.ts';
+import { isFor, many, ownDay, type Part } from '../lib/workout.ts';
+import type { Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
 import { WordsBar } from '../ui/ActionBar.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -24,7 +25,7 @@ import { People } from './plan/People.tsx';
 import './plan/plan.css';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
 import { Week } from './plan/Week.tsx';
-import { countOf, SelectionBar, useTicks } from './Selection.tsx';
+import { countOf, focusSoon, SelectionBar, useTicks } from './Selection.tsx';
 import { SendSheet } from './SendSheet.tsx';
 import { useMember } from './Shell.tsx';
 import { SaveTemplate, TemplatesSheet } from './TemplatesSheet.tsx';
@@ -61,8 +62,11 @@ export function Plan() {
   const layers = useLayers();
   const ticks = useTicks();
   const copied = useCopied(me.workspaceId);
-  /** Kept when pasting fails, so trying again never makes a second copy. */
-  const pasting = useRef<{ of: unknown; to: string; save: DaySave } | null>(null);
+  /** What each copy saves, kept until it worked, so trying again never makes a second one. */
+  const made = useRef(new Map<string, { of: unknown; save: DaySave }>());
+  /** The second tap of a double tap comes before the page is drawn again, so the state alone is too late. */
+  const busy = useRef(false);
+  const [placing, setPlacing] = useState(false);
   const [open, setOpen] = useState<'templates' | 'keep' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
@@ -90,36 +94,34 @@ export function Plan() {
     const part = parts.find((p) => p.id === id);
     if (part && part.day !== d) change.mutate({ id: part.id, patch: { day: d, position: nextPosition(d) } }, { onError: failed });
   }
-  async function copyLastWeek() {
+  /** Copies sections into the open plan, from a day on. `of` tells one copy from the next. */
+  async function place(of: unknown, sections: Loose[], first: string, said: string) {
+    if (busy.current) return;
+    busy.current = true;
+    setPlacing(true);
+    const key = `${said} ${first} ${keyOf(target)}`;
     try {
-      const save = await placeFor(me.workspaceId, loosen(last, addDays(days[0]!, -7)), [target], days[0]!);
+      const old = made.current.get(key);
+      const save = old?.of === of ? old!.save : await placeFor(me.workspaceId, sections, [target], first);
+      made.current.set(key, { of, save });
       await saveDay.mutateAsync(save);
-      toast({ text: 'Last week is copied', undo: undo(save.parts!.map((p) => p.id)) });
+      made.current.delete(key);
+      toast({ text: said, undo: undo(save.parts!.map((p) => p.id)) });
     } catch (e) {
       failed(e);
     }
+    busy.current = false;
+    setPlacing(false);
   }
-  async function paste(d: string) {
-    const to = `${d} ${keyOf(target)}`;
-    try {
-      if (pasting.current?.of !== copied || pasting.current?.to !== to) pasting.current = { of: copied, to, save: await placeFor(me.workspaceId, copied!.sections, [target], d) };
-      const { save } = pasting.current!;
-      await saveDay.mutateAsync(save);
-      pasting.current = null;
-      toast({ text: `${sectionsOf(save.parts!.length)} pasted`, undo: undo(save.parts!.map((p) => p.id)) });
-    } catch (e) {
-      failed(e);
-    }
-  }
-  const onPaste = copied && !ticking ? (d: string) => void paste(d) : undefined;
-  const onCopyLast = !month && last.length > 0 && !saveDay.isPending && (() => void copyLastWeek());
+  const onPaste = copied && !ticking ? (d: string) => void place(copied, copied.sections, d, `${many(copied.sections.length, 'section')} pasted`) : undefined;
+  const onCopyLast = !month && last.length > 0 && (() => void place('last week', loosen(last, addDays(days[0]!, -7)), days[0]!, 'Last week is copied'));
   const onAdd = () => setOpen('templates');
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;
   const empty = (
     <div className="empty">
       <p className="muted">{person || team ? `Write what ${name} this week.` : 'Write what everyone does this week, or pick a team or one person above.'}</p>
       <div className="wrap">
-        {onCopyLast && <button type="button" className="btn" onClick={onCopyLast}><Icon name="copy" size={20} />Copy last week here</button>}
+        {onCopyLast && <button type="button" className="btn" aria-disabled={placing} onClick={onCopyLast}><Icon name="copy" size={20} />Copy last week here</button>}
         <button type="button" className="btn quiet" onClick={onAdd}><Icon name="plus" size={20} />Add a template</button>
       </div>
     </div>
@@ -128,17 +130,17 @@ export function Plan() {
   return (
     <>
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
-        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && ticks.start, onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onCopyLast }}
+        actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onCopyLast }} loading={[week, before, own, ownBefore, teams].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
         load={load !== null && <LoadLine load={load} before={loadBefore} />}>
         <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
       </PlanHead>
       {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
       {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
-        : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={saveDay.isPending} />)
-        : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={saveDay.isPending} onDrop={drop} empty={empty} />}
+        : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} onPaste={onPaste} pasting={placing} />)
+        : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
-      {copied && !ticking && <WordsBar words={`${sectionsOf(copied.sections.length)} copied`} action="Clear" onAct={() => setCopied(null)} />}
+      {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}
       {open === 'keep' && <SaveTemplate kind="week" parts={loosen(own7, days[0]!)} name="" onClose={() => setOpen(null)} />}
       {adding && (
@@ -148,4 +150,3 @@ export function Plan() {
     </>
   );
 }
-const sectionsOf = (n: number) => (n === 1 ? '1 section' : `${n} sections`);

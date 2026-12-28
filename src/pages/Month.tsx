@@ -33,7 +33,7 @@ export function Month({ day, parts, view: { phone, who, ticks, load }, onPaste, 
                     {on.slice(0, most).map((p) => <span key={p.id} className={`card ${p.kind}`}>{!phone && titleOf(p)}</span>)}
                     {on.length > most && <small className="muted">{phone ? `+${on.length - most}` : `${on.length - most} more`}</small>}
                   </Link>
-                  {onPaste && <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)} ${dayMonth(d)}`} disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{!phone && 'Paste'}</button>}
+                  {onPaste && <button type="button" className="btn quiet paste" aria-label={`Paste on ${weekday(d)} ${dayMonth(d)}`} aria-disabled={pasting} onClick={() => onPaste(d)}><Icon name="copy" size={18} />{!phone && 'Paste'}</button>}
                 </div>
               );
             })}

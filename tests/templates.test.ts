@@ -123,7 +123,10 @@ describe('in the database', () => {
   it('keeps the effort of a section, and only from 1 to 10', async () => {
     await save(COACH, { effort: 8 });
     expect(await as(DAN, 'select effort from workout_parts')).toEqual([{ effort: 8 }]);
-    await save(COACH, {});
+    // An older copy of the app doesn't know it, so it must not take it away.
+    await save(COACH, { minutes: 25 });
+    expect(await as(DAN, 'select minutes, effort from workout_parts')).toEqual([{ minutes: 25, effort: 8 }]);
+    await save(COACH, { effort: null });
     expect(await as(DAN, 'select effort from workout_parts')).toEqual([{ effort: null }]);
     await expect(save(COACH, { effort: 11 })).rejects.toThrow(/check/);
     await expect(save(DAN, { effort: 1 })).rejects.toThrow(/not_allowed/);

@@ -8,14 +8,14 @@ const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', min
 /** Words of a weight, so what is typed is more than an amount. */
 const LOADED = /[@%]|kg|lb|rpe|rir/i;
 /** How much of it: a number, and what it counts. */
-export function Amount({ item, units, usual, onLine, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; /** Reads sets and weights typed into the same box. */ onLine?: (text: string) => void; onChange: (p: { reps: string }) => void }) {
+export function Amount({ item, units, usual, onLine, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; /** Reads sets and weights typed into the same box. */ onLine?: (text: string, unit: AmountUnit) => void; onChange: (p: { reps: string }) => void }) {
   const { amount, unit } = amountOf(item.reps);
   /** Kept for an empty box, and for words such as "max". */
   const [last, setLast] = useState(usual);
   const by = unit ?? last;
   return (
     <div className="amount">
-      <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, onLine && LOADED.test(t) ? 160 : 30)} onDone={onLine && ((t) => { if (LOADED.test(t) || /\dx\d/i.test(t)) onLine(t); })} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
+      <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, onLine && LOADED.test(t) ? 160 : 30)} onDone={onLine && ((t) => { if (LOADED.test(t) || /\dx\d/i.test(t)) onLine(t, by); })} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
       <Pick label={`Count ${item.name} in`} value={by} options={units.includes(by) ? units : [by, ...units]} names={UNIT_LABELS} onPick={(next) => { setLast(next); if (unit) onChange({ reps: withUnit(amount, next) }); }} />
     </div>
   );

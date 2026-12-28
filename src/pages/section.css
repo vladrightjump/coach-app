@@ -1,13 +1,22 @@
 .load-box .pick > button { white-space: nowrap } .card .load-box .pick > button { background-color: #f3f3f4 } .load-box .pick ul { width: max-content; max-width: min(300px, calc(100vw - 48px)) } .load-box .pick li { min-height: 52px }
-.boxes .load-box:not(:has(input)) { grid-template-columns: 1fr } .boxes .load-box:not(:has(input)) .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb) }
+.load-box:not(:has(input)) { grid-template-columns: 1fr } .load-box:not(:has(input)) .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb) }
 .section-settings .section-acts .btn { flex: 1 1 auto; min-height: var(--size-tap); padding: 0 14px; border-radius: var(--radius-choice); font-size: 15px } .section-settings { gap: var(--space-4) }
 .adds > .btn { justify-self: start }
 .from-library .chips { margin-block: 0 }
 .seen-sets > b { font-weight: 600 } .seen-sets ul { margin: 0; padding: 0; list-style: none } .seen-sets li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px } .seen-sets li b { font-weight: 600; text-align: right }
 @media (max-width: 900px) { .boxes .load-box { grid-column: 1 / -1 } .boxes[data-few='true'] .load-box { grid-column: auto } .adds > .btn { justify-self: stretch } }
-.each-set .load-box input { border-radius: var(--radius-thumb) 0 0 var(--radius-thumb) }
-.card .each-set .nth { width: var(--size-tap); text-align: center; background: #f3f3f4 } .card .each-set .nth[aria-pressed='true'] { background: var(--card-warm-up) } .each-set ol > li { grid-template-columns: var(--size-tap) minmax(0, 1fr) minmax(0, 1.9fr) var(--size-tap) }
-.card .each-foot .btn { padding: 0 14px; background: #f3f3f4 } .each-foot label { width: 72px } .sections .each-foot .see { padding: 0 4px }
+.effort { display: block }
+
+/* A row for each set. The number and the way of the weight read as one field, as they do on one line. */
+.each { padding: 0 6px } .each-set { display: grid; gap: var(--space-2) } .each-set ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none } .each-set > .detail { padding-left: 6px } .card .each-set .detail { color: var(--on-card-muted) }
+.each-set ol > li { display: grid; align-items: end; grid-template-columns: var(--size-tap) minmax(0, 1fr) minmax(0, 1.9fr) var(--size-tap); gap: 6px } .each-set label small, .each-set .amount > small { display: block; padding: 0 0 4px 6px; font-size: 13px; color: var(--on-card-muted) } .each-set :is(label, .amount) > small:empty { display: none }
+.each-set input { width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-thumb); font-size: 17px; color-scheme: light; color: var(--on-card); background: #f3f3f4 } .each-set .load-box input { border-radius: var(--radius-thumb) 0 0 var(--radius-thumb) }
+.nth { width: var(--size-tap); height: 48px; border-radius: var(--radius-thumb); font-weight: 600; text-align: center; color: var(--on-card-muted); background: #f3f3f4; transition: background 0.25s, color 0.25s } .nth[aria-pressed='true'] { background: var(--card-warm-up); color: var(--on-card) }
+.each-foot { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3) } .each-foot label { width: 72px } .card .each-foot .btn { padding: 0 14px; background: #f3f3f4; color: var(--on-card) } .sections .each-foot .see { margin-left: auto; min-height: 48px; padding: 0 4px }
 .ready .chip { display: inline-flex; width: auto; min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice) } .ready .chip + .chip { margin-top: 0 } .ready .chip[aria-pressed='true'] { background: var(--action) }
 .ready > .btn { justify-content: center; gap: var(--space-2) }
-@media (min-width: 901px) { .each-set ol > li { grid-template-columns: var(--size-tap) 110px minmax(0, 260px) var(--size-tap) } .each-foot .see { margin-left: 0 } }
+@media (min-width: 901px) { .each-set ol > li { grid-template-columns: var(--size-tap) 110px minmax(0, 260px) var(--size-tap) } .sections .each-foot .see { margin-left: 0 } }
+@media (max-width: 900px) {
+  /* A long name keeps the width for itself. */
+  .section-top:has(> .detail + .ic) { flex-wrap: wrap; padding-block: 2px } .section-top > .detail:not(:last-child) { order: 1; flex: 0 0 100%; margin-top: -10px; padding: 0 12px 8px 0 } .section-top > .handle ~ .detail:not(:last-child) { padding-left: calc(var(--size-tap) + 4px) } .sections[data-sorting='true'] .section-top > .detail { display: none }
+}

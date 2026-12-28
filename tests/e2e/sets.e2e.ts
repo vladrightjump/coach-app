@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withPlan, type PlanSet } from '../../src/lib/workout.ts';
 import { serve, signIn, type State } from './server.ts';
 
 const phone = () => test.info().project.name === 'phone';
@@ -10,8 +11,9 @@ const noSideScroll = async (page: Page) => expect(await page.evaluate(() => docu
 const NOW = new Date('2026-12-30T10:00:00');
 const DAY = '2026-12-30';
 
-type Set = { reps: string; by: string | null; load: number | null; warm?: boolean };
-const squat = (plan?: Set[], more = {}) => ({ id: 'a', exercise_id: 'e1', name: 'Back Squat', sets: plan?.length ?? 3, reps: plan?.map((s) => s.reps).join('-') ?? '5', pct: null, kg: null, rest: null, ...(plan ? { plan } : {}), ...more });
+type Set = PlanSet;
+const BACK = { id: 'a', exercise_id: 'e1', name: 'Back Squat', sets: 3, reps: '5', pct: null, kg: null, rest: null };
+const squat = (plan?: Set[], more = {}) => ({ ...(plan ? withPlan(BACK, plan) : BACK), ...more });
 const part = (more = {}) => ({ id: 'p1', workspace_id: 'ws-1', user_id: null, team_id: null, day: DAY, position: 1, kind: 'strength', name: 'Squats', note: '', minutes: 20, effort: null, score: 'done', format: null, items: [squat()], own_day: false, archived_at: null, ...more });
 const RAMP: Set[] = [{ reps: '5', by: 'pct', load: 60 }, { reps: '3', by: 'pct', load: 75 }, { reps: '1', by: 'rpe', load: 8 }];
 const best = (state: State) => state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-1', exercise_id: 'e1', kg: 100 });
@@ -113,7 +115,7 @@ test('twelve sets fit on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const state = await serve(page, 'client');
   best(state);
-  state.workout_parts.push(part({ items: [squat(Array.from({ length: 12 }, (_, i) => ({ reps: '5', by: 'pct', load: 40 + i * 5, ...(i < 2 ? { warm: true } : {}) })))] }));
+  state.workout_parts.push(part({ items: [squat(Array.from({ length: 12 }, (_, i) => ({ reps: '5', by: 'pct' as const, load: 40 + i * 5, ...(i < 2 ? { warm: true } : {}) })))] }));
   await signIn(page);
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Log sets' }).click();
@@ -213,4 +215,35 @@ test('a coach finds templates and known workouts in one list', async ({ page }) 
   await open();
   await sheet.getByRole('button', { name: 'Save this day as a template' }).click();
   await expect(page.getByRole('dialog', { name: 'Save the day as a template' })).toBeVisible();
+});
+
+test('sets typed into the box keep their unit and their number, and long lists of sets stay one line', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.exercises.push({ ...state.exercises[0]!, id: 'row', name: 'Row', kind: 'engine', equipment: 'machine', synonyms: [], measure: 'distance_time' });
+  state.workout_parts.push(part({ items: [squat(undefined, { sets: 4 }), { ...squat(), id: 'b', exercise_id: 'row', name: 'Row', sets: 3, reps: '250 m' }] }));
+  await signIn(page, `/day?day=${DAY}`);
+  const row = page.getByRole('region', { name: 'Squats' }).getByRole('listitem').filter({ hasText: 'Row' }).first();
+  await row.getByRole('textbox', { name: 'Meters' }).fill('4x500');
+  await row.getByRole('textbox', { name: 'Meters' }).press('Enter');
+  await expect(row.getByRole('textbox', { name: 'Sets' })).toHaveValue('4');
+  await expect(row.getByRole('textbox', { name: 'Meters' })).toHaveValue('500');
+  const reps = card(page).getByRole('textbox', { name: 'Reps', exact: true });
+  await reps.fill('5@RPE8');
+  await reps.press('Enter');
+  await expect(card(page).getByRole('textbox', { name: 'Sets' })).toHaveValue('4');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect.poll(() => items(state)[1]).toMatchObject({ sets: 4, reps: '500 m' });
+  expect(items(state)[0]).toMatchObject({ sets: 4, plan: Array.from({ length: 4 }, () => ({ reps: '5', by: 'rpe', load: 8 })) });
+});
+
+test('more than twelve sets are never cut, and a plan an older app changed is not shown', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.workout_parts.push(part({ items: [squat(undefined, { sets: 12 }), squat(RAMP, { id: 'b', name: 'Front Squat', reps: '5', pct: 70 })] }));
+  await signIn(page, `/day?day=${DAY}`);
+  await expect(page.getByRole('region', { name: 'Squats' }).getByRole('listitem').filter({ hasText: 'Front Squat' }).first().getByRole('textbox', { name: 'Weight' })).toHaveValue('70');
+  await expect(card(page).getByRole('button', { name: 'Set each one' })).toBeVisible();
+  await card(page).getByRole('textbox', { name: 'Sets' }).fill('20');
+  await expect(card(page).getByRole('button', { name: 'Set each one' })).toHaveCount(0);
+  await card(page).getByRole('button', { name: /^Weight of Back Squat in/ }).click();
+  await expect(card(page).getByRole('option')).toHaveText([/% of best/, /Kilograms/, /No weight/]);
 });

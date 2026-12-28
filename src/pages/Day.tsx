@@ -19,6 +19,9 @@ import { Mark } from '../ui/Mark.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { keyOf } from './plan/choices.ts';
+import { People } from './plan/People.tsx';
+import './plan/plan.css';
 import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
 import { MOST_ITEMS, Section } from './Section.tsx';
@@ -290,6 +293,7 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
   // Someone with a changed day doesn't get this one.
   const readers = members.filter((m) => (team ? team.people.includes(m.user_id) : m.role === 'client') && !ownDays.has(ownDay(m.user_id, day)));
+  const together = { target: { user_id: null, team_id: team?.id ?? null }, name: team?.name ?? 'Everyone' };
   const [picked, setPicked] = useState<string | null>(null);
   const reader = person ?? readers.find((m) => m.user_id === picked) ?? null;
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);
@@ -301,10 +305,8 @@ function Preview({ titled, day, shown, all, person, team, members, teams, ownDay
     <>
       {titled && <h2 className="sub">What {person ? (person.user_id === me.userId ? 'you see' : `${person.name} sees`) : 'they see'}</h2>}
       {!person && readers.length > 0 && (
-        <div className="chips" role="group" aria-label="See it as">
-          <button type="button" className="chip" aria-pressed={!reader} onClick={() => setPicked(null)}>{team ? team.name : 'Everyone'}</button>
-          {readers.map((m) => <button key={m.user_id} type="button" className="chip" aria-pressed={reader?.user_id === m.user_id} onClick={() => setPicked(m.user_id)}>{m.name}</button>)}
-        </div>
+        <People label="See it as" chosen={reader?.user_id ?? keyOf(together.target)} onPick={(c) => setPicked(c.target.user_id)}
+          all={[together, ...readers.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.name }))]} />
       )}
       <div className="pile still">
         {parts.map((p, n) => <Seen key={p.id} letter={letterOf(n)} part={p} best={best} body={body} unit={unit} />)}

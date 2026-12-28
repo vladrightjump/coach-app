@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { serve, signIn, type State } from './server.ts';
 
 const phone = () => test.info().project.name === 'phone';
@@ -176,6 +176,10 @@ test('a coach sees the load of the week and the whole month', async ({ page }) =
   await signIn(page, '/plan');
   await expect(page.getByText('310', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('210% more than the week before')).toBeVisible();
+  // Something is planned on Friday, so it isn't a day of rest. A light week doesn't fill the bars.
+  await expect(page.getByRole('region', { name: 'Friday' })).toContainText('No effort');
+  await expect(page.getByText('No effort')).toHaveCount(1);
+  expect(await page.locator('.load-bar i').evaluate((el) => el.style.width)).toBe('62%');
   await shot(page, 'load');
   await view(page, 'Month');
   await expect(page).toHaveURL(/view=month/);
@@ -302,7 +306,7 @@ test('the title, the people and the first section fit on a small phone', async (
   test.skip(!phone(), 'Only about phones');
   const state = await serve(page, 'coach');
   week(state);
-  state.workout_parts.push(part('long', { position: 3, name: 'Long', items: [item('c', 'Back Squat', { plan: [...RAMP, ...RAMP], reps: '8-5-1-8-5-1' })] }));
+  state.workout_parts.push(part('long', { position: 3, name: 'Long', items: [item('c', 'Back Squat', { sets: 6, plan: [...RAMP, ...RAMP], reps: '8-5-1-8-5-1' })] }));
   await page.setViewportSize({ width: 360, height: 640 });
   await signIn(page, '/plan');
   await expect(card(page, 'Squats')).toBeInViewport({ ratio: 1 });
@@ -316,6 +320,7 @@ test('the whole plan works by keyboard', async ({ page }) => {
   const state = await serve(page, 'coach');
   week(state);
   await signIn(page, '/plan');
+  await expect(card(page, 'Squats')).toBeVisible();
   await page.getByRole('button', { name: 'More', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Select' })).toBeFocused();
@@ -328,8 +333,11 @@ test('the whole plan works by keyboard', async ({ page }) => {
   await expect(bar(page)).toContainText('3 sections, 2 days');
   await bar(page).getByRole('button', { name: 'Copy' }).focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Paste on Monday' })).toBeFocused();
   await page.getByRole('button', { name: 'Paste on Thursday' }).focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByText('3 sections pasted')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Paste on Thursday' })).toBeFocused();
   await expect.poll(() => live(state).map((p) => p.day)).toEqual([DAY, DAY, '2027-01-01', '2026-12-31', '2026-12-31', '2027-01-02']);
 });
 
@@ -344,4 +352,117 @@ test('a phone comes back from a day to the same day', async ({ page }) => {
   await expect(card(page, 'Fronts')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Week after' }).click();
   await expect(page.getByRole('heading', { name: '4 to 10 January' })).toBeInViewport({ ratio: 1 });
+});
+
+/** Two taps before the page is drawn again. */
+const twice = (el: Locator) => el.evaluate((b: HTMLElement) => { b.click(); b.click(); });
+
+test('a double tap or a lost answer copies only once', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  await signIn(page, '/plan?day=2027-01-06');
+  // The connection drops after everything was saved.
+  state.lost = true;
+  await page.getByRole('button', { name: 'Copy last week here' }).click();
+  await expect(page.locator('.toast')).toBeVisible();
+  await expect(card(page, 'Fronts')).toBeVisible();
+  state.lost = false;
+  await more(page, 'Copy last week here');
+  await expect(page.getByText('Last week is copied')).toBeVisible();
+  expect(live(state)).toHaveLength(6);
+
+  await page.getByRole('button', { name: 'Week after' }).click();
+  await twice(page.getByRole('button', { name: 'Copy last week here' }));
+  await expect(card(page, 'Fronts')).toBeVisible();
+  expect(live(state)).toHaveLength(9);
+  await tick(page, 'Fronts');
+  await bar(page).getByRole('button', { name: 'Copy' }).click();
+  await twice(page.getByRole('button', { name: 'Paste on Monday' }));
+  await expect(page.getByText('1 section pasted')).toBeVisible();
+  expect(live(state)).toHaveLength(10);
+});
+
+test('on a phone the count and Done stay at the top while ticking', async ({ page }) => {
+  test.skip(!phone(), 'A laptop shows them in the bar');
+  const state = await serve(page, 'coach');
+  week(state);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await signIn(page, '/plan');
+  await more(page, 'Select');
+  const done = page.getByRole('button', { name: 'Done' });
+  await expect(done).toBeFocused();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(150);
+  await expect(done).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+  await shot(page, 'ticking-scrolled');
+});
+
+test('shared sections stay in the shared plan, and a day that is different for one person keeps its sections', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  state.own_days.push({ workspace_id: 'ws-1', user_id: 'user-2', day: '2027-01-02' });
+  state.workout_parts.push(part('own', { name: 'Own', day: '2027-01-02', user_id: 'user-2', own_day: true }));
+  await signIn(page, '/plan?who=user-2');
+  await tick(page, 'Squats');
+  for (const name of ['Move', 'Delete']) await expect(bar(page).getByRole('button', { name })).toBeDisabled();
+  await expect(bar(page)).toContainText('Shared sections can be copied or sent.');
+  await card(page, 'Squats').click();
+  await card(page, 'Own').click();
+  await bar(page).getByRole('button', { name: 'Move' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Week after' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Move here' }).click();
+  await expect(page.getByRole('alert')).toContainText("Own can't move, because that day is different for one person.");
+  expect(live(state).find((p) => p.id === 'own')!.day).toBe('2027-01-02');
+});
+
+test('a template saved under a name that is taken replaces it once and keeps its tags', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  state.templates.push({ id: 't1', workspace_id: 'ws-1', kind: 'week', name: 'Base week', length: 7, tags: ['HYROX'], archived_at: null, parts: [{ offset: 0, kind: 'easy', name: 'Old', note: '', minutes: 10, effort: null, score: 'done', format: null, items: [] }] });
+  await signIn(page, '/plan');
+  await more(page, 'Save this week as a template');
+  await page.getByLabel('Name').fill('base WEEK');
+  await expect(page.getByText('You have one with this name.')).toBeVisible();
+  await expect(page.getByLabel('Tags', { exact: true })).toHaveValue('HYROX');
+  await page.getByRole('button', { name: 'Replace the template' }).click();
+  await expect(page.getByText('is saved in your templates')).toBeVisible();
+  expect(state.templates.map((t) => [t.id, t.tags, (t.parts as object[]).length])).toEqual([['t1', ['HYROX'], 3]]);
+});
+
+test('with many people, a day is still seen as any of them', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  state.people.push(...Array.from({ length: 12 }, (_, i) => ({ user_id: `user-${i + 3}`, name: `Person ${i + 1}`, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
+  state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-14', exercise_id: 'e1', kg: 100 });
+  Object.assign((state.workout_parts[0]!.items as object[])[0]!, { pct: 80 });
+  await signIn(page, `/day?day=${DAY}`);
+  if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
+  const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
+  await expect(seen.getByRole('group', { name: 'See it as' }).getByRole('button')).toHaveCount(8);
+  await seen.getByRole('button', { name: 'Find' }).click();
+  const find = page.getByRole('dialog', { name: 'Find a plan' });
+  await find.getByRole('searchbox').fill('person 12');
+  await find.getByRole('button', { name: 'Person 12' }).click();
+  await expect(find).toHaveCount(0);
+  // The sheet under it stays open.
+  await expect(seen.getByText('80kg')).toBeVisible();
+  await shot(page, 'seen-as');
+  await noSideScroll(page);
+});
+
+test('a coach says how hard a section should feel', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  week(state);
+  await signIn(page, `/day?day=${DAY}`);
+  await page.getByRole('button', { name: 'More for Squats' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Squats settings' });
+  await sheet.getByRole('button', { name: 'Less effort' }).click();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'More for Engine' }).click();
+  await page.getByRole('dialog').getByRole('spinbutton', { name: 'effort' }).fill('0');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('region', { name: 'Squats' })).toContainText('20 min, effort 7');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect.poll(() => state.workout_parts.slice(0, 2).map((p) => p.effort)).toEqual([7, null]);
 });
