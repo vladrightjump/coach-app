@@ -166,7 +166,7 @@ dialog > header h2 { min-width: 0; overflow-wrap: anywhere }
 .pile > .card + .card { margin-top: -14px }
 .pile > .card:last-child { padding-bottom: 0 }
 .pile-top { margin: -8px 6px 10px }
-.pile > .card.part { padding: 20px 20px 34px } .pile > .card.part:last-of-type { padding-bottom: 20px }
+.pile > .tickable + .tickable { margin-top: -14px } .pile > .tickable > .card { display: block; padding: 20px 20px 34px; border-radius: var(--radius-card); box-shadow: var(--shadow-stack) } .pile > .tickable:last-child > .card { padding-bottom: 20px }
 .pile > .card.ink { display: flex; align-items: center; justify-content: space-between; min-height: 68px; background: var(--action); color: var(--on-action) }
 .ink .detail { display: flex; align-items: center; gap: 8px } .ink .done { background: var(--on-action); color: var(--action) }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 62px }
@@ -390,8 +390,8 @@ a.part { text-decoration: none }
 /* Above the buttons that log the next one. */
 html:has(dialog.session[open]) .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto } .session .chip[aria-pressed='true'] .mark { color: inherit }
 .each { padding: 0 6px } .each-set { display: grid; gap: var(--space-2) } .each-set ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none } .each-set > .detail { padding-left: 6px } .card .each-set .detail { color: var(--on-card-muted) }
-.each-set li { display: grid; align-items: end; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.7fr) var(--size-tap); gap: 6px } .each-set label small, .each-set .amount > small { display: block; padding: 0 0 4px 6px; font-size: 13px; color: var(--on-card-muted) } .each-set label small:empty, .each-set .amount > small:empty { display: none }
-.each-set input { width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-thumb); font-size: 17px; color-scheme: light; color: var(--on-card); background: #f3f3f4 } .each-set .amount .pick > button { background: #f3f3f4 } .each-set .amount:not(:has(input)) { grid-template-columns: 1fr } .each-set .amount:not(:has(input)) .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb) }
+.each-set ol > li { display: grid; align-items: end; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.7fr) var(--size-tap); gap: 6px } .each-set label small, .each-set .amount > small { display: block; padding: 0 0 4px 6px; font-size: 13px; color: var(--on-card-muted) } .each-set label small:empty, .each-set .amount > small:empty { display: none }
+.each-set input { width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-thumb); font-size: 17px; color-scheme: light; color: var(--on-card); background: #f3f3f4 } .each-set .amount .pick > button { background: #f3f3f4 } .each-set .pick ul { width: max-content } .each-set .amount:not(:has(input)) { grid-template-columns: 1fr } .each-set .amount:not(:has(input)) .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb) }
 .nth { width: 40px; height: 48px; border-radius: var(--radius-thumb); font-weight: 600; color: var(--on-card-muted); transition: background 0.25s, color 0.25s } .nth[aria-pressed='true'] { background: var(--card-warm-up); color: var(--on-card) }
 .each-foot { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3) } .each-foot label { width: 88px } .each-foot .btn { background: #f3f3f4; color: var(--on-card) } .each-foot .see { margin-left: auto; min-height: 48px } .effort { display: block }
 .plan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4) } .plan-tools .segment { min-width: 180px } .adds .wrap .btn { flex: 1 1 auto }

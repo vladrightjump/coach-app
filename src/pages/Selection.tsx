@@ -50,6 +50,7 @@ export function useTicks() {
   });
   return { on, flip, card, start: () => setOn(new Set()), stop: () => setOn(null) };
 }
+export type Ticks = ReturnType<typeof useTicks>;
 
 type Props = { chosen: Part[]; to: Target; members: Person[]; teams: Team[]; nextPosition: (day: string) => number; onStop: () => void };
 /** What can be done with the ticked sections. */
