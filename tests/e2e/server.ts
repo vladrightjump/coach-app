@@ -6,7 +6,9 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[] };
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; offline: boolean } & Record<Results, Row[]>;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members'] as const;
+type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
   const now = new Date().toISOString();
@@ -15,7 +17,15 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   });
   const state: State = {
     member,
+    offline: false,
     joined: [],
+    workout_parts: [],
+    part_logs: [],
+    set_logs: [],
+    feedback: [],
+    best_lifts: [],
+    teams: [],
+    team_members: [],
     exercises: [
       named('e1', 'Back Squat', 'strength', 'barbell', ['BS', 'genuflexiuni']),
       named('e2', 'Front Squat', 'strength', 'barbell', ['FS']),
@@ -25,7 +35,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     ],
     videos: [{ id: 'v1', exercise_id: 'e1', youtube_id: 'aaaaaaaaaaa', title: 'How to back squat', start_seconds: 0, position: 1, checked_at: now, unavailable: false }],
     invites: [],
-    people: [{ user_id: 'user-2', name: 'Mihai', role: 'client', joined_at: now }],
+    people: [{ user_id: 'user-1', name: 'Ana', role: 'coach', joined_at: now }, { user_id: 'user-2', name: 'Mihai', role: 'client', joined_at: now }],
   };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
@@ -37,6 +47,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     const url = new URL(req.url());
     const method = req.method();
     if (method === 'OPTIONS') return json(route, {});
+    if (state.offline) return route.abort('internetdisconnected');
     const path = url.pathname;
     const body = req.postData() ? (req.postDataJSON() as Row) : {};
     const single = req.headers().accept?.includes('vnd.pgrst.object') ?? false;
@@ -66,11 +77,37 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       return json(route, 'a'.repeat(64));
     }
     if (path === '/rest/v1/members') {
-      if (method === 'DELETE') return give(state.people.splice(0, 1));
-      if (url.searchParams.has('user_id')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching" } }] : []);
+      if (method === 'DELETE') return give(state.people.splice(1, 1));
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching" } }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') return give(method === 'DELETE' ? state.invites.splice(0, 1) : state.invites);
+    const name = RESULTS.find((t) => path === `/rest/v1/${t}`);
+    if (name) {
+      const rows = state[name];
+      const keys = url.searchParams.get('on_conflict')?.split(',');
+      const test = (r: Row) =>
+        [...url.searchParams].every(([k, v]) => {
+          const [, op, value = ''] = /^(eq|gte|lte|is|in)\.(.*)$/.exec(v) ?? [];
+          if (!op) return true;
+          const own = String(r[k] ?? null);
+          return op === 'eq' || op === 'is' ? own === value : op === 'in' ? value.slice(1, -1).split(',').includes(own) : op === 'gte' ? own >= value : own <= value;
+        });
+      if (method === 'POST') {
+        const sent = (Array.isArray(body) ? body : [body]) as Row[];
+        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...b }));
+        for (const m of made as Row[]) {
+          const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
+          if (old >= 0) rows[old] = m;
+          else rows.push(m);
+        }
+        return json(route, single ? made[0] : made, 201);
+      }
+      const hit = rows.filter(test);
+      if (method === 'PATCH') hit.forEach((r) => Object.assign(r, body));
+      if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+      return give(hit);
+    }
     const table = path === '/rest/v1/exercises' ? state.exercises : state.videos;
     if (method === 'POST') {
       const row = { id: `n${table.length}`, archived_at: null, unavailable: false, checked_at: now, title: '', start_seconds: 0, position: 1, ...body };
@@ -85,9 +122,11 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   return state;
 }
 
-export async function signIn(page: Page) {
+export async function signIn(page: Page, to?: string) {
   await page.goto('/');
   await page.getByLabel('Email').fill('ana@example.com');
   await page.getByLabel('Password').fill('correct-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).waitFor();
+  if (to) await page.goto(to);
 }

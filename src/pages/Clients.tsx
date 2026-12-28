@@ -1,23 +1,34 @@
+import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { usePeople, usePeopleActions, type Invite, type Person } from '../lib/data.ts';
+import { usePeople, usePeopleActions, useTeams, type Invite, type Person, type Team } from '../lib/data.ts';
+import { today, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
+import { useParts, useRows } from '../lib/training.ts';
+import { isFor, type Feedback, type Part, type PartLog } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { TeamSheet } from './TeamSheet.tsx';
 import { useMember } from './Shell.tsx';
 
 const TINTS = ['warm_up', 'strength', 'engine', 'easy'];
 const tint = (name: string) => TINTS[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % 4];
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
-type Open = { at: 'new' } | { at: 'person'; person: Person } | { at: 'invite'; invite: Invite };
+type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; invite: Invite };
 
 export function Clients() {
   const me = useMember();
   const people = usePeople(me.workspaceId);
   const [open, setOpen] = useState<Open | null>(null);
   const shut = () => setOpen(null);
+  const days = weekOf(today());
+  const range = { user: null, from: days[0]!, to: days[6]! };
+  const teams = useTeams(me.workspaceId);
+  const week = useParts(me.workspaceId, range.from, range.to);
+  const logs = useRows('part_logs', me.userId, me.workspaceId, range);
+  const feedback = useRows('feedback', me.userId, me.workspaceId, range);
   return (
     <>
       <div className="head">
@@ -28,11 +39,11 @@ export function Clients() {
         <ul className="people">
           {people.data.clients.map((p) => (
             <li key={p.user_id}>
-              <button type="button" className="person" onClick={() => setOpen({ at: 'person', person: p })}>
+              <Link to="/clients/$id" params={{ id: p.user_id }} className="person">
                 <span className={`face ${tint(p.name)}`} aria-hidden="true">{p.name[0]}</span>
-                <span><b>{p.name}</b><span className="muted detail">Joined {day.format(new Date(p.joined_at))}</span></span>
+                <span><b>{p.name}</b><Status userId={p.user_id} parts={week.data} logs={logs.data} feedback={feedback.data} teams={teams.data} /></span>
                 <Icon name="right" size={20} />
-              </button>
+              </Link>
             </li>
           ))}
           {people.data.invites.map((i) => (
@@ -49,9 +60,42 @@ export function Clients() {
           )}
         </ul>
       )}
+      {people.data && people.data.clients.length > 0 && (
+        <section style={{ marginTop: 32 }}>
+          <div className="between">
+            <h2 className="sub">Teams</h2>
+            <button type="button" className="btn quiet" onClick={() => setOpen({ at: 'team', team: null })}><Icon name="plus" size={20} />New team</button>
+          </div>
+          <ul className="people" style={{ marginTop: 12 }}>
+            {teams.data?.map((t) => (
+              <li key={t.id}>
+                <button type="button" className="person" onClick={() => setOpen({ at: 'team', team: t })}>
+                  <span className="face waiting" aria-hidden="true"><Icon name="people" size={20} /></span>
+                  <span><b>{t.name}</b><span className="muted detail">{people.data.members.filter((m) => t.people.includes(m.user_id)).map((m) => m.name).join(', ') || 'Nobody yet'}</span></span>
+                  <Icon name="right" size={20} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {teams.data?.length === 0 && <p className="muted">Put clients in a team to write one workout for all of them.</p>}
+        </section>
+      )}
+      {open?.at === 'team' && <TeamSheet ws={me.workspaceId} team={open.team} members={people.data?.members ?? []} me={me.userId} onClose={shut} />}
       {open?.at === 'new' && <Sheet label="Invite someone" onClose={shut}><NewInvite ws={me.workspaceId} workspace={me.workspace} /></Sheet>}
       {open?.at === 'invite' && <Sheet label={open.invite.name} onClose={shut}><Waiting ws={me.workspaceId} workspace={me.workspace} invite={open.invite} /></Sheet>}
-      {open?.at === 'person' && <Sheet label={open.person.name} onClose={shut}><Client ws={me.workspaceId} person={open.person} /></Sheet>}
+    </>
+  );
+}
+
+/** One line on how someone's week goes. Pain comes first. */
+function Status({ userId, parts = [], logs = [], feedback = [], teams = [] }: { userId: string; teams?: Team[]; parts?: Part[]; logs?: PartLog[]; feedback?: Feedback[] }) {
+  const planned = new Set(parts.filter((p) => isFor(p, userId, teams)).map((p) => p.day));
+  const trained = new Set(logs.filter((l) => l.user_id === userId).map((l) => l.day));
+  const last = feedback.filter((f) => f.user_id === userId).sort((a, b) => b.day.localeCompare(a.day))[0];
+  return (
+    <>
+      <span className="muted detail">{planned.size ? `Trained ${[...trained].filter((d) => planned.has(d)).length} of ${planned.size} days this week` : 'Nothing planned this week'}</span>
+      {last?.pain && <span className="hurt detail">Pain: {last.pain.toLowerCase()}</span>}
     </>
   );
 }
@@ -127,33 +171,23 @@ function Waiting({ ws, workspace, invite: old }: { ws: string; workspace: string
   );
 }
 
-function Client({ ws, person }: { ws: string; person: Person }) {
+export function RemovePerson({ ws, person, onRemoved }: { ws: string; person: Person; onRemoved: () => void }) {
   const { remove } = usePeopleActions(ws);
-  const [sure, setSure] = useState(false);
   const close = useClose();
   const toast = useToast();
   return (
     <>
-      <SheetHead title={sure ? `Remove ${person.name}?` : person.name} />
+      <SheetHead title={`Remove ${person.name}?`} />
       <div className="stack">
-        {sure ? (
-          <>
-            <p>They can't open your workouts or exercises any more. You can invite them again later.</p>
-            <button type="button" className="btn wide tall" disabled={remove.isPending}
-              onClick={() => remove.mutate(person.user_id, {
-                onSuccess: () => { toast({ text: `${person.name} is removed` }); close(); },
-                onError: (e) => toast({ text: explain(e) }),
-              })}>
-              Remove {person.name}
-            </button>
-            <button type="button" className="btn quiet wide" onClick={() => setSure(false)}>Keep them</button>
-          </>
-        ) : (
-          <>
-            <p className="muted">Joined {day.format(new Date(person.joined_at))}. Their workouts and results will show here once you can plan them.</p>
-            <button type="button" className="btn quiet wide" onClick={() => setSure(true)}>Remove from the group</button>
-          </>
-        )}
+        <p>They can't open the app's workouts or exercises any more. Their results are kept, and you can invite them again later.</p>
+        <button type="button" className="btn wide tall" disabled={remove.isPending}
+          onClick={() => remove.mutate(person.user_id, {
+            onSuccess: () => { toast({ text: `${person.name} is removed` }); onRemoved(); },
+            onError: (e) => toast({ text: explain(e) }),
+          })}>
+          Remove {person.name}
+        </button>
+        <button type="button" className="btn quiet wide" onClick={close}>Keep them</button>
       </div>
     </>
   );

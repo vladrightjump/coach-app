@@ -23,7 +23,7 @@ test('a wrong password says what to do', async ({ page }) => {
 
 test('a coach finds an exercise and adds a video', async ({ page }) => {
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await expect(page.getByText('64 exercises')).toBeVisible();
   await shot(page, 'library');
   await noSideScroll(page);
@@ -53,7 +53,7 @@ test('a coach finds an exercise and adds a video', async ({ page }) => {
 
 test('a coach creates, edits, deletes and restores an exercise', async ({ page }) => {
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.getByLabel('Find an exercise').fill('Zercher carry');
   await page.getByRole('button', { name: 'Create it' }).click();
   const dialog = page.getByRole('dialog', { name: /(New|Edit) exercise/ });
@@ -74,7 +74,7 @@ test('a coach creates, edits, deletes and restores an exercise', async ({ page }
 
 test('filters and arrow keys work together', async ({ page }) => {
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.getByRole('button', { name: 'Strength' }).click();
   await page.getByLabel('Equipment').selectOption('barbell');
   await expect(page.getByText('2 exercises')).toBeVisible();
@@ -89,7 +89,7 @@ test('filters and arrow keys work together', async ({ page }) => {
 
 test('a coach invites, cancels and removes', async ({ page }) => {
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.getByRole('link', { name: 'Clients' }).click();
   await page.getByRole('button', { name: 'Invite' }).click();
   await page.getByLabel('Their name').fill('Elena');
@@ -107,9 +107,9 @@ test('a coach invites, cancels and removes', async ({ page }) => {
   await page.getByRole('button', { name: /Elena/ }).click();
   await page.getByRole('button', { name: 'Cancel the invite' }).click();
   await expect(page.getByText("Hasn't joined yet")).toBeHidden();
-  await page.getByRole('button', { name: /Mihai/ }).click();
-  await page.getByRole('button', { name: 'Remove from the group' }).click();
+  await page.getByRole('link', { name: /Mihai/ }).click();
   await page.getByRole('button', { name: 'Remove Mihai' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove Mihai' }).click();
   await expect(page.getByText('No clients yet')).toBeVisible();
 });
 
@@ -121,7 +121,7 @@ test('a client joins with a link and can only look', async ({ page }) => {
   await page.getByLabel('Email').fill('mihai@example.com');
   await page.getByLabel('Choose a password').fill('a-long-password');
   await page.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'No workout yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
   expect(state.joined).toHaveLength(1);
   await shot(page, 'today');
   await page.getByRole('link', { name: 'Exercises', exact: true }).click();
@@ -131,7 +131,7 @@ test('a client joins with a link and can only look', async ({ page }) => {
   await expect(panel.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await expect(panel.getByLabel('Add a YouTube video')).toHaveCount(0);
   await page.goto('/clients');
-  await expect(page.getByRole('heading', { name: 'No workout yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
 });
 
 test('a used link explains itself', async ({ page }) => {
@@ -142,7 +142,7 @@ test('a used link explains itself', async ({ page }) => {
 
 test('the back button closes an exercise and keeps the place in the list', async ({ page }) => {
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.getByRole('button', { name: /Drill 30/ }).click();
   await expect(detail(page, 'Drill 30')).toBeVisible();
   const at = await page.evaluate(() => scrollY);
@@ -162,7 +162,7 @@ test('the back button closes an exercise and keeps the place in the list', async
 test('a copied link is added with one tap', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.goto('/exercises?open=e3');
   const panel = detail(page, 'Wall Ball');
   await expect(panel).toBeVisible();
@@ -174,7 +174,7 @@ test('a copied link is added with one tap', async ({ page, context }) => {
 test('a swipe down closes the sheet, a short one does not', async ({ page }) => {
   test.skip(test.info().project.name !== 'phone', 'Sheets are for phones');
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await page.getByLabel('Find an exercise').fill('wall balls');
   await page.getByRole('button', { name: /Wall Ball/ }).click();
   const sheet = detail(page, 'Wall Ball');
@@ -198,7 +198,7 @@ test('a swipe down closes the sheet, a short one does not', async ({ page }) => 
 test('the You page signs out, in the dark too', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await serve(page, 'coach');
-  await signIn(page);
+  await signIn(page, '/exercises');
   await expect(page.getByText('64 exercises')).toBeVisible();
   await page.waitForTimeout(500);
   await shot(page, 'dark');

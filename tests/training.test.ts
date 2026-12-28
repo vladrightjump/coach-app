@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
+import { apply, type Op, type Result } from '../src/lib/outbox.ts';
+import { history, itemFrom, parseLine, prescription, target, type Item, type SetLog } from '../src/lib/workout.ts';
+
+describe('days', () => {
+  it('starts weeks on Monday and crosses years', () => {
+    expect(monday('2027-01-03')).toBe('2026-12-28');
+    expect(weekOf('2026-12-30').at(-1)).toBe('2027-01-03');
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30');
+    expect(weekName('2027-01-13')).toBe('11 to 17 January');
+    expect(weekName('2026-12-30')).toBe('28 Dec to 3 Jan');
+  });
+  it('knows a real day', () => {
+    expect(isDay('2026-02-28')).toBe(true);
+    expect(isDay('2026-02-31')).toBe(false);
+    expect(isDay(5)).toBe(false);
+  });
+});
+
+describe('reading a typed line', () => {
+  it.each([
+    ['back squat 5x5 80%', { query: 'back squat', sets: 5, reps: '5', pct: 80, kg: null }],
+    ['5 x 5 back squat @ 80%', { query: 'back squat', sets: 5, reps: '5', pct: 80, kg: null }],
+    ['bench press 3x8-10 at 62,5 kg', { query: 'bench press', sets: 3, reps: '8-10', pct: null, kg: 62.5 }],
+    ['sled push 4x25m 100kg', { query: 'sled push', sets: 4, reps: '25 m', pct: null, kg: 100 }],
+    ['plank 3x30s', { query: 'plank', sets: 3, reps: '30 s', pct: null, kg: null }],
+    ['wall ball', { query: 'wall ball', sets: null, reps: null, pct: null, kg: null }],
+    ['90 90 hamstring', { query: '90 90 hamstring', sets: null, reps: null, pct: null, kg: null }],
+    ['squat 200%', { query: 'squat 200%', sets: null, reps: null, pct: null, kg: null }],
+  ])('%s', (text, line) => expect(parseLine(text)).toEqual(line));
+});
+
+describe('loads', () => {
+  const item: Item = { ...itemFrom({ id: 'e', name: 'Back Squat', measure: 'weight_reps' }, parseLine('back squat 5x5 80%')), id: 'i' };
+  it('turns a percentage into plates for each person', () => {
+    expect(target(item, 101)).toBe(80);
+    expect(target(item, undefined)).toBeNull();
+    expect(prescription(item, 101)).toBe('5 × 5 at 80 kg');
+    expect(prescription(item)).toBe('5 × 5 at 80%');
+  });
+  it('leaves out what is not set', () => {
+    expect(prescription(itemFrom({ id: 'e', name: 'Run', measure: 'distance_time' }, parseLine('run')))).toBe('');
+  });
+  it('keeps the best set of each day', () => {
+    const s = (day: string, kg: number, reps: number) => ({ exercise_id: 'e', day, kg, reps }) as SetLog;
+    expect(history([s('2026-12-28', 80, 5), s('2026-12-21', 75, 5), s('2026-12-28', 82.5, 3)], 'e')).toEqual([
+      { day: '2026-12-21', kg: 75, reps: 5 },
+      { day: '2026-12-28', kg: 82.5, reps: 3 },
+    ]);
+  });
+});
+
+describe('results waiting to be sent', async () => {
+  process.env.VITE_SUPABASE_URL = 'http://localhost';
+  const { Outbox } = await import('../src/lib/outbox.ts');
+  const op = (set_no: number, kg: number, kind: Op['kind'] = 'save'): Op => ({ table: 'set_logs', kind, row: { part_id: 'p', user_id: 'u', item_id: 'i', set_no, kg } });
+  const store = () => {
+    const kept = new Map<string, string>();
+    return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+
+  it('keeps them without a connection, survives a restart and sends them in order', async () => {
+    const disk = store();
+    let answer: Result = 'later';
+    const sent: unknown[] = [];
+    const send = async (o: Op) => (answer === 'sent' && sent.push(o.row.kg), answer);
+    const box = new Outbox(disk, 'x', send);
+    box.add(op(1, 80));
+    box.add(op(2, 80));
+    box.add(op(2, 85));
+    await settle();
+    expect(box.waiting()).toHaveLength(2);
+    const again = new Outbox(disk, 'x', send);
+    answer = 'sent';
+    await again.flush();
+    expect(sent).toEqual([80, 85]);
+    expect(new Outbox(disk, 'x', send).waiting()).toEqual([]);
+  });
+  it('keeps a change made while the old one is on its way', async () => {
+    const sent: unknown[] = [];
+    const box = new Outbox(store(), 'x', async (o) => { await settle(); sent.push(o.row.kg); return 'sent'; });
+    box.add(op(1, 80));
+    box.add(op(1, 90));
+    await new Promise((r) => setTimeout(r, 40));
+    expect(sent).toEqual([80, 90]);
+    expect(box.waiting()).toEqual([]);
+  });
+  it('drops what the server refuses and says so', async () => {
+    const box = new Outbox(store(), 'x', async () => 'refused');
+    let refused = false;
+    box.onSettled = (r) => void (refused = r);
+    box.add(op(1, 80));
+    await settle();
+    expect(box.waiting()).toEqual([]);
+    expect(refused).toBe(true);
+  });
+  it('shows them over what the server has', () => {
+    const rows = [{ part_id: 'p', user_id: 'u', item_id: 'i', set_no: 1, kg: 70 }];
+    expect(apply('set_logs', rows, [op(1, 75), op(2, 80)]).map((r) => r.kg)).toEqual([75, 80]);
+    expect(apply('set_logs', rows, [op(1, 0, 'remove')])).toEqual([]);
+  });
+});

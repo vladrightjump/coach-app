@@ -1,6 +1,6 @@
 # Coach App
 
-A web app for a coach and their clients. This first version has sign-in by invite, a client list and an exercise library with YouTube videos.
+A web app for a coach and their clients. The coach writes workouts for everyone, for a team or for one person. Clients log sets, times and how it felt, and the coach sees the results. Sign-in is by invite, and the exercise library plays YouTube videos.
 
 ## Run it
 
@@ -28,12 +28,15 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - `supabase/seed/starter_exercises.sql`: the starter list, run once per database, before the first workspace
 - `supabase/functions/join`: creates an account for someone with a valid invite link
 - `supabase/functions/video-info`: asks YouTube for titles and checks that videos still play
-- `src/lib`: data, search and YouTube links
+- `src/lib`: data, search and YouTube links. `workout.ts` reads lines like "back squat 5x5 80%", `outbox.ts` keeps results until there is a connection
 - `src/pages`: the screens
 - `src/tokens.css`: colors, spacing and sizes of the Stack design system
 
 ## Good to know
 
+- Apply new files in `supabase/migrations` before pushing to `main`, because every push to `main` goes live.
+- Someone can be in several teams, and sees the parts for everyone, for their teams and for them. Teammates don't see each other's results.
+- Workouts and teams that are deleted are only hidden, so the results in them are kept.
 - Invite links work once, for 14 days. Only a hash of the link is stored.
 - YouTube asks apps to refresh titles within 30 days, so the app checks older ones when a coach opens the library.
 - The starter exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.

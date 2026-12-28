@@ -1,8 +1,8 @@
 import { useId, type FormEvent } from 'react';
 import { useInstructions, useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
-import { KINDS, MEASURES, type Exercise, type ExerciseDraft, type Kind, type Measure } from '../lib/types.ts';
-import { Icon } from '../ui/Icon.tsx';
+import { MEASURES, type Exercise, type ExerciseDraft, type Kind, type Measure } from '../lib/types.ts';
+import { KindPicker } from '../ui/KindPicker.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 
@@ -49,12 +49,7 @@ function Fields({ ws, exercise, name, instructions, onSaved }: Props & { instruc
     <form onSubmit={submit} aria-describedby={errorId}>
       <label className="field">Name<input className="in" name="name" defaultValue={name} required maxLength={120} pattern=".*\S.*" autoComplete="off" /></label>
       <label className="field">Also found as<input className="in" name="synonyms" autoCapitalize="none" defaultValue={exercise?.synonyms.join(', ')} autoComplete="off" /><small>Short names or other languages, with commas between them</small></label>
-      <fieldset className="kinds">
-        <legend>Kind</legend>
-        {KINDS.map((k) => (
-          <label key={k.id} className={k.id}><input type="radio" name="kind" value={k.id} defaultChecked={k.id === (exercise?.kind ?? 'strength')} />{k.name}<Icon name="check" size={18} /></label>
-        ))}
-      </fieldset>
+      <KindPicker start={exercise?.kind ?? 'strength'} />
       <label className="field">Clients log<select className="in" name="measure" defaultValue={exercise?.measure ?? 'weight_reps'}>{MEASURES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       <div className="pair">
         <label className="field">Equipment<input className="in" name="equipment" autoCapitalize="none" defaultValue={exercise?.equipment} maxLength={60} autoComplete="off" /></label>

@@ -4,20 +4,27 @@ import './app.css';
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterProvider } from '@tanstack/react-router';
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
+import { isDay } from './lib/days.ts';
 import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
+import { Client } from './pages/Client.tsx';
 import { Clients } from './pages/Clients.tsx';
 import { Exercises } from './pages/Exercises.tsx';
 import { Join } from './pages/Join.tsx';
+import { Plan } from './pages/Plan.tsx';
+import { Progress } from './pages/Results.tsx';
 import { Shell, useMember } from './pages/Shell.tsx';
 import { Today } from './pages/Today.tsx';
 import { You } from './pages/You.tsx';
 import { ToastProvider } from './ui/Toast.tsx';
 
-const Home = () => (useMember().role === 'coach' ? <Navigate to="/exercises" replace /> : <Today />);
-const CoachOnly = () => (useMember().role === 'coach' ? <Clients /> : <Navigate to="/" />);
+const Home = () => (useMember().role === 'coach' ? <Navigate to="/plan" replace /> : <Navigate to="/today" replace />);
+const forCoach = (Page: ComponentType) =>
+  function CoachOnly() {
+    return useMember().role === 'coach' ? <Page /> : <Navigate to="/" replace />;
+  };
 
 const root = createRootRoute({ component: Outlet, notFoundComponent: () => <Navigate to="/" /> });
 const join = createRoute({ getParentRoute: () => root, path: '/join/$token', component: Join });
@@ -31,8 +38,25 @@ const exercises = createRoute({
   validateSearch: (search): { open?: string } => (typeof search.open === 'string' ? { open: search.open } : {}),
 });
 const you = createRoute({ getParentRoute: () => shell, path: '/you', component: You });
-const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: CoachOnly });
-const router = createRouter({ routeTree: root.addChildren([join, shell.addChildren([home, exercises, clients, you])]) });
+const clients = createRoute({ getParentRoute: () => shell, path: '/clients', component: forCoach(Clients) });
+const client = createRoute({ getParentRoute: () => shell, path: '/clients/$id', component: forCoach(Client) });
+const plan = createRoute({
+  getParentRoute: () => shell,
+  path: '/plan',
+  component: forCoach(Plan),
+  validateSearch: (search): { day?: string; who?: string } => ({
+    ...(isDay(search.day) ? { day: search.day } : {}),
+    ...(typeof search.who === 'string' ? { who: search.who } : {}),
+  }),
+});
+const now = createRoute({
+  getParentRoute: () => shell,
+  path: '/today',
+  component: Today,
+  validateSearch: (search): { day?: string } => (isDay(search.day) ? { day: search.day } : {}),
+});
+const progress = createRoute({ getParentRoute: () => shell, path: '/progress', component: Progress });
+const router = createRouter({ routeTree: root.addChildren([join, shell.addChildren([home, plan, now, progress, exercises, clients, client, you])]) });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;

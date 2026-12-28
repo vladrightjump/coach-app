@@ -5,7 +5,7 @@ import type { VideoLink } from './youtube.ts';
 
 type Failure = { message: string; code?: string } | null;
 /** Supabase returns errors instead of throwing them. */
-function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
+export function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
   if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code });
   return res.data as NonNullable<T>;
 }
@@ -26,7 +26,7 @@ export function useMe(userId: string | undefined) {
 }
 
 /** The server sends at most 1,000 rows at a time, so longer lists are read in pages. */
-async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Failure }>): Promise<T[]> {
+export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Failure }>): Promise<T[]> {
   const all: T[] = [];
   for (;;) {
     const rows = must(await page(all.length, all.length + 999)) as T[];
@@ -189,7 +189,8 @@ export function usePeople(ws: string) {
           .gt('expires_at', new Date().toISOString())
           .order('created_at'),
       ]);
-      return { clients: (must(people) as Person[]).filter((p) => p.role === 'client'), invites: must(invites) as Invite[] };
+      const members = must(people) as Person[];
+      return { members, clients: members.filter((p) => p.role === 'client'), invites: must(invites) as Invite[] };
     },
   });
 }
@@ -214,4 +215,46 @@ export function usePeopleActions(ws: string) {
     onSuccess: refresh,
   });
   return { invite, cancel, remove };
+}
+
+export type Team = { id: string; name: string; people: string[] };
+
+/** Teams with who is in them. Clients get only their own teams, and only themselves in them. */
+export function useTeams(ws: string) {
+  return useQuery({
+    queryKey: ['teams', ws],
+    staleTime: 60_000,
+    queryFn: async (): Promise<Team[]> => {
+      const [teams, places] = await Promise.all([
+        supabase.from('teams').select('id, name').eq('workspace_id', ws).is('archived_at', null).order('name'),
+        supabase.from('team_members').select('team_id, user_id').eq('workspace_id', ws),
+      ]);
+      const all = must(places) as { team_id: string; user_id: string }[];
+      return (must(teams) as { id: string; name: string }[]).map((t) => ({ ...t, people: all.filter((p) => p.team_id === t.id).map((p) => p.user_id) }));
+    },
+  });
+}
+
+export function useTeamActions(ws: string) {
+  const client = useQueryClient();
+  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['teams', ws] }), client.invalidateQueries({ queryKey: ['parts', ws] })]);
+  const save = useMutation({
+    mutationFn: async ({ team, name, people }: { team: Team | null; name: string; people: string[] }) => {
+      const id = team?.id ?? crypto.randomUUID();
+      if (!team) must(await supabase.from('teams').insert({ id, workspace_id: ws, name }).select('id').single());
+      else if (team.name !== name) must(await supabase.from('teams').update({ name }).eq('id', id).select('id').single());
+      const added = people.filter((p) => !team?.people.includes(p));
+      const gone = team?.people.filter((p) => !people.includes(p)) ?? [];
+      if (added.length) must(await supabase.from('team_members').insert(added.map((user_id) => ({ workspace_id: ws, team_id: id, user_id }))).select('user_id'));
+      if (gone.length) must(await supabase.from('team_members').delete().eq('team_id', id).in('user_id', gone).select('user_id'));
+    },
+    onSettled: refresh,
+  });
+  const archive = useMutation({
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
+      must(await supabase.from('teams').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
+    },
+    onSettled: refresh,
+  });
+  return { save, archive };
 }

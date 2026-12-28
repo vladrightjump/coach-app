@@ -1,0 +1,130 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { supabase } from './supabase.ts';
+
+/**
+ * Results people log. Gyms often have no signal, so each one is first kept on
+ * the phone, shown at once, and sent when there is a connection.
+ */
+export const KEYS = {
+  set_logs: ['part_id', 'user_id', 'item_id', 'set_no'],
+  part_logs: ['part_id', 'user_id'],
+  feedback: ['workspace_id', 'user_id', 'day'],
+  best_lifts: ['workspace_id', 'user_id', 'exercise_id'],
+} as const;
+export type Table = keyof typeof KEYS;
+export type Row = Record<string, unknown>;
+export type Op = { table: Table; kind: 'save' | 'remove'; row: Row };
+
+const keyOf = (table: Table, row: Row) => KEYS[table].map((k) => String(row[k])).join('|');
+const same = (a: Op, b: Op) => a.table === b.table && keyOf(a.table, a.row) === keyOf(b.table, b.row);
+
+/** Rows as they will be once the ops have reached the server. */
+export function apply<T extends Row>(table: Table, rows: T[], ops: Op[], fits: (row: Row) => boolean = () => true): T[] {
+  let out = rows;
+  for (const op of ops) {
+    if (op.table !== table || !fits(op.row)) continue;
+    out = out.filter((r) => keyOf(table, r) !== keyOf(table, op.row));
+    if (op.kind === 'save') out.push(op.row as T);
+  }
+  return out;
+}
+
+export type Result = 'sent' | 'later' | 'refused';
+type Send = (op: Op) => Promise<Result>;
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+export class Outbox {
+  private ops: Op[] = [];
+  private listeners = new Set<() => void>();
+  private running = false;
+  private readonly store: Store;
+  private readonly name: string;
+  private readonly send: Send;
+  /** Called when everything is sent, and with true when the server refused something. */
+  onSettled: (refused: boolean) => void = () => {};
+
+  constructor(store: Store, name: string, send: Send) {
+    this.store = store;
+    this.name = name;
+    this.send = send;
+    try {
+      const saved: unknown = JSON.parse(store.getItem(name) ?? '[]');
+      if (Array.isArray(saved)) this.ops = saved as Op[];
+    } catch {
+      this.ops = [];
+    }
+  }
+  waiting = () => this.ops;
+  watch = (tell: () => void) => {
+    this.listeners.add(tell);
+    return () => this.listeners.delete(tell);
+  };
+  private set(ops: Op[]) {
+    this.ops = ops;
+    try {
+      this.store.setItem(this.name, JSON.stringify(ops));
+    } catch {
+      // Storage is full or blocked. It still sends while the app stays open.
+    }
+    this.listeners.forEach((tell) => tell());
+  }
+  add(op: Op) {
+    this.set([...this.ops.filter((o) => !same(o, op)), op]);
+    void this.flush();
+  }
+  async flush(): Promise<void> {
+    if (this.running || !this.ops.length) return;
+    this.running = true;
+    let refused = false;
+    try {
+      while (this.ops[0]) {
+        const op = this.ops[0];
+        const result = await this.send(op).catch((): Result => 'later');
+        if (result === 'later') return;
+        refused ||= result === 'refused';
+        // A newer change to the same row may have replaced it meanwhile. That one stays.
+        this.set(this.ops.filter((o) => o !== op));
+      }
+      this.onSettled(refused);
+    } finally {
+      this.running = false;
+    }
+  }
+}
+
+async function send(op: Op): Promise<Result> {
+  const table = supabase.from(op.table);
+  const res =
+    op.kind === 'save'
+      ? await table.upsert(op.row, { onConflict: KEYS[op.table].join(',') })
+      : await table.delete().match(Object.fromEntries(KEYS[op.table].map((k) => [k, op.row[k]])));
+  if (!res.error) return 'sent';
+  // No answer, a server problem, an expired sign-in or too many requests: worth another try.
+  return res.status === 0 || res.status >= 500 || res.status === 401 || res.status === 429 ? 'later' : 'refused';
+}
+
+const boxes = new Map<string, Outbox>();
+/** One per person, so one phone can hold two accounts without mixing them up. */
+export function outboxFor(userId: string): Outbox {
+  let box = boxes.get(userId);
+  if (!box) boxes.set(userId, (box = new Outbox(localStorage, `outbox:${userId}`, send)));
+  return box;
+}
+
+/** Keeps trying while the app is open. Returns a function that stops it. */
+export function keepSending(box: Outbox, client: QueryClient, onRefused: () => void): () => void {
+  box.onSettled = (refused) => {
+    void client.invalidateQueries({ queryKey: ['rows'] });
+    if (refused) onRefused();
+  };
+  const go = () => void box.flush();
+  go();
+  const timer = setInterval(go, 15_000);
+  addEventListener('online', go);
+  document.addEventListener('visibilitychange', go);
+  return () => {
+    clearInterval(timer);
+    removeEventListener('online', go);
+    document.removeEventListener('visibilitychange', go);
+  };
+}

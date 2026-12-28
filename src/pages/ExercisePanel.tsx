@@ -23,6 +23,11 @@ export function ExercisePanel(props: Props) {
   );
 }
 
+/** The same exercise over any other page, only to look at. */
+export function ExerciseSheet({ exercise, ws, onClose }: Pick<Props, 'exercise' | 'ws' | 'onClose'>) {
+  return <Sheet label={exercise.name} className={`card full ${exercise.kind}`} onClose={onClose}><Content exercise={exercise} ws={ws} coach={false} onClose={onClose} onEdit={() => {}} /></Sheet>;
+}
+
 function Content({ exercise, coach, ws, onEdit }: Props) {
   const close = useClose();
   const instructions = useInstructions(exercise.id);

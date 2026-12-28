@@ -1,0 +1,55 @@
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useTeamActions, type Person, type Team } from '../lib/data.ts';
+import { explain } from '../lib/errors.ts';
+import { Icon } from '../ui/Icon.tsx';
+import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { useToast } from '../ui/Toast.tsx';
+
+type Props = { ws: string; team: Team | null; members: Person[]; me: string; onClose: () => void };
+
+export function TeamSheet(props: Props) {
+  return <Sheet label={props.team?.name ?? 'New team'} onClose={props.onClose} guard><Content {...props} /></Sheet>;
+}
+
+function Content({ ws, team, members, me }: Props) {
+  const [name, setName] = useState(team?.name ?? '');
+  const [people, setPeople] = useState(team?.people ?? []);
+  const { save, archive } = useTeamActions(ws);
+  const close = useClose();
+  const toast = useToast();
+  const failed = (e: unknown) => toast({ text: explain(e) });
+  function remove() {
+    if (!team) return;
+    archive.mutate({ id: team.id, archived: true }, {
+      onSuccess: () => {
+        toast({ text: `${team.name} deleted`, undo: () => archive.mutate({ id: team.id, archived: false }, { onError: failed }) });
+        close();
+      },
+      onError: failed,
+    });
+  }
+  return (
+    <>
+      <SheetHead title={team?.name ?? 'New team'}>
+        {team && <button type="button" className="ic" aria-label="Delete the team" disabled={archive.isPending} onClick={remove}><Icon name="trash" /></button>}
+      </SheetHead>
+      <form onSubmit={(e) => { e.preventDefault(); save.mutate({ team, name: name.trim(), people }, { onSuccess: close }); }}>
+        <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" placeholder="Morning group" /></label>
+        <fieldset className="plain members"><legend>Who is in it</legend>
+          {members.map((m) => (
+            <label key={m.user_id} className="between toggle">
+              <span>{m.user_id === me ? `${m.name} (you)` : m.name}</span>
+              <input type="checkbox" role="switch" checked={people.includes(m.user_id)} onChange={(e) => setPeople(e.target.checked ? [...people, m.user_id] : people.filter((p) => p !== m.user_id))} />
+            </label>
+          ))}
+        </fieldset>
+        {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
+        <div className="pinned stack">
+          <button className="btn wide tall" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save the team'}</button>
+          {team && <Link to="/plan" search={{ who: team.id }} className="btn quiet wide">Write their week</Link>}
+        </div>
+      </form>
+    </>
+  );
+}
