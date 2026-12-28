@@ -8,39 +8,58 @@ import type { Me, Settings } from './types.ts';
 export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string; /** The section it is about, when it is a comment on a result. Null for the rest, and once that section is gone for good. */ part_id: string | null };
 export type Read = { client_id: string; read_at: string };
 
-/** The latest messages this person may read: their own talk, or every talk for a coach. Oldest first. */
-export function useMessages(me: Me, often = false) {
+/** The latest rows of a talk, oldest first, with what this phone hasn't sent yet. */
+export function useTalk<T extends { id: string }>(me: Me, table: 'messages' | 'team_messages', columns: string, often: boolean, enabled = true) {
   const box = outboxFor(me.userId);
   const waiting = useSyncExternalStore(box.watch, box.waiting);
   const query = useQuery({
-    queryKey: ['rows', 'messages', me.workspaceId],
+    queryKey: ['rows', table, me.workspaceId],
+    enabled,
     staleTime: 10_000,
     refetchInterval: often ? 8_000 : 60_000,
     queryFn: async () =>
-      (must(await supabase.from('messages').select('id, workspace_id, client_id, sender_id, body, created_at, part_id').eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(1000)) as Message[]).reverse(),
+      (must(await supabase.from(table).select(columns).eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(1000)) as unknown as T[]).reverse(),
   });
   const { data } = query;
   const all = useMemo(() => {
     if (!data) return undefined;
     const known = new Set(data.map((m) => m.id));
     // A message that arrived but whose answer got lost is in both.
-    return apply('messages', data as unknown as Row[], waiting.filter((o) => !known.has(String(o.row.id))), (r) => r.workspace_id === me.workspaceId) as unknown as Message[];
-  }, [data, waiting, me.workspaceId]);
+    return apply(table, data as unknown as Row[], waiting.filter((o) => !known.has(String(o.row.id))), (r) => r.workspace_id === me.workspaceId) as unknown as T[];
+  }, [data, waiting, table, me.workspaceId]);
   return { ...query, data: all };
 }
+/** The latest messages this person may read: their own talk, or every talk for a coach. */
+export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', 'id, workspace_id, client_id, sender_id, body, created_at, part_id', often);
 
-/** Sends a message, or a comment on a result when it gets a section. Without a signal it waits, and it can't arrive twice. */
+const newMessage = (me: Me, clientId: string, body: string, partId: string | null): Message => ({ id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId });
+/** Shows messages at once and sends them. Each has its id from here, so it can't arrive twice. */
+function useShowAndSend(me: Me) {
+  const client = useQueryClient();
+  return (rows: Message[]) => {
+    void client.cancelQueries({ queryKey: ['rows', 'messages'] });
+    client.setQueryData<Message[]>(['rows', 'messages', me.workspaceId], (old) => old && [...old, ...rows]);
+    for (const row of rows) outboxFor(me.userId).add({ table: 'messages', kind: 'save', row });
+  };
+}
+/** Sends the same words to several people, each in their own talk. Nobody sees who else got them, and what they wrote before stays unread. */
+export function useSendToMany(me: Me) {
+  const send = useShowAndSend(me);
+  return (people: string[], body: string) => send([...new Set(people)].map((p) => newMessage(me, p, body, null)));
+}
+
+/** Sends a message, or a comment on a result when it gets a section, and returns its id. Without a signal it waits, and it can't arrive twice. */
 export function useSendMessage(me: Me) {
   const client = useQueryClient();
   const { mark } = useReads(me);
-  return (clientId: string, body: string, partId: string | null = null) => {
+  const send = useShowAndSend(me);
+  return (clientId: string, body: string, partId: string | null = null): string => {
     // Whoever answers has read what came before. Beside a result they may not have seen the rest of the talk.
     const read = partId === null && client.getQueryData<Message[]>(['rows', 'messages', me.workspaceId])?.findLast((m) => m.client_id === clientId && m.sender_id !== me.userId);
     if (read) mark({ clientId, at: read.created_at });
-    const row = { id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId };
-    void client.cancelQueries({ queryKey: ['rows', 'messages'] });
-    client.setQueryData<Message[]>(['rows', 'messages', me.workspaceId], (old) => old && [...old, row]);
-    outboxFor(me.userId).add({ table: 'messages', kind: 'save', row });
+    const row = newMessage(me, clientId, body, partId);
+    send([row]);
+    return row.id;
   };
 }
 
@@ -79,13 +98,14 @@ export function readBeside(messages: Message[], partId: string, clientId: string
 /** Marks a talk as read up to a moment, but only while someone looks at it, so a phone in a pocket doesn't read anything. */
 export function useMarkRead(me: Me, clientId: string, at: string | null) {
   const { mark } = useReads(me);
-  useEffect(() => {
-    if (!at) return;
-    const look = () => { if (document.visibilityState === 'visible') mark({ clientId, at }); };
-    look();
-    document.addEventListener('visibilitychange', look);
-    return () => document.removeEventListener('visibilitychange', look);
-  }, [clientId, at, mark]);
+  useEffect(() => (at ? whenSeen(() => mark({ clientId, at })) : undefined), [clientId, at, mark]);
+}
+/** Calls back now and each time the page is looked at again. Returns a function that stops it. */
+export function whenSeen(see: () => void): () => void {
+  const look = () => { if (document.visibilityState === 'visible') see(); };
+  look();
+  document.addEventListener('visibilitychange', look);
+  return () => document.removeEventListener('visibilitychange', look);
 }
 /** The conversations with something new in them. */
 export function unread(messages: Message[] = [], reads: Read[] | undefined, me: Pick<Me, 'userId' | 'role'>): Set<string> {

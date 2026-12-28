@@ -13,6 +13,7 @@ export const KEYS = {
   best_lifts: ['workspace_id', 'user_id', 'exercise_id'],
   intake: ['workspace_id', 'user_id'],
   messages: ['id'],
+  team_messages: ['id'],
   records: ['id'],
 } as const;
 export type Table = keyof typeof KEYS;
@@ -131,12 +132,12 @@ async function send(op: Op): Promise<Result> {
     const { error, status } = await table.insert(row);
     return error && error.code !== '23505' ? outcome(status) : 'sent';
   }
-  if (op.table === 'messages') {
-    // The server sets the time. An answer that got lost means the message is already there.
-    const { created_at: _, ...row } = op.row;
+  if ((op.table === 'messages' || op.table === 'team_messages') && op.kind === 'save') {
+    // The server sets the time and the name. An answer that got lost means the message is already there.
+    const { created_at: _, sender_name: _name, ...row } = op.row;
     const { error, status } = await table.insert(row);
     if (error && error.code !== '23505') return outcome(status);
-    notify({ kind: 'message', id: String(row.id) });
+    notify({ kind: op.table === 'messages' ? 'message' : 'team_message', id: String(row.id) });
     return 'sent';
   }
   const res =
@@ -147,7 +148,7 @@ async function send(op: Op): Promise<Result> {
   return res.error ? outcome(res.status) : 'sent';
 }
 /** No answer, a server problem, an expired sign-in or too many requests: worth another try. */
-const outcome = (status: number): Result => (status === 0 || status >= 500 || status === 401 || status === 429 ? 'later' : 'refused');
+export const outcome = (status: number): Result => (status === 0 || status >= 500 || status === 401 || status === 429 ? 'later' : 'refused');
 
 const boxes = new Map<string, Outbox>();
 /** One per person, so one phone can hold two accounts without mixing them up. */
@@ -165,10 +166,10 @@ export function keepSending(box: Outbox, client: QueryClient, onRefused: () => v
     if (refused) onRefused();
   };
   // Shown from here on, so a message or a body weight doesn't blink away until it is read again.
-  box.onSent = ({ table, row }) => {
+  box.onSent = ({ table, kind, row }) => {
     if (table === 'intake') client.setQueryData(['body', row.workspace_id, row.user_id], row.body_kg);
-    if (table !== 'messages') return;
-    client.setQueryData<Row[]>(['rows', 'messages', row.workspace_id], (old) => (!old || old.some((m) => m.id === row.id) ? old : [...old, row]));
+    if ((table !== 'messages' && table !== 'team_messages') || kind !== 'save') return;
+    client.setQueryData<Row[]>(['rows', table, row.workspace_id], (old) => (!old || old.some((m) => m.id === row.id) ? old : [...old, row]));
   };
   const other = () => box.reload();
   addEventListener('storage', other);

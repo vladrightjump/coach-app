@@ -30,7 +30,7 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - `supabase/seed/starter_exercises.sql`: the starter list, run once per database, before the first workspace
 - `supabase/functions/join`: creates an account for someone with a valid invite link
 - `supabase/functions/reset-password`: sets a new password for someone with a valid new password link
-- `supabase/functions/notify`: sends notices about messages, cheers and training days to phones
+- `supabase/functions/notify`: sends notices about messages, team chats, cheers and training days to phones, and removes the files of deleted pictures and videos every hour
 - `supabase/functions/video-info`: asks YouTube for titles and checks that videos still play
 - `src/lib`: data, search and YouTube links. `workout.ts` reads lines like "back squat 5x5 80%", `outbox.ts` keeps results until there is a connection
 - `src/pages`: the screens

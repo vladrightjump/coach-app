@@ -7,7 +7,7 @@ import { spread, type Loose, type Target } from './spread.ts';
 import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays } from './days.ts';
 
-const PART = 'id, workspace_id, user_id, team_id, also_teams, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, versions, own_day, visible_from, start_id';
+const PART = 'id, workspace_id, user_id, team_id, also_teams, day, position, kind, name, note, tips, media, minutes, effort, score, better, also, benchmark, format, items, versions, own_day, visible_from, start_id';
 
 const hidePart = async (id: string, archived: boolean) =>
   void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());

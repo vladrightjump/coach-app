@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hourOf, isHidden, nextShow, ruleFor, ruleWords, showsAt, whenWords, type Rule } from '../src/lib/when.ts';
+import { STORAGE } from './storage.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
 const [COACH, DAN, EVA, OUT, OTHER_COACH] = [id(1), id(2), id(3), id(4), id(5)];
@@ -33,6 +34,7 @@ const clear = async () => { await db.exec('delete from set_logs; delete from par
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
     create schema auth; grant usage on schema auth, public to anon, authenticated;
     create table auth.users (id uuid primary key, email text);
     create table auth.sessions (id serial, user_id uuid);

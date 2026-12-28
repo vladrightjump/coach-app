@@ -11,11 +11,15 @@ import { isFor, ownDay, type Part, type SetLog } from '../../src/lib/workout.ts'
 /** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
 const KINDS = ['warm_up', 'strength', 'engine', 'easy', 'cooldown'];
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64');
+/** Two seconds of a moving square, for every video nobody uploaded. */
+const CLIP = Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMeEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggMI7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAxV0GNTGF2ZjYwLjE2LjEwMUSJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYgipfXM+90KHpyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgibCBYLqBSJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDFzc9ZjwItjxYgipfXM+90KHmfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBY+eBAKPOgQAAgDAEAJ0BKmAASAAFhwiFhYiFhIgdggAGpmwvP0pWZl5tdCku3SBvSUf58QD+7a/fbJ3iZv1aOv8mX8X/D4MOQ9osmAHbWzmUjd7Ao5qBAMgAUQIAFhFgABgAGFgv9AAI2MkQ8hyAAKOggQGQAPECABYRYAAYABkA1J/oMdYOngmyVtCLVhzw5ECjm4ECWABxAgAWEWAAGAAYWC5n6AispIgMtkRQAKObgQMgAHECABYRYAAYABhYLY/oCKHXKiX6lsAAo5yBA+gAkQIAFhFgABgAGFgtj+gIlVxwv3pdcgAAo5yBBLAAkQIAFhFgABgAGFgsz+gIj80zFw/WTAAAo56BBXgAkQIAFhDsFGAAZAC2P6DjSwhW3AY29ECZAgCjm4EGQABxAgAWEWAAGAAYWC14GAiUaIWD5TsAAKOdgQcIALECABYRYAAYABhYKlkQCGuTF03Ir+SSAAAcU7trkbuPs4EAt4r3gQHxggGf8IED', 'base64');
+/** A made-up picture with a name on it. */
+const drawing = (name: string) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><rect width="400" height="300" fill="#dfe6ee"/><path d="M0 300 130 150l80 80 70-60 120 130z" fill="#b9c7d6"/><circle cx="310" cy="80" r="32" fill="#fff"/><text x="20" y="44" font-family="sans-serif" font-size="24" fill="#333">${name.replace(/[<&]/g, '')}</text></svg>`);
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
-const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers', 'program_starts', 'phases'] as const;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null; /** What was uploaded, by its path. Bytes are null when the browser hid them from the test. */ files: Map<string, { type: string; size: number; got: number; bytes: Buffer | null }> } & Record<Results, Row[]>;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers', 'program_starts', 'phases', 'media', 'team_messages', 'team_reads'] as const;
 type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
@@ -53,6 +57,10 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     cheers: [],
     program_starts: [],
     phases: [],
+    media: [],
+    team_messages: [],
+    team_reads: [],
+    files: new Map(),
     group: [],
     asked: true,
     lost: false,
@@ -165,6 +173,46 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   /** What a function of the database answers when it raises an error by name. */
   const refuse = (route: Route, message: string) => json(route, { code: message === 'not_allowed' ? '42501' : 'P0001', message }, 400);
+  /** What a client may read of the chats and the pictures, and a coach all of it. */
+  const inTeam = (team: unknown) => role === 'coach' || state.team_members.some((m) => m.team_id === team && m.user_id === 'user-1');
+  const seesMedia = (m: Row) => role === 'coach' || (m.message_id ? state.messages.some((x) => x.id === m.message_id && x.client_id === 'user-1') : parts().some((p) => p.media?.includes(String(m.id)) && !isLater(p) && isTheirs(p, 'user-1')));
+  /** The files of Supabase: uploads in pieces, and addresses that open them. */
+  const storage = (route: Route, path: string) => {
+    const req = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'location, upload-offset, content-range' };
+    const asked = req.headers();
+    if (path === '/storage/v1/upload/resumable') {
+      const about = Object.fromEntries(asked['upload-metadata']!.split(',').map((m) => m.split(' ')).map(([k, v]) => [k, Buffer.from(v!, 'base64').toString()]));
+      const row = state.media.find((m) => m.path === about.objectName && !m.arrived);
+      const size = Number(asked['upload-length']);
+      if (!row || size > 50 * 1024 * 1024) return route.fulfill({ status: row ? 413 : 403, headers, body: 'refused' });
+      state.files.set(about.objectName, { type: about.contentType, size, got: 0, bytes: null });
+      return route.fulfill({ status: 201, headers: { ...headers, location: `resumable/${encodeURIComponent(about.objectName)}` } });
+    }
+    if (path.startsWith('/storage/v1/upload/resumable/')) {
+      const file = state.files.get(decodeURIComponent(path.split('/').at(-1)!));
+      if (!file) return route.fulfill({ status: 404, headers });
+      if (req.method() === 'PATCH') {
+        // A browser under test can hide the bytes of a file someone picked. Then only the count is right.
+        const piece = req.postDataBuffer();
+        if (piece?.length) file.bytes = Buffer.concat([file.bytes ?? Buffer.alloc(0), piece]);
+        file.got = Math.min(file.size, file.got + (piece?.length || 6 * 1024 * 1024));
+      }
+      return route.fulfill({ status: req.method() === 'PATCH' ? 204 : 200, headers: { ...headers, 'upload-offset': String(file.got) } });
+    }
+    if (req.method() === 'POST') return json(route, (req.postDataJSON() as { paths: string[] }).paths.map((p) => (state.media.some((m) => m.path === p && seesMedia(m)) ? { path: p, signedURL: `/object/sign/media/${p}?token=t`, error: null } : { path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' })));
+    const name = decodeURIComponent(path.replace('/storage/v1/object/sign/media/', ''));
+    const row = state.media.find((m) => m.path === name);
+    if (!row) return route.fulfill({ status: 400, headers, body: 'not found' });
+    const file = state.files.get(name);
+    const video = row.kind === 'video';
+    const [body, contentType] = file?.bytes ? [file.bytes, file.type] : video ? [CLIP, 'video/webm'] : [drawing(String(row.name)), 'image/svg+xml'];
+    // Phones play a video only when they can ask for a part of it.
+    const range = /^bytes=(\d+)-(\d*)$/.exec(asked.range ?? '');
+    if (!range) return route.fulfill({ status: 200, contentType, headers: { ...headers, 'accept-ranges': 'bytes' }, body });
+    const [from, to] = [Number(range[1]), Math.min(body.length - 1, Number(range[2] || body.length - 1))];
+    return route.fulfill({ status: 206, contentType, headers: { ...headers, 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${body.length}` }, body: body.subarray(from, to + 1) });
+  };
   const inTwoWeeks = () => new Date(Date.now() + 14 * 86_400_000).toISOString();
 
   page.on('pageerror', (e) => { throw e; });
@@ -178,6 +226,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     if (method === 'OPTIONS') return json(route, {});
     if (state.offline) return route.abort('internetdisconnected');
     const path = url.pathname;
+    if (path.startsWith('/storage/v1/')) return storage(route, path);
     const body = req.postData() ? (req.postDataJSON() as Row) : {};
     const single = req.headers().accept?.includes('vnd.pgrst.object') ?? false;
     const id = url.searchParams.get('id')?.replace('eq.', '');
@@ -206,7 +255,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     if (path === '/functions/v1/video-info') {
       return json(route, { videos: (body.ids as string[]).map((v) => (v === 'ggggggggggg' ? { id: v, status: 'unavailable', title: '' } : { id: v, status: 'ok', title: `Video ${v}` })) });
     }
-    if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Mihai', role: 'client' }] : []);
+    if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Mihai', role: 'client' }] : body.token === 'c'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Leo', role: 'coach' }] : []);
     if (path === '/functions/v1/reset-password') {
       state.resets.push(body);
       state.password = String(body.password);
@@ -274,8 +323,23 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         return { user_id: p.user_id, last_day: days.at(-1) ?? null, due_on: note?.due_on ?? null, planned_to: note?.planned_to ?? null };
       }));
     }
+    if (path === '/rest/v1/rpc/finish_media') {
+      const m = state.media.find((x) => x.id === body.item);
+      const file = state.files.get(String(m?.path));
+      if (!m || !file || file.got < file.size) return refuse(route, m ? 'not_arrived' : 'not_allowed');
+      m.arrived = true;
+      return json(route, null);
+    }
+    if (path === '/rest/v1/rpc/media_uses') {
+      const has = (p: { media?: unknown }) => ((p.media ?? []) as unknown[]).includes(body.item);
+      return json(route, [
+        ...parts().filter(has).map((p) => ({ id: p.id, kind: 'plan', name: p.name, day: p.day, user_id: p.user_id, team_id: p.team_id })).sort((a, b) => b.day.localeCompare(a.day)),
+        ...state.templates.filter((t) => !t.archived_at && (t.parts as Row[]).some(has)).map((t) => ({ id: t.id, kind: t.kind, name: t.name, day: null, user_id: null, team_id: null })),
+      ]);
+    }
+    if (path === '/rest/v1/rpc/team_sizes') return json(route, state.teams.filter((t) => t.chat && !t.archived_at && inTeam(t.id)).map((t) => ({ team_id: t.id, people: state.team_members.filter((m) => m.team_id === t.id).length })));
     if (path === '/rest/v1/rpc/create_invite') {
-      state.invites.push({ id: `i${state.invites.length + 1}`, name: body.person, expires_at: inTwoWeeks(), program_id: body.program ?? null, token: 'a'.repeat(64) });
+      state.invites.push({ id: `i${state.invites.length + 1}`, name: body.person, role: body.role ?? 'client', expires_at: inTwoWeeks(), program_id: body.program ?? null, token: 'a'.repeat(64) });
       return json(route, 'a'.repeat(64));
     }
     if (path === '/rest/v1/rpc/renew_invite') {
@@ -313,12 +377,15 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const person = state.people.find((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', ''))!;
         return give([Object.assign(person, body)]);
       }
-      if (method === 'DELETE') return give(state.people.splice(1, 1));
-      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: now }] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
+      if (method === 'DELETE') {
+        const at = state.people.findIndex((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', '') && p.user_id !== 'user-1');
+        return give(at < 0 ? [] : state.people.splice(at, 1));
+      }
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: now }] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') {
-      if (method === 'GET') return give(state.invites);
+      if (method === 'GET') return give(state.invites.map((i) => ({ role: 'client', ...i })));
       const hit = state.invites.filter((i) => i.id === id);
       const old = hit[0]?.program_id;
       if (method === 'DELETE') state.invites = state.invites.filter((i) => !hit.includes(i));
@@ -335,6 +402,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       const keys = url.searchParams.get('on_conflict')?.split(',');
       const test = (r: Row) =>
         [...url.searchParams].every(([k, v]) => {
+          if (v === 'not.is.null') return (r[k] ?? null) !== null;
           const [, op, value = ''] = /^(eq|gte|lte|is|in)\.(.*)$/.exec(v) ?? [];
           if (!op) return true;
           const own = String(r[k] ?? (k === 'personal' ? false : null));
@@ -343,7 +411,10 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (method === 'POST') {
         const sent = (Array.isArray(body) ? body : [body]) as Row[];
         if (name === 'phases' && sent.some((p) => overlaps(rows as unknown as Phase[], p as unknown as Phase))) return refuse(route, 'phase_overlaps');
-        const made: Row[] = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...(name === 'templates' ? { level: '', days_a_week: null, minutes: null, personal: false, tags: [] } : {}), ...b }));
+        // The ids of these come from the page, so a second try finds the first one.
+        if ((name === 'media' || name === 'team_messages') && sent.some((b) => rows.some((r) => r.id === b.id))) return json(route, { code: '23505', message: 'duplicate key' }, 409);
+        if (name === 'team_messages' && sent.some((b) => !state.teams.some((t) => t.id === b.team_id && t.chat && !t.archived_at) || !inTeam(b.team_id))) return json(route, { code: '42501', message: 'new row violates row-level security policy' }, 403);
+        const made: Row[] = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...(name === 'team_messages' ? { created_at: new Date().toISOString(), sender_name: role === 'coach' ? 'Ana' : 'Mihai' } : {}), ...(name === 'media' ? { message_id: null, url: null, type: null, size: null, seconds: null, arrived: false, created_at: new Date().toISOString(), path: b.kind === 'link' ? null : `${String(b.workspace_id)}/${String(b.id)}` } : {}), ...(name === 'templates' ? { level: '', days_a_week: null, minutes: null, personal: false, tags: [] } : {}), ...b }));
         for (const [i, m] of (made as Row[]).entries()) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
           if (old >= 0) Object.assign(rows[old]!, sent[i]);
@@ -360,7 +431,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         if (name === 'records') { made.forEach((m) => Object.assign(m, { part_id: null, item_id: null, set_no: null, set_best: false, created_at: new Date().toISOString() })); made.forEach(follow); }
         return json(route, single ? made[0] : made, 201);
       }
-      if (name === 'messages') rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (['messages', 'team_messages', 'media'].includes(name)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       // Results can bring the part they belong to.
       if (name === 'part_logs' && url.searchParams.get('select')?.includes('workout_parts')) {
         const asks = (k: string) => url.searchParams.get(k) ?? '';
@@ -370,13 +441,14 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const found = rows.filter((r) => of(r) && same(r) && asks('user_id') === `eq.${String(r.user_id)}` && String(r.day) < before && (!asks('seconds') || r.seconds));
         return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));
       }
-      const hit = rows.filter((r) => test(r) && (method !== 'DELETE' || name !== 'program_starts' || !r.first_day) && (name !== 'workout_parts' || role === 'coach' || !isLater(r)));
+      const hit = rows.filter((r) => test(r) && (method !== 'DELETE' || name !== 'program_starts' || !r.first_day) && (name !== 'workout_parts' || role === 'coach' || !isLater(r)) && (name !== 'media' || seesMedia(r)) && (name !== 'team_messages' || inTeam(r.team_id)));
       if (method === 'PATCH') hit.forEach((r) => {
         const moved = name === 'workout_parts' && body.day && body.day !== r.day;
         Object.assign(r, body);
         if (moved) place(r);
       });
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+      if (method === 'DELETE' && name === 'media') state.workout_parts.forEach((p) => { if (p.media) p.media = (p.media as string[]).filter((m) => !hit.some((h) => h.id === m)); });
       if (method === 'DELETE' && name === 'records') hit.forEach(follow);
       if (method === 'DELETE' && name === 'set_logs') tested(hit, true);
       if (method === 'DELETE' && name === 'publish_rules') recount();

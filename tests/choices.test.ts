@@ -3,7 +3,7 @@ import type { Person } from '../src/lib/data.ts';
 import { choicesOf, findChoices, keyOf, shownOf } from '../src/pages/plan/choices.ts';
 
 const people = ['Ana', 'Mihai', 'Elena', 'Dan', 'Ștefania Ionescu', 'Radu', 'Zoe'].map((name, i): Person => ({ user_id: `u${i}`, name, role: i ? 'client' : 'coach', joined_at: '', level: 1 }));
-const all = choicesOf('u0', people, [{ id: 't1', name: 'Morning', people: ['u1', 'u2'] }]);
+const all = choicesOf('u0', people, [{ id: 't1', name: 'Morning', chat: false, people: ['u1', 'u2'] }]);
 const names = (some: typeof all) => some.map((c) => c.name);
 
 it('lists everyone, then teams, then people', () => {

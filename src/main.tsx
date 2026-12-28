@@ -12,6 +12,7 @@ import { isDay } from './lib/days.ts';
 import { registerWorker } from './lib/push.ts';
 import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
+import { keepUploading } from './lib/uploads.ts';
 import { Client } from './pages/Client.tsx';
 import { Clients } from './pages/Clients.tsx';
 import { Day } from './pages/Day.tsx';
@@ -109,6 +110,8 @@ function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+  const user = session?.user.id;
+  useEffect(() => (user ? keepUploading(user, queries) : undefined), [user]);
   useEffect(() => {
     // A tapped notice opens its page here when the app is already open.
     const open = (e: MessageEvent) => {
