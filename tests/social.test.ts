@@ -154,6 +154,40 @@ it('changes a day for one person and puts it back', async () => {
   await expect(own(COACH, EVA)).rejects.toThrow(/already_logged/);
 });
 
+it('keeps devices private and only accepts browser makers', async () => {
+  const save = (u: string, endpoint: string) => as(u, `select save_device($1, 'key', 'auth')`, [endpoint]);
+  await save(DAN, 'https://fcm.googleapis.com/fcm/send/abc');
+  await expect(save(DAN, 'https://evil.example/fcm.googleapis.com/')).rejects.toThrow(/check/);
+  await expect(save(DAN, 'http://169.254.169.254/')).rejects.toThrow(/check/);
+  expect(await as(EVA, 'select * from push_devices')).toEqual([]);
+  await save(EVA, 'https://fcm.googleapis.com/fcm/send/abc');
+  expect(await as(DAN, 'select * from push_devices')).toEqual([]);
+  expect(await as(EVA, 'select endpoint from push_devices')).toHaveLength(1);
+  for (const sql of ['select push_keys()', `select is_job('x')`, 'select * from due_reminders()', `select * from message_notice('${DAN}', '${DAN}')`]) {
+    await expect(as(DAN, sql)).rejects.toThrow(/permission denied/);
+  }
+});
+
+it('tells about a message once, only to people who asked', async () => {
+  const set = (u: string, columns: string, values: string) =>
+    as(u, `insert into settings (workspace_id, user_id, ${columns}) values ($1, $2, ${values}) on conflict (workspace_id, user_id) do update set (${columns}) = row(${values})`, [ws, u]);
+  const [first] = await as(DAN, `insert into messages (workspace_id, client_id, sender_id, body) values ($1, $2, $2, 'Private words') returning id`, [ws, DAN]);
+  const notice = async (m: unknown, sender: string) => (await db.query<Row>('select * from message_notice($1, $2)', [m, sender])).rows;
+  expect(await notice(first!.id, EVA)).toEqual([]);
+  await set(COACH, 'message_notes', 'true');
+  expect(await notice(first!.id, DAN)).toEqual([{ user_id: COACH, title: 'Dan wrote to you', path: `/inbox?who=${DAN}` }]);
+  expect(await notice(first!.id, DAN)).toEqual([]);
+
+  await set(DAN, 'remind, hidden, time_zone', `true, false, 'Europe/Chisinau'`);
+  const mine = await plan({ user_id: DAN, day: '2027-01-05', name: 'Run', position: 1 });
+  await plan({ user_id: EVA, day: '2027-01-05', name: 'Not Dan' });
+  const due = async (at: string) => (await db.query<Row>('select * from due_reminders($1)', [at])).rows;
+  expect(await due('2027-01-05T06:00:00Z')).toEqual([{ user_id: DAN, title: 'Today: Run', path: '/today' }]);
+  expect(await due('2027-01-05T07:00:00Z')).toEqual([]);
+  await time(DAN, mine, 60, '2027-01-05');
+  expect(await due('2027-01-05T06:00:00Z')).toEqual([]);
+});
+
 it('lets a client leave, and nobody else make them', async () => {
   expect(await as(EVA, 'delete from members where user_id = $1 returning name', [OUT])).toEqual([]);
   expect(await as(COACH, 'delete from members where user_id = $1 returning name', [COACH])).toEqual([]);
