@@ -5,22 +5,22 @@ import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { formatLine, markOf, withFormat } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
-import { fill, READY, TESTS, type Ready } from '../lib/ready.ts';
+import { fill, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { loosen, spread, type Loose } from '../lib/spread.ts';
 import { useBody } from '../lib/social.ts';
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { finished, inOrder, isEmpty, isFor, letterOf, newId, ownDay, ownName, prescription, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { amountOfSet, finished, inOrder, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
-import { ReadySheet } from './ReadySheet.tsx';
-import { SaveTemplate, TemplatesSheet } from './TemplatesSheet.tsx';
+import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
+import { SaveTemplate } from './TemplatesSheet.tsx';
 import { MOST_ITEMS, Section } from './Section.tsx';
 import { MINUTES, SectionSheet, type Change } from './section/Settings.tsx';
 import { useMember } from './Shell.tsx';
@@ -71,10 +71,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
-  /** Where a ready-made one goes: a new section, or the test with this key. */
+  /** What is picked from the library: something new for the day, or a fitness test for the section with this key. */
   const [choosing, setChoosing] = useState<'new' | { key: string } | null>(null);
-  /** The list of templates, or the sections that are being saved as one. */
-  const [templates, setTemplates] = useState<'open' | { parts: Loose[]; kind: 'section' | 'day'; name: string } | null>(null);
+  /** The sections that are being saved as a template. */
+  const [keeping, setKeeping] = useState<{ parts: Loose[]; kind: 'section' | 'day'; name: string } | null>(null);
   const [said, setSaid] = useState('');
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
@@ -114,7 +114,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     const all = spread(parts.map((p) => ({ ...p, offset: 0 })), [{ user_id: who, team_id: teamId }], day, { next: () => from + 1, own: () => isOwn });
     const added = all.map(({ id, draft }): Card => ({ key: id, copy: id, part: null, draft: { ...draft, name: ownName(draft) } }));
     setCards((old) => [...old, ...added]);
-    setTemplates(null);
+    setChoosing(null);
     requestAnimationFrame(() => document.getElementById(`part-${added[0]!.key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
   }
   /** A whole test names its section. The others are added to what is there. */
@@ -196,6 +196,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const saving = saveDay.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
+  /** What a template of this day has in it. */
+  const ours = kept.filter((c) => isHere(c) && canEdit(c.draft));
   const filling = choosing !== null && choosing !== 'new' && cards.find((c) => c.key === choosing.key);
   const hasShared = !isOwn && here.some((c) => c.part && c.part.user_id === null && c.part.team_id === null) && (person !== null || team !== null);
   return (
@@ -243,10 +245,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           <div className="adds" role="group" aria-label="Add a section">
             <b>Add a section</b>
             <div className="wrap">{SECTIONS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => setFresh(add(k.id))}><Icon name="plus" size={18} />{k.name}</button>)}</div>
-            <div className="wrap">
-              <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing('new')}>HYROX and CrossFit workouts</button>
-              <button type="button" className="btn quiet" onClick={() => setTemplates('open')}>Your templates</button>
-            </div>
+            <button type="button" className="btn quiet" onClick={() => setChoosing('new')}><Icon name="library" size={20} />From your library</button>
           </div>
         </div>
         {!phone && <aside className="sees" aria-label="What they see">{preview}</aside>}
@@ -261,15 +260,14 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
-          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setTemplates({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
+          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onKeep={() => setKeeping({ parts: loosen([finished(more.draft)], more.draft.day), kind: 'section', name: titleOf(more.draft) })} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
-      {templates === 'open' && (
-        <TemplatesSheet kinds={['section', 'day']} onPick={(t) => addTemplate(t.parts)} onClose={() => setTemplates(null)}
-          keep={kept.some((c) => isHere(c) && canEdit(c.draft)) ? { label: 'Save this day as a template', onKeep: () => setTemplates({ parts: loosen(kept.filter((c) => isHere(c) && canEdit(c.draft)).map((c) => finished(c.draft)), day), kind: 'day', name: '' }) } : undefined} />
+      {choosing === 'new' && (
+        <LibrarySheet onTemplate={(t) => addTemplate(t.parts)} onReady={addReady} onClose={() => setChoosing(null)}
+          onKeep={ours.length ? () => { setChoosing(null); setKeeping({ parts: loosen(ours.map((c) => finished(c.draft)), day), kind: 'day', name: '' }); } : undefined} />
       )}
-      {templates !== null && templates !== 'open' && <SaveTemplate {...templates} onClose={() => setTemplates(null)} />}
-      {choosing === 'new' && <ReadySheet title="Ready-made workouts" groups={READY} onPick={addReady} onClose={() => setChoosing(null)} />}
-      {filling && <ReadySheet title="Fitness tests" groups={[{ name: 'Fitness tests', all: TESTS.filter((t) => !t.format || !filling.draft.items.length) }]} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
+      {keeping && <SaveTemplate {...keeping} onClose={() => setKeeping(null)} />}
+      {filling && <ReadySheet title="Fitness tests" all={TESTS.filter((t) => !t.format || !filling.draft.items.length)} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
       {blocker.status === 'blocked' && (
         <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>
@@ -325,6 +323,13 @@ function Seen({ letter, part, best, body, unit }: { letter: string; part: Part; 
         <FormatLine part={part} />
         {part.items.map((i, n) => {
           const kg = target(i, best.get(i.exercise_id), unit);
+          if (i.plan && !sameOf(i)) return (
+            <div key={i.id} className="seen-sets">
+              <b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b>
+              {/* oxlint-disable-next-line react/no-array-index-key -- sets have no name of their own, only a place */}
+              <ul aria-label={`Sets of ${i.name}`}>{i.plan.map((s, at) => <li key={at}><span>{s.warm && 'Warm-up, '}{amountOfSet(s)}</span><b>{loadText(s, best.get(i.exercise_id), unit, body)}</b></li>)}</ul>
+            </div>
+          );
           return (
             <div key={i.id} className="todo">
               <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, best.get(i.exercise_id), unit, body)}</span></div>

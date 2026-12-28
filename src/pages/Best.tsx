@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { explain } from '../lib/errors.ts';
-import { useSaveBody } from '../lib/social.ts';
+import { saveBody } from '../lib/social.ts';
 import { useLog } from '../lib/training.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
 import { Stepper } from '../ui/Roll.tsx';
@@ -22,7 +21,6 @@ function Body({ start }: { start: number | null }) {
   const me = useMember();
   const { unit } = me.settings;
   const [load, setLoad] = useState(toUnit(start ?? 75, unit));
-  const save = useSaveBody(me);
   const close = useClose();
   return (
     <>
@@ -30,8 +28,7 @@ function Body({ start }: { start: number | null }) {
       <div className="stack">
         <p className="muted">{me.role === 'client' ? `Only you and ${me.coach} see it.` : 'Only you and other coaches here see it.'}</p>
         <Stepper big label={UNIT_NAMES[unit]} unit={unit} value={load} onChange={setLoad} step={1} min={toUnit(20, unit)} max={toUnit(400, unit)} />
-        {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
-        <button type="button" className="btn wide tall" disabled={save.isPending} onClick={() => save.mutate(toKg(load, unit), { onSuccess: close })}>Save</button>
+        <button type="button" className="btn wide tall" onClick={() => { saveBody(me, toKg(load, unit)); close(); }}>Save</button>
       </div>
     </>
   );

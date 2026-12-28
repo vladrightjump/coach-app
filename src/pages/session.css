@@ -1,0 +1,6 @@
+.set-rows { flex: 1 1 auto; min-height: 120px; display: grid; align-content: start; gap: var(--space-2); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none }
+.set-rows > li { border-radius: 18px; background: rgba(255, 255, 255, 0.5); font-size: 17px; font-variant-numeric: tabular-nums; transition: background 0.3s, color 0.3s } .set-rows > li > * { display: grid; grid-template-columns: minmax(76px, auto) minmax(0, 0.8fr) minmax(0, 1fr) 20px; align-items: center; gap: var(--space-3); width: 100%; min-height: 54px; padding: 8px 18px; border-radius: inherit; text-align: left }
+.set-rows b { font-weight: 600 } .set-rows b:first-child { font-size: 15px } .set-rows svg { justify-self: end }
+.set-rows > li[data-state='now'] { background: var(--card-paper) } .set-rows > li[data-state='now'] > * { min-height: 64px } .set-rows > li[data-state='done'] { background: var(--on-card); color: var(--card-paper) }
+.set-rows button:focus-visible { outline-color: var(--card-paper); outline-offset: -5px }
+@media (max-height: 700px) { .set-rows { gap: 4px } .set-rows > li > *, .set-rows > li[data-state='now'] > * { min-height: 46px } }

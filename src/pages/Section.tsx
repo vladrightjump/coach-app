@@ -14,6 +14,7 @@ import { Box, whole } from './section/Box.tsx';
 import { ExerciseCard } from './section/ExerciseCard.tsx';
 import type { Change } from './section/Settings.tsx';
 import { useMember } from './Shell.tsx';
+import './section.css';
 
 /** The most exercises the database keeps in one section. */
 export const MOST_ITEMS = 30;
@@ -98,7 +99,7 @@ export function Section({ letter, value, fresh, onChange, onMore, onReady, handl
           <small aria-hidden="true">How it runs</small>
           <Pick label={`How ${title} runs`} value={way} options={test ? TEST_WAYS : ['sets', ...FORMATS]} names={test ? TEST_NAMES : WAY_NAMES} hints={test ? TEST_HINTS : WAY_HINTS} shown={(test ? TEST_NAMES : WAY_NAMES)[way]} onPick={run} />
         </div>
-        {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => withFormat(old, f))} />}
+        {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => ({ ...withFormat(old, f), score: old.score }))} />}
       </div>
       {value.items.length > 0 && (
         <ul className="moves">

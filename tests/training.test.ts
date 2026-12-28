@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, setsOf, setTarget, target, titleOf, withPlan, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, sameOf, setsOf, setTarget, target, titleOf, typedSets, withPlan, withSame, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { stateOf, type Week } from '../src/lib/needs.ts';
 import type { Exercise } from '../src/lib/types.ts';
 
 const set = (reps: string, by: PlanSet['by'], load: number | null, warm?: boolean): PlanSet => ({ reps, by, load, ...(warm ? { warm } : {}) });
@@ -124,6 +125,25 @@ describe('a plan for each set', () => {
     expect(allSame(wave)).toEqual({ ...squat, sets: 4, pct: 60 });
     // How hard it feels only fits sets one by one.
     expect(allSame(withPlan(squat, [set('5', 'rpe', 8), set('3', 'pct', 80)])).plan).toEqual([set('5', 'rpe', 8), set('5', 'rpe', 8)]);
+  });
+  it('fits on one line when the sets are the same, also when only the feeling counts', () => {
+    expect(sameOf(squat)).toEqual({ sets: 5, reps: '5', by: 'pct', load: 80 });
+    expect(sameOf(wave)).toBeNull();
+    const hard = withSame(squat, { sets: 3, reps: '5', by: 'rpe', load: 8 });
+    expect(hard).toMatchObject({ sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'rpe', 8), set('5', 'rpe', 8), set('5', 'rpe', 8)] });
+    expect(prescription(hard)).toBe('3 × 5 at RPE 8');
+    expect(sameOf(withSame(hard, { ...sameOf(hard)!, sets: null }))).toEqual({ sets: null, reps: '5', by: 'rpe', load: 8 });
+    expect(withSame(hard, { sets: 5, reps: '5', by: 'pct', load: 80 })).toEqual(squat);
+  });
+  it('can be typed right into the exercise', () => {
+    expect(typedSets(squat, '5@60% 3@75% 1@RPE8')).toEqual(withPlan(squat, [set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8)]));
+    expect(typedSets({ ...squat, reps: '5@60%' }, '5@60%')).toEqual({ ...squat, pct: 60 });
+    expect(typedSets(squat, '3x8 60 kg')).toEqual({ ...squat, sets: 3, reps: '8', pct: null, kg: 60 });
+    expect(['5', '8-10', '500 m', 'max', 'slow 5@60%'].map((t) => typedSets(squat, t))).toEqual([null, null, null, null, null]);
+  });
+  it('does not count warm-up sets as off the plan', () => {
+    const week = (set_no: number) => stateOf({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [{ id: 'p', day: '2026-12-28', items: [wave] }], logs: [], sets: [{ part_id: 'p', item_id: 'i', set_no, day: '2026-12-28', kg: 80, planned_kg: 60, done_at: '2026-12-28T10:00:00Z' }], feedback: [], messages: [], ahead: false, unit: 'kg' } as unknown as Week, '2026-12-28').text;
+    expect([week(1), week(2)]).toEqual(['On plan', '20 kg over the plan']);
   });
 });
 

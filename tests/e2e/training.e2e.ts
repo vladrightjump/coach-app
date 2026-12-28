@@ -69,9 +69,11 @@ test('a coach writes several exercises in one section, then copies the week', as
   await expect(squat.getByRole('textbox', { name: 'Reps' })).toHaveValue('5');
   await expect(squat.getByRole('textbox', { name: /^Weight/ })).toHaveValue('80');
   await expect(squat.getByRole('button', { name: 'Delete Back Squat' })).toBeVisible();
-  await squat.getByRole('button', { name: 'kilograms' }).click();
+  await squat.getByRole('button', { name: 'Weight of Back Squat in' }).click();
+  await squat.getByRole('option', { name: 'Kilograms' }).click();
   await squat.getByRole('textbox', { name: /^Weight/ }).fill('60');
-  await squat.getByRole('button', { name: '% of best' }).click();
+  await squat.getByRole('button', { name: 'Weight of Back Squat in' }).click();
+  await squat.getByRole('option', { name: '% of best' }).click();
   await squat.getByRole('textbox', { name: /^Weight/ }).fill('75');
   await squat.getByLabel('Rest, s').fill('120');
   await expect(strength.getByRole('listitem')).toHaveCount(2);
@@ -129,7 +131,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await expect(sheet).toHaveCount(0);
   const balls = section(page, 'Engine').getByRole('listitem').filter({ hasText: 'Wall Ball' });
   await expect(balls.getByRole('textbox', { name: 'Reps' })).toHaveValue('50');
-  await expect(balls.getByRole('button', { name: '% of best' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(balls.getByRole('button', { name: 'Weight of Wall Ball in: % of best' })).toBeVisible();
   const unit = balls.getByRole('button', { name: /^Count Wall Ball in/ });
   const menu = balls.getByRole('listbox');
   await unit.click();
@@ -244,7 +246,7 @@ test('a coach picks how a section runs and adds a ready-made workout', async ({ 
   await section(page, 'Engine').getByRole('textbox', { name: 'Minutes' }).fill('15');
   await shot(page, 'format');
   await noSideScroll(page);
-  await page.getByRole('button', { name: 'HYROX and CrossFit workouts' }).click();
+  await page.getByRole('button', { name: 'From your library' }).click();
   await shot(page, 'ready');
   await page.getByRole('dialog').getByRole('button', { name: /Karen/ }).click();
   const karen = section(page, 'Karen');

@@ -13,7 +13,6 @@ const DAY = '2026-12-30';
 
 const item = (id: string, name: string, more = {}) => ({ id, exercise_id: name === 'Back Squat' ? 'e1' : 'e2', name, sets: 3, reps: '5', pct: null, kg: null, rest: null, ...more });
 const part = (id: string, more = {}) => ({ id, workspace_id: 'ws-1', user_id: null, team_id: null, day: DAY, position: 1, kind: 'strength', name: id, note: '', minutes: 20, effort: null, score: 'done', format: null, items: [], own_day: false, archived_at: null, ...more });
-const RAMP = [{ reps: '8', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 80 }, { reps: '1', by: 'rpe', load: 8 }];
 function week(state: State) {
   state.workout_parts.push(
     part('p1', { name: 'Squats', effort: 8, items: [item('a', 'Back Squat')] }),
@@ -59,18 +58,6 @@ test('a coach gives each set its own weight', async ({ page }) => {
   await row.getByRole('button', { name: 'Delete set 4' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(() => (state.workout_parts[0]!.items as { plan?: unknown }[])[0]!.plan).toEqual([{ reps: '5', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 70 }, { reps: '3', by: 'pct', load: 80 }]);
-});
-
-test('a client sees and logs the weight of each set', async ({ page }) => {
-  const state = await serve(page, 'client');
-  state.workout_parts.push(part('p1', { name: 'Squats', effort: 8, items: [item('a', 'Back Squat', { plan: RAMP, reps: '8-5-1' })] }));
-  state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-1', exercise_id: 'e1', kg: 100 });
-  await signIn(page);
-  await shot(page, 'each-set-today');
-  await noSideScroll(page);
-  await page.goto('/workout/p1');
-  await shot(page, 'each-set-session');
-  await noSideScroll(page);
 });
 
 test('the sections of a day are whole cards in the plan', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { GOAL_HINTS, GOAL_NAMES, goalsOf, hasLoad, withGoal, type Goal } from '../../lib/test.ts';
 import type { Exercise } from '../../lib/types.ts';
-import { amountOf, unitsOf, type Item, type Load } from '../../lib/workout.ts';
+import { amountOf, sameOf, unitsOf, withSame, type Item, type Load } from '../../lib/workout.ts';
 import { Pick } from '../../ui/Pick.tsx';
 import { Amount, Weight } from './Amount.tsx';
 import { Box, whole } from './Box.tsx';
@@ -19,7 +19,7 @@ export function Trial({ item, test, exercise, loads, onChange }: { item: Item; t
       {test === 'reps' && minutes('Limit, min')}
       {(test === 'distance' || test === 'calories') && minutes('Minutes')}
       {test === 'time' && <Amount item={item} units={unitsOf(exercise).filter((u) => u !== 'min' && u !== 's')} usual={exercise?.measure === 'distance_time' ? 'm' : 'reps'} onChange={onChange} />}
-      {hasLoad(test) && loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
+      {hasLoad(test) && loads.length > 0 && <Weight item={item} loads={loads} onChange={(by, load) => onChange(withSame(item, { ...sameOf(item)!, by, load }))} />}
     </div>
   );
 }
