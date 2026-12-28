@@ -140,3 +140,12 @@ it('keeps results when someone leaves, but closes their access', async () => {
   expect(await as(DAN, 'select * from workout_parts')).toEqual([]);
   expect(await as(COACH, 'select kg from set_logs')).toHaveLength(1);
 });
+
+it('keeps the rounds and extra reps of an AMRAP', async () => {
+  const [row] = await as(COACH, `insert into workout_parts (workspace_id, day, kind, name, score, format) values ($1, '2026-12-28', 'engine', 'Cindy', 'rounds', '{"type": "amrap", "minutes": 20}') returning id`, [ws]);
+  const save = (rounds: number, reps: number) =>
+    as(EVA, `insert into part_logs (workspace_id, part_id, user_id, day, rounds, reps) values ($1, $2, $3, '2026-12-28', $4, $5) on conflict (part_id, user_id) do update set rounds = excluded.rounds, reps = excluded.reps returning rounds, reps`, [ws, row!.id, EVA, rounds, reps]);
+  expect(await save(17, 4)).toEqual([{ rounds: 17, reps: 4 }]);
+  expect(await save(18, 0)).toEqual([{ rounds: 18, reps: 0 }]);
+  await expect(save(-1, 0)).rejects.toThrow(/check/);
+});

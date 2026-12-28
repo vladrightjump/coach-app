@@ -6,7 +6,7 @@ import { supabase } from './supabase.ts';
 import { inOrder, newId, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog } from './workout.ts';
 import { addDays } from './days.ts';
 
-const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, items, own_day';
+const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, score, format, items, own_day';
 
 const hidePart = async (id: string, archived: boolean) =>
   void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
@@ -55,8 +55,8 @@ export function usePartActions(ws: string) {
   });
   const copyWeek = useMutation({
     mutationFn: async ({ parts, days }: { parts: Part[]; days: number }) => {
-      const rows = parts.map(({ user_id, team_id, day, position, kind, name, note, minutes, score, items }) => ({
-        workspace_id: ws, user_id, team_id, day: addDays(day, days), position, kind, name, note, minutes, score,
+      const rows = parts.map(({ user_id, team_id, day, position, kind, name, note, minutes, score, format, items }) => ({
+        workspace_id: ws, user_id, team_id, day: addDays(day, days), position, kind, name, note, minutes, score, format,
         items: items.map((i) => ({ ...i, id: newId() })),
       }));
       must(await supabase.from('workout_parts').insert(rows).select('id'));

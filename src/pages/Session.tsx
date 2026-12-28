@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { clock, firstNumber, isLogged, prescription, target, titleOf, type Item, type Part, type SetLog } from '../lib/workout.ts';
+import { clock, firstNumber, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
+import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -12,12 +13,13 @@ type Props = {
   byId: Map<string, Exercise>;
   best: Map<string, number>;
   sets: SetLog[];
-  seconds: number | null;
+  /** What was logged for the whole part before. */
+  result: Result | null;
   userId: string;
   unit: Unit;
   /** The card it grows out of. */
   from: () => DOMRect | undefined;
-  onFinish: (seconds: number | null) => void;
+  onFinish: (result: Result) => void;
   onClose: () => void;
 };
 
@@ -55,19 +57,25 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ part, byId, best, sets, seconds, userId, unit, onFinish }: Props) {
+function Steps({ part, byId, best, sets, result, userId, unit, onFinish }: Props) {
   const items = part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
-  const timed = part.score === 'time';
-  const count = items.length + (timed ? 1 : 0);
+  /** Something to log for the whole part, after its sets. */
+  const whole = part.score !== 'done';
+  const count = items.length + (whole ? 1 : 0);
   const logged = (i: Item) => sets.filter((s) => s.part_id === part.id && s.item_id === i.id);
   const [at, setAt] = useState(() => {
     const next = items.findIndex((i) => logged(i).length < i.sets!);
-    return next >= 0 ? next : timed ? items.length : 0;
+    return next >= 0 ? next : whole ? items.length : 0;
   });
   const close = useClose();
+  const before = { seconds: result?.seconds ?? null, rounds: result?.rounds ?? null, reps: result?.reps ?? null };
   const next = () => {
     if (at + 1 < count) return setAt(at + 1);
-    onFinish(seconds);
+    onFinish(before);
+    close();
+  };
+  const save = (r: Partial<Result>) => {
+    onFinish({ seconds: null, rounds: null, reps: null, ...r });
     close();
   };
   const item = items[at];
@@ -77,13 +85,41 @@ function Steps({ part, byId, best, sets, seconds, userId, unit, onFinish }: Prop
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
-          {timed && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>Your time</button>}
+          {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
         </div>
       )}
       {item
         ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={target(item, best.get(item.exercise_id), unit)} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
-        : <Time start={seconds} part={part} me={userId} onSave={(s) => { onFinish(s); close(); }} />}
+        : (
+          <>
+            <Work part={part} best={best} unit={unit} />
+            {part.score === 'rounds' ? <Rounds start={before} onSave={save} /> : <Time start={before.seconds} part={part} me={userId} onSave={(seconds) => save({ seconds })} />}
+          </>
+        )}
     </>
+  );
+}
+
+/** What to do, to look at between two exercises. */
+function Work({ part, best, unit }: Pick<Props, 'part' | 'best' | 'unit'>) {
+  return (
+    <div className="work">
+      <FormatLine part={part} />
+      {part.items.length > 0 && <ul>{part.items.map((i) => <li key={i.id}><b>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
+      {part.note && <p className="steps">{part.note}</p>}
+    </div>
+  );
+}
+
+function Rounds({ start, onSave }: { start: Result; onSave: (r: Pick<Result, 'rounds' | 'reps'>) => void }) {
+  const [rounds, setRounds] = useState(start.rounds ?? 0);
+  const [reps, setReps] = useState(start.reps ?? 0);
+  return (
+    <div className="foot">
+      <Stepper big label="full rounds" unit="rounds" value={rounds} onChange={(v) => setRounds(Math.round(v))} step={1} min={0} max={1000} />
+      <Stepper label="extra reps" unit="extra reps" value={reps} onChange={(v) => setReps(Math.round(v))} step={1} min={0} max={10_000} />
+      <button type="button" className="btn wide tall" disabled={!rounds && !reps} onClick={() => onSave({ rounds, reps })}>{rounds || reps ? `Save ${resultText({ seconds: null, rounds, reps })}` : 'Save your rounds'}</button>
+    </div>
   );
 }
 
@@ -224,7 +260,6 @@ function Time({ start, part, me, onSave }: { start: number | null; part: Part; m
   );
   return (
     <form className="timing" onSubmit={(e) => { e.preventDefault(); if (valid) onSave(seconds); }}>
-      <p className="steps big-note">{part.note}</p>
       <div className="foot">
         <div className="time">{column('minutes', min, 60)}<b>:</b>{column('seconds', sec, 1)}</div>
         <p className="muted detail last">{last.data ? `Last time ${clock(last.data)}` : 'Minutes and seconds'}</p>

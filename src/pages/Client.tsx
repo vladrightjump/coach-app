@@ -6,7 +6,7 @@ import { explain } from '../lib/errors.ts';
 import { useCoachNote, useIntake } from '../lib/social.ts';
 import { useOwnDays, useParts, useRows } from '../lib/training.ts';
 import { toUnit } from '../lib/units.ts';
-import { clock, ENERGY, FEEL, isFor, ownDay, titleOf } from '../lib/workout.ts';
+import { resultText, ENERGY, FEEL, isFor, ownDay, titleOf } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
@@ -77,7 +77,7 @@ export function Client() {
                     const mine = (sets.data ?? []).filter((s) => s.part_id === p.id).sort((a, b) => a.set_no - b.set_no);
                     return (
                       <div key={p.id} className={`did ${done || mine.length ? p.kind : 'not'}`}>
-                        <span className="part-top"><b>{titleOf(p)}</b><span className="detail">{done ? (done.seconds ? clock(done.seconds) : 'Done') : mine.length ? 'Started' : d < today() ? 'Not done' : ''}</span></span>
+                        <span className="part-top"><b>{titleOf(p)}</b><span className="detail">{done ? (resultText(done) || 'Done') : mine.length ? 'Started' : d < today() ? 'Not done' : ''}</span></span>
                         {p.items.map((i) => {
                           const own = mine.filter((s) => s.item_id === i.id);
                           return own.length > 0 && <span key={i.id} className="detail">{i.name}: {own.map((s) => (s.kg !== null ? `${toUnit(s.kg, unit)} × ${s.reps}` : `${s.reps}`)).join(', ')}</span>;

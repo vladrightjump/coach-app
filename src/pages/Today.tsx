@@ -6,8 +6,9 @@ import { outboxFor } from '../lib/outbox.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { clock, ENERGY, FEEL, isFor, isLogged, prescription, target, titleOf, type Item, type Part, type PartLog, type SetLog } from '../lib/workout.ts';
+import { ENERGY, FEEL, isFor, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
+import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -17,6 +18,8 @@ import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
+
+const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 
 export function Today() {
   const me = useMember();
@@ -62,8 +65,8 @@ export function Today() {
   const said = feedback.data?.find((f) => f.day === day);
   const running = parts.find((p) => p.id === session);
 
-  const finish = (p: Part, seconds: number | null = null) => {
-    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, seconds, done_at: new Date().toISOString() } });
+  const finish = (p: Part, result: Result = NOTHING) => {
+    log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...result, done_at: new Date().toISOString() } });
     setPicked(null);
   };
   const undo = (p: Part, l: PartLog) => {
@@ -73,9 +76,10 @@ export function Today() {
   const lastTime = (i: Item): SetLog | undefined =>
     (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
 
-  /** What a finished part says when it is closed: the time, or the sets and the heaviest one. */
+  /** What a finished part says when it is closed: the time, the rounds, or the sets and the heaviest one. */
   const result = (p: Part, l: PartLog): string => {
-    if (l.seconds) return clock(l.seconds);
+    const whole = resultText(l);
+    if (whole) return whole;
     const lifted = (sets.data ?? []).filter((s) => s.part_id === p.id);
     const top = Math.max(0, ...lifted.map((s) => s.kg ?? 0));
     return lifted.length ? `${lifted.length} ${lifted.length === 1 ? 'set' : 'sets'}${top ? `, ${weight(top, unit)}` : ''}` : '';
@@ -113,7 +117,7 @@ export function Today() {
             const open = p.id === openId;
             const logged = p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
-            const needsSession = logged.length > 0 || p.score === 'time';
+            const needsSession = logged.length > 0 || p.score !== 'done';
             return (
               <section key={p.id} className={`card ${p.kind}`} ref={(el) => { if (el) cards.current.set(p.id, el); else cards.current.delete(p.id); }}>
                 <button type="button" className="card-top" aria-expanded={open} onClick={() => setPicked(open ? 'none' : p.id)}>
@@ -126,6 +130,7 @@ export function Today() {
                 <div className="fold" data-open={open} inert={!open}>
                   <div>
                     <div className="card-body">
+                      <FormatLine part={p} />
                       {p.items.map((i) => {
                         const exercise = byId.get(i.exercise_id);
                         const kg = target(i, best.get(i.exercise_id), unit);
@@ -144,7 +149,7 @@ export function Today() {
                       {p.note && <p className="steps">{p.note}</p>}
                       <div className="inline">
                         {needsSession
-                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : logged.length ? 'Log sets' : 'Save your time'}</button>
+                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : logged.length ? 'Log sets' : p.score === 'rounds' ? 'Save your rounds' : 'Save your time'}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
                         {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
@@ -163,8 +168,8 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} seconds={logOf(running)?.seconds ?? null} userId={me.userId}
-          onFinish={(seconds) => finish(running, seconds)} onClose={() => setSession(null)} />
+        <Session part={running} unit={unit} from={place(running.id)} byId={byId} best={best} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+          onFinish={(r) => finish(running, r)} onClose={() => setSession(null)} />
       )}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}

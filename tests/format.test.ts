@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { formatLine, formatOf, minutesOf, runAs, withFormat, type Format, type Kept } from '../src/lib/format.ts';
+import { fill, READY } from '../src/lib/ready.ts';
+import { resultText, type Item, type PartDraft } from '../src/lib/workout.ts';
+import starters from './practice/exercises.json';
+
+const item = (id: string): Item => ({ id, exercise_id: 'e', name: 'Back Squat', sets: 5, reps: '5', pct: 80, kg: null, rest: 120 });
+const part = (more: Partial<PartDraft> = {}): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-30', position: 1, kind: 'engine', name: '', note: '', minutes: 20, score: 'done', format: null, items: [item('a'), item('b')], own_day: false, ...more });
+
+describe('how a section runs', () => {
+  it.each<[string, Format]>([
+    ['For time', { type: 'for_time', rounds: 1 }],
+    ['For time, 3 rounds, 20 min cap', { type: 'for_time', rounds: 3, cap: 20 }],
+    ['AMRAP 12 min', { type: 'amrap', minutes: 12 }],
+    ['EMOM 10 min, one exercise at a time', { type: 'emom', every: 1, minutes: 10, turns: true }],
+    ['Every 2 min for 10 min, all exercises each time', { type: 'emom', every: 2, minutes: 10, turns: false }],
+    ['Tabata, 8 rounds, 20 s work, 10 s rest', { type: 'tabata', rounds: 8, work: 20, rest: 10 }],
+  ])('%s', (line, format) => expect(formatLine(part({ format }))).toBe(line));
+
+  it('reads a timed part from before formats', () => {
+    expect(formatOf(part({ score: 'time' }))).toEqual({ type: 'for_time' });
+    expect(formatLine(part())).toBe('');
+  });
+  it('sets what is logged and the minutes, and gives sets back', () => {
+    const before = part();
+    const kept: Kept = new Map(before.items.map((i) => [i.id, { sets: i.sets, rest: i.rest }]));
+    const amrap = runAs(before, 'amrap', kept);
+    expect(amrap).toMatchObject({ score: 'rounds', minutes: 12, items: [{ sets: null, rest: null, reps: '5', pct: 80 }, {}] });
+    expect(runAs(amrap, 'for_time', kept)).toMatchObject({ score: 'time', minutes: 12 });
+    expect(runAs(amrap, 'sets', kept)).toMatchObject({ score: 'done', format: null, items: before.items });
+    expect(withFormat(before, { type: 'for_time', cap: 15 }).minutes).toBe(15);
+    expect(minutesOf({ type: 'tabata', rounds: 8, work: 20, rest: 10 }, 2)).toBe(8);
+  });
+});
+
+it('says a result in a few words', () => {
+  expect(resultText({ seconds: 978, rounds: null, reps: null })).toBe('16:18');
+  expect(resultText({ seconds: null, rounds: 1, reps: 0 })).toBe('1 round');
+  expect(resultText({ seconds: null, rounds: 7, reps: 12 })).toBe('7 rounds + 12');
+  expect(resultText({ seconds: null, rounds: null, reps: null })).toBe('');
+});
+
+describe('ready-made workouts', () => {
+  const library = starters.map((e, i) => ({ ...e, id: `s${i}` }));
+  it.each(READY.flatMap((g) => g.all.map((r) => [r.name, r] as const)))('%s is all in the starter library', (_, ready) => {
+    const { items, note } = fill(ready, library);
+    expect(items).toHaveLength(ready.moves.length);
+    expect(note).toBe(ready.note);
+    expect(items.length).toBeLessThanOrEqual(30);
+  });
+  it('tells what the library does not have', () => {
+    const { items, note } = fill(READY[1]!.all[0]!, [{ id: 'x', name: 'Pull-Up', synonyms: [] }]);
+    expect(items.map((i) => i.name)).toEqual(['Pull-Up']);
+    expect(note).toContain('Also: 21-15-9 Thruster at 43 kg.');
+  });
+});

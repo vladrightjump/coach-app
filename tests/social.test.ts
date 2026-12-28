@@ -172,6 +172,15 @@ it('changes a day for one person and puts it back', async () => {
   await save(COACH, null, { parts: [row(box, 'Front squats')], hide: [run] });
   expect(await own(EVA)).toEqual(['Front squats']);
 
+  // How it runs is kept, and an empty one means sets.
+  const format = { type: 'amrap', minutes: 12 };
+  const saved = async () => (await as(EVA, 'select score, format from workout_parts where id = $1', [box]))[0];
+  await save(COACH, null, { parts: [row(box, 'Front squats', { score: 'rounds', format })] });
+  expect(await saved()).toEqual({ score: 'rounds', format });
+  await save(COACH, null, { parts: [row(box, 'Front squats', { format: null })] });
+  expect(await saved()).toEqual({ score: 'done', format: null });
+  await expect(save(COACH, null, { parts: [row(box, 'Front squats', { format: {} })] })).rejects.toThrow(/check/);
+
   await save(COACH, 'off');
   expect(await own(EVA)).toEqual([]);
   expect(await as(EVA, 'select day from own_days')).toEqual([]);

@@ -7,12 +7,16 @@ type Props<T extends string> = {
   options: readonly T[];
   /** The full name of each option in the menu. The field itself shows the short one. */
   names: Record<T, string>;
+  /** What the field shows, when the option itself is not readable. */
+  shown?: string;
+  /** A few words under each name. */
+  hints?: Record<T, string>;
   onPick: (value: T) => void;
 };
 const STEPS: Record<string, (at: number, last: number) => number> = { ArrowDown: (at, last) => Math.min(last, at + 1), ArrowUp: (at) => Math.max(0, at - 1), Home: () => 0, End: (_, last) => last };
 
 /** A short menu under its field. The browser's own one lands in odd places and sizes on some screens. */
-export function Pick<T extends string>({ label, value, options, names, onPick }: Props<T>) {
+export function Pick<T extends string>({ label, value, options, names, shown, hints, onPick }: Props<T>) {
   const id = useId();
   const [open, setOpen] = useState<'down' | 'up' | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -22,8 +26,9 @@ export function Pick<T extends string>({ label, value, options, names, onPick }:
   function toggle() {
     if (open) return setOpen(null);
     // Room for the menu, above the bar at the bottom of a phone.
-    const below = window.innerHeight - button.current!.getBoundingClientRect().bottom - 96;
-    setOpen(below < options.length * 44 + 20 ? 'up' : 'down');
+    const at = button.current!.getBoundingClientRect();
+    const below = window.innerHeight - at.bottom - 96;
+    setOpen(below < options.length * (hints ? 58 : 44) + 20 && at.top > below ? 'up' : 'down');
   }
   function close() {
     setOpen(null);
@@ -49,11 +54,11 @@ export function Pick<T extends string>({ label, value, options, names, onPick }:
     <div className="pick" onMouseDown={(e) => { if (open) e.preventDefault(); }} onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
       <button ref={button} type="button" aria-label={`${label}: ${names[value]}`} aria-haspopup="listbox" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} onClick={toggle}
         onKeyDown={(e) => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); toggle(); } }}>
-        {value}<Icon name="down" size={16} />
+        {shown ?? value}<Icon name="down" size={16} />
       </button>
       {open && (
         <ul ref={list} id={id} role="listbox" aria-label={label} data-to={open} onKeyDown={onKeyDown}>
-          {options.map((o) => <li key={o} role="option" tabIndex={-1} aria-selected={o === value} onClick={() => choose(o)}>{names[o]}{o === value && <Icon name="check" size={18} />}</li>)}
+          {options.map((o) => <li key={o} role="option" tabIndex={-1} aria-selected={o === value} onClick={() => choose(o)}><span>{names[o]}{hints && <small>{hints[o]}</small>}</span>{o === value && <Icon name="check" size={18} />}</li>)}
         </ul>
       )}
     </div>

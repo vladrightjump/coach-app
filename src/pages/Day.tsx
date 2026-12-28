@@ -1,17 +1,21 @@
 import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
+import { useLibrary, usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
-import { usePhone } from '../lib/device.ts';
+import { calm, usePhone } from '../lib/device.ts';
+import { formatLine, withFormat } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
+import { fill, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { KINDS, type Kind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
 import { finished, inOrder, isEmpty, isFor, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { ReadySheet } from './ReadySheet.tsx';
 import { MINUTES, moved, Section, SectionSheet, type Change } from './Section.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -61,6 +65,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const library = useLibrary(me.workspaceId);
   const left = useRef(false);
   // The card that was tapped in the week.
   useEffect(() => { if (part) document.getElementById(`part-${part}`)?.scrollIntoView({ block: 'center' }); }, [part]);
@@ -81,11 +87,16 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const audience = person ? (who === me.userId ? 'you' : person.name) : (team?.name ?? 'everyone');
   const minutes = here.reduce((n, c) => n + (c.draft.minutes ?? 0), 0);
   const change = (key: string, by: (old: PartDraft) => PartDraft) => setCards((old) => old.map((c) => (c.key === key ? { ...c, draft: by(c.draft) } : c)));
-  function add(kind: Kind) {
+  function add(kind: Kind, as = (draft: PartDraft) => draft) {
     const key = newId();
     const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
-    setCards((old) => [...old, { key, copy: key, part: null, draft: { user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', items: [], own_day: isOwn } }]);
-    setFresh(key);
+    setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', format: null, items: [], own_day: isOwn }) }]);
+    return key;
+  }
+  function addReady(ready: Ready) {
+    const key = add('engine', (draft) => withFormat({ ...draft, name: ready.name, minutes: null, ...fill(ready, library.data ?? []) }, ready.format));
+    setChoosing(false);
+    requestAnimationFrame(() => document.getElementById(`part-${key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
   }
   /** Changes places with the section above or below that can also move. Equal positions are numbered again first. */
   function move(key: string, by: -1 | 1) {
@@ -179,6 +190,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
                 : (
                   <>
                     <div className="section-top"><h2>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
+                    {formatLine(c.draft) && <p className="line"><b>{formatLine(c.draft)}</b></p>}
                     {c.draft.items.map((i) => <p key={i.id} className="line"><span>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
                     {c.draft.note && <p className="steps detail muted">{c.draft.note}</p>}
                   </>
@@ -194,7 +206,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           ))}
           <div className="adds" role="group" aria-label="Add a section">
             <b>Add a section</b>
-            <div className="wrap">{KINDS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => add(k.id)}><Icon name="plus" size={18} />{k.name}</button>)}</div>
+            <div className="wrap">{KINDS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => setFresh(add(k.id))}><Icon name="plus" size={18} />{k.name}</button>)}</div>
+            <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing(true)}>HYROX and CrossFit workouts</button>
           </div>
         </div>
         {!phone && <aside className="sees" aria-label="What they see">{preview}</aside>}
@@ -211,6 +224,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           days={isShared(more) || more.draft.own_day ? [] : days}
           onChange={edit(more)} onMove={(by) => move(more.key, by)} onCopy={() => copy(more)} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
+      {choosing && <ReadySheet onPick={addReady} onClose={() => setChoosing(false)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
       {blocker.status === 'blocked' && (
         <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>
@@ -262,6 +276,7 @@ function Seen({ part, best, unit }: { part: Part; best: Map<string, number>; uni
     <section className={`card ${part.kind}`}>
       <div className="card-top"><b>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
       <div className="card-body">
+        <FormatLine part={part} />
         {part.items.map((i) => {
           const kg = target(i, best.get(i.exercise_id), unit);
           return (

@@ -51,8 +51,9 @@ function fill(state: State) {
   for (const start of [monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
     part(start, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 80 }, 120), item('Romanian Deadlift', 3, '8', { kg: 60 }, 90), item('Pull-Up', 4, '8')]);
-    part(start, 3, 'engine', 20, [item('Run', 4, '1000 m'), item('BikeErg', 4, '20 cal'), item('Wall Ball', 4, '25', { kg: 9 }), item('Sled Push', 4, '25 m', { kg: 80 })], { score: 'time' });
-    part(start, 4, 'cooldown', 10, [item('Easy Run', null, '5 min'), item('90/90 Hamstring', 2, '30 s')]);
+    part(start, 3, 'engine', 20, [item('Run', null, '1000 m'), item('BikeErg', null, '20 cal'), item('Wall Ball', null, '25', { kg: 9 }), item('Sled Push', null, '25 m', { kg: 80 })], { score: 'time', format: { type: 'for_time', rounds: 4, cap: null } });
+    part(start, 4, 'easy', 8, [item('Sit-Up', null, '15'), item('Push-Up', null, '10')], { score: 'rounds', format: { type: 'amrap', minutes: 8 } });
+    part(start, 5, 'cooldown', 10, [item('Easy Run', null, '5 min'), item('90/90 Hamstring', 2, '30 s')]);
     part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
     part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);
     part(addDays(start, 4), 1, 'easy', 10, [item('Plank', 3, '45 s'), item('Toes to Bar', 3, '10')]);

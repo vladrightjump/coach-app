@@ -1,3 +1,4 @@
+import type { Format } from './format.ts';
 import type { Place } from './social.ts';
 import { KINDS, type Exercise, type Kind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
@@ -14,7 +15,7 @@ export type Item = {
   /** Seconds between sets. */
   rest: number | null;
 };
-export type Score = 'done' | 'time';
+export type Score = 'done' | 'time' | 'rounds';
 export type Part = {
   id: string;
   workspace_id: string;
@@ -28,6 +29,8 @@ export type Part = {
   note: string;
   minutes: number | null;
   score: Score;
+  /** How it runs. Null for sets. */
+  format: Format | null;
   items: Item[];
   /** Replaces the shared parts of the day for one person. */
   own_day: boolean;
@@ -48,7 +51,9 @@ export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !o
 export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 
 export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string };
-export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; done_at: string };
+export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string };
+/** What someone logs for a whole part. */
+export type Result = Pick<PartLog, 'seconds' | 'rounds' | 'reps'>;
 export type Feedback = { workspace_id: string; user_id: string; day: string; feel: number; energy: number; pain: string; note: string; sent_at: string };
 export type Best = { workspace_id: string; user_id: string; exercise_id: string; kg: number; updated_at: string };
 
@@ -65,7 +70,7 @@ export function scheme(item: Item): string {
   const reps = item.reps.trim();
   if (item.sets && reps) return `${item.sets} × ${reps}`;
   if (item.sets) return item.sets === 1 ? '1 set' : `${item.sets} sets`;
-  return reps;
+  return amountOf(reps).unit === 'reps' ? `${reps} ${reps === '1' ? 'rep' : 'reps'}` : reps;
 }
 /** One line for an item, such as "5 × 5 at 80%" or "5 × 5 at 80 kg". */
 export function prescription(item: Item, best?: number, unit: Unit = 'kg'): string {
@@ -75,6 +80,12 @@ export function prescription(item: Item, best?: number, unit: Unit = 'kg'): stri
 }
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+/** "16:18", "7 rounds" or "7 rounds + 12", or nothing when it was only marked as done. */
+export function resultText({ seconds, rounds, reps }: Result): string {
+  if (seconds) return clock(seconds);
+  if (rounds === null || rounds === undefined) return '';
+  return `${rounds} ${rounds === 1 ? 'round' : 'rounds'}${reps ? ` + ${reps}` : ''}`;
+}
 export const firstNumber = (s: string) => Number(/\d+/.exec(s)?.[0] ?? 0);
 
 export type Line = { query: string; sets: number | null; reps: string | null; pct: number | null; kg: number | null };
@@ -99,6 +110,8 @@ export function parseLine(text: string): Line {
     return line.sets > 0;
   });
   if (line.sets === 0) line.sets = line.reps = null;
+  // "thruster 21-15-9": fewer each round.
+  if (!line.reps) take(/(?:^|\s)(\d{1,3}(?:-\d{1,3}){2,})(?=[\s@]|$)/, (m) => ((line.reps = m[1]!), true));
   // "run 5 km" and "bike 20 cal", without sets.
   if (!line.reps) take(new RegExp(`(?:^|\\s)${amount}\\s*${unit}(?=[\\s@]|$)`, 'i'), (m) => ((line.reps = say(m[1]!, m[2])), true));
   take(/(?:(?:\s|^)(?:at|@)\s*|\s|^|@)(\d{1,3}(?:[.,]\d)?)\s*%/i, (m) => {

@@ -26,6 +26,7 @@ describe('reading a typed line', () => {
     ['bench press 3x8-10 at 62,5 kg', { query: 'bench press', sets: 3, reps: '8-10', pct: null, kg: 62.5 }],
     ['sled push 4x25m 100kg', { query: 'sled push', sets: 4, reps: '25 m', pct: null, kg: 100 }],
     ['plank 3x30s', { query: 'plank', sets: 3, reps: '30 s', pct: null, kg: null }],
+    ['thruster 21-15-9 43kg', { query: 'thruster', sets: null, reps: '21-15-9', pct: null, kg: 43 }],
     ['wall ball', { query: 'wall ball', sets: null, reps: null, pct: null, kg: null }],
     ['90 90 hamstring', { query: '90 90 hamstring', sets: null, reps: null, pct: null, kg: null }],
     ['squat 200%', { query: 'squat 200%', sets: null, reps: null, pct: null, kg: null }],
@@ -34,7 +35,7 @@ describe('reading a typed line', () => {
 
 describe('names of sections', () => {
   const squat = { id: 'a', exercise_id: 'e', name: 'Back Squat', sets: 5, reps: '5', pct: 80, kg: null, rest: null };
-  const part = (more: Partial<PartDraft>): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-30', position: 1, kind: 'strength', name: '', note: '', minutes: 20, score: 'done', items: [squat], own_day: false, ...more });
+  const part = (more: Partial<PartDraft>): PartDraft => ({ user_id: null, team_id: null, day: '2026-12-30', position: 1, kind: 'strength', name: '', note: '', minutes: 20, score: 'done', format: null, items: [squat], own_day: false, ...more });
   it.each([
     ['its kind', {}, 'Strength'],
     ['its kind when it was called after its first exercise', { name: 'Back Squat' }, 'Strength'],

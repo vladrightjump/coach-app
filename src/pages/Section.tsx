@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
+import { FIELDS, formatOf, FORMATS, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
 import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
@@ -10,7 +11,6 @@ import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
 import { Pick } from '../ui/Pick.tsx';
 import { Stepper } from '../ui/Roll.tsx';
-import { Toggle } from '../ui/Segment.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
@@ -50,6 +50,16 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
   /** The exercise added last, to bring its card into view. */
   const [added, setAdded] = useState<string | null>(null);
   const title = titleOf(value);
+  const format = formatOf(value);
+  const way: Way = format?.type ?? 'sets';
+  /** Sets and rest from before the format was picked. */
+  const kept = useRef<Kept>(new Map());
+  function run(next: Way) {
+    if (next === way) return;
+    if (way === 'sets') kept.current = new Map(value.items.map((i) => [i.id, { sets: i.sets, rest: i.rest }]));
+    setAdded(null);
+    onChange((old) => runAs(old, next, kept.current));
+  }
   const items = (change: (all: Item[]) => Item[]) => onChange((old) => ({ ...old, items: change(old.items) }));
   function remove(item: Item, at: number) {
     items((all) => all.filter((x) => x.id !== item.id));
@@ -59,6 +69,8 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
     <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" create={{ ws: me.workspaceId, kind: value.kind }}
       onPick={(e, line) => {
         const item = itemFrom(e, line);
+        // Rounds take the place of sets, unless the coach typed them.
+        if (format && !line.sets) item.sets = null;
         items((all) => [...all, item]);
         setAdded(item.id);
         setFinding(false);
@@ -71,10 +83,17 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
         {value.minutes && <span className="muted detail">{value.minutes} min</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
       </div>
+      <div className="run">
+        <div className="way">
+          <small aria-hidden="true">How it runs</small>
+          <Pick label={`How ${title} runs`} value={way} options={['sets', ...FORMATS]} names={WAY_NAMES} hints={WAY_HINTS} shown={WAY_NAMES[way]} onPick={run} />
+        </div>
+        {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => withFormat(old, f))} />}
+      </div>
       {value.items.length > 0 && (
         <ul className="moves">
           {value.items.map((i, n) => (
-            <ExerciseCard key={i.id} item={i} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
+            <ExerciseCard key={`${i.id} ${way}`} item={i} inSets={!format} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
               onUp={() => items((all) => moved(all, n, -1))} onDelete={() => remove(i, n)} />
           ))}
         </ul>
@@ -88,12 +107,29 @@ export function Section({ value, fresh, onChange, onMore }: SectionProps) {
   );
 }
 
-type CardProps = { item: Item; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
+/** What a format needs to know, such as the minutes of an AMRAP. */
+function Numbers({ format, several, onChange }: { format: Format; several: boolean; onChange: (f: Format) => void }) {
+  return (
+    <>
+      {FIELDS[format.type].map((f) => <Box key={f.id} label={f.name} value={format[f.id] ?? null} read={whole(f.max)} onValue={(n) => onChange({ ...format, [f.id]: n })} />)}
+      {format.type === 'emom' && several && (
+        <div className="by" role="group" aria-label="Each time">
+          <button type="button" aria-pressed={Boolean(format.turns)} onClick={() => onChange({ ...format, turns: true })}>One at a time</button>
+          <button type="button" aria-pressed={!format.turns} onClick={() => onChange({ ...format, turns: false })}>All each time</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+type CardProps = { item: Item; inSets: boolean; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
 /** One exercise with everything a coach sets for it. */
-function ExerciseCard({ item, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
+function ExerciseCard({ item, inSets, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (added) ref.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, [added]);
   const loads = loadsOf(item, exercise);
+  /** Outside sets only shown for what already has them, and kept while the box is empty. */
+  const [had] = useState({ sets: inSets || item.sets !== null, rest: inSets || item.rest !== null });
   return (
     <li ref={ref}>
       <div className="move-top">
@@ -101,10 +137,10 @@ function ExerciseCard({ item, exercise, section, first, added, onChange, onUp, o
         {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={onUp}><Icon name="up" size={20} /></button>}
         <button type="button" className="ic" aria-label={`Delete ${item.name}`} onClick={onDelete}><Icon name="trash" size={20} /></button>
       </div>
-      <div className="boxes">
-        <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />
+      <div className="boxes" data-few={!had.sets && !had.rest}>
+        {had.sets && <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />}
         <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />
-        <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />
+        {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>
     </li>
@@ -144,7 +180,6 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
         <label className="field">Name<input className="in" value={name} onChange={(e) => { setName(e.target.value); set({ name: e.target.value }); }} placeholder={KINDS.find((k) => k.id === value.kind)!.name} maxLength={80} autoComplete="off" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') close(); }} /></label>
         <KindPicker start={value.kind} onChange={(kind) => onChange((old) => ({ ...old, kind, ...(fresh && old.minutes === MINUTES[old.kind] ? { minutes: MINUTES[kind] } : {}) }))} />
         <div className="between"><b>Minutes</b><Stepper label="minutes" value={value.minutes ?? 0} onChange={(v) => set({ minutes: Math.round(v) || null })} step={5} min={0} max={600} /></div>
-        <Toggle label="They log their time" checked={value.score === 'time'} onChange={(on) => set({ score: on ? 'time' : 'done' })} />
         {days.length > 0 && (
           <fieldset className="pickday"><legend>Day</legend>
             {days.map((d) => <button key={d} type="button" aria-pressed={d === value.day} aria-label={weekday(d)} onClick={then(() => set({ day: d }))}><small>{shortWeekday(d)}</small><b>{dayNumber(d)}</b></button>)}

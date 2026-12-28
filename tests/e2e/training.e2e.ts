@@ -214,6 +214,65 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await expect(card(page, 'Wall Ball')).toHaveCount(0);
 });
 
+test('a coach picks how a section runs and adds a ready-made workout', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  plan(state);
+  await signIn(page, `/day?day=${DAY}`);
+  const strength = section(page, 'Strength');
+  const squat = strength.getByRole('listitem').filter({ hasText: 'Back Squat' });
+  const run = async (name: string, to: string) => {
+    await page.getByRole('button', { name: `How ${name} runs` }).click();
+    await page.getByRole('option', { name: to }).click();
+  };
+  // A timed part from before formats is For time.
+  await expect(page.getByRole('button', { name: 'How Engine runs: For time' })).toBeVisible();
+  await page.getByRole('button', { name: 'How Strength runs' }).click();
+  await shot(page, 'format-menu');
+  await page.getByRole('option', { name: 'EMOM' }).click();
+  await expect(squat.getByRole('textbox', { name: 'Sets' })).toHaveCount(0);
+  await run('Strength', 'Sets');
+  await expect(squat.getByRole('textbox', { name: 'Sets' })).toHaveValue('3');
+  await expect(squat.getByRole('textbox', { name: 'Rest, s' })).toHaveValue('60');
+  await run('Strength', 'EMOM');
+  await strength.getByRole('textbox', { name: 'Every, min' }).fill('2');
+  await strength.getByRole('textbox', { name: 'Total, min' }).fill('16');
+  await run('Engine', 'AMRAP');
+  await section(page, 'Engine').getByRole('textbox', { name: 'Minutes' }).fill('15');
+  await shot(page, 'format');
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'HYROX and CrossFit workouts' }).click();
+  await shot(page, 'ready');
+  await page.getByRole('dialog').getByRole('button', { name: /Karen/ }).click();
+  const karen = section(page, 'Karen');
+  await expect(karen.getByRole('textbox', { name: 'Reps' })).toHaveValue('150');
+  await shot(page, 'ready-added');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
+  expect(of('p2')).toMatchObject({ score: 'done', minutes: 16, format: { type: 'emom', every: 2, minutes: 16 }, items: [{ sets: null, rest: null, pct: 80 }] });
+  expect(of('p3')).toMatchObject({ score: 'rounds', minutes: 15, format: { type: 'amrap', minutes: 15 } });
+  expect(state.workout_parts.find((p) => p.name === 'Karen')).toMatchObject({ kind: 'engine', score: 'time', format: { type: 'for_time' }, items: [{ name: 'Wall Ball', reps: '150', kg: 9 }] });
+  await expect(card(page, 'Every 2 min for 16 min')).toBeVisible();
+  await shot(page, 'plan-formats');
+});
+
+test('a client logs the rounds of an AMRAP', async ({ page }) => {
+  const state = await serve(page, 'client');
+  state.workout_parts.push(part('p1', { kind: 'engine', name: 'Engine', score: 'rounds', format: { type: 'amrap', minutes: 12 }, note: 'Keep one pace', items: [item('b', 'e3', 'Wall Ball', { reps: '15', kg: 9 })] }));
+  await signIn(page);
+  await expect(page.getByText('As many rounds as possible')).toBeVisible();
+  await shot(page, 'today-amrap');
+  await page.getByRole('button', { name: 'Save your rounds' }).click();
+  const session = page.getByRole('dialog', { name: 'Engine' });
+  await expect(session.getByText('15 reps at 9 kg')).toBeVisible();
+  await session.getByRole('spinbutton', { name: 'full rounds' }).fill('7');
+  await session.getByRole('spinbutton', { name: 'extra reps' }).fill('12');
+  await shot(page, 'rounds');
+  await session.getByRole('button', { name: 'Save 7 rounds + 12' }).click();
+  await expect(page.getByRole('button', { name: /Engine.*7 rounds \+ 12/ })).toBeVisible();
+  await expect.poll(() => state.part_logs[0]).toMatchObject({ seconds: null, rounds: 7, reps: 12 });
+});
+
 test('a client logs a whole workout', async ({ page }) => {
   const state = await serve(page, 'client');
   plan(state);
