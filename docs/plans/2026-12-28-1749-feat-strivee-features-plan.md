@@ -81,7 +81,7 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 - R20. A program of a fixed length is written as Day 1, Day 2 and so on. The coach gives it to a person, and it starts on the day either of them picks. It says for which level it is, how many days a week and how many minutes a day. An old program can be archived.
 - R21. A person's program shows which day they are on. The coach can stop it, which removes only days not done yet.
 - R22. The coach can write a plan for someone invited who hasn't joined. It is waiting for them when they join.
-- R23. A section can have up to three versions, such as Beginner and Intermediate. The client picks one, and the app offers the same choice next time.
+- R23. A section can have up to three versions, such as Beginner and Intermediate, each with a short line on who it is for. The client picks one, and the app offers the same choice next time.
 - R24. One section can go to several teams at once, with one ranking for all of them. Editing it changes it for every team.
 
 - R34. The coach can name training phases for a person or a team, such as "Build, 4 weeks". The phase shows above the weeks it covers, with the weeks left until the goal date. A phase can give each weekday a focus, such as "strength" on Monday, shown at the top of that day.
@@ -483,7 +483,7 @@ stateDiagram-v2
 - **Goal:** One workout, right for beginners and for the strong.
 - **Requirements:** R23, KD6.
 - **Files:** `supabase/migrations/<stage 4>.sql`, `src/lib/workout.ts`, `src/pages/Section.tsx`, `src/pages/Session.tsx`, `src/pages/Today.tsx`, `src/pages/Group.tsx`, `tests/versions.test.ts`.
-- **Approach:** `versions` on the section holds a name and exercises for each extra one. Score and format are shared. The log keeps which version was done, and the ranking has a tab per version when there are several. The offered version is the one that person last did under the same name.
+- **Approach:** `versions` on the section holds a name, a short description and exercises for each extra one. Score and format are shared. The log keeps which version was done, and the ranking has a tab per version when there are several. The offered version is the one that person last did under the same name.
 - **Test scenarios:**
   - A client picks Intermediate and is offered Intermediate next time.
   - Switching after logging a set asks first, and keeps the sets if they say no.
@@ -607,11 +607,12 @@ The coach screens for training were opened again on 2026-12-28 by hand, with the
 | Usual score for group and for 1:1 programs | R15, U11 |
 | Tags on own benchmarks | R19, U12 |
 | Level, days per week and minutes on a program; archive | R20, U13 |
-| Focus words for each weekday in a phase | R34, U23 |
+| Focus words for each weekday in a phase. Strivee doesn't show them to the client on the web | R34, U23 |
+| A variant has a short description for clients | R23, U15 |
 
-Left out on purpose: blocking screenshots, export to another Strivee account, emails to many clients, sorting and grouping in the program picker, and everything for selling.
+Left out on purpose: roles for extra coaches (Strivee has Admin, Programming, Financial and Marketing, and here a coach can do everything as in R31), blocking screenshots, export to another Strivee account, emails to many clients, sorting and grouping in the program picker, and everything for selling.
 
-Not opened this time: storefront, coupons, payouts, subscription and invoices, because they are only for selling. Not seen: the rights an extra coach gets, variants in the group calendar, and whether a client sees the focus words, because Strivee's server stopped answering from 18:28. Results with real data and the phone app are still unseen.
+Not opened this time: storefront, coupons, payouts, subscription and invoices, because they are only for selling. Still unseen: results with real data and the phone app.
 
 ### What the code says about the hard parts
 
