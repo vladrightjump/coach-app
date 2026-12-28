@@ -457,6 +457,8 @@ test('sets logged without a connection are kept and sent later', async ({ page }
 test('a coach sees what a client did and how it felt', async ({ page }) => {
   const state = await serve(page, 'coach');
   plan(state);
+  // Without a next week the coach would have to write one.
+  state.workout_parts.push(part('next', { day: '2027-01-04' }));
   const own = { workspace_id: 'ws-1', user_id: 'user-2', day: DAY };
   state.part_logs.push({ ...own, part_id: 'p2', seconds: null }, { ...own, part_id: 'p3', seconds: 978 });
   for (const n of [1, 2, 3]) state.set_logs.push({ ...own, part_id: 'p2', item_id: 'a', exercise_id: 'e1', set_no: n, kg: 60, reps: 5 });

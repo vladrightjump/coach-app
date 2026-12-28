@@ -4,6 +4,7 @@ const codeOf = (e: unknown) => (typeof e === 'object' && e !== null && 'code' in
 export function explain(e: unknown): string {
   const code = codeOf(e);
   if (code === '23505') return 'That already exists in your library.';
+  if (code === 'label_exists') return 'You already have a label with this name.';
   if (code === 'already_logged') return 'They already logged something that day, so it stays as it is for them.';
   if (code === 'video_unavailable') return "YouTube won't let this video play in an app. It may be private or removed, so try another one.";
   if (code === 'invalid_credentials') return "That email and password don't match. Check both and try again.";

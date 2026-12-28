@@ -4,7 +4,8 @@ import type { Page, Route } from '@playwright/test';
 import type { Plugin } from 'vite';
 import { addDays, today, weekOf } from '../../src/lib/days.ts';
 import { loosen } from '../../src/lib/spread.ts';
-import type { Part, PlanSet } from '../../src/lib/workout.ts';
+import { showsAt, type Rule } from '../../src/lib/when.ts';
+import { setsOf, setTarget, type Part, type PlanSet } from '../../src/lib/workout.ts';
 import { serve, type State } from '../e2e/server.ts';
 
 const HOST = 'https://practice.supabase.co';
@@ -38,7 +39,7 @@ async function standIn(): Promise<{ state: State; answer: Handler }> {
 /** The real starter list, as the SQL in supabase/seed makes it, without the instructions. */
 const starters = () => (JSON.parse(readFileSync(new URL('./exercises.json', import.meta.url), 'utf8')) as Record<string, unknown>[]).map((e, i) => ({ ...e, id: `s${i}`, instructions: '', archived_at: null }));
 
-/** This week and the next, written like a coach would. */
+/** Last week, this one and the next, written like a coach would. */
 function fill(state: State) {
   const idOf = (name: string) => state.exercises.find((e) => e.name === name)?.id;
   let n = 0;
@@ -52,7 +53,7 @@ function fill(state: State) {
   // A warm-up, two sets that get heavier, a hard single and a lighter one to finish.
   const ramp: PlanSet[] = [{ reps: '8', by: 'pct', load: 50, warm: true }, { reps: '5', by: 'pct', load: 70 }, { reps: '3', by: 'pct', load: 80 }, { reps: '1', by: 'rpe', load: 8 }, { reps: '8', by: 'pct', load: 65 }];
   const monday = weekOf(today())[0]!;
-  for (const start of [monday, addDays(monday, 7)]) {
+  for (const start of [addDays(monday, -7), monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
     part(start, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 80 }, 120), item('Romanian Deadlift', 3, '8', { kg: 60 }, 90), item('Pull-Up', 4, '8')]);
     part(start, 3, 'engine', 20, [item('Run', null, '1000 m'), item('BikeErg', null, '20 cal'), item('Wall Ball', null, '25', { kg: 9 }), item('Sled Push', null, '25 m', { kg: 80 })], { score: 'time', format: { type: 'for_time', rounds: 4, cap: null } });
@@ -95,6 +96,80 @@ function fill(state: State) {
   template('section', 'Long cooldown', on(0, 'cooldown').map((p) => ({ ...p, items: [...p.items, { ...p.items[1]!, id: 'gone', exercise_id: 'gone', name: 'Sleeping Pigeon' }] })));
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
+  results(state, monday);
+}
+
+/** What people did and said, and what the coach set for them: something for every state of the second stage. */
+function results(state: State, monday: string) {
+  const [MIHAI, ELENA, DAN] = ['user-2', 'user-3', 'user-4'];
+  const now = today();
+  const ws = { workspace_id: 'ws-1' };
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const all = state.workout_parts as unknown as Part[];
+
+  // Next week shows up on Sunday evening. The coach sees it already.
+  const rule: Rule = { user_id: null, team_id: null, mode: 'week', days_ahead: null, weekday: 7, hour: 18 };
+  state.publish_rules.push({ id: 'rule-1', ...ws, ...rule });
+  for (const p of all.filter((x) => x.day >= addDays(monday, 7))) p.visible_from = showsAt(rule, p.day)!.toISOString();
+
+  state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null });
+  for (const user_id of [MIHAI, ELENA]) state.team_members.push({ ...ws, team_id: 'team-1', user_id });
+  const like = all.find((p) => p.day === monday && p.kind === 'easy')!;
+  all.push({ ...like, id: 'team-core', team_id: 'team-1', day: now, position: 9, name: 'Morning finisher' });
+
+  // Dan trains for the last time tomorrow, alone. After that nothing is written for him.
+  all.push({ ...like, id: 'dan-core', user_id: DAN, day: addDays(now, 1), position: 9, name: 'Core for Dan' });
+  for (const day of new Set(all.filter((p) => p.day > addDays(now, 1)).map((p) => p.day))) state.own_days.push({ ...ws, user_id: DAN, day });
+
+  const how = (p: Part, who: string): 'done' | 'half' | null => {
+    if (who === MIHAI) return p.day === now && p.position > 3 ? null : 'done';
+    if (who === ELENA) return p.day < now || p.kind === 'warm_up' || p.team_id ? 'done' : p.kind === 'strength' ? 'half' : null;
+    return p.day === addDays(monday, -7) ? 'done' : p.day < now && p.kind === 'strength' ? 'half' : null;
+  };
+  const best = (id: string) => state.best_lifts.find((b) => b.exercise_id === id)?.kg as number | undefined;
+  for (const p of all.filter((x) => !x.user_id && x.day >= addDays(monday, -7) && x.day <= now)) {
+    for (const [i, user_id] of [MIHAI, ELENA, DAN].entries()) {
+      const did = p.team_id && user_id === DAN ? null : how(p, user_id);
+      if (!did) continue;
+      const log = { ...ws, part_id: p.id, user_id, day: p.day, done_at: `${p.day}T10:00:00Z` };
+      if (p.kind === 'strength') {
+        const sets = p.items.flatMap((item) => setsOf(item).map((set, at) => ({ item, set, at })));
+        for (const { item, set, at } of did === 'done' ? sets : sets.slice(0, 2)) {
+          const planned = setTarget(set, best(item.exercise_id));
+          state.set_logs.push({ ...log, item_id: item.id, set_no: at + 1, exercise_id: item.exercise_id, reps: Number(set.reps), kg: planned && planned + 2.5 - 2.5 * i, planned_kg: planned });
+        }
+      }
+      if (did === 'done') state.part_logs.push({ ...log, seconds: p.score === 'time' ? 1880 + 130 * i : null, rounds: p.score === 'rounds' ? 6 - i : null, reps: p.score === 'rounds' ? 12 : null });
+    }
+  }
+
+  // A month of feeling, with a sore knee two weeks ago.
+  for (let d = 28; d >= 0; d--) {
+    const day = addDays(now, -d);
+    if (![0, 2, 4].includes(weekOf(day).indexOf(day))) continue;
+    for (const [i, user_id] of [MIHAI, ELENA].entries()) {
+      const sore = user_id === MIHAI && d > 10 && d < 16;
+      state.feedback.push({ ...ws, user_id, day, feel: sore ? 5 : 2 + ((d + i) % 3), energy: sore ? 2 : 3 + ((d + i) % 2), pain: sore ? 'Knee' : '', note: sore ? 'My left knee hurt from the third set.' : '', sent_at: `${day}T11:00:00Z` });
+    }
+  }
+
+  const lift = all.find((p) => p.day === monday && p.kind === 'strength')!;
+  const say = (client_id: string, sender_id: string, body: string, minutes: number, part_id: string | null = null) => state.messages.push({ id: `m${state.messages.length}`, ...ws, client_id, sender_id, body, part_id, created_at: ago(minutes) });
+  say(MIHAI, MIHAI, 'See you on Monday', 3000);
+  say(MIHAI, MIHAI, 'The last set was hard', 50, lift.id);
+  say(MIHAI, 'user-1', 'Strong. Stay at this weight next week.', 40, lift.id);
+  say(ELENA, ELENA, 'Is this deep enough for the squat?', 20, lift.id);
+
+  state.intake.push(
+    { ...ws, user_id: MIHAI, goal: 'HYROX Bucharest', goal_day: addDays(now, 63), days: [1, 3, 5, 6], slots: ['1am', '3am', '5am', '6'], hurts: 'Left knee, when running down', equipment: [{ place: 'At home', things: 'Dumbbells to 24 kg, bench' }, { place: 'At the gym', things: 'Everything' }, { place: 'When traveling', things: 'Bands' }], body_kg: 82 },
+    // Answered before people could say more.
+    { ...ws, user_id: ELENA, goal: 'Get stronger', goal_day: null, days: [1, 3, 5], slots: ['1', '3', '5'], hurts: 'Nothing', equipment: [], body_kg: null },
+  );
+  const last = all.filter((p) => !p.user_id).map((p) => p.day).sort().at(-1);
+  state.coach_notes.push({ ...ws, user_id: MIHAI, note: 'Likes short sessions. Moves in January.', due_on: null, planned_to: null }, { ...ws, user_id: ELENA, note: '', due_on: addDays(now, 1), planned_to: last });
+  state.titled_notes.push({ id: 'note-1', ...ws, user_id: MIHAI, title: 'Knee', note: 'Ask again after the second week of running.', created_at: ago(9000) }, { id: 'note-2', ...ws, user_id: MIHAI, title: 'Race', note: 'Wants to run it with Elena.', created_at: ago(8000) });
+  state.labels.push({ id: 'label-1', ...ws, name: 'At home' }, { id: 'label-2', ...ws, name: 'Race' });
+  for (const [label_id, user_id] of [['label-1', ELENA], ['label-1', DAN], ['label-2', MIHAI]] as const) state.label_people.push({ ...ws, label_id, user_id });
 }
 
 const read = async (req: IncomingMessage) => {

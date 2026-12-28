@@ -1,4 +1,6 @@
 import type { Page, Route } from '@playwright/test';
+import { isHidden, ruleFor, showsAt, type Rule } from '../../src/lib/when.ts';
+import { isFor, ownDay, type Part } from '../../src/lib/workout.ts';
 
 /** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
 const KINDS = ['warm_up', 'strength', 'engine', 'easy', 'cooldown'];
@@ -6,8 +8,8 @@ const PIXEL = Buffer.from('R0lGODlhAQABAIAAAMzMzP///yH5BAAAAAAALAAAAAABAAEAAAICR
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean } & Record<Results, Row[]>;
-const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates'] as const;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes'] as const;
 type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
@@ -37,8 +39,13 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     coach_notes: [],
     own_days: [],
     templates: [],
+    publish_rules: [],
+    labels: [],
+    label_people: [],
+    titled_notes: [],
     group: [],
     asked: true,
+    now: null,
     exercises: [
       named('e1', 'Back Squat', 'strength', 'barbell', ['BS', 'genuflexiuni']),
       named('e2', 'Front Squat', 'strength', 'barbell', ['FS']),
@@ -49,6 +56,28 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     videos: [{ id: 'v1', exercise_id: 'e1', youtube_id: 'aaaaaaaaaaa', title: 'How to back squat', start_seconds: 0, position: 1, checked_at: now, unavailable: false }],
     invites: [],
     people: [{ user_id: 'user-1', name: 'Ana', role: 'coach', level: 1, joined_at: '2026-01-01T00:00:00Z' }, { user_id: 'user-2', name: 'Mihai', role: 'client', level: 1, joined_at: '2026-01-02T00:00:00Z' }],
+  };
+  // The rules of the database for who sees what and when.
+  const isLater = (p: { visible_from?: unknown }) => isHidden(p as Part, state.now ?? new Date());
+  const parts = () => state.workout_parts.filter((p) => !p.archived_at) as unknown as Part[];
+  const teams = () => state.teams.map((t) => ({ id: String(t.id), people: state.team_members.filter((m) => m.team_id === t.id).map((m) => String(m.user_id)) }));
+  const isTheirs = (p: Part, person: string) => isFor(p, person, teams(), new Set(state.own_days.map((o) => ownDay(String(o.user_id), String(o.day)))));
+  const fromRule = (p: Row): string | null => {
+    const rule = ruleFor(state.publish_rules as unknown as Rule[], p as unknown as Part, String(p.day), teams());
+    return (rule && showsAt(rule, String(p.day))?.toISOString()) ?? null;
+  };
+  const place = (p: Row) => {
+    const at = fromRule(p);
+    const done = [...state.part_logs, ...state.set_logs].some((l) => l.part_id === p.id);
+    const open = parts().some((x) => x.id !== p.id && x.day === p.day && x.user_id === (p.user_id ?? null) && x.team_id === (p.team_id ?? null) && !isLater(x));
+    p.visible_from = isLater({ visible_from: at }) && (done || open) ? null : at;
+  };
+  const recount = () => state.workout_parts.filter((p) => isLater(p)).forEach((p) => { p.visible_from = fromRule(p); });
+  /** Each of the two fills in the other, as a trigger does. */
+  const inStep = (row: Row, sent: Row) => {
+    const slots = (row.slots ?? []) as string[];
+    if (sent.slots) row.days = [...new Set(slots.map((s) => Number(s[0])))].sort();
+    else if (sent.days) row.slots = (sent.days as number[]).flatMap((d) => { const own = slots.filter((s) => s.startsWith(String(d))); return own.length ? own : [String(d)]; }).sort();
   };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
@@ -121,10 +150,27 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       state.workout_parts.filter((p) => (body.show as string[]).includes(String(p.id))).forEach((p) => hidden(p, false));
       for (const p of body.parts as Row[]) {
         const old = state.workout_parts.find((x) => x.id === p.id);
-        if (old) Object.assign(old, p);
-        else state.workout_parts.push({ ...p, workspace_id: 'ws-1', archived_at: null });
+        const moved = old?.day !== p.day;
+        const row = old ? Object.assign(old, p) : { ...p, workspace_id: 'ws-1', archived_at: null };
+        if (moved) place(row);
+        if (!old) state.workout_parts.push(row);
       }
       return json(route, null);
+    }
+    if (path === '/rest/v1/rpc/show_parts') {
+      state.workout_parts.filter((p) => (body.parts as string[]).includes(String(p.id)) && isLater(p)).forEach((p) => { p.visible_from = (state.now ?? new Date()).toISOString(); });
+      return json(route, null);
+    }
+    if (path === '/rest/v1/rpc/next_plan') {
+      const hidden = parts().filter((p) => isLater(p) && p.day >= String(body.first) && p.day <= String(body.last) && isTheirs(p, 'user-1'));
+      return json(route, hidden.map((p) => p.visible_from!).sort()[0] ?? null);
+    }
+    if (path === '/rest/v1/rpc/plan_reach') {
+      return json(route, state.people.filter((p) => p.role === 'client').map((p) => {
+        const note = state.coach_notes.find((n) => n.user_id === p.user_id);
+        const days = parts().filter((x) => isTheirs(x, String(p.user_id))).map((x) => x.day).sort();
+        return { user_id: p.user_id, last_day: days.at(-1) ?? null, due_on: note?.due_on ?? null, planned_to: note?.planned_to ?? null };
+      }));
     }
     if (path === '/rest/v1/rpc/create_invite') {
       state.invites.push({ id: 'i1', name: body.person, expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString() });
@@ -153,12 +199,18 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         });
       if (method === 'POST') {
         const sent = (Array.isArray(body) ? body : [body]) as Row[];
-        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z' } : {}), ...b }));
+        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...b }));
         for (const [i, m] of (made as Row[]).entries()) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
           if (old >= 0) Object.assign(rows[old]!, sent[i]);
-          else rows.push(m);
+          else {
+            if (name === 'workout_parts') place(m);
+            if (name === 'intake') Object.assign(m, { goal: '', goal_day: null, days: [], slots: [], hurts: '', equipment: [], ...m });
+            rows.push(m);
+          }
+          if (name === 'intake') inStep(old >= 0 ? rows[old]! : m, sent[i]!);
         }
+        if (name === 'publish_rules') recount();
         return json(route, single ? made[0] : made, 201);
       }
       if (name === 'messages') rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -171,9 +223,15 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const found = rows.filter((r) => of(r) && same(r) && asks('user_id') === `eq.${String(r.user_id)}` && String(r.day) < before && (!asks('seconds') || r.seconds));
         return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));
       }
-      const hit = rows.filter(test);
-      if (method === 'PATCH') hit.forEach((r) => Object.assign(r, body));
+      const hit = rows.filter((r) => test(r) && (name !== 'workout_parts' || role === 'coach' || !isLater(r)));
+      if (method === 'PATCH') hit.forEach((r) => {
+        const moved = name === 'workout_parts' && body.day && body.day !== r.day;
+        Object.assign(r, body);
+        if (moved) place(r);
+      });
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+      if (method === 'DELETE' && name === 'publish_rules') recount();
+      if (method === 'DELETE' && name === 'labels') state.label_people = state.label_people.filter((l) => !hit.some((h) => h.id === l.label_id));
       return give(hit);
     }
     const table = path === '/rest/v1/exercises' ? state.exercises : state.videos;

@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { usePeople, usePeopleActions, useTeams, type Invite, type Person, type Team } from '../lib/data.ts';
-import { addDays, today, weekOf } from '../lib/days.ts';
+import { today, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { usePhone } from '../lib/device.ts';
 import { inWords, REPLIES, stateOf, type State } from '../lib/needs.ts';
+import { NO_PLAN, useReach } from '../lib/reach.ts';
 import { useMessages } from '../lib/social.ts';
 import { useOwnDays, useParts, useRows } from '../lib/training.ts';
 import { toUnit } from '../lib/units.ts';
@@ -31,13 +32,13 @@ export function useStates() {
   const range = { user: null, from: days[0]!, to: days[6]! };
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
-  // Next week counts too: someone whose first week starts on Monday already has a plan.
-  const week = useParts(me.workspaceId, range.from, addDays(range.to, 7));
+  const week = useParts(me.workspaceId, range.from, range.to);
+  const reach = useReach(me.workspaceId);
   const logs = useRows('part_logs', me.userId, me.workspaceId, range);
   const sets = useRows('set_logs', me.userId, me.workspaceId, range);
   const feedback = useRows('feedback', me.userId, me.workspaceId, range);
   const messages = useMessages(me);
-  const queries = [people, teams, own, week, logs, sets, feedback, messages];
+  const queries = [people, teams, own, week, reach, logs, sets, feedback, messages];
   const ready = queries.every((q) => q.data);
   const of = <T extends { user_id: string }>(rows: T[] | undefined, id: string) => (rows ?? []).filter((r) => r.user_id === id);
   const rows = !ready ? [] : people.data!.clients
@@ -45,8 +46,8 @@ export function useStates() {
       ...p,
       state: stateOf({
         userId: p.user_id, joined: p.joined_at, unit: me.settings.unit,
-        parts: week.data!.filter((x) => x.day <= range.to && isFor(x, p.user_id, teams.data, own.data)),
-        ahead: week.data!.some((x) => x.day > range.to && isFor(x, p.user_id, teams.data)),
+        parts: week.data!.filter((x) => isFor(x, p.user_id, teams.data, own.data)),
+        reach: reach.data!.get(p.user_id) ?? NO_PLAN,
         logs: of(logs.data, p.user_id), sets: of(sets.data, p.user_id), feedback: of(feedback.data, p.user_id),
         messages: messages.data!.filter((m) => m.client_id === p.user_id),
       }),

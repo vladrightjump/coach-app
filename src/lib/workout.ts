@@ -45,8 +45,10 @@ export type Part = {
   items: Item[];
   /** Replaces the shared parts of the day for one person. */
   own_day: boolean;
+  /** When people see it. Nothing for at once. The database sets it, so nothing that is saved has it. */
+  visible_from?: string | null;
 };
-export type PartDraft = Omit<Part, 'id' | 'workspace_id'>;
+export type PartDraft = Omit<Part, 'id' | 'workspace_id' | 'visible_from'>;
 
 export type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
 /** The name a coach gave, or nothing. Parts used to be called after their first exercise, which isn't a name for all of them. Timed ones keep it, because results are compared by name. */

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { stateOf, type Week } from '../src/lib/needs.ts';
+import { runwayOf, stateOf, type Reach, type Week } from '../src/lib/needs.ts';
 import { unread, type Message } from '../src/lib/social.ts';
 import { toKg, toPlates, toUnit } from '../src/lib/units.ts';
 import { isFor, ownDay, parseLine, ranked, target, type Item, type Part } from '../src/lib/workout.ts';
 
 const NOW = '2026-12-30';
+const until = (last: string | null, due: string | null = null, plannedTo: string | null = null): Reach => ({ last, due, plannedTo });
 const part = (day: string) => ({ id: day, day }) as Part;
-const week = (more: Partial<Week> = {}): Week => ({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [part('2026-12-28'), part('2026-12-30')], logs: [{ day: '2026-12-28' }] as Week['logs'], sets: [], feedback: [], messages: [], ahead: false, unit: 'kg', ...more });
+const week = (more: Partial<Week> = {}): Week => ({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [part('2026-12-28'), part('2026-12-30')], logs: [{ day: '2026-12-28' }] as Week['logs'], sets: [], feedback: [], messages: [], reach: until('2027-01-10'), unit: 'kg', ...more });
 const said = (pain: string, at: string) => [{ day: '2026-12-28', pain, feel: 4, energy: 2, note: '', sent_at: at }] as Week['feedback'];
 const message = (from: string, at: string) => ({ client_id: 'm', sender_id: from, created_at: at }) as Message;
 
@@ -14,9 +15,9 @@ describe('who needs the coach', () => {
   it('leaves someone who follows the plan alone', () => expect(stateOf(week(), NOW)).toMatchObject({ text: 'On plan', needs: false, done: 1, planned: 2 }));
   it('does not count days from before someone joined', () => expect(stateOf(week({ joined: '2026-12-30T08:00:00Z', logs: [] }), NOW).text).not.toMatch(/Missed/));
   it('knows that a first week can start on Monday', () => {
-    const empty = { joined: '2026-12-28T08:00:00Z', parts: [], logs: [] };
+    const empty = { joined: '2026-12-28T08:00:00Z', parts: [], logs: [], reach: until(null) };
     expect(stateOf(week(empty), NOW).needs).toBe(true);
-    expect(stateOf(week({ ...empty, ahead: true }), NOW)).toMatchObject({ text: 'Starts next week', needs: false });
+    expect(stateOf(week({ ...empty, reach: until('2027-01-05') }), NOW)).toMatchObject({ text: 'Starts next week', needs: false });
   });
   it('does not call today missed', () => expect(stateOf(week({ parts: [part(NOW)], logs: [] }), NOW).needs).toBe(false));
   it('counts days nobody trained', () => expect(stateOf(week({ parts: [part('2026-12-28'), part('2026-12-29')], logs: [] }), NOW).text).toBe('Missed two workouts'));
@@ -31,9 +32,40 @@ describe('who needs the coach', () => {
   });
   it('says how far someone is off the plan', () => expect(stateOf(week({ sets: [{ day: '2026-12-28', kg: 60, planned_kg: 70, done_at: '2026-12-28T09:00:00Z' }] as Week['sets'] }), NOW).text).toBe('10 kg under the plan'));
   it('asks for a first week only in the first days', () => {
-    expect(stateOf(week({ parts: [], logs: [], joined: '2026-12-29T09:00:00Z' }), NOW).why).toBe('new');
-    expect(stateOf(week({ parts: [], logs: [] }), NOW)).toMatchObject({ text: 'Nothing planned this week', needs: false });
+    expect(stateOf(week({ parts: [], logs: [], joined: '2026-12-29T09:00:00Z', reach: until(null) }), NOW).why).toBe('new');
+    expect(stateOf(week({ parts: [], logs: [], reach: until('2027-02-01') }), NOW)).toMatchObject({ text: 'Nothing planned this week', needs: false });
+    expect(stateOf(week({ parts: [], logs: [], reach: until(null) }), NOW)).toMatchObject({ text: 'Nothing planned this week', needs: false });
   });
+  it('asks for a plan when it has run out, after everything that hurts more', () => {
+    const out = { reach: until(NOW) };
+    expect(stateOf(week(out), NOW)).toMatchObject({ text: 'The plan runs out today', needs: true, why: 'out', runway: { state: 'out' } });
+    // Words don't fill a week, so writing to them isn't an answer.
+    expect(stateOf(week({ ...out, messages: [message('coach', '2026-12-30T08:00:00Z')] }), NOW).needs).toBe(true);
+    const hurt = { ...out, feedback: said('Knee', '2026-12-28T10:00:00Z') };
+    expect(stateOf(week(hurt), NOW)).toMatchObject({ why: 'pain', runway: { state: 'out' } });
+    expect(stateOf(week({ ...hurt, messages: [message('coach', '2026-12-30T08:00:00Z')] }), NOW).why).toBe('out');
+    expect(stateOf(week({ reach: until('2026-12-31') }), NOW)).toMatchObject({ text: 'On plan', needs: false, runway: { state: 'soon' } });
+  });
+});
+
+describe('how far a plan goes', () => {
+  const [mon, tue, wed, thu, fri, sun] = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03'] as const;
+  it.each([
+    ['tomorrow is the last day', until(tue), mon, 'soon', 'Until tomorrow'],
+    ['nothing was added since', until(tue), tue, 'out', 'Runs out today'],
+    ['it ran out before', until(tue), wed, 'out', 'Nothing after today'],
+    ['tomorrow is a rest day', until(wed), mon, 'good', 'Until Wednesday'],
+    ['it goes on for weeks', until('2027-01-17'), mon, 'good', 'Until 17 January'],
+    ['nothing was ever planned', until(null), mon, 'none', 'No plan yet'],
+    ['it is due before it ends', until(sun, fri, sun), thu, 'soon', 'Due tomorrow'],
+    ['it is due today', until(sun, fri, sun), fri, 'out', 'Due today'],
+    ['it was due', until(sun, fri, sun), '2027-01-02', 'out', 'Was due 1 January'],
+    ['it is due in some days', until(sun, fri, sun), mon, 'good', 'Due on Friday'],
+    ['it is due later than it goes', until(tue, '2027-01-08', tue), wed, 'good', 'Due 8 January'],
+    ['nothing is planned, but it has a due day', until(null, fri), mon, 'good', 'Due on Friday'],
+    ['more was planned after the due day was set', until('2027-01-10', fri, sun), thu, 'good', 'Until 10 January'],
+    ['the plan reached past the due day', until('2027-01-04', '2027-01-02', tue), thu, 'good', 'Until Monday'],
+  ])('when %s', (_, reach, now, state, words) => expect(runwayOf(reach, now)).toEqual({ state, words }));
 });
 
 describe('unread', () => {

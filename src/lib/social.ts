@@ -5,7 +5,7 @@ import { apply, notify, outboxFor, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import type { Me, Settings } from './types.ts';
 
-export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string };
+export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string; /** The section it is about, when it is a comment on a result. Null for the rest, and once that section is gone for good. */ part_id: string | null };
 export type Read = { client_id: string; read_at: string };
 
 /** The latest messages this person may read: their own talk, or every talk for a coach. Oldest first. */
@@ -17,7 +17,7 @@ export function useMessages(me: Me, often = false) {
     staleTime: 10_000,
     refetchInterval: often ? 8_000 : 60_000,
     queryFn: async () =>
-      (must(await supabase.from('messages').select('id, workspace_id, client_id, sender_id, body, created_at').eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(1000)) as Message[]).reverse(),
+      (must(await supabase.from('messages').select('id, workspace_id, client_id, sender_id, body, created_at, part_id').eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(1000)) as Message[]).reverse(),
   });
   const { data } = query;
   const all = useMemo(() => {
@@ -29,19 +29,23 @@ export function useMessages(me: Me, often = false) {
   return { ...query, data: all };
 }
 
+/** Sends a message, or a comment on a result when it gets a section. Without a signal it waits, and it can't arrive twice. */
 export function useSendMessage(me: Me) {
   const client = useQueryClient();
   const { mark } = useReads(me);
-  return (clientId: string, body: string) => {
+  return (clientId: string, body: string, partId: string | null = null) => {
     // Whoever answers has read what came before.
     const read = client.getQueryData<Message[]>(['rows', 'messages', me.workspaceId])?.findLast((m) => m.client_id === clientId && m.sender_id !== me.userId);
     if (read) mark({ clientId, at: read.created_at });
-    const row = { id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString() };
+    const row = { id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId };
     void client.cancelQueries({ queryKey: ['rows', 'messages'] });
     client.setQueryData<Message[]>(['rows', 'messages', me.workspaceId], (old) => old && [...old, row]);
     outboxFor(me.userId).add({ table: 'messages', kind: 'save', row });
   };
 }
+
+/** What was said about one person's result, oldest first. */
+export const commentsOn = (messages: Message[] | undefined, partId: string, clientId: string) => (messages ?? []).filter((m) => m.part_id === partId && m.client_id === clientId);
 
 export function useReads(me: Me) {
   const client = useQueryClient();
@@ -107,21 +111,37 @@ export function useSettings(me: Me) {
   });
 }
 
-export type Intake = { goal: string; days: number[]; hurts: string };
+export type Gear = { place: string; things: string };
+/** What someone told about themselves. Only they and their coaches can read it. */
+export type Intake = {
+  goal: string;
+  goal_day: string | null;
+  /** From Monday, 1, to Sunday, 7. The database takes them from the slots, so save only the slots. */
+  days: number[];
+  /** '1am' is Monday morning, '1pm' Monday afternoon, and '1' Monday at any time. */
+  slots: string[];
+  hurts: string;
+  equipment: Gear[];
+};
+/** Saves some of the answers and leaves the rest as they are. */
 export function useAnswer(me: Me) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (answers: Intake) => {
+    networkMode: 'always', // Without a connection it says so at once, and what was typed stays.
+    mutationFn: async (answers: Partial<Intake>) => {
       const { error } = await supabase.from('intake').upsert({ workspace_id: me.workspaceId, user_id: me.userId, ...answers }, { onConflict: 'workspace_id,user_id' });
       if (error) throw error;
     },
-    onSuccess: () => client.setQueryData<Me>(['me', me.userId], (old) => old && { ...old, asked: true }),
+    onSuccess: () => {
+      client.setQueryData<Me>(['me', me.userId], (old) => old && { ...old, asked: true });
+      return client.invalidateQueries({ queryKey: ['intake', me.workspaceId, me.userId] });
+    },
   });
 }
 export function useIntake(ws: string, userId: string) {
   return useQuery({
     queryKey: ['intake', ws, userId],
-    queryFn: async () => (must(await supabase.from('intake').select('goal, days, hurts').eq('workspace_id', ws).eq('user_id', userId)) as Intake[])[0] ?? null,
+    queryFn: async () => (must(await supabase.from('intake').select('goal, goal_day, days, slots, hurts, equipment').eq('workspace_id', ws).eq('user_id', userId)) as Intake[])[0] ?? null,
   });
 }
 /** What someone weighs, for plans that ask for a part of it. Only they and their coaches can read it. */
@@ -158,4 +178,34 @@ export function useCoachNote(ws: string, userId: string, onDone: (error: unknown
     onError: onDone,
   });
   return { ...query, save };
+}
+
+/** Further notes about a person, each with a title. The first one, without a title, is `useCoachNote`. */
+export type TitledNote = { id: string; title: string; note: string };
+export function useTitledNotes(ws: string, userId: string) {
+  const client = useQueryClient();
+  const key = ['titled-notes', ws, userId];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async () => must(await supabase.from('titled_notes').select('id, title, note').eq('workspace_id', ws).eq('user_id', userId).order('created_at').order('id')) as TitledNote[],
+  });
+  const refresh = () => client.invalidateQueries({ queryKey: key });
+  /** Also adds one: the id comes from the page, so saving twice makes one note. */
+  const save = useMutation({
+    networkMode: 'always',
+    scope: { id: 'titled-notes' }, // The last words typed are saved last.
+    mutationFn: async ({ id, title, note }: TitledNote) => {
+      const known = client.getQueryData<TitledNote[]>(key)?.some((n) => n.id === id);
+      if (known) must(await supabase.from('titled_notes').update({ title, note }).eq('id', id).select('id').single());
+      else must(await supabase.from('titled_notes').insert({ id, workspace_id: ws, user_id: userId, title, note }).select('id').single());
+      client.setQueryData<TitledNote[]>(key, (old) => (known ? old?.map((n) => (n.id === id ? { id, title, note } : n)) : [...(old ?? []), { id, title, note }]));
+    },
+    onSettled: refresh,
+  });
+  const remove = useMutation({
+    networkMode: 'always',
+    mutationFn: async (id: string) => void must(await supabase.from('titled_notes').delete().eq('id', id).select('id').single()),
+    onSettled: refresh,
+  });
+  return { ...query, save, remove };
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow, must } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
@@ -7,12 +7,12 @@ import { spread, type Loose, type Target } from './spread.ts';
 import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type Result, type SetLog } from './workout.ts';
 import { addDays } from './days.ts';
 
-const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, format, items, own_day';
+const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, format, items, own_day, visible_from';
 
 const hidePart = async (id: string, archived: boolean) =>
   void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
 
-export const draftOf = ({ id: _id, workspace_id: _ws, ...draft }: Part): PartDraft => draft;
+export const draftOf = ({ id: _id, workspace_id: _ws, visible_from: _at, ...draft }: Part): PartDraft => draft;
 
 /** Everything planned between two days that the signed-in person may see. */
 export function useParts(ws: string, from: string, to: string) {
@@ -37,9 +37,26 @@ export function usePart(id: string | undefined, enabled: boolean) {
   });
 }
 
+/** The sections that comments are about, by their id. A deleted one is left out, and its comments stay without it. */
+export function usePartsOf(ids: (string | null)[]) {
+  const wanted = [...new Set(ids.filter((i) => i !== null))].sort();
+  return useQuery({
+    queryKey: ['parts', 'of', wanted],
+    enabled: wanted.length > 0,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData, // The list grows with each new comment.
+    queryFn: async () => {
+      // A long talk has more ids than fit in one address.
+      const pages = Array.from({ length: Math.ceil(wanted.length / 100) }, (_, i) => wanted.slice(i * 100, i * 100 + 100));
+      const found = await Promise.all(pages.map(async (some) => must(await supabase.from('workout_parts').select(PART).in('id', some).is('archived_at', null)) as Part[]));
+      return new Map(found.flat().map((p) => [p.id, p]));
+    },
+  });
+}
+
 export function usePartActions(ws: string) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: ['parts', ws] });
+  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['parts', ws] }), client.invalidateQueries({ queryKey: ['reach', ws] })]);
   /** Shows a change to a part before the server has answered. */
   const show = (id: string, patch: Partial<Part>) =>
     client.setQueriesData<Part[]>({ queryKey: ['parts', ws] }, (old) => old && inOrder(old.map((p) => (p.id === id ? { ...p, ...patch } : p))));

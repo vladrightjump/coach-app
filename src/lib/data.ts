@@ -272,7 +272,7 @@ export function useTeams(ws: string) {
 
 export function useTeamActions(ws: string) {
   const client = useQueryClient();
-  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['teams', ws] }), client.invalidateQueries({ queryKey: ['parts', ws] })]);
+  const refresh = () => Promise.all(['teams', 'parts', 'reach'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));
   const save = useMutation({
     mutationFn: async ({ team, name, people }: { team: Team | null; name: string; people: string[] }) => {
       const id = team?.id ?? crypto.randomUUID();

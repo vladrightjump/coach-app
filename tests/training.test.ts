@@ -142,7 +142,7 @@ describe('a plan for each set', () => {
     expect(['5', '8-10', '500 m', 'max', 'slow 5@60%'].map((t) => typedSets(squat, t))).toEqual([null, null, null, null, null]);
   });
   it('does not count warm-up sets as off the plan', () => {
-    const week = (set_no: number) => stateOf({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [{ id: 'p', day: '2026-12-28', items: [wave] }], logs: [], sets: [{ part_id: 'p', item_id: 'i', set_no, day: '2026-12-28', kg: 80, planned_kg: 60, done_at: '2026-12-28T10:00:00Z' }], feedback: [], messages: [], ahead: false, unit: 'kg' } as unknown as Week, '2026-12-28').text;
+    const week = (set_no: number) => stateOf({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [{ id: 'p', day: '2026-12-28', items: [wave] }], logs: [], sets: [{ part_id: 'p', item_id: 'i', set_no, day: '2026-12-28', kg: 80, planned_kg: 60, done_at: '2026-12-28T10:00:00Z' }], feedback: [], messages: [], reach: { last: '2027-01-10', due: null, plannedTo: null }, unit: 'kg' } as unknown as Week, '2026-12-28').text;
     expect([week(1), week(2)]).toEqual(['On plan', '20 kg over the plan']);
   });
 });
@@ -225,6 +225,30 @@ describe('results waiting to be sent', async () => {
     expect(rows.getCurrentResult().data).toEqual([80]);
     leave();
     stop();
+    vi.unstubAllGlobals();
+  });
+  it('sends a comment again with the same id when the answer got lost, so there is one', async () => {
+    const { outboxFor } = await import('../src/lib/outbox.ts');
+    const [saved, told] = [[] as Record<string, unknown>[], [] as unknown[]];
+    let lost = true;
+    vi.stubGlobal('localStorage', store()).stubGlobal('fetch', async (url: string | URL, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      if (String(url).includes('/functions/')) return told.push(body), Response.json({});
+      if (saved.some((m) => m.id === body.id)) return Response.json({ code: '23505', message: 'duplicate key' }, { status: 409 });
+      saved.push(body);
+      // It arrived, but the phone never hears it.
+      if (lost) throw new TypeError('Failed to fetch');
+      return new Response(null, { status: 201 });
+    });
+    const box = outboxFor('commenter');
+    box.add({ table: 'messages', kind: 'save', row: { id: 'm1', workspace_id: 'w', client_id: 'c', sender_id: 'commenter', body: 'Hard', part_id: 'p', created_at: '2026-12-28T10:00:00Z' } });
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await settle();
+    expect(box.waiting()).toHaveLength(1);
+    lost = false;
+    await vi.waitFor(async () => { await box.flush(); expect(box.waiting()).toEqual([]); });
+    expect(saved).toEqual([{ id: 'm1', workspace_id: 'w', client_id: 'c', sender_id: 'commenter', body: 'Hard', part_id: 'p' }]);
+    await vi.waitFor(() => expect(told).toEqual([{ kind: 'message', id: 'm1' }]));
     vi.unstubAllGlobals();
   });
   it('drops what the server refuses and says so', async () => {

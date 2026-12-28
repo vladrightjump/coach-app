@@ -233,6 +233,107 @@ it('tells about a message once, only to people who asked', async () => {
   expect(await due('2027-01-05T06:00:00Z')).toEqual([]);
 });
 
+it('puts a comment on a result, between the client and their coaches only', async () => {
+  const say = (user: string, client: string, p: unknown, key = crypto.randomUUID()) => as(user, `insert into messages (id, workspace_id, client_id, sender_id, body, part_id) values ($1, $2, $3, $4, 'Last set was hard', $5) returning id`, [key, ws, client, user, p]);
+  const own = await plan({ user_id: DAN, name: 'Back squat' });
+  await say(COACH, DAN, own);
+  await say(DAN, DAN, own);
+  expect(await as(COACH, 'select sender_id from messages where part_id = $1', [own])).toHaveLength(2);
+  for (const who of [EVA, OUT, OTHER_COACH]) expect(await as(who, 'select id from messages where part_id = $1', [own])).toEqual([]);
+  // Somebody else's section, somebody else's talk, a team they aren't in, and another group.
+  await expect(say(EVA, EVA, own)).rejects.toThrow(/row-level security/);
+  await expect(say(EVA, DAN, own)).rejects.toThrow(/row-level security/);
+  await expect(say(COACH, EVA, own)).rejects.toThrow(/row-level security/);
+  await expect(say(OUT, OUT, part.team)).rejects.toThrow(/row-level security/);
+  await expect(say(OTHER_COACH, DAN, own)).rejects.toThrow(/row-level security/);
+  const [two] = await as(OTHER_COACH, 'select workspace_id from members');
+  const theirs = (await as(OTHER_COACH, `insert into workout_parts (workspace_id, day, kind, name) values ($1, '2026-12-28', 'strength', 'Theirs') returning id`, [two!.workspace_id]))[0]!.id;
+  await expect(say(COACH, DAN, theirs)).rejects.toThrow();
+  // Sent again after the answer got lost: the same id can't make a second one.
+  const key = crypto.randomUUID();
+  await say(DAN, DAN, own, key);
+  await expect(say(DAN, DAN, own, key)).rejects.toThrow(/duplicate key/);
+});
+
+it('refuses a comment on a section that is still hidden, and keeps one whose section was deleted', async () => {
+  const say = (p: string) => as(DAN, `insert into messages (workspace_id, client_id, sender_id, body, part_id) values ($1, $2, $2, 'Hard', $3) returning id`, [ws, DAN, p]);
+  const hidden = await plan({ user_id: DAN, name: 'Hidden' });
+  await db.query(`update workout_parts set visible_from = now() + interval '1 hour' where id = $1`, [hidden]);
+  await expect(say(hidden)).rejects.toThrow(/row-level security/);
+  // On a day that is different for Dan, the shared section isn't his.
+  const shared = await plan({ day: '2027-02-01' });
+  await as(COACH, `insert into own_days (workspace_id, user_id, day) values ($1, $2, '2027-02-01')`, [ws, DAN]);
+  await expect(say(shared)).rejects.toThrow(/row-level security/);
+  const own = await plan({ user_id: DAN, name: 'Deleted' });
+  const [first] = await say(own);
+  await as(COACH, 'update workout_parts set archived_at = now() where id = $1', [own]);
+  expect(await as(DAN, 'select part_id from messages where id = $1', [first!.id])).toEqual([{ part_id: own }]);
+  // An answer written without a signal still arrives.
+  await say(own);
+  await db.query('delete from workout_parts where id = $1', [own]);
+  expect(await as(DAN, 'select part_id from messages where id = $1', [first!.id])).toEqual([{ part_id: null }]);
+});
+
+it('tells once about a comment, with the section and not the words', async () => {
+  const own = await plan({ user_id: DAN, name: 'Back squat' });
+  const say = async (user: string) => (await as(user, `insert into messages (workspace_id, client_id, sender_id, body, part_id) values ($1, $2, $3, 'Private words', $4) returning id`, [ws, DAN, user, own]))[0]!.id;
+  for (const who of [COACH, DAN]) await as(who, `insert into settings (workspace_id, user_id, message_notes) values ($1, $2, true) on conflict (workspace_id, user_id) do update set message_notes = true`, [ws, who]);
+  const notice = async (m: unknown, sender: string) => (await db.query<Row>('select * from message_notice($1, $2)', [m, sender])).rows;
+  const [mine, hers] = [await say(DAN), await say(COACH)];
+  expect(await notice(mine, DAN)).toEqual([{ user_id: COACH, title: 'Dan commented on Back squat', path: `/inbox?who=${DAN}` }]);
+  expect(await notice(mine, DAN)).toEqual([]);
+  expect(await notice(hers, COACH)).toEqual([{ user_id: DAN, title: 'Ana commented on your Back squat', path: '/messages' }]);
+});
+
+it('keeps the days of an older app and the new times of day in step', async () => {
+  const mine = async () => (await as(EVA, 'select days, slots, goal, goal_day::text, equipment from intake'))[0];
+  const save = (row: Row) => {
+    const all: Row = { workspace_id: ws, user_id: EVA, ...row };
+    const keys = Object.keys(all);
+    return as(EVA, `insert into intake (${keys.join()}) values (${keys.map((_, i) => `$${i + 1}`).join()}) on conflict (workspace_id, user_id) do update set ${keys.map((k) => `${k} = excluded.${k}`).join()}`, Object.values(all));
+  };
+  const equipment = [{ place: 'At home', things: 'Dumbbells' }];
+  await save({ goal: 'Race', goal_day: '2027-03-06', slots: ['1am', '3', '6pm', '6am'], equipment: JSON.stringify(equipment) });
+  expect(await mine()).toEqual({ goal: 'Race', goal_day: '2027-03-06', days: [1, 3, 6], slots: ['1am', '3', '6pm', '6am'], equipment });
+  // The older app knows goal, days and what hurts. It drops Wednesday and adds Friday.
+  await save({ goal: 'Get fitter', days: [6, 1, 5], hurts: 'Knee' });
+  expect(await mine()).toEqual({ goal: 'Get fitter', goal_day: '2027-03-06', days: [6, 1, 5], slots: ['1am', '5', '6am', '6pm'], equipment });
+  await save({ slots: [] });
+  expect(await mine()).toMatchObject({ days: [], slots: [] });
+  await expect(save({ slots: ['8am'] })).rejects.toThrow(/check/);
+  await expect(save({ equipment: '{}' })).rejects.toThrow(/check/);
+  expect(await as(COACH, 'select goal from intake where user_id = $1', [EVA])).toEqual([{ goal: 'Get fitter' }]);
+  for (const who of [DAN, OUT, OTHER_COACH]) expect(await as(who, 'select goal from intake where user_id = $1', [EVA])).toEqual([]);
+});
+
+it('keeps notes with a title and labels for coaches', async () => {
+  const note = (user: string, person = DAN) => as(user, `insert into titled_notes (workspace_id, user_id, title, note) values ($1, $2, 'Knee', 'Ask again') returning id`, [ws, person]);
+  const [made] = await note(COACH);
+  const [label] = await as(COACH, `insert into labels (workspace_id, name) values ($1, 'At home') returning id`, [ws]);
+  const give = (user: string, person: string) => as(user, 'insert into label_people (workspace_id, label_id, user_id) values ($1, $2, $3)', [ws, label!.id, person]);
+  await give(COACH, DAN);
+  await give(COACH, EVA);
+  for (const who of [DAN, EVA, OUT, OTHER_COACH]) {
+    await expect(note(who)).rejects.toThrow(/row-level security/);
+    await expect(give(who, who)).rejects.toThrow(/row-level security/);
+    await expect(as(who, `insert into labels (workspace_id, name) values ($1, 'Mine')`, [ws])).rejects.toThrow(/row-level security/);
+    for (const table of ['titled_notes', 'labels', 'label_people']) {
+      expect(await as(who, `select * from ${table}`)).toEqual([]);
+      expect(await as(who, `delete from ${table} returning *`)).toEqual([]);
+    }
+  }
+  await expect(note(COACH, OTHER_COACH)).rejects.toThrow(/foreign key/);
+  await expect(give(COACH, OTHER_COACH)).rejects.toThrow(/foreign key/);
+  await expect(as(COACH, `insert into labels (workspace_id, name) values ($1, 'at home')`, [ws])).rejects.toThrow(/duplicate key/);
+  await as(COACH, `update titled_notes set note = 'Better' where id = $1`, [made!.id]);
+  const before = await as(COACH, 'select count(*) n from workout_parts');
+  await as(COACH, 'delete from labels where id = $1', [label!.id]);
+  expect(await as(COACH, 'select * from label_people')).toEqual([]);
+  expect(await as(COACH, 'select count(*) n from workout_parts')).toEqual(before);
+  await as(COACH, 'delete from titled_notes where id = $1', [made!.id]);
+  expect(await as(COACH, 'select * from titled_notes')).toEqual([]);
+});
+
 it('lets a client leave, and nobody else make them', async () => {
   expect(await as(EVA, 'delete from members where user_id = $1 returning name', [OUT])).toEqual([]);
   expect(await as(COACH, 'delete from members where user_id = $1 returning name', [COACH])).toEqual([]);
