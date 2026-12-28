@@ -32,6 +32,9 @@ const START: Record<FormatType, Format> = {
 };
 const SCORES: Record<FormatType, Score> = { for_time: 'time', amrap: 'rounds', emom: 'done', tabata: 'done' };
 
+/** What people log when it runs like this. */
+export const usualOf = (format: Format | null): Score => (format ? SCORES[format.type] : 'done');
+
 /** Timed parts from before formats run for time. */
 export const formatOf = (p: Pick<Part, 'format' | 'score'>): Format | null => p.format ?? (p.score === 'time' ? { type: 'for_time' } : null);
 
@@ -46,7 +49,9 @@ export function minutesOf(f: Format): number | null {
 export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   ...p,
   format,
-  score: format ? SCORES[format.type] : 'done',
+  score: usualOf(format),
+  // Less or more belongs to the score it was chosen for.
+  ...(p.better && p.score !== usualOf(format) ? { better: null } : {}),
   minutes: (format && minutesOf(format)) ?? p.minutes,
 });
 

@@ -1,0 +1,46 @@
+import { useQuery } from '@tanstack/react-query';
+import { must } from './data.ts';
+import { canRank, mainOf, toLog, wasStopped, type Kind, type Logged, type Ranked, type Value } from './scores.ts';
+import { useCheer } from './social.ts';
+import { supabase } from './supabase.ts';
+import { useLog } from './training.ts';
+import type { Part, Score } from './workout.ts';
+
+/** Everyone's results in a shared section, for every score that can be ranked. */
+export function useRanking(part: Pick<Part, 'id' | 'score'> | undefined) {
+  const key = ['group', part?.id, 'ranking', part?.score];
+  const query = useQuery({
+    queryKey: key,
+    enabled: Boolean(part && canRank(part.score)),
+    staleTime: 10_000,
+    queryFn: async () => (must(await supabase.rpc('ranking', { part: part!.id })) as Ranked[]).map((r) => named(part!.score, r)),
+  });
+  return { ...query, cheer: useCheer<Ranked>(key, part?.id) };
+}
+/** The database leaves out what is counted, because it is the same for everyone. */
+const named = (score: Score, r: Ranked): Ranked => ({ ...r, score, before: r.before && { ...r.before, score } });
+
+/** Saves how a whole section went, on the phone first. It also marks the section as done. */
+export function useSaveScore(me: string) {
+  const log = useLog(me);
+  return (part: Pick<Part, 'id' | 'workspace_id' | 'day' | 'score' | 'better' | 'also'>, answers: Partial<Record<Kind, Value>> = {}, stopped = false) =>
+    log({ table: 'part_logs', kind: 'save', row: { workspace_id: part.workspace_id, part_id: part.id, user_id: me, day: part.day, ...toLog(part, answers, stopped), done_at: new Date().toISOString() } });
+}
+
+/** What someone logged the last time for the same workout: by its benchmark, or else by its name. Null when it is the first time. */
+export function useLastScore(me: string, part: Pick<Part, 'id' | 'workspace_id' | 'day' | 'name' | 'score' | 'benchmark'>) {
+  return useQuery({
+    queryKey: ['last-time', me, part.id, part.score, part.benchmark ?? null],
+    enabled: canRank(part.score),
+    queryFn: async () => {
+      const find = async (column: 'benchmark' | 'name', value: string) => {
+        const found = must(
+          await supabase.from('part_logs').select('seconds, rounds, reps, score, value, words, capped, more, day, workout_parts!inner(name, benchmark)').eq('workspace_id', part.workspace_id).eq('user_id', me).lt('day', part.day).eq(`workout_parts.${column}`, value).order('day', { ascending: false }).limit(20),
+        ) as unknown as (Logged & { day: string; workout_parts: Pick<Part, 'benchmark'> })[];
+        // Two benchmarks can have the same name.
+        return found.find((l) => (wasStopped(l) ? 'time' : mainOf(l)?.kind) === part.score && (column === 'benchmark' || !part.benchmark || !l.workout_parts.benchmark)) ?? null;
+      };
+      return (part.benchmark && (await find('benchmark', part.benchmark))) || find('name', part.name);
+    },
+  });
+}

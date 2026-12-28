@@ -4,6 +4,7 @@ import type { Page, Route } from '@playwright/test';
 import type { Plugin } from 'vite';
 import { addDays, today, weekOf } from '../../src/lib/days.ts';
 import { loosen } from '../../src/lib/spread.ts';
+import { ONE_REP } from '../../src/lib/records.ts';
 import { showsAt, type Rule } from '../../src/lib/when.ts';
 import { setsOf, setTarget, type Part, type PlanSet } from '../../src/lib/workout.ts';
 import { serve, type State } from '../e2e/server.ts';
@@ -65,7 +66,7 @@ function fill(state: State) {
   }
   const tests = () => [item('Back Squat', null, '1', {}, null, 'weight'), item('RowErg', null, '2000 m', {}, null, 'time'), item('Pull-Up', null, '', {}, null, 'reps')];
   const pft = () => [item('Run', null, '1000 m'), item('Burpee Broad Jump', null, '50'), item('Stationary Lunge', null, '100'), item('RowErg', null, '1000 m'), item('Hand-Release Push-Up', null, '30'), item('Wall Ball', null, '100', { kg: 6 })];
-  const race = { name: 'HYROX fitness test', score: 'time', format: { type: 'for_time', rounds: null, cap: null } };
+  const race = { name: 'HYROX fitness test', benchmark: 'HYROX fitness test', score: 'time', format: { type: 'for_time', rounds: null, cap: null } };
   part(addDays(monday, 5), 1, 'test', 40, tests());
   part(addDays(monday, 6), 1, 'test', 40, pft(), race);
   // The same tests some weeks ago, so there is something to compare with.
@@ -83,6 +84,7 @@ function fill(state: State) {
       state.part_logs.push({ ...log, part_id: one.id, seconds: null, rounds: null, reps: null }, { ...log, part_id: all.id, seconds: whole, rounds: null, reps: null });
     }
   }
+  records(state, monday, part, item);
   // Templates made from the plan above. One has an exercise that was deleted since.
   const written = state.workout_parts.filter((p) => String(p.day) >= monday && String(p.day) <= addDays(monday, 4)) as unknown as Part[];
   const on = (day: number, ...kinds: string[]) => written.filter((p) => p.day === addDays(monday, day) && (!kinds.length || kinds.includes(p.kind)));
@@ -97,6 +99,48 @@ function fill(state: State) {
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
   results(state, monday);
+}
+
+type MakePart = (day: string, position: number, kind: string, minutes: number, items: object[], more?: object) => void;
+type MakeItem = (name: string, sets: number | null, reps: string, load?: { pct?: number; kg?: number }) => object;
+/** Records in every group, an own benchmark three people did twice, and a section with more scores than one. */
+function records(state: State, monday: string, part: MakePart, item: MakeItem) {
+  const idOf = (name: string) => state.exercises.find((e) => e.name === name)!.id;
+  const [MIHAI, ELENA, DAN] = ['user-2', 'user-3', 'user-4'];
+  const ws = { workspace_id: 'ws-1' };
+  const typed = (user_id: string, name: string, key: string, all: [weeks: number, value: number][]) => {
+    for (const [weeks, value] of all) {
+      const day = addDays(monday, -7 * weeks);
+      state.records.push({ id: `r${state.records.length}`, ...ws, user_id, exercise_id: idOf(name), key, value, day, part_id: null, item_id: null, set_no: null, set_best: false, created_at: `${day}T10:00:00Z` });
+    }
+  };
+  for (const s of state.set_logs.filter((x) => x.test)) state.records.push({ id: `r${state.records.length}`, ...ws, user_id: s.user_id, exercise_id: s.exercise_id, key: s.test, value: s.value, day: s.day, part_id: s.part_id, item_id: s.item_id, set_no: s.set_no, set_best: false, created_at: s.done_at });
+  typed(MIHAI, 'Bench Press', ONE_REP, [[20, 72.5], [9, 77.5], [0, 80]]);
+  typed(MIHAI, 'Push Press', ONE_REP, [[9, 60]]);
+  typed(MIHAI, 'Back Squat', 'weight|3||', [[15, 85], [4, 90]]);
+  typed(MIHAI, 'Run', 'time|5000 m||', [[14, 1520], [3, 1490]]);
+  typed(MIHAI, 'Run', 'distance|12 min||', [[8, 2650]]);
+  typed(MIHAI, 'Push-Up', 'reps|2 min||', [[10, 41], [2, 48]]);
+  typed(MIHAI, 'Plank', 'hold|||', [[5, 150]]);
+  typed(ELENA, 'Back Squat', ONE_REP, [[7, 70]]);
+  typed(ELENA, 'RowErg', 'time|2000 m||', [[7, 540]]);
+  state.best_lifts.push({ ...ws, user_id: ELENA, exercise_id: idOf('Back Squat'), kg: 70, updated_at: `${monday}T10:00:00Z` });
+
+  const did = (user_id: string, result: object) => { const p = state.workout_parts.at(-1)!; state.part_logs.push({ ...ws, part_id: p.id, user_id, day: p.day, done_at: `${String(p.day)}T18:00:00Z`, seconds: null, rounds: null, reps: null, score: null, value: null, words: null, capped: false, more: {}, ...result }); };
+  const chipper = { name: 'Friday chipper', benchmark: 'chipper', score: 'time', better: null, also: ['calories', 'heart_rate'], format: { type: 'for_time', rounds: null, cap: 35 } };
+  const moves = () => [item('RowErg', null, '50 cal'), item('Wall Ball', null, '50', { kg: 6 }), item('Burpees', null, '40'), item('Run', null, '1000 m')];
+  part(addDays(monday, -31), 1, 'engine', 35, moves(), chipper);
+  state.templates.push({ id: 'chipper', ...ws, kind: 'benchmark', name: 'Friday chipper', length: 1, parts: loosen([state.workout_parts.at(-1) as unknown as Part], addDays(monday, -31)), tags: ['HYROX'], archived_at: null });
+  did(MIHAI, { seconds: 1660, more: { calories: 380, heart_rate: 171 } });
+  did(ELENA, { seconds: 1755 });
+  did(DAN, { rounds: 0, reps: 121, capped: true });
+  part(addDays(monday, -3), 1, 'engine', 35, moves(), chipper);
+  did(MIHAI, { seconds: 1602, more: { calories: 395, heart_rate: 174 } });
+  did(ELENA, { seconds: 1602, more: { calories: 310 } });
+  did(DAN, { rounds: 0, reps: 144, capped: true });
+  part(addDays(monday, -4), 1, 'engine', 12, [item('BikeErg', null, '12 min')], { name: '12 min bike', score: 'calories', better: null, also: ['heart_rate', 'feel', 'words'], format: null });
+  did(MIHAI, { score: 'calories', value: 188, more: { heart_rate: 168, feel: 4, words: 'Legs were heavy from the squats.' } });
+  did(ELENA, { score: 'calories', value: 141, more: { feel: 3 } });
 }
 
 /** What people did and said, and what the coach set for them: something for every state of the second stage. */
@@ -127,7 +171,8 @@ function results(state: State, monday: string) {
     return p.day === addDays(monday, -7) ? 'done' : p.day < now && p.kind === 'strength' ? 'half' : null;
   };
   const best = (id: string) => state.best_lifts.find((b) => b.exercise_id === id)?.kg as number | undefined;
-  for (const p of all.filter((x) => !x.user_id && x.day >= addDays(monday, -7) && x.day <= now)) {
+  const told = new Set(state.part_logs.map((l) => l.part_id));
+  for (const p of all.filter((x) => !x.user_id && !told.has(x.id) && x.day >= addDays(monday, -7) && x.day <= now)) {
     for (const [i, user_id] of [MIHAI, ELENA, DAN].entries()) {
       const did = p.team_id && user_id === DAN ? null : how(p, user_id);
       if (!did) continue;

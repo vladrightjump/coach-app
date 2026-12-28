@@ -1,0 +1,105 @@
+// The history of a record, parts of it, and the plates for a bar.
+import { describe, expect, it } from 'vitest';
+import type { Op } from '../src/lib/outbox.ts';
+import { aimFrom, aimOf, aimText, bestFrom, bestValue, groupOf, isNew, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, withTests, type Rec } from '../src/lib/records.ts';
+import { prescription, withPlan, type Item, type SetLog } from '../src/lib/workout.ts';
+
+const ROW = 'time|2000 m||';
+let n = 0;
+const rec = (key: string, value: number, day: string, more: Partial<Rec> = {}): Rec => ({ id: `r${n++}`, workspace_id: 'w', user_id: 'u', exercise_id: 'e', key, value, day, part_id: null, item_id: null, set_no: null, set_best: false, created_at: `${day}T10:00:00Z`, ...more });
+
+describe('the history', () => {
+  it('keeps every kind apart, with the last value, the one before and the best', () => {
+    const lines = linesOf([rec(ROW, 484, '2026-12-01'), rec(ROW, 480, '2026-10-01'), rec('time|500 m||', 100, '2026-12-02'), rec(ROW, 492, '2026-09-01')]);
+    expect(lines.map((l) => [l.key, l.now.value, l.before?.value, l.best, l.all.length])).toEqual([['time|500 m||', 100, undefined, 100, 1], [ROW, 484, 480, 480, 3]]);
+    expect(lines.map((l) => sinceLast(l, 'kg'))).toEqual(['', '0:04 slower']);
+  });
+  it('knows that a better time is lower and better meters are higher', () => {
+    const all = [rec(ROW, 480, '2026-10-01'), rec(ROW, 484, '2026-10-02'), rec('distance|12 min||', 2800, '2026-10-01'), rec('distance|12 min||', 2700, '2026-10-02')];
+    expect([bestValue(all, 'e', ROW), bestValue(all, 'e', 'distance|12 min||'), bestValue(all, 'other', ROW)]).toEqual([480, 2800, null]);
+  });
+  it('counts a 1 rep max from what someone said last', () => {
+    const said = (kg: number, day: string) => rec(ONE_REP, kg, day, { set_best: true });
+    expect(bestFrom([])).toBeNull();
+    expect(bestFrom([rec(ONE_REP, 110, '2026-10-01'), said(100, '2026-11-01')])).toBe(100);
+    expect(bestFrom([rec(ONE_REP, 110, '2026-10-01'), said(100, '2026-11-01'), rec(ONE_REP, 95, '2026-11-02'), rec(ONE_REP, 102.5, '2026-11-03')])).toBe(102.5);
+    expect(bestFrom([said(100, '2026-11-01'), said(200, '2026-11-02')].slice(0, 1))).toBe(100);
+  });
+  it('marks a record of this week only when it beats all before it', () => {
+    const line = (...all: Rec[]) => linesOf(all)[0]!;
+    expect(isNew(line(rec(ROW, 492, '2026-12-01'), rec(ROW, 484, '2026-12-28')), '2026-12-30')).toBe(true);
+    expect(isNew(line(rec(ROW, 480, '2026-12-01'), rec(ROW, 484, '2026-12-28')), '2026-12-30')).toBe(false);
+    expect(isNew(line(rec(ROW, 492, '2026-12-01'), rec(ROW, 484, '2026-12-27')), '2026-12-30')).toBe(false);
+    expect(isNew(line(rec(ROW, 484, '2026-12-28')), '2026-12-30')).toBe(false);
+  });
+  it('is sorted into groups and named', () => {
+    expect([groupOf(ONE_REP, undefined), groupOf('reps||60|', { measure: 'weight_reps' }), groupOf(ROW, { measure: 'distance_time' }), groupOf('reps|||', { measure: 'reps' }), groupOf('hold|||', { measure: 'time' })]).toEqual(['lifts', 'lifts', 'engine', 'gymnastics', 'gymnastics']);
+    expect([['Back Squat', ONE_REP], ['Back Squat', 'weight|3||'], ['RowErg', ROW], ['Pull-Up', 'reps|||'], ['Push-Up', 'reps|2 min||'], ['Bench Press', 'reps||60|']].map(([name, key]) => recordTitle(name!, key!, 'kg'))).toEqual(['Back Squat', 'Back Squat, 3 rep max', 'RowErg, 2000 m', 'Pull-Up', 'Push-Up, 2 min', 'Bench Press, at 60 kg']);
+    expect([recordKey({ test: 'weight', reps: '', kg: null, pct: null }), recordKey({ test: 'time', reps: '2 km', kg: null, pct: null })]).toEqual([ONE_REP, ROW]);
+  });
+  it('has the tests that still wait on this phone', () => {
+    const set = (value: number | null, part_id = 'p'): SetLog => ({ workspace_id: 'w', part_id, user_id: 'u', item_id: 'i', set_no: 1, exercise_id: 'e', day: '2026-12-28', kg: null, reps: null, planned_kg: null, done_at: '2026-12-28T10:00:00Z', test: value ? ROW : null, value });
+    const op = (kind: Op['kind'], row: SetLog): Op => ({ table: 'set_logs', kind, row: { ...row } });
+    const known = [rec(ROW, 492, '2026-12-28', { part_id: 'p', item_id: 'i', set_no: 1 })];
+    const values = (...ops: Op[]) => withTests(known, ops, () => true).map((r) => r.value);
+    expect(values()).toEqual([492]);
+    expect(values(op('save', set(484)))).toEqual([484]);
+    expect(values(op('save', set(484, 'q')), op('save', set(null, 'x')))).toEqual([492, 484]);
+    expect(values(op('remove', set(492)))).toEqual([]);
+    expect(withTests(known, [op('remove', set(492))], () => false)).toHaveLength(1);
+  });
+});
+
+describe('a part of a record', () => {
+  const aim = (key: string, value: number, pct: number, reps: string, name = 'RowErg') => { const a = aimFrom({ key, name }, value, pct, reps, 'kg'); return a && aimText(a, 'kg'); };
+  it('of a time is a part of the speed', () => {
+    expect(aim(ROW, 420, 80, '2000 m')).toBe('8:45, 2:11 per 500 m');
+    expect(aim(ROW, 420, 80, '')).toBe('8:45, 2:11 per 500 m');
+    expect(aim(ROW, 420, 80, '500 m')).toBe('2:11');
+    expect(aim(ROW, 420, 85, '1 km')).toBe('4:07, 2:04 per 500 m');
+    expect(aim(ROW, 420, 80, '5 min')).toBe('2:11 per 500 m');
+    expect(aim('time|5000 m||', 1500, 100, '400 m', 'Run')).toBe('2:00, 5:00 per km');
+  });
+  it('of a distance or of calories gives a time, or how much', () => {
+    expect(aim('distance|12 min||', 2880, 80, '400 m', 'Run')).toBe('2:05, 5:13 per km');
+    expect(aim('distance|12 min||', 2880, 50, '6 min', 'Run')).toBe('720 m');
+    expect(aim('distance|12 min||', 2880, 50, '', 'Run')).toBe('1440 m');
+    expect(aim('calories|10 min||', 200, 80, '20 cal', 'BikeErg')).toBe('1:15');
+  });
+  it('of reps rounds down and never goes below one', () => {
+    expect([aim('reps|||', 25, 60, '', 'Pull-Up'), aim('reps|||', 1, 50, '', 'Pull-Up'), aim('reps|||', 100, 57, '', 'Pull-Up')]).toEqual(['15 reps', '1 rep', '57 reps']);
+  });
+  it('of a weight fits on the bar, and a hold is just shorter', () => {
+    expect([aim(ONE_REP, 101, 80, '5', 'Back Squat'), aim('hold|||', 90, 50, '', 'Plank')]).toEqual(['80 kg', '0:45']);
+  });
+  it('is nothing when the two can\'t be compared', () => {
+    expect([aim(ROW, 420, 80, '20 cal'), aim('calories|10 min||', 200, 80, '500 m')]).toEqual([null, null]);
+  });
+  it('is read from the plan for each person', () => {
+    const item: Item = withPlan({ id: 'i', exercise_id: 'front', name: 'Front Squat', sets: null, reps: '', pct: null, kg: null, rest: null, from: { exercise_id: 'back', name: 'Back Squat', key: ONE_REP } }, [{ reps: '3', by: 'record', load: 60 }, { reps: '3', by: 'rpe', load: 8 }]);
+    const records = [rec(ONE_REP, 100, '2026-12-01', { exercise_id: 'back' })];
+    expect(item.plan!.map((s) => aimOf(item, s, records, 'kg'))).toEqual([{ is: 'weight', kg: 60 }, null]);
+    expect([missingRecord(item, records), missingRecord(item, [])?.name]).toEqual([null, 'Back Squat']);
+    expect(prescription(item)).toBe('3 at 60%, 3 at RPE 8');
+  });
+  it('is listed from 100% to 50%', () => {
+    const table = percentTable(ROW, 492, 'kg');
+    expect(table.map((r) => r.pct)).toEqual([100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50]);
+    expect(table.slice(0, 6).map((r) => r.value)).toEqual([492, 518, 547, 579, 615, 656]);
+    expect(paceText(table[4]!.pace!, 500)).toBe('2:34 per 500 m');
+    expect(percentTable(ONE_REP, 100, 'kg').slice(0, 4)).toEqual([100, 95, 90, 85].map((v) => ({ pct: v, value: v, pace: null })));
+    expect(paceOf('reps|||', 20, 500)).toBeNull();
+  });
+});
+
+describe('plates', () => {
+  it('go on each side, the heaviest first', () => {
+    expect(platesFor(82.5, 'kg', 20)).toEqual([25, 5, 1.25]);
+    expect(platesFor(82.5, 'kg', 15)).toEqual([25, 5, 2.5, 1.25]);
+    expect(platesFor(20, 'kg', 20)).toEqual([]);
+    expect(platesFor(15, 'kg', 20)).toBeNull();
+    expect(platesFor(220, 'kg', 20)).toEqual([25, 25, 25, 25]);
+    expect(platesFor(102.06, 'lb', 45)).toEqual([45, 45]);
+    expect(platesFor(61.23, 'lb', 35)).toEqual([45, 5]);
+  });
+});

@@ -4,8 +4,10 @@ import type { Goal } from './test.ts';
 import { SECTIONS, type Exercise, type SectionKind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
 
-/** What a set is measured by: a part of a best, kilograms, how hard it feels, the reps left at the end, or a part of someone's body weight. */
-export type SetBy = 'pct' | 'kg' | 'rpe' | 'rir' | 'body';
+/** What a set is measured by: a part of a best, kilograms, how hard it feels, the reps left at the end, a part of someone's body weight, or a part of another record. */
+export type SetBy = 'pct' | 'kg' | 'rpe' | 'rir' | 'body' | 'record';
+/** A record an exercise counts from, such as a 2000 m row. The key is the one of a test. */
+export type From = { exercise_id: string; name: string; key: string };
 export type PlanSet = { reps: string; by: SetBy | null; load: number | null; /** Warm-up sets don't count as off the plan. */ warm?: boolean };
 
 export type Item = {
@@ -23,8 +25,11 @@ export type Item = {
   test?: Goal;
   /** Each set on its own, when they aren't all the same. `sets` and `reps` then only sum it up, and `pct` and `kg` are null. */
   plan?: PlanSet[];
+  /** What its sets by 'record' are a part of. Older copies of the app show those sets without a load. */
+  from?: From;
 };
-export type Score = 'done' | 'time' | 'rounds';
+/** What people log for a whole section. `lib/scores.ts` says what each one is. */
+export type Score = 'done' | 'time' | 'rounds' | 'weight' | 'reps' | 'calories' | 'meters' | 'centimeters' | 'watts' | 'cadence' | 'heart_rate' | 'feel' | 'words';
 export type Part = {
   id: string;
   workspace_id: string;
@@ -40,6 +45,12 @@ export type Part = {
   /** How hard it should feel, from 1 to 10. */
   effort?: number | null;
   score: Score;
+  /** Null for the usual one: less for a time, more for the rest. */
+  better?: 'more' | 'less' | null;
+  /** What else people are asked for, four at most. Never ranked. */
+  also?: Score[];
+  /** The benchmark it was made from: the id of an own one, or the name of a ready-made one. */
+  benchmark?: string | null;
   /** How it runs. Null for sets. */
   format: Format | null;
   items: Item[];
@@ -68,7 +79,9 @@ export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !o
 export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 
 export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string; /** What was tested, and the result. */ test?: string | null; value?: number | null };
-export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string };
+export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string } & Partial<Counted>;
+/** Results other than a time or rounds, and what was asked beside the main one. */
+export type Counted = { score: Score | null; value: number | null; words: string | null; /** Stopped by the time limit. */ capped: boolean; more: Partial<Record<Score, number | string | { rounds: number; reps: number }>> };
 /** What someone logs for a whole part. */
 export type Result = Pick<PartLog, 'seconds' | 'rounds' | 'reps'>;
 export type Feedback = { workspace_id: string; user_id: string; day: string; feel: number; energy: number; pain: string; note: string; sent_at: string };
@@ -124,7 +137,7 @@ export function loadText(set: PlanSet, best?: number, unit: Unit = 'kg', body?: 
   const kg = setTarget(set, best, unit, body);
   if (kg !== null) return weight(kg, unit);
   if (set.load === null || !set.by) return '';
-  return { pct: `${set.load}%`, kg: '', rpe: `RPE ${set.load}`, rir: `RIR ${set.load}`, body: `${set.load}% of body weight` }[set.by];
+  return { pct: `${set.load}%`, kg: '', rpe: `RPE ${set.load}`, rir: `RIR ${set.load}`, body: `${set.load}% of body weight`, record: `${set.load}%` }[set.by];
 }
 /** What the short names mean, for people who don't know them. */
 export function effortHint({ by, load }: PlanSet): string {
@@ -258,7 +271,7 @@ export function typedSets(item: Item, text: string): Item | null {
   return withSame(item, { sets: line.sets ?? item.sets, reps: line.reps ?? line.query, ...(by ? { by, load: line[by] } : { by: now?.by ?? null, load: now?.load ?? null }) });
 }
 /** The most each way to say a load can go to. Nothing left in the tank is a real answer, the rest starts above zero. */
-export const MOST_LOAD: Record<SetBy, number> = { pct: 150, kg: 1000, rpe: 10, rir: 10, body: 300 };
+export const MOST_LOAD: Record<SetBy, number> = { pct: 150, kg: 1000, rpe: 10, rir: 10, body: 300, record: 150 };
 const fitsLoad = (by: SetBy | null, load: number) => by !== null && load <= MOST_LOAD[by] && (by === 'rir' ? load >= 0 : by === 'kg' ? load > 0 : load >= 1);
 
 export const newId = () => crypto.randomUUID();
