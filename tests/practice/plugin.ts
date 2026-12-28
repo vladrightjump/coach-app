@@ -24,14 +24,17 @@ const start = () => `
   localStorage.setItem('sb-' + location.hostname.split('.')[0] + '-auth-token', ${JSON.stringify(JSON.stringify(session))});
 `;
 const token = `e30.${Buffer.from(JSON.stringify({ sub: 'user-1', exp: 4102444800 })).toString('base64url')}.sig`;
-const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'coach@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
+const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: process.env.PRACTICE_AS === 'client' ? 'mihai@example.com' : 'coach@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
+
+/** `npm run practice:client` opens the app as Mihai, a client, in place of the coach. */
+const AS_CLIENT = process.env.PRACTICE_AS === 'client';
 
 type Handler = (route: Route) => Promise<unknown>;
 /** The stand-in server of the browser tests, without a browser. */
 async function standIn(): Promise<{ state: State; answer: Handler }> {
   let answer: Handler | undefined;
   const page = { on: () => page, route: async (where: string, handler: Handler) => { if (where.includes('supabase')) answer = handler; } };
-  const state = await serve(page as unknown as Page, 'coach');
+  const state = await serve(page as unknown as Page, AS_CLIENT ? 'client' : 'coach');
   return { state, answer: answer! };
 }
 
@@ -317,6 +320,12 @@ const read = async (req: IncomingMessage) => {
   return Buffer.concat(all);
 };
 
+/** The one who is signed in is always user-1, so the coach and Mihai change places everywhere. */
+function swap(state: State) {
+  const lists = Object.fromEntries(Object.entries(state).filter(([, v]) => Array.isArray(v)));
+  Object.assign(state, JSON.parse(JSON.stringify(lists).replace(/user-[12]\b/g, (id) => (id === 'user-1' ? 'user-2' : 'user-1'))));
+}
+
 /** The app with made-up data, for trying changes. A restart brings the first data back. */
 export function practice(): Plugin {
   return {
@@ -329,6 +338,7 @@ export function practice(): Plugin {
       state.exercises = starters();
       state.videos = [];
       fill(state);
+      if (AS_CLIENT) swap(state);
       server.middlewares.use(HERE, async (req: IncomingMessage, res: ServerResponse) => {
         const body = await read(req);
         const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body.toString() || null, postDataBuffer: () => body, postDataJSON: () => JSON.parse(body.toString()) as unknown };

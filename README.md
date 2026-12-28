@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-`npm run practice` starts it with made-up data and without sign-in, for trying changes. It never talks to the real app. Phones on the same Wi-Fi can open the Network address it prints, and a restart brings the first data back.
+`npm run practice` starts it with made-up data and without sign-in, for trying changes. It never talks to the real app. Phones on the same Wi-Fi can open the Network address it prints, and a restart brings the first data back. `npm run practice:client` opens it as one of the clients, on another port, with its own copy of the data.
 
 `.env` holds the address and the publishable key of the Supabase project. Both are public by design: row level security in the database decides who can see what. Never put a secret key in this repository.
 

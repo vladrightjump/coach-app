@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "practice": "vite --mode practice --host --port 5180 --strictPort",
+    "practice:client": "PRACTICE_AS=client vite --mode practice --host --port 5181 --strictPort --bypass-lock",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

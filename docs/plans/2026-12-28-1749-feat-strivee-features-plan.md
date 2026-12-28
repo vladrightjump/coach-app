@@ -634,7 +634,7 @@ Not opened this time: storefront, coupons, payouts, subscription and invoices, b
 
 ### State of stage 1
 
-U1 to U4 are written on this branch but not finished: two of six new browser tests fail, and the screens weren't looked at. The migration `20261228190000_faster_plans.sql` isn't applied anywhere. The second walk added template types and tags, pasting, whole weeks in the month, and R35, none of which is written yet. Work is paused until Vlad agrees with this plan.
+All five stages are built and reviewed on this branch (28 December 2026). All 522 unit and database tests and all 443 browser tests passed at 9ee3bab. Nothing is live: the migrations from `20261228130000_cooldown.sql` to `20261228230000_team_and_media.sql` aren't applied to the live database, and `main` doesn't have this work. Both wait until Vlad has tried it locally and said yes. Not tried yet: real phones, uploads and access rules on the real Supabase project, and printing in Safari.
 
 ---
 
