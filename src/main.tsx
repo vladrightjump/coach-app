@@ -4,7 +4,7 @@ import './app.css';
 import './ui/parts.css';
 import './pages/templates.css';
 import type { Session } from '@supabase/supabase-js';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet, retainSearchParams, RouterProvider } from '@tanstack/react-router';
 import { StrictMode, useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -124,14 +124,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const queries = new QueryClient();
+const queries = new QueryClient({
+  // Someone who was removed from the group is told so at the first thing they can't do.
+  mutationCache: new MutationCache({ onError: (e) => { if ((e as { code?: unknown }).code === '42501') void queries.invalidateQueries({ queryKey: ['me'] }); } }),
+});
 registerWorker();
 
 function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   useEffect(() => {
-    // Fires once with the saved session, then on every change.
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    let last: string | undefined;
+    // Fires once with the saved session, then on every change, also of another tab.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      // Before anyone else can see it, so what one person read never shows to the next.
+      if (last && next?.user.id !== last) queries.clear();
+      last = next?.user.id;
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   const user = session?.user.id;

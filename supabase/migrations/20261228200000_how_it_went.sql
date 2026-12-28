@@ -284,6 +284,7 @@ alter policy "a client and their coaches write messages" on public.messages
   with check (sender_id = (select auth.uid()) and ((client_id = (select auth.uid()) and private.is_member(workspace_id)) or private.is_coach(workspace_id))
     and (part_id is null or private.has_part(part_id, client_id)));
 
+-- Coaches hear about what the client writes, not about each other's answers.
 create or replace function public.message_notice(message uuid, sender uuid)
 returns table (user_id uuid, title text, path text)
 language sql security definer set search_path = '' as $$
@@ -293,10 +294,10 @@ language sql security definer set search_path = '' as $$
   )
   select p.user_id,
     w.name || case when s.name is null then ' wrote to you' when p.user_id = m.client_id then ' commented on your ' || s.name else ' commented on ' || s.name end,
-    case when p.role = 'coach' then '/inbox?who=' || m.client_id else '/messages' end
+    case when p.role = 'coach' then '/inbox?who=' || m.client_id else '/messages?open=coach' end
   from m
   join public.members w on w.workspace_id = m.workspace_id and w.user_id = m.sender_id
-  join public.members p on p.workspace_id = m.workspace_id and p.user_id <> m.sender_id and (p.user_id = m.client_id or p.role = 'coach')
+  join public.members p on p.workspace_id = m.workspace_id and p.user_id <> m.sender_id and (p.user_id = m.client_id or (p.role = 'coach' and m.sender_id = m.client_id))
   join public.settings n on n.workspace_id = p.workspace_id and n.user_id = p.user_id and n.message_notes
   left join public.workout_parts s on s.id = m.part_id;
 $$;

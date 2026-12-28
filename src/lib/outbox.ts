@@ -95,6 +95,9 @@ export class Outbox {
     this.set([...this.ops.filter((o) => !same(o, op)), op]);
     void this.flush();
   }
+  clear() {
+    this.set([]);
+  }
   async flush(): Promise<void> {
     this.reload();
     if (this.running || !this.ops.length) return;
@@ -180,7 +183,10 @@ export function keepSending(box: Outbox, client: QueryClient, onRefused: () => v
     const lists = { predicate: ({ queryKey }: { queryKey: readonly unknown[] }) => answered.some((op) => touches(op, queryKey)) };
     // A first read that is still on its way may have missed what was just sent, and isn't read again by itself.
     void client.cancelQueries(lists).then(() => client.invalidateQueries(lists));
-    if (refused) onRefused();
+    if (!refused) return;
+    onRefused();
+    // They may not be in the group any more.
+    void client.invalidateQueries({ queryKey: ['me'] });
   };
   // Shown from here on, so a message or a body weight doesn't blink away until it is read again.
   box.onSent = ({ table, kind, row }) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { explain } from '../lib/errors.ts';
-import { ACCEPT, lengthText, sentText, type Media } from '../lib/media.ts';
+import { ACCEPT, isLost, lengthText, sentText, type Media } from '../lib/media.ts';
 import { uploadsOf, useAddresses, useMediaActions, useMessageMedia, useUploads } from '../lib/mediaHooks.ts';
 import { look, usePreview, type Picked } from '../lib/preview.ts';
 import type { Upload } from '../lib/uploads.ts';
@@ -74,7 +74,7 @@ export function Attached({ sent, uploads, addresses }: Attachments) {
     <>
       {sent.map((m) => (
         <div key={m.id} className="bubble-row">
-          {m.arrived ? <Thumb item={m} address={addresses?.get(m.id)} onOpen={() => setOpen(there.indexOf(m))} /> : <p className="on-its-way muted detail">{nameOf(m.kind, m.seconds)} is on its way</p>}
+          {m.arrived ? <Thumb item={m} address={addresses?.get(m.id)} onOpen={() => setOpen(there.indexOf(m))} /> : <p className="on-its-way muted detail">{nameOf(m.kind, m.seconds)}{isLost(m, me.userId) ? ". It didn't arrive. Send it again." : ' is on its way'}</p>}
           {(me.role === 'coach' || m.made_by === me.userId) && <button type="button" className="ic drop" aria-label={`Delete the ${m.kind}`} onClick={() => setAsked(m)}><Icon name="trash" size={18} /></button>}
         </div>
       ))}
@@ -100,6 +100,7 @@ function Sending({ upload: u }: { upload: Upload }) {
         <p className={`detail ${refused ? 'alert' : 'muted'}`} role={refused ? 'alert' : undefined}>
           {refused ? "It wasn't accepted. Try again, or remove it and pick another one." : waits ? `Waiting for a signal${u.sent ? `, ${sentText(u)} sent` : ''}` : `Sending, ${sentText(u)}`}
         </p>
+        {u.kept === false && <p className="detail">Keep the app open until this is sent.</p>}
         {!refused && <span className="so-far" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((u.sent / u.size) * 100)}><i style={{ transform: `scaleX(${u.sent / u.size})` }} /></span>}
         {(refused || waits) && <button type="button" className="see small" onClick={() => retry(u.id)}>Try again</button>}
       </div>

@@ -6,7 +6,7 @@ import { readBeside, unread, type Message } from '../src/lib/social.ts';
 import { STORAGE } from './storage.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
-const [COACH, DAN, EVA, OUT, OTHER_COACH] = [id(1), id(2), id(3), id(4), id(5)];
+const [COACH, DAN, EVA, OUT, OTHER_COACH, LEO] = [id(1), id(2), id(3), id(4), id(5), id(9)];
 const db = new PGlite();
 type Row = Record<string, unknown>;
 let ws = '';
@@ -225,6 +225,14 @@ it('tells about a message once, only to people who asked', async () => {
   await set(COACH, 'message_notes', 'true');
   expect(await notice(first!.id, DAN)).toEqual([{ user_id: COACH, title: 'Dan wrote to you', path: `/inbox?who=${DAN}` }]);
   expect(await notice(first!.id, DAN)).toEqual([]);
+  // What a coach writes is for the client, not for the other coaches.
+  await db.query(`insert into auth.users (id) values ($1)`, [LEO]);
+  await db.query(`insert into members (workspace_id, user_id, role, name) values ($1, $2, 'coach', 'Leo')`, [ws, LEO]);
+  await set(DAN, 'message_notes', 'true');
+  const [answer] = await as(LEO, `insert into messages (workspace_id, client_id, sender_id, body) values ($1, $2, $3, 'x') returning id`, [ws, DAN, LEO]);
+  expect(await notice(answer!.id, LEO)).toEqual([{ user_id: DAN, title: 'Leo wrote to you', path: '/messages?open=coach' }]);
+  await db.query('delete from members where user_id = $1', [LEO]);
+  await set(DAN, 'message_notes', 'false');
 
   await set(DAN, 'remind, hidden, time_zone', `true, false, 'Europe/Chisinau'`);
   const mine = await plan({ user_id: DAN, day: '2027-01-05', name: 'Run', position: 1 });
@@ -321,7 +329,7 @@ it('tells once about a comment, with the section and not the words', async () =>
   const [mine, hers] = [await say(DAN), await say(COACH)];
   expect(await notice(mine, DAN)).toEqual([{ user_id: COACH, title: 'Dan commented on Back squat', path: `/inbox?who=${DAN}` }]);
   expect(await notice(mine, DAN)).toEqual([]);
-  expect(await notice(hers, COACH)).toEqual([{ user_id: DAN, title: 'Ana commented on your Back squat', path: '/messages' }]);
+  expect(await notice(hers, COACH)).toEqual([{ user_id: DAN, title: 'Ana commented on your Back squat', path: '/messages?open=coach' }]);
 });
 
 it('keeps the days of an older app and the new times of day in step', async () => {

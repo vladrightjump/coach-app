@@ -1,14 +1,16 @@
 /* Talks: with one person, and with a team. */
-.talk .writer { margin: 6px 0 3px }
+.talk .writer { margin: 6px 0 3px; overflow-wrap: anywhere }
 .talk .unsent { margin-top: 3px; animation: rise 0.2s var(--ease) }
 .bubble-row { display: flex; align-items: center; gap: 4px; width: 100% } .own .bubble-row { flex-direction: row-reverse } .bubble-row .bubble { min-width: 0 }
 .drop { color: var(--text-muted) }
 /* With a mouse it shows on the message it belongs to. */
 @media (hover: hover) and (pointer: fine) { .bubble-row .drop { opacity: 0; transition: opacity 0.15s, background 0.2s } .bubble-row:hover .drop, .bubble-row .drop:focus-visible { opacity: 1 } }
+/* A long name in the empty box doesn't make it wider. */
+.write { grid-template-columns: minmax(0, 1fr) }
 .chat-off { padding: var(--space-3) 0 var(--space-4) }
 .quoted { max-height: 160px; margin: 0; padding: 11px 16px; overflow: auto; border-radius: var(--radius-control); background: var(--surface); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere }
 .talk-name { min-width: 0 } .talk-name > * { overflow-wrap: anywhere } .readers { min-height: 21px }
-.page-talk .title { flex-wrap: nowrap }
+.page-talk .title { flex-wrap: nowrap; max-width: 100% }
 .inbox .row b small { font-size: 13px; font-weight: 400 } .talks .row > time { flex: none; font-variant-numeric: tabular-nums }
 @media (prefers-reduced-motion: reduce) { .talk .unsent { animation: none } }
 .chat-switch .toggle > span { font-weight: 600 }

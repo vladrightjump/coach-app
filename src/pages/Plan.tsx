@@ -18,7 +18,7 @@ import { aimOf, lengthOf, phaseOn } from '../lib/phases.ts';
 import { inWords } from '../lib/shared.ts';
 import { loosen } from '../lib/spread.ts';
 import { useRules } from '../lib/publish.ts';
-import { ruleWords } from '../lib/when.ts';
+import { isHidden, ruleWords } from '../lib/when.ts';
 import { bestOf, placeFor, useOwnDays, usePartActions, useParts, useRows, useWent, type DaySave } from '../lib/training.ts';
 import { useBody } from '../lib/social.ts';
 import { inPlanOf, isFor, many, ownDay, titleOf, type Part } from '../lib/workout.ts';
@@ -201,7 +201,7 @@ export function Plan() {
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
         actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onProgram: !month && own7.length > 0 && (() => setOpen('program')), onCopyLast,
           onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)),
-          onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person', onPrint: canPrint && print }}
+          onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person', onPrint: canPrint && print, hides: parts.some((p) => isHidden(p)) }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
         load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: Boolean(search.beside), onFlip: () => go({ beside: search.beside ? undefined : 'results' }) }} />

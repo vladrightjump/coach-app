@@ -1,4 +1,4 @@
-import { usePeople } from '../lib/data.ts';
+import { coachName, usePeople } from '../lib/data.ts';
 import { dayMonth, iso, today, weekday } from '../lib/days.ts';
 import { readBeside, useMarkRead, useMessagesOf, useReads, useUnsent, type Message } from '../lib/social.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
@@ -15,7 +15,7 @@ type Props = { me: string; ws: string; /** Whose result it is. */ clientId: stri
 function useNames(ws: string) {
   const me = useMember();
   const people = usePeople(ws);
-  return (id: string) => people.data?.members.find((p) => p.user_id === id)?.name ?? (me.role === 'client' ? me.coach : 'them');
+  return (id: string) => people.data?.members.find((p) => p.user_id === id)?.name ?? (me.role === 'client' || people.data ? coachName(me, id) : 'them');
 }
 
 /** What was said about one person's result, with a box to write in. The same words are in their talk. */

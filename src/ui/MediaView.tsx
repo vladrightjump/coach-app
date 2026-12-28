@@ -66,12 +66,24 @@ export function Large({ item, address }: { item: Media; address: string | undefi
   );
 }
 function Player({ src, name, onBroken }: { src: string; name: string; onBroken: () => void }) {
-  // The address changes within the hour, and a new one would start the video again.
-  const [first] = useState(src);
+  // The address changes within the hour, and a new one would start the video again. So it is only used once the old one stops working.
+  const [used, setUsed] = useState(src);
+  const back = useRef<{ at: number; plays: boolean } | null>(null);
   return (
     // oxlint-disable-next-line jsx-a11y/media-has-caption -- filmed on a phone, there are no words to show
-    <video src={first} controls playsInline preload="metadata" aria-label={name} onError={onBroken}
-      // Some browsers play only the sound of a video from an iPhone.
-      onLoadedMetadata={(e) => { if (!e.currentTarget.videoWidth) onBroken(); }} />
+    <video src={used} controls playsInline preload="metadata" aria-label={name}
+      onError={({ currentTarget: v }) => {
+        if (used === src) return onBroken();
+        back.current = { at: v.currentTime, plays: !v.paused };
+        setUsed(src);
+      }}
+      onLoadedMetadata={({ currentTarget: v }) => {
+        // Some browsers play only the sound of a video from an iPhone.
+        if (!v.videoWidth) return onBroken();
+        if (!back.current) return;
+        v.currentTime = back.current.at;
+        if (back.current.plays) void v.play().catch(() => undefined);
+        back.current = null;
+      }} />
   );
 }

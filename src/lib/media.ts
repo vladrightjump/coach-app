@@ -98,6 +98,9 @@ export async function prepare(file: File): Promise<Prepared> {
   return { kind: 'picture', file: picture, type: 'image/jpeg', size: picture.size, seconds: null };
 }
 
+/** True for the person who sent it, when its file should have been there long ago. Ask only when this device isn't sending it. */
+export const isLost = (m: Pick<Media, 'arrived' | 'made_by' | 'created_at'>, me: string, now = Date.now()) => !m.arrived && m.made_by === me && now - Date.parse(m.created_at) > 60 * 60_000;
+
 const MB = 1_000_000;
 /** "0:24". */
 export const lengthText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

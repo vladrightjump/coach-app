@@ -378,7 +378,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const at = state.people.findIndex((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', '') && p.user_id !== 'user-1');
         return give(at < 0 ? [] : state.people.splice(at, 1));
       }
-      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: now }] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: '2026-01-01T00:00:00Z' }, ...state.people.filter((p) => p.user_id !== 'user-1' && p.role === 'coach')] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePeople } from '../lib/data.ts';
 import { iso } from '../lib/days.ts';
 import { useUnsent } from '../lib/social.ts';
+import type { Me } from '../lib/types.ts';
 import { canDelete, newestUnread, useDeleteTeamMessage, useMarkTeamRead, useSendToTeam, useMessagesIn, useTeamReads, useTeamSizes, type TeamMessage, type TeamTalk as Talk } from '../lib/teamChat.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
@@ -11,11 +12,14 @@ import { clockTime, dayName, End, Older, Unsent, WriteBox } from './Talk.tsx';
 
 export const peopleText = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
+/** The coaches are in every chat, and the number is without them. */
+export const readersText = (me: Pick<Me, 'coach' | 'coaches'>, people: number) => `${me.coaches.length > 1 ? `${me.coaches.length} coaches` : me.coach} and ${peopleText(people)}`;
+
 /** Who reads along. Clients can't see who they are, only how many. */
 export function ChatReaders({ team }: { team: Talk['team'] }) {
   const me = useMember();
   const size = useTeamSizes(me.workspaceId, team.chat).data?.get(team.id);
-  return <p className="muted detail readers">{!team.chat ? 'Off' : size === undefined ? '' : me.role === 'coach' ? `${peopleText(size)} and the coaches` : `${me.coach} and ${peopleText(size)}`}</p>;
+  return <p className="muted detail readers">{!team.chat ? 'Off' : size === undefined ? '' : `${readersText(me, size)} can read this`}</p>;
 }
 
 /** The chat of a team: everyone in it and the coaches. */

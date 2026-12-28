@@ -40,7 +40,7 @@ test('a client gets a list of two with a team chat, reads it and writes in it', 
   const talks = page.getByRole('main').getByRole('listitem');
   await expect(talks).toHaveCount(2);
   await expect(talks.nth(0)).toContainText('AnaGreat depth on the last one');
-  await expect(talks.nth(1)).toContainText('Morning, 4 people');
+  await expect(talks.nth(1)).toContainText('Morning, Ana and 3 people');
   await expect(talks.nth(1)).toContainText('Elena: Can I come at 8?');
   await expect(talks.nth(1).getByRole('img', { name: 'New' })).toBeVisible();
   await noSideScroll(page);
@@ -48,7 +48,7 @@ test('a client gets a list of two with a team chat, reads it and writes in it', 
 
   await talks.nth(1).getByRole('link').click();
   await expect(page).toHaveURL('/messages?team=morning');
-  await expect(page.getByText('Ana and 3 people')).toBeVisible();
+  await expect(page.getByText('Ana and 3 people can read this')).toBeVisible();
   await expect(chat(page).getByText('Yesterday')).toBeVisible();
   await expect(chat(page).getByText('Today')).toBeVisible();
   await expect(chat(page).getByRole('listitem').nth(1)).toContainText('ElenaCan I come at 8?');

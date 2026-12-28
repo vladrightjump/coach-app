@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { aboutMedia, findMedia, fitIn, kindOf, lengthText, MOST_BYTES, nameFrom, secondsOf, sentText, sizeText, whyNot, type Media } from '../src/lib/media.ts';
-import { carry, Uploads, type Upload } from '../src/lib/uploads.ts';
+import { supabase } from '../src/lib/supabase.ts';
+import { server as real, Uploads, type Upload } from '../src/lib/uploads.ts';
 import { STORAGE } from './storage.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`;
@@ -159,6 +160,14 @@ describe('uploads', () => {
     expect(await waiting()).toContain('new');
     expect(await waiting()).not.toContain('old');
   });
+  it('take turns when more were deleted than one hour removes', async () => {
+    await db.exec(`insert into private.gone_files (path, gone_at) select 'many/' || n, now() - interval '1 hour' from generate_series(1, 1000) n; insert into private.gone_files (path) values ('last')`);
+    const first = await waiting();
+    expect([first.length, first.includes('last')]).toEqual([1000, false]);
+    await run('service_role', '', 'select files_removed($1)', [first]);
+    expect(await waiting()).toContain('last');
+    await db.exec(`delete from private.gone_files where path like 'many/%' or path = 'last'`);
+  });
 });
 
 describe('a video with a result', () => {
@@ -271,10 +280,11 @@ describe('a file before it is sent', () => {
 
 describe('sending a file', () => {
   const settle = () => new Promise((r) => setTimeout(r, 0));
-  const shelf = () => { const kept = new Map<string, Upload>(); return { kept, all: async () => [...kept.values()], put: async (u: Upload) => void kept.set(u.id, { ...u }), drop: async (gone: string) => void kept.delete(gone) }; };
+  const shelf = () => { const kept = new Map<string, Upload>(); return { kept, all: async () => [...kept.values()], put: async (u: Upload) => void kept.set(u.id, { ...u }), note: async (u: Upload) => { if (kept.has(u.id)) kept.set(u.id, { ...u }); }, has: async (one: string) => kept.has(one), leave: async (u: Upload) => void kept.delete(u.id), drop: async (gone: string) => void kept.delete(gone) }; };
   const upload = (more: Partial<Upload> = {}): Upload => ({ id: 'm1', user: 'u', workspace_id: 'w', message_id: null, kind: 'video', name: 'Lunge', type: 'video/mp4', seconds: 3, size: 15 * 1024 * 1024, file: new Blob([new Uint8Array(15 * 1024 * 1024)]), state: 'waiting', sent: 0, ...more });
   /** Supabase's storage, which keeps what it got. */
   function server() {
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({ data: { session: { access_token: 'a', user: { id: 'u' } } }, error: null } as never);
     const s = { rows: [] as Row[], got: 0, there: false, down: false, cut: false, starts: 0, asks: [] as string[], refuse: 0 };
     vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} }).stubGlobal('fetch', async (input: string | URL, init: RequestInit) => {
       const [url, method, headers] = [new URL(String(input)), init.method ?? 'GET', new Headers(init.headers)];
@@ -303,18 +313,18 @@ describe('sending a file', () => {
     });
     return s;
   }
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('goes in pieces, and continues where it stopped, also after the app was closed', async () => {
     const [s, files] = [server(), shelf()];
     s.cut = true;
-    const first = new Uploads('u', files, carry);
+    const first = new Uploads('u', files, real);
     first.add(upload());
     await vi.waitFor(() => expect([s.down, first.all()[0]!.state]).toEqual([true, 'waiting']));
     expect(files.kept.get('m1')).toMatchObject({ state: 'waiting', url: expect.stringContaining('/one') });
     s.down = false;
     s.asks.length = 0;
-    const second = new Uploads('u', files, carry);
+    const second = new Uploads('u', files, real);
     await second.flush();
     expect(s.asks).toEqual(['HEAD one', 'PATCH one', 'PATCH one', 'POST finish_media']);
     expect([s.starts, s.there, second.all(), files.kept.size]).toEqual([1, true, [], 0]);
@@ -323,14 +333,14 @@ describe('sending a file', () => {
   it('is done when it was already there and only the answer got lost', async () => {
     const s = server();
     s.there = true;
-    const box = new Uploads('u', shelf(), carry);
+    const box = new Uploads('u', shelf(), real);
     box.add(upload());
     await vi.waitFor(() => expect(box.all()).toEqual([]));
   });
   it('waits for its message, and says when the server refuses it', async () => {
     const [s, files] = [server(), shelf()];
     let blocked = true;
-    const box = new Uploads('u', files, carry, () => blocked);
+    const box = new Uploads('u', files, real, () => blocked);
     box.add(upload({ message_id: 'c1' }));
     await settle();
     expect(s.asks).toEqual([]);
@@ -345,7 +355,8 @@ describe('sending a file', () => {
   });
   it('still goes when the phone has no room to keep it', async () => {
     const s = server();
-    const box = new Uploads('u', { all: async () => { throw new Error('full'); }, put: async () => { throw new Error('full'); }, drop: async () => { throw new Error('full'); } }, carry);
+    const full = async () => { throw new Error('full'); };
+    const box = new Uploads('u', { all: full, put: full, note: full, has: full, leave: full, drop: full }, real);
     box.add(upload());
     await vi.waitFor(() => expect([s.there, box.all()]).toEqual([true, []]));
   });

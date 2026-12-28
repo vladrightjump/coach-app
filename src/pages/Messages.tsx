@@ -1,9 +1,10 @@
 import { Link, useSearch } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
-import { usePeople } from '../lib/data.ts';
+import { coachName, usePeople } from '../lib/data.ts';
 import { iso, today } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
-import { unread, useMessages, useReads } from '../lib/social.ts';
+import { unread, useMessages, useReads, type Message } from '../lib/social.ts';
+import type { Me } from '../lib/types.ts';
 import { useTeamSizes, useTeamTalks, type TeamTalk as Chat } from '../lib/teamChat.ts';
 import { inWords } from '../lib/needs.ts';
 import { Face } from '../ui/Face.tsx';
@@ -11,10 +12,12 @@ import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
 import { clockTime, dayName, Talk } from './Talk.tsx';
-import { ChatReaders, peopleText, TeamTalk } from './TeamTalk.tsx';
+import { ChatReaders, readersText, TeamTalk } from './TeamTalk.tsx';
 
 /** What stands in a list for a chat: who wrote last, and what. */
 const lastIn = ({ team, last }: Chat, me: string) => (last ? `${last.sender_id === me ? 'You' : last.sender_name}: ${last.body}` : team.chat ? 'Nothing written yet' : 'Off');
+/** The last words of a talk, with who wrote them when it isn't who the row is about. */
+const wordsOf = ({ sender_id, body }: Message, me: Me, about: string | undefined) => `${sender_id === me.userId ? 'You: ' : sender_id === about ? '' : `${coachName(me, sender_id)}: `}${body}`;
 const New = () => <span className="news" role="img" aria-label="New" />;
 
 /** One talk over the whole page of a phone. */
@@ -69,7 +72,7 @@ function Talks({ chats }: { chats: Chat[] }) {
       <li>
         <Link to="/messages" search={{ open: 'coach' }} className="row">
           <Face name={me.coach} />
-          <span><b>{me.coach}</b><span className="muted detail cut">{last ? `${last.sender_id === me.userId ? 'You: ' : ''}${last.body}` : messages.data && 'Nothing written yet'}</span></span>
+          <span><b>{me.coach}</b><span className="muted detail cut">{last ? wordsOf(last, me, me.coaches[0]?.id) : messages.data && 'Nothing written yet'}</span></span>
           {when(last?.created_at)}
           {unread(messages.data, reads, me).size > 0 && <New />}
         </Link>
@@ -78,8 +81,7 @@ function Talks({ chats }: { chats: Chat[] }) {
         <li key={c.team.id}>
           <Link to="/messages" search={{ team: c.team.id }} className="row">
             <Face name={c.team.name} />
-            {/* The coach is one of them. */}
-            <span><b>{c.team.name}{sizes?.has(c.team.id) && `, ${peopleText(sizes.get(c.team.id)! + 1)}`}</b><span className="muted detail cut">{lastIn(c, me.userId)}</span></span>
+            <span><b>{c.team.name}{sizes?.has(c.team.id) && `, ${readersText(me, sizes.get(c.team.id)!)}`}</b><span className="muted detail cut">{lastIn(c, me.userId)}</span></span>
             {when(c.last?.created_at)}
             {c.isNew && <New />}
           </Link>
@@ -104,7 +106,7 @@ export function Inbox() {
   const news = unread(messages.data, reads, me);
   const withPeople = people.data.clients.map((p) => {
     const last = messages.data!.filter((m) => m.client_id === p.user_id).at(-1);
-    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? `${last.sender_id === me.userId ? 'You: ' : ''}${last.body}` : messages.full ? 'Nothing lately' : 'Nothing written yet' };
+    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? wordsOf(last, me, p.user_id) : messages.full ? 'Nothing lately' : 'Nothing written yet' };
   });
   // Nobody waits for an answer in a chat. It has its place by when something was written.
   const withTeams = chats.talks.map((c) => ({ id: c.team.id, name: c.team.name, team: c.team, at: c.last?.created_at ?? '', waits: false, isNew: c.isNew, says: lastIn(c, me.userId) }));

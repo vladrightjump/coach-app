@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, use, useEffect, type ReactNode } from 'react';
 import { useMe } from '../lib/data.ts';
-import { useLeave } from '../lib/leave.ts';
 import { allowNotices, noticesAllowed } from '../lib/push.ts';
 import { keepSending, outboxFor } from '../lib/outbox.ts';
 import { useSession } from '../lib/session.ts';
@@ -16,6 +15,7 @@ import { useToast } from '../ui/Toast.tsx';
 import { inLibrary } from './Library.tsx';
 import { Questions } from './Questions.tsx';
 import { SignIn } from './SignIn.tsx';
+import { SignOut } from './SignOut.tsx';
 
 const MeContext = createContext<Me | null>(null);
 export function useMember(): Me {
@@ -28,7 +28,6 @@ export function Shell() {
   const session = useSession();
   const me = useMe(session?.user.id);
   const client = useQueryClient();
-  const leave = useLeave();
   const toast = useToast();
   const path = useRouterState({ select: (s) => s.location.pathname });
 
@@ -63,7 +62,7 @@ export function Shell() {
       <main className="gate">
         <h1>You're not in a group yet</h1>
         <p className="muted">Open the invite link your coach sent you while you're signed in as {session.user.email}.</p>
-        <button type="button" className="btn quiet" onClick={() => void leave()}>Sign out</button>
+        <SignOut className="btn quiet" />
       </main>
     );
   }

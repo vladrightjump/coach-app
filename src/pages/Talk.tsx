@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { coachName } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { useSendWithMedia } from '../lib/mediaHooks.ts';
 import { dayMonth, iso, today, addDays, weekday } from '../lib/days.ts';
@@ -27,6 +28,9 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   const seen = reads?.find((r) => r.client_id === clientId)?.read_at;
   const { ready, attached } = useAttached(mine.map((m) => m.id), true);
   const parts = usePartsOf(mine.map((m) => m.part_id));
+  /** Who the reader expects on the other side. Coaches share the talks, so once another one wrote, every name is said. */
+  const expected = me.role === 'coach' ? clientId : me.coaches[0]?.id;
+  const several = mine.some((m) => m.sender_id !== me.userId && m.sender_id !== expected);
 
   useMarkRead(me, clientId, theirs && reads && (!seen || Date.parse(theirs.created_at) > Date.parse(seen)) ? theirs.created_at : null);
 
@@ -44,6 +48,7 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
           return (
             <li key={m.id} className={m.sender_id === me.userId ? 'own' : ''}>
               {first && <p className="muted detail when">{dayName(day)}</p>}
+              {several && m.sender_id !== me.userId && (first || mine[i - 1]!.sender_id !== m.sender_id) && <p className="muted detail writer">{m.sender_id === clientId ? to : coachName(me, m.sender_id)}</p>}
               {m.part_id && <About message={m} part={parts.data?.get(m.part_id)} known={parts.isSuccess && !parts.isPlaceholderData} />}
               {!saysNothing(m.body, files) && <p className="bubble" title={clockTime.format(new Date(m.created_at))}>{m.body}</p>}
               <Attached {...files} />

@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { explain } from '../lib/errors.ts';
-import { useLeave } from '../lib/leave.ts';
 import { allowNotices, noticesAllowed, type Allowed } from '../lib/push.ts';
 import { useRules } from '../lib/publish.ts';
 import { useSession } from '../lib/session.ts';
@@ -24,6 +23,7 @@ import { BestLifts } from './Results.tsx';
 import { AnswersSheet } from './Questions.tsx';
 import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { useMember } from './Shell.tsx';
+import { SignOut } from './SignOut.tsx';
 import { UsualScores } from './UsualScore.tsx';
 
 const WHY_NOT: Record<Exclude<Allowed, 'on'>, string> = {
@@ -36,7 +36,6 @@ type Notice = 'remind' | 'cheer_notes' | 'message_notes' | 'team_notes';
 export function You() {
   const me = useMember();
   const session = useSession();
-  const leave = useLeave();
   const toast = useToast();
   const settings = useSettings(me);
   const [open, setOpen] = useState<'password' | 'stop' | 'body' | 'answers' | null>(null);
@@ -101,7 +100,7 @@ export function You() {
           {!client && <Link to="/today" className="btn quiet wide">Your own training today</Link>}
           {!client && <Link to="/group" className="btn quiet wide">Results of the group</Link>}
           {email && hasPassword && <button type="button" className="btn quiet wide" onClick={() => setOpen('password')}>Change password</button>}
-          <button type="button" className="btn quiet wide" onClick={() => void leave()}>Sign out</button>
+          <SignOut />
           {client && <button type="button" className="btn quiet wide alert" onClick={() => setOpen('stop')}>Stop training with {me.coach}</button>}
           <p className="muted detail">{client ? 'Client' : 'Coach'} in {me.workspace}. <a href="/privacy">Privacy</a></p>
         </section>

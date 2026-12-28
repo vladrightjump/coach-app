@@ -1,12 +1,17 @@
 import { useState } from 'react';
-import { aboutMedia, mediaIn, nameOfMedia, youtubeOf, type Media } from '../lib/media.ts';
-import { useAddresses, useMediaOf } from '../lib/mediaHooks.ts';
+import { aboutMedia, isLost, mediaIn, nameOfMedia, youtubeOf, type Media } from '../lib/media.ts';
+import { useAddresses, useMediaOf, useUploads } from '../lib/mediaHooks.ts';
+import { useMember } from '../pages/Shell.tsx';
 import { MediaView } from './MediaView.tsx';
 import { Thumb } from './Thumb.tsx';
 import './media.css';
 
 /** What something is, under its picture. */
-export const MediaWords = ({ item, say }: { item: Media; say?: string }) => <span className="media-words"><b>{nameOfMedia(item)}</b><small>{say ?? (item.arrived ? aboutMedia(item) : 'On its way')}</small></span>;
+export function MediaWords({ item, say }: { item: Media; say?: string }) {
+  const me = useMember();
+  const isSending = useUploads(me).uploads.some((u) => u.id === item.id);
+  return <span className="media-words"><b>{nameOfMedia(item)}</b><small>{say ?? (item.arrived ? aboutMedia(item) : isLost(item, me.userId) && !isSending ? "It didn't arrive. Add it again." : 'On its way')}</small></span>;
+}
 
 type Props = { ws: string; /** The ids a section has, in its order. */ ids: string[]; /** Also what isn't there yet. People who train see it once it is. */ all?: boolean };
 /** The pictures, videos and links of a section. Links open in a new tab, everything else opens large. */

@@ -11,6 +11,8 @@ export type Me = {
   name: string;
   /** The name of the coach, for labels such as "For Ana". */
   coach: string;
+  /** Everyone who coaches here, the one who is there longest first. */
+  coaches: { id: string; name: string }[];
   /** The first coach of the group, whom nobody can remove. */
   firstCoach: string | null;
   settings: Settings;

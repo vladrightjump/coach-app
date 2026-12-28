@@ -147,7 +147,7 @@ test('a coach writes tips with styles and adds media to a section, and a copy ke
 
   if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
   const seen = page.locator('.pile.still');
-  await expect(seen.getByRole('region', { name: 'Tips' })).toContainText('From Ana');
+  await expect(seen.getByRole('region', { name: 'Tips' })).toContainText('Tips');
   await expect(seen.locator('strong em')).toHaveText('low');
   await expect(seen.getByRole('link', { name: /Damper/ })).toBeVisible();
   if (phone()) await sheet(page).getByRole('button', { name: 'Close' }).click();

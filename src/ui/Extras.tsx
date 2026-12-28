@@ -11,7 +11,7 @@ export function Extras({ part: { tips, media = [] } }: { part: Pick<Part, 'tips'
     <>
       {tips?.trim() && (
         <section className="tips" aria-label="Tips">
-          <h3><Icon name="tip" size={18} />From {me.coach}</h3>
+          <h3><Icon name="tip" size={18} />Tips</h3>
           <Note text={tips} />
         </section>
       )}

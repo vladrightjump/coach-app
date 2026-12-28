@@ -41,7 +41,7 @@ export function Coaches() {
 
 function CoachLink({ token, name }: { token: string; name: string }) {
   const { workspace } = useMember();
-  return <><SheetHead title={`Send this to ${name}`} /><SendLink path={`/join/${token}`} text={`Hi ${name}, coach with me in ${workspace}:`} note="The link works once, for 14 days. Whoever opens it becomes a coach here, so send it only to them." /></>;
+  return <><SheetHead title={`Send this to ${name}`} /><SendLink path={`/join/${token}`} text={`Hi ${name}, coach with me in ${workspace}:`} note="The link works once, for 14 days. Whoever opens it becomes a coach here, so send it only to them. If they train here already, they need another email for it." /></>;
 }
 
 function NewCoach() {
@@ -58,6 +58,7 @@ function NewCoach() {
       <SheetHead title="Invite a coach?" />
       <form onSubmit={submit}>
         <p>They see every client, with their results, messages and your private notes. They can change every plan, and invite and remove people, but not the first coach.</p>
+        <p>Someone who trains here as a client can't become a coach with the same account. They need one with another email.</p>
         <label className="field">Their name<input className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
         {invite.error && <p className="alert detail" role="alert">{explain(invite.error)}</p>}
         <button className="btn wide tall" disabled={invite.isPending}>{invite.isPending ? 'Making the link' : 'Make a link'}</button>

@@ -93,10 +93,9 @@ export function useUploads(me: Me) {
     void client.invalidateQueries({ queryKey: ['media', me.workspaceId] });
     return id;
   };
-  /** Stops an upload for good. */
+  /** Stops an upload for good, with its row. */
   const drop = async (id: string) => {
     await box.drop(id);
-    await supabase.from('media').delete().eq('id', id);
     await client.invalidateQueries({ queryKey: ['media', me.workspaceId] });
   };
   return { uploads, add, keep, retry: (id: string) => box.retry(id), drop };

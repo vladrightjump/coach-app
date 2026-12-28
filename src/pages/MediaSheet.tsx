@@ -76,7 +76,7 @@ export function UploadCard({ upload: u, running, onDrop }: { upload: Upload; run
     <div className="upload" role="group" aria-label={`Upload of ${u.name}`}>
       <b>{u.name}</b>
       <span className="bar" role="progressbar" aria-label={u.name} aria-valuenow={Math.round((u.sent / u.size) * 100)}><i style={{ transform: `scaleX(${u.sent / u.size})` }} /></span>
-      <p className="muted detail" role={still ? 'status' : undefined}>{says}</p>
+      <p className="muted detail" role={still ? 'status' : undefined}>{says}{u.kept === false && ' Keep the app open until this is sent.'}</p>
       <div className="wrap">
         {still && <button type="button" className="btn quiet" onClick={() => retry(u.id)}>Try again</button>}
         <button type="button" className="btn quiet" onClick={() => { onDrop?.(); void drop(u.id); }}>{still ? 'Remove' : 'Stop'}</button>

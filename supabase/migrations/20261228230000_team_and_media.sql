@@ -99,7 +99,9 @@ create trigger media_few_files after insert on public.media
 -- Files whose picture or video is gone. SQL can't remove a file, so the hourly job does it. Nobody can open them meanwhile.
 create table private.gone_files (
   path text primary key,
-  gone_at timestamptz not null default now()
+  gone_at timestamptz not null default now(),
+  -- When the hourly job last removed it.
+  removed_at timestamptz
 );
 alter table private.gone_files enable row level security;
 revoke all on private.gone_files from public, anon, authenticated;
@@ -121,12 +123,14 @@ create trigger media_deleted after delete on public.media
 
 create function public.files_to_remove() returns setof text
 language sql stable security definer set search_path = '' as $$
-  select f.path from private.gone_files f order by f.gone_at, f.path limit 1000;
+  select f.path from private.gone_files f order by f.removed_at nulls first, f.gone_at, f.path limit 1000;
 $$;
--- An upload that had started can still arrive after its picture was deleted, but not after a day. So they are asked for until then.
+-- An upload that had started can still arrive after its picture was deleted, but not after a day. So they are asked for
+-- again until then, after those that weren't removed yet.
 create function public.files_removed(paths text[]) returns void
 language sql security definer set search_path = '' as $$
   delete from private.gone_files f where f.path = any (paths) and f.gone_at < now() - interval '2 days';
+  update private.gone_files f set removed_at = now() where f.path = any (paths);
 $$;
 
 -- Says that the file of something is there. The database looks for itself.

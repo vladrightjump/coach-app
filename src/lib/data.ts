@@ -27,6 +27,8 @@ export function useMe(userId: string | undefined) {
     queryKey: ['me', userId],
     enabled: Boolean(userId),
     staleTime: 5 * 60_000,
+    // Someone can be removed from the group while the app is open.
+    refetchInterval: 3 * 60_000,
     queryFn: async (): Promise<Me | null> => {
       const rows = must(
         await supabase
@@ -46,6 +48,7 @@ export function useMe(userId: string | undefined) {
         role: row.role,
         name: row.name,
         coach: row.role === 'coach' ? row.name : (coaches[0]?.name ?? 'your coach'),
+        coaches: coaches.map((c) => ({ id: c.user_id, name: c.name })),
         firstCoach: row.workspaces.first_coach,
         settings: { ...SETTINGS, ...row.settings },
         asked: row.role === 'coach' || row.intake !== null,
@@ -53,6 +56,9 @@ export function useMe(userId: string | undefined) {
     },
   });
 }
+
+/** A coach by their id. One who was removed has no name any more. */
+export const coachName = (me: Pick<Me, 'coaches'>, id: string) => me.coaches.find((c) => c.id === id)?.name ?? 'Another coach';
 
 /** The server sends at most 1,000 rows at a time, so longer lists are read in pages. */
 export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Failure }>): Promise<T[]> {
