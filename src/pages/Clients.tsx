@@ -17,6 +17,7 @@ import { List } from './clients/List.tsx';
 import { Panel } from './clients/Panel.tsx';
 import { useStates } from './clients/states.ts';
 import './clients/clients.css';
+import { FirstSteps } from './FirstSteps.tsx';
 import { findChoices } from './plan/choices.ts';
 import { useMember } from './Shell.tsx';
 import { TeamSheet } from './TeamSheet.tsx';
@@ -70,6 +71,7 @@ export function Clients() {
       </div>
       {isError ? <Failed retry={refetch} /> : !ready ? <Loading /> : (
         <>
+          {!rows.length && <FirstSteps />}
           {!rows.length && !invites.length && <div className="empty"><h3>No clients yet</h3><p className="muted">Invite someone and send them the link. They choose their own password.</p></div>}
           {rows.length > 0 && (
             <div className="clients">

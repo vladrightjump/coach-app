@@ -1,6 +1,10 @@
 import { usePhone } from '../../lib/device.ts';
-import { focusLine, focusWords, goalIn, phaseLine, runsOf, runWords, weekWords, type PhaseOf } from '../../lib/phases.ts';
+import type { Team } from '../../lib/data.ts';
+import { usePhases } from '../../lib/phaseHooks.ts';
+import { focusLine, focusWords, goalIn, phaseLine, phaseOn, runsOf, runWords, weekWords, type PhaseOf } from '../../lib/phases.ts';
 import { useIntake } from '../../lib/social.ts';
+import type { Target } from '../../lib/spread.ts';
+import { useMember } from '../Shell.tsx';
 import './phase.css';
 
 type Goal = { ws: string; person: string };
@@ -38,6 +42,13 @@ export function Focus({ day, days, phaseOf }: { day: string; days: string[]; pha
   const phone = usePhone();
   const words = focusLine(phaseOf(day), day);
   return words || (!phone && days.some((d) => focusLine(phaseOf(d), d))) ? <p className="focus">{words}</p> : null;
+}
+
+/** What the coach wrote that a day is for, while they write that day. */
+export function DayFocus({ day, to, teams }: { day: string; to: Target; teams: Team[] }) {
+  const phases = usePhases(useMember()).data;
+  const words = phases && focusLine(phaseOn(phases, to, day, teams), day);
+  return words ? <span className="day-focus">Focus: {words}</span> : null;
 }
 
 /** For someone who trains: the name, the week, and what the day is for. In the view of a week also how long until their goal. */

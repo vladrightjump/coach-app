@@ -31,6 +31,7 @@ import { keyOf } from './plan/choices.ts';
 import { dayName } from './plan/days.ts';
 import { Later, laterWords } from './plan/Later.tsx';
 import { People } from './plan/People.tsx';
+import { DayFocus } from './plan/PhaseLine.tsx';
 import './plan/plan.css';
 import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
@@ -276,6 +277,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         </span>
       </div>
       <p className="muted detail day-about">
+        {!program && <DayFocus day={day} to={{ user_id: who, team_id: teamId }} teams={teams} />}
         {program ? `${program.name}, ${weekLine(numberOf(day), program.length).toLowerCase()}. ${started ? 'Changes are for people who start later.' : ''}` : `${dayMonth(day)}. `}{isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is. ` : ''}
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
         {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}

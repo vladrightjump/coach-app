@@ -1,11 +1,13 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { usePeople, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { addDays, monthOf, today, weekday, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useTold } from '../lib/history.ts';
+import { needsRecords } from '../lib/records.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { wentOf, asDone } from '../lib/result.ts';
@@ -29,6 +31,7 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { Month } from './Month.tsx';
 import { Beside } from './plan/Beside.tsx';
+import { fit, Print } from './plan/Print.tsx';
 import { choicesOf, keyOf } from './plan/choices.ts';
 import { setCopied, useCopied } from './plan/copied.ts';
 import type { CardView } from './plan/PartCard.tsx';
@@ -37,6 +40,7 @@ import './plan/plan.css';
 import { PhaseLine } from './plan/PhaseLine.tsx';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
 import { Week } from './plan/Week.tsx';
+import { FirstSteps } from './FirstSteps.tsx';
 import { NEW, ProgramForm } from './ProgramForm.tsx';
 import { PhaseSheet } from './PhaseSheet.tsx';
 import { PublishSheet, ruleNow } from './PublishSheet.tsx';
@@ -72,7 +76,7 @@ export function Plan() {
   const { unit } = me.settings;
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
   const best = useMemo(() => (who ? bestOf(bests.data, who) : new Map<string, number>()), [bests.data, who]);
-  const body = useBody(me.workspaceId, who).data;
+  const { data: body, isPending: noBody } = useBody(me.workspaceId, who);
   const { change, saveDay } = usePartActions(me.workspaceId);
   const rules = useRules(me.workspaceId);
   const starts = useStarts(me.workspaceId, who).data;
@@ -89,12 +93,16 @@ export function Plan() {
   const [open, setOpen] = useState<'templates' | 'keep' | 'program' | 'when' | 'phase' | null>(null);
   const [adding, setAdding] = useState<Template | null>(null);
 
+  /** The week that is on paper, and whose. */
+  const [printed, setPrinted] = useState<string | null>(null);
+  const paper = useRef<HTMLDivElement>(null);
+
   const failed = (e: unknown) => toast({ text: explain(e) });
   const go: Go = (next) => void navigate({ to: '/plan', search: { ...search, ...next }, replace: true });
   // What the chosen person or team sees: shared parts, and for a person also those of their teams.
   const mine = (p: Part, changed = own.data) => isTarget(p) || (who ? isFor(p, who, teams.data, changed) : p.user_id === null && p.team_id === null);
   const parts = (week.data ?? []).filter((p) => mine(p));
-  const { tell } = useTold(me.userId, me.workspaceId, who, parts, unit);
+  const { tell, records } = useTold(me.userId, me.workspaceId, who, parts, unit);
   const last = (before.data ?? []).filter((p) => isTarget(p) && p.team_id === teamId && !p.own_day);
   /** Sections that another team shares with this one are copied there, or both copies would bring them. */
   const sharedBy = teams.data?.filter((t) => (before.data ?? []).some((p) => isTarget(p) && p.team_id === t.id && t.id !== teamId)).map((t) => t.name) ?? [];
@@ -130,6 +138,15 @@ export function Plan() {
   /** What this person did or started, when that is known. */
   const theirs = (p: Part) => (results && who && went.rows ? asDone(p, who, went.rows, went.exercises) : p);
   const view: CardView = { phone, who: search.who, isTarget, theirs, team: teamId, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn, programDay };
+
+  const page = `${days[0]} ${keyOf(target)}`;
+  /** Without their numbers the page would say percentages where they need kilograms. */
+  const canPrint = !month && parts.length > 0 && people.isSuccess && (!who || (bests.isSuccess && !noBody && (records !== undefined || !parts.some(needsRecords))));
+  function print() {
+    flushSync(() => setPrinted(page));
+    fit(paper.current!);
+    window.print();
+  }
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);
@@ -174,7 +191,7 @@ export function Plan() {
       <PlanHead day={day} month={month} go={go} onView={(v) => { ticks.stop(); go({ view: v === 'month' ? 'month' : undefined }); }} layers={layers}
         actions={{ onSelect: !month && parts.length > 0 && !ticks.on && (() => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); }), onAdd, onKeep: !month && own7.length > 0 && (() => setOpen('keep')), onProgram: !month && own7.length > 0 && (() => setOpen('program')), onCopyLast,
           onWhen: !view.forCoach && (() => setOpen('when')), when: rules.data && ruleWords(ruleNow(rules.data, target, teams.data)),
-          onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person' }}
+          onPhase: () => setOpen('phase'), phase: phase ? `${phase.name}, ${many(lengthOf(phase), 'week')}` : who || teamId ? undefined : 'For a team or one person', onPrint: canPrint && print }}
         loading={[week, before, own, ownBefore, teams, rules].some((q) => q.isPending)}
         ticked={ticking ? { count: chosen.length ? countOf(chosen, month).split(', ')[0]! : 'Tick sections', onStop: ticks.stop } : null}
         load={loadLine} beside={{ name: person?.role === 'client' ? `See ${person.name}` : 'See results', open: Boolean(search.beside), onFlip: () => go({ beside: search.beside ? undefined : 'results' }) }} />
@@ -184,12 +201,14 @@ export function Plan() {
           {phone && loadLine}
           {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
           {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
+          {!month && week.isSuccess && !parts.length && <FirstSteps day={day} />}
           {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
             : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} />)
             : <Week day={search.day} days={days} parts={parts} loading={week.isPending} loads={loads} view={view} phase={<PhaseLine days={days} phaseOf={phaseOf} goal={who !== null && { ws: me.workspaceId, person: who }} />} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} onDrop={drop} empty={empty} />}
         </div>
         {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>
+      {!month && printed === page && <Print ref={paper} name={(person ?? team)?.name ?? 'Everyone'} days={days} parts={parts} tell={tell} best={best} body={body} unit={unit} />}
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste them on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}

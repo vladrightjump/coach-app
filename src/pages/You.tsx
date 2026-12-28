@@ -18,6 +18,7 @@ import { useToast } from '../ui/Toast.tsx';
 import { ChangePassword } from './ChangePassword.tsx';
 import { weight } from '../lib/units.ts';
 import { BodySheet } from './Best.tsx';
+import { Coaches } from './Coaches.tsx';
 import { BestLifts } from './Results.tsx';
 import { AnswersSheet } from './Questions.tsx';
 import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
@@ -82,6 +83,7 @@ export function You() {
         </section>
         <section className="members">
           {!client && <UsualRule />}
+          {!client && <Coaches />}
           <h2 className="sub">Notices</h2>
           {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
           {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}

@@ -6,10 +6,10 @@ import { Menu, type MenuItem } from '../../ui/Menu.tsx';
 import { layerItems } from './ShowMenu.tsx';
 
 /** What can be done with the shown week. An action that is left out can't be used now, so it isn't in the menu. */
-export type Actions = { onToday?: (() => void) | false; onSelect?: (() => void) | false; onAdd: () => void; onKeep?: (() => void) | false; onProgram?: (() => void) | false; onCopyLast?: (() => void) | false; onWhen?: (() => void) | false; /** Opens what stands beside the plan. */ beside: { name: string; onPick: () => void }; /** What is set for it, in a few words. */ when?: string; onPhase: () => void; phase?: string };
+export type Actions = { onToday?: (() => void) | false; onSelect?: (() => void) | false; onAdd: () => void; onKeep?: (() => void) | false; onProgram?: (() => void) | false; onCopyLast?: (() => void) | false; onWhen?: (() => void) | false; /** Opens what stands beside the plan. */ beside: { name: string; onPick: () => void }; /** What is set for it, in a few words. */ when?: string; onPhase: () => void; phase?: string; onPrint?: (() => void) | false };
 type Props = { actions: Actions; loading: boolean; month: boolean; onView: (view: 'week' | 'month') => void; layers: Layers };
 
-export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onProgram, onCopyLast, onWhen, when, onPhase, phase, beside }, loading, month, onView, layers }: Props) {
+export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onProgram, onCopyLast, onWhen, when, onPhase, phase, onPrint, beside }, loading, month, onView, layers }: Props) {
   const phone = usePhone();
   const lines: (MenuItem | false | undefined)[] = [
     // On a phone the title row has no room for it.
@@ -22,6 +22,7 @@ export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onProgra
     onCopyLast && { name: 'Copy last week here', icon: 'copy', onPick: onCopyLast },
     onWhen && { name: 'When they see it', icon: 'clock', detail: when, onPick: onWhen },
     { name: 'Training phase', icon: 'flag', detail: phase, onPick: onPhase },
+    onPrint && { name: 'Print this week', icon: 'print', detail: 'Or save it as a PDF', onPick: onPrint },
     ...(phone ? layerItems(layers, month).map((l, i) => ({ ...l, divider: i === 0 })) : []),
   ];
   return <Menu name="More" icon="more" small disabled={loading} items={lines.filter((l) => l !== undefined && l !== false)} top={<ViewChoice month={month} onView={onView} />} />;
