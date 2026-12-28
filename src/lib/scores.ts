@@ -2,7 +2,7 @@ import { formatOf, usualOf, type Format } from './format.ts';
 import type { Target } from './spread.ts';
 import type { Settings } from './types.ts';
 import { toUnit, weight, type Unit } from './units.ts';
-import { clock, FEEL, type Part, type PartDraft, type PartLog, type Score } from './workout.ts';
+import { clock, FEEL, many, type Part, type PartDraft, type PartLog, type Score } from './workout.ts';
 
 /** What people can log for a whole section. "Done" is the tick, so nothing is entered for it. */
 export type Kind = Exclude<Score, 'done'>;
@@ -97,7 +97,6 @@ export function toLog(p: Scored, answers: Partial<Record<Kind, Value>>, stopped 
   };
 }
 
-const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** "16:18", "3 rounds + 10", "144 reps", "212 cal" or "Hard". */
 export function scoreText(kind: Kind, v: Value, unit: Unit): string {
   // A workout without rounds, stopped on the way.

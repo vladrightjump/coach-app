@@ -97,7 +97,7 @@ begin
   update public.workout_parts set archived_at = now() where workspace_id = ws and id = any (hide);
   update public.workout_parts set archived_at = null where workspace_id = ws and id = any (show);
   insert into public.workout_parts as old (id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, own_day)
-  select x.id, ws, x.user_id, x.team_id, x.day, x.position, x.kind, x.name, x.note, x.minutes, x.effort, x.score,
+  select x.id, ws, x.user_id, x.team_id, x.day, x.position, x.kind, x.name, x.note, x.minutes, case when e ? 'effort' then x.effort else now.effort end, x.score,
     -- Less or more belongs to the score it was chosen for.
     case when e ? 'better' then x.better when now.score = x.score then now.better end,
     coalesce(case when e ? 'also' then x.also else now.also end, '{}'),
