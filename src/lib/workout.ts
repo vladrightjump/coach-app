@@ -28,6 +28,8 @@ export type Item = {
   /** What its sets by 'record' are a part of. Older copies of the app show those sets without a load. */
   from?: From;
 };
+/** A version of a section, such as "Easier". The first is the main one, with the id 'main', and its exercises are those of the section. Read them with `lib/versions.ts`. */
+export type StoredVersion = { id: string; name: string; about: string; items?: Item[] };
 /** What people log for a whole section. `lib/scores.ts` says what each one is. */
 export type Score = 'done' | 'time' | 'rounds' | 'weight' | 'reps' | 'calories' | 'meters' | 'centimeters' | 'watts' | 'cadence' | 'heart_rate' | 'feel' | 'words';
 export type Part = {
@@ -36,6 +38,8 @@ export type Part = {
   /** For one person, for a team, or for everyone when both are null. */
   user_id: string | null;
   team_id: string | null;
+  /** Other teams that have it too, with one ranking for all of them. */
+  also_teams?: string[];
   day: string;
   position: number;
   kind: SectionKind;
@@ -54,12 +58,16 @@ export type Part = {
   /** How it runs. Null for sets. */
   format: Format | null;
   items: Item[];
+  /** Empty when there is only one. */
+  versions?: StoredVersion[];
   /** Replaces the shared parts of the day for one person. */
   own_day: boolean;
   /** When people see it. Nothing for at once. The database sets it, so nothing that is saved has it. */
   visible_from?: string | null;
+  /** The started program it came from. The database sets it. */
+  start_id?: string | null;
 };
-export type PartDraft = Omit<Part, 'id' | 'workspace_id' | 'visible_from'>;
+export type PartDraft = Omit<Part, 'id' | 'workspace_id' | 'visible_from' | 'start_id'>;
 
 export type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
 /** The name a coach gave, or nothing. Parts used to be called after their first exercise, which isn't a name for all of them. Timed ones keep it, because results are compared by name. */
@@ -79,7 +87,7 @@ export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !o
 export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 
 export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string; /** What was tested, and the result. */ test?: string | null; value?: number | null };
-export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string } & Partial<Counted>;
+export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string } & Partial<Counted> & { /** Which version they did. 'main' when nothing says so. */ version?: string; /** What it was called then. */ version_name?: string | null };
 /** Results other than a time or rounds, and what was asked beside the main one. */
 export type Counted = { score: Score | null; value: number | null; words: string | null; /** Stopped by the time limit. */ capped: boolean; more: Partial<Record<Score, number | string | { rounds: number; reps: number }>> };
 /** What someone logs for a whole part. */
@@ -353,7 +361,11 @@ export function isLogged(item: Item, exercise: Exercise | undefined): boolean {
 export const ownDay = (userId: string, day: string) => `${userId}|${day}`;
 /** True when a part is in someone's plan. On a day changed for them, the shared parts are not. */
 export const isFor = (part: Part, userId: string, teams: { id: string; people: string[] }[] = [], ownDays?: Set<string>) =>
-  part.user_id === null && ownDays?.has(ownDay(userId, part.day)) ? false : part.team_id ? teams.some((t) => t.id === part.team_id && t.people.includes(userId)) : part.user_id === null || part.user_id === userId;
+  part.user_id === null && ownDays?.has(ownDay(userId, part.day)) ? false : part.team_id ? teams.some((t) => (t.id === part.team_id || part.also_teams?.includes(t.id)) && t.people.includes(userId)) : part.user_id === null || part.user_id === userId;
+
+/** True when a section belongs to the plan of this person, this team or everyone. One for several teams is in the plan of each. */
+export const inPlanOf = (part: Pick<Part, 'user_id' | 'team_id' | 'also_teams'>, to: Pick<Part, 'user_id' | 'team_id'>) =>
+  part.user_id === to.user_id && (part.team_id === to.team_id || (to.team_id !== null && Boolean(part.also_teams?.includes(to.team_id))));
 
 export const inOrder = (parts: Part[]) => parts.slice().sort((a, b) => a.day.localeCompare(b.day) || a.position - b.position || a.id.localeCompare(b.id));
 

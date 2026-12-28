@@ -26,10 +26,11 @@ export function nextShow(rule: Rule, now = new Date()): Date | null {
   const first = showsAt(rule, addDays(monday(iso(now)), 7))!;
   return first > now ? first : showsAt(rule, addDays(monday(iso(now)), 14));
 }
-/** The rule a section follows: the most personal one. With several teams it is the one that shows last. */
-export function ruleFor(rules: Rule[], { user_id, team_id }: Target, day: string, teams: { id: string; people: string[] }[] = []): Rule | null {
+/** The rule a section follows: the most personal one. With several teams, of a person or of the section, it is the one that shows last. */
+export function ruleFor(rules: Rule[], { user_id, team_id, also_teams }: Target & Pick<Part, 'also_teams'>, day: string, teams: { id: string; people: string[] }[] = []): Rule | null {
+  const late = (r: Rule | null) => (r && showsAt(r, day)?.getTime()) ?? 0;
+  if (team_id && also_teams?.length) return [team_id, ...also_teams].map((id) => ruleFor(rules, { user_id: null, team_id: id }, day)).toSorted((a, b) => late(b) - late(a))[0] ?? null;
   const own = rules.find((r) => (user_id ? r.user_id === user_id : team_id && r.team_id === team_id));
-  const late = (r: Rule) => showsAt(r, day)?.getTime() ?? 0;
   const inTeams = user_id ? rules.filter((r) => teams.some((t) => t.id === r.team_id && t.people.includes(user_id))).toSorted((a, b) => late(b) - late(a)) : [];
   return own ?? inTeams[0] ?? rules.find((r) => !r.user_id && !r.team_id) ?? null;
 }

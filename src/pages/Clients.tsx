@@ -149,9 +149,9 @@ function NewInvite({ ws, workspace }: { ws: string; workspace: string }) {
   const { invite } = usePeopleActions(ws);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    invite.mutate(String(new FormData(e.currentTarget).get('name')).trim());
+    invite.mutate({ person: String(new FormData(e.currentTarget).get('name')).trim() });
   }
-  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={invite.variables} text={`Hi ${invite.variables}, join ${workspace} here:`} />;
+  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={invite.variables.person} text={`Hi ${invite.variables.person}, join ${workspace} here:`} />;
   return (
     <>
       <SheetHead title="Invite someone" />
@@ -192,19 +192,19 @@ function SendLink({ path, name, text, note = 'The link works once, for 14 days.'
 }
 
 function Waiting({ ws, workspace, invite: old }: { ws: string; workspace: string; invite: Invite }) {
-  const { cancel, invite } = usePeopleActions(ws);
+  const { cancel, renew } = usePeopleActions(ws);
   const close = useClose();
   const toast = useToast();
   const failed = (e: unknown) => toast({ text: explain(e) });
-  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={old.name} text={`Hi ${old.name}, join ${workspace} here:`} />;
-  const busy = cancel.isPending || invite.isPending;
+  if (renew.data) return <SendLink path={`/join/${renew.data}`} name={old.name} text={`Hi ${old.name}, join ${workspace} here:`} />;
+  const busy = cancel.isPending || renew.isPending;
   return (
     <>
       <SheetHead title={old.name} />
       <div className="stack">
         <p className="muted">They haven't joined yet. {ended(old) ? 'Their link has ended, so make a new one and send it to them.' : `Their link works until ${day.format(new Date(old.expires_at))}. If it got lost, make a new one and the old one stops working.`}</p>
         <button type="button" className="btn wide tall" disabled={busy}
-          onClick={() => cancel.mutate(old.id, { onSuccess: () => invite.mutate(old.name, { onError: failed }), onError: failed })}>
+          onClick={() => renew.mutate(old.id, { onError: failed })}>
           Make a new link
         </button>
         <button type="button" className="btn quiet wide" disabled={busy}

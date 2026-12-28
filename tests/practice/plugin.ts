@@ -3,7 +3,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Page, Route } from '@playwright/test';
 import type { Plugin } from 'vite';
 import { addDays, today, weekOf } from '../../src/lib/days.ts';
-import { loosen } from '../../src/lib/spread.ts';
+import { lastDayOf } from '../../src/lib/phases.ts';
+import { asSections, dateOf } from '../../src/lib/programs.ts';
+import { loosen, spread, type Loose } from '../../src/lib/spread.ts';
+import { MAIN } from '../../src/lib/versions.ts';
 import { ONE_REP } from '../../src/lib/records.ts';
 import { showsAt, type Rule } from '../../src/lib/when.ts';
 import { setsOf, setTarget, type Part, type PlanSet } from '../../src/lib/workout.ts';
@@ -99,6 +102,7 @@ function fill(state: State) {
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });
   results(state, monday);
+  programs(state, monday, part, item);
 }
 
 type MakePart = (day: string, position: number, kind: string, minutes: number, items: object[], more?: object) => void;
@@ -215,6 +219,61 @@ function results(state: State, monday: string) {
   state.titled_notes.push({ id: 'note-1', ...ws, user_id: MIHAI, title: 'Knee', note: 'Ask again after the second week of running.', created_at: ago(9000) }, { id: 'note-2', ...ws, user_id: MIHAI, title: 'Race', note: 'Wants to run it with Elena.', created_at: ago(8000) });
   state.labels.push({ id: 'label-1', ...ws, name: 'At home' }, { id: 'label-2', ...ws, name: 'Race' });
   for (const [label_id, user_id] of [['label-1', ELENA], ['label-1', DAN], ['label-2', MIHAI]] as const) state.label_people.push({ ...ws, label_id, user_id });
+}
+
+/** Programs that are running, waiting and old, a plan for someone who hasn't joined, versions, a section for two teams, and phases. */
+function programs(state: State, monday: string, part: MakePart, item: MakeItem) {
+  const [MIHAI, ELENA, DAN] = ['user-2', 'user-3', 'user-4'];
+  const now = today();
+  const ws = { workspace_id: 'ws-1' };
+  const all = state.workout_parts as unknown as Part[];
+  const program = (id: string, name: string, weeks: number, on: number[], about: object, write: (day: string, turn: number) => void, more = {}) => {
+    const from = all.length;
+    for (let w = 0; w < weeks; w++) on.forEach((d, turn) => write(dateOf(w * 7 + d), turn));
+    state.templates.push({ id, ...ws, kind: 'program', name, length: weeks * 7, parts: asSections(all.splice(from)), tags: [], personal: false, archived_at: null, ...about, ...more });
+  };
+  program('base', 'Base for HYROX', 4, [1, 3, 5, 6], { level: 'Can run 3 km without stopping', days_a_week: 4, minutes: 60 }, (day, turn) => {
+    if (turn === 0) {
+      part(day, 1, 'warm_up', 10, [item('RowErg', null, '500 m')]);
+      part(day, 2, 'strength', 30, [item('Back Squat', 4, '5', { pct: 75 })]);
+    } else if (turn === 1) part(day, 1, 'engine', 35, [item('Run', null, '35 min')], { name: 'Easy run' });
+    else if (turn === 2) part(day, 1, 'engine', 30, [item('RowErg', 6, '500 m')], { name: 'Intervals' });
+    else part(day, 1, 'engine', 25, [item('Run', null, '1000 m'), item('Wall Ball', null, '30', { kg: 6 })], { name: 'Compromised run', score: 'time', format: { type: 'for_time', rounds: 4, cap: 30 } });
+  });
+  program('pull-up', 'First pull-up', 6, [1, 3, 5], { level: 'Beginner', days_a_week: 3, minutes: 25 }, (day) => part(day, 1, 'strength', 25, [item('Pull-Up', 5, '3'), item('Plank', 3, '45 s')], { name: 'Pull' }));
+  program('waves', 'Squat, three waves', 9, [1, 4], { level: 'Has lifted a year', days_a_week: 2, minutes: 45 }, (day) => part(day, 1, 'strength', 45, [item('Back Squat', 5, '3', { pct: 80 })], { name: 'Squat' }), { archived_at: new Date().toISOString() });
+  program('radu', 'Plan for Radu', 2, [1, 3, 5], { level: '', days_a_week: 3, minutes: 40 }, (day) => part(day, 1, 'strength', 40, [item('Back Squat', 3, '8', { kg: 40 }), item('Push-Up', 3, '10')]), { personal: true });
+
+  // Mihai is on day 8. Elena was given one and hasn't picked a day. Radu's waits until he joins.
+  const first = addDays(now, -7);
+  const base = state.templates.find((t) => t.id === 'base')!;
+  const given = { ...ws, program_id: 'base', first_day: null, name: null, length: null, stopped_on: null, given_at: `${addDays(now, -9)}T10:00:00Z` };
+  state.program_starts.push({ ...given, id: 'start-mihai', user_id: MIHAI, first_day: first, name: base.name, length: base.length }, { ...given, id: 'start-elena', user_id: ELENA, program_id: 'pull-up' });
+  for (const { id, draft } of spread(base.parts as Loose[], [{ user_id: MIHAI, team_id: null }], first, { next: () => 20, own: () => false })) {
+    all.push({ ...draft, id, ...ws, start_id: 'start-mihai', visible_from: null });
+    state.workout_parts.at(-1)!.archived_at = null;
+    if (draft.day < now) state.part_logs.push({ ...ws, part_id: id, user_id: MIHAI, day: draft.day, done_at: `${draft.day}T17:00:00Z`, seconds: draft.score === 'time' ? 1510 : null, rounds: null, reps: null });
+  }
+  state.invites.push({ id: 'i-radu', name: 'Radu', expires_at: `${addDays(now, 12)}T10:00:00Z`, program_id: 'radu' });
+
+  // Monday's engine has three versions. Elena and Dan did the easier one.
+  for (const p of all.filter((x) => x.kind === 'engine' && x.position === 3 && [-7, 0, 7].some((d) => x.day === addDays(monday, d)))) {
+    p.versions = [
+      { id: MAIN, name: 'As written', about: '' },
+      { id: 'easier', name: 'Easier', about: 'New to barbells, or coming back after a break', items: [item('Run', null, '400 m'), item('BikeErg', null, '12 cal'), item('Wall Ball', null, '15', { kg: 4 }), item('Sled Push', null, '25 m', { kg: 40 })] as Part['items'] },
+      { id: 'hardest', name: 'Hardest', about: 'Has done a HYROX race', items: [item('Run', null, '1000 m'), item('BikeErg', null, '30 cal'), item('Wall Ball', null, '35', { kg: 9 }), item('Sled Push', null, '25 m', { kg: 125 })] as Part['items'] },
+    ];
+    state.part_logs.filter((l) => l.part_id === p.id && l.user_id !== MIHAI).forEach((l) => Object.assign(l, { version: 'easier', version_name: 'Easier' }));
+  }
+  // The finisher is for the evening team too, with one ranking.
+  state.teams.push({ id: 'team-2', ...ws, name: 'Evening', archived_at: null });
+  for (const user_id of [ELENA, DAN]) state.team_members.push({ ...ws, team_id: 'team-2', user_id });
+  all.find((p) => p.id === 'team-core')!.also_teams = ['team-2'];
+
+  const phase = (id: string, name: string, start: string, weeks: number, more: object) => state.phases.push({ id, ...ws, user_id: null, team_id: null, name, first_day: start, last_day: lastDayOf(start, weeks), weekly_load: null, focus: {}, ...more });
+  phase('phase-1', 'Build', addDays(monday, -7), 4, { team_id: 'team-1', weekly_load: 1500, focus: { 1: ['strength'], 3: ['press', 'core'], 6: ['test'] } });
+  phase('phase-2', 'Taper', addDays(monday, 21), 2, { team_id: 'team-1', weekly_load: 800 });
+  phase('phase-3', 'Race build', addDays(monday, -14), 6, { user_id: MIHAI, weekly_load: 1800, focus: { 1: ['strength'], 2: ['run'], 5: ['run', 'wall balls'] } });
 }
 
 const read = async (req: IncomingMessage) => {

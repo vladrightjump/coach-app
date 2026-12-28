@@ -1,8 +1,9 @@
 import { addDays, daysBetween } from './days.ts';
+import { freshVersions } from './versions.ts';
 import { newId, type Part, type PartDraft } from './workout.ts';
 
-/** A section without a place: how many days after the first it comes, and what is in it. Templates are lists of these. */
-export type Loose = Omit<PartDraft, 'user_id' | 'team_id' | 'day' | 'position' | 'own_day'> & { offset: number };
+/** A section without a place or people: how many days after the first it comes, and what is in it. Templates are lists of these. */
+export type Loose = Omit<PartDraft, 'user_id' | 'team_id' | 'also_teams' | 'day' | 'position' | 'own_day'> & { offset: number };
 /** Who a section is for: one person, a team, or everyone when both are null. */
 export type Target = Pick<Part, 'user_id' | 'team_id'>;
 
@@ -10,7 +11,7 @@ export type Target = Pick<Part, 'user_id' | 'team_id'>;
 export const loosen = (parts: PartDraft[], first: string): Loose[] =>
   parts
     .toSorted((a, b) => a.day.localeCompare(b.day) || a.position - b.position)
-    .map(({ kind, name, note, minutes, effort, score, better, also, benchmark, format, items, day }) => ({ offset: daysBetween(first, day), kind, name, note, minutes, effort: effort ?? null, score, better: better ?? null, also: also ?? [], benchmark: benchmark ?? null, format, items }));
+    .map(({ kind, name, note, minutes, effort, score, better, also, benchmark, format, items, versions, day }) => ({ offset: daysBetween(first, day), kind, name, note, minutes, effort: effort ?? null, score, better: better ?? null, also: also ?? [], benchmark: benchmark ?? null, format, items, versions: versions ?? [] }));
 
 type Room = {
   /** The place after the last section of a day. */
@@ -22,11 +23,11 @@ type Room = {
 export function spread(sections: Loose[], targets: Target[], first: string, { next, own }: Room): { id: string; draft: PartDraft }[] {
   return targets.flatMap(({ user_id, team_id }) => {
     const used = new Map<string, number>();
-    return sections.map(({ offset, items, ...rest }) => {
+    return sections.map(({ offset, items, versions, ...rest }) => {
       const day = addDays(first, offset);
       const position = used.get(day) ?? next(day);
       used.set(day, position + 1);
-      return { id: newId(), draft: { ...rest, user_id, team_id, day, position, own_day: user_id !== null && own(user_id, day), items: items.map((i) => ({ ...i, id: newId() })) } };
+      return { id: newId(), draft: { ...rest, user_id, team_id, day, position, own_day: user_id !== null && own(user_id, day), items: items.map((i) => ({ ...i, id: newId() })), versions: freshVersions(versions) } };
     });
   });
 }

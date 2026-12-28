@@ -272,6 +272,9 @@ describe('the same rules in words', () => {
     const teams = [{ id: 't', people: ['p', 'q'] }];
     const of = (user_id: string | null, team_id: string | null) => ruleFor([week, team, person], { user_id, team_id }, '2027-01-05', teams);
     expect([of('p', null), of('q', null), of('z', null), of(null, 't'), of(null, 'u'), of(null, null)]).toEqual([person, team, week, team, week, week]);
+    // A section for two teams waits for the later one, and a team without a rule follows the one for everyone.
+    const later = { ...ahead, days_ahead: 1, team_id: 'u' };
+    expect([ruleFor([week, team, later], { user_id: null, team_id: 't', also_teams: ['u'] }, '2027-01-05'), ruleFor([later, week], { user_id: null, team_id: 'u', also_teams: ['v'] }, '2027-01-05')]).toEqual([later, later]);
     expect(ruleFor([], { user_id: 'p', team_id: null }, '2027-01-05', teams)).toBeNull();
   });
   it('say it', () => {

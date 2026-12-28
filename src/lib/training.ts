@@ -7,14 +7,14 @@ import { spread, type Loose, type Target } from './spread.ts';
 import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type Result, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays } from './days.ts';
 
-const PART = 'id, workspace_id, user_id, team_id, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, own_day, visible_from';
+const PART = 'id, workspace_id, user_id, team_id, also_teams, day, position, kind, name, note, minutes, effort, score, better, also, benchmark, format, items, versions, own_day, visible_from, start_id';
 
 const hidePart = async (id: string, archived: boolean) =>
   void must(await supabase.from('workout_parts').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
 
-export const draftOf = ({ id: _id, workspace_id: _ws, visible_from: _at, ...draft }: Part): PartDraft => draft;
+export const draftOf = ({ id: _id, workspace_id: _ws, visible_from: _at, start_id: _start, ...draft }: Part): PartDraft => draft;
 
-const read = (part: Part): Part => ({ ...part, items: part.items.map(withoutOldPlan) });
+const read = (part: Part): Part => ({ ...part, items: part.items.map(withoutOldPlan), versions: part.versions?.map((v) => (v.items ? { ...v, items: v.items.map(withoutOldPlan) } : v)) });
 /** Everything planned between two days that the signed-in person may see. */
 export function useParts(ws: string, from: string, to: string) {
   return useQuery({
