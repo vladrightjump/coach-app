@@ -10,6 +10,7 @@ import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type Da
 import { loosen, spread, type Loose } from '../lib/spread.ts';
 import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
+import { useTold } from '../lib/history.ts';
 import { useBody } from '../lib/social.ts';
 import { usualScore } from '../lib/scores.ts';
 import { useSort } from '../lib/sort.ts';
@@ -317,7 +318,9 @@ function Preview({ titled, later, day, shown, all, person, team, members, teams,
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);
   const body = useBody(me.workspaceId, reader?.user_id ?? null).data;
   const extra = reader && !person ? all.filter((p) => isFor(p, reader.user_id, teams, ownDays) && !(p.user_id === null && (p.team_id === null || p.team_id === team?.id))) : [];
-  const parts = inOrder([...shown, ...extra]);
+  const written = inOrder([...shown, ...extra]);
+  const { tell } = useTold(me.userId, me.workspaceId, reader?.user_id ?? null, written, unit);
+  const parts = written.map(tell);
   const others = members.filter((m) => m.role === 'client' && ownDays.has(ownDay(m.user_id, day)));
   return (
     <>

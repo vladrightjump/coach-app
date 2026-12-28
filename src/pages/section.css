@@ -20,3 +20,5 @@
   /* A long name keeps the width for itself. */
   .section-top:has(> .detail + .ic) { flex-wrap: wrap; padding-block: 2px } .section-top > .detail:not(:last-child) { order: 1; flex: 0 0 100%; margin-top: -10px; padding: 0 12px 8px 0 } .section-top > .handle ~ .detail:not(:last-child) { padding-left: calc(var(--size-tap) + 4px) } .sections[data-sorting='true'] .section-top > .detail { display: none }
 }
+.counts-from { margin: 0; padding: 0 6px; color: var(--on-card-muted) }
+.record-picker .picker { margin: 0 }

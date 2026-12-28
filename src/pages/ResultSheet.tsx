@@ -1,3 +1,4 @@
+import { useTold } from '../lib/history.ts';
 import { usePeople, useTeams, type Person } from '../lib/data.ts';
 import { dayMonth, today, weekday } from '../lib/days.ts';
 import { countedIn, countOf, countText, DID_WORDS, type Did } from '../lib/done.ts';
@@ -86,10 +87,11 @@ function Everyone({ part, among, nameOf }: { part: Part; among: string[] | undef
   );
 }
 
-function OneResult({ part, person, name }: { part: Part; person: Person; name: string }) {
+function OneResult({ part: written, person, name }: { part: Part; person: Person; name: string }) {
   const me = useMember();
   const { workspaceId: ws, settings: { unit } } = me;
   const id = person.user_id;
+  const part = useTold(me.userId, ws, id, [written], unit).tell(written);
   const went = useDid(part);
   const feedback = useRows('feedback', me.userId, ws, { user: id, from: part.day, to: part.day });
   const bests = useRows('best_lifts', me.userId, ws, { user: null });

@@ -8,7 +8,7 @@ import { toKg, toPlates, weight, type Unit } from './units.ts';
 export type SetBy = 'pct' | 'kg' | 'rpe' | 'rir' | 'body' | 'record';
 /** A record an exercise counts from, such as a 2000 m row. The key is the one of a test. */
 export type From = { exercise_id: string; name: string; key: string };
-export type PlanSet = { reps: string; by: SetBy | null; load: number | null; /** Warm-up sets don't count as off the plan. */ warm?: boolean };
+export type PlanSet = { reps: string; by: SetBy | null; load: number | null; /** Warm-up sets don't count as off the plan. */ warm?: boolean; /** Filled in for one person by `toldTo` in `lib/records.ts` and never saved: how fast, and what it is a part of. */ told?: { load: string; share: string } };
 
 export type Item = {
   id: string;
@@ -147,8 +147,9 @@ export function setTarget({ by, load }: PlanSet, best: number | undefined, unit:
   const of = by === 'pct' ? best : by === 'body' ? body : null;
   return of ? toPlates((of * load) / 100, unit) : null;
 }
-/** Says how heavy one set is: "80 kg", "75%" or "RPE 8". */
+/** Says how heavy or how fast one set is: "80 kg", "75%", "RPE 8" or "2:04". */
 export function loadText(set: PlanSet, best?: number, unit: Unit = 'kg', body?: number | null): string {
+  if (set.told?.load) return set.told.load;
   const kg = setTarget(set, best, unit, body);
   if (kg !== null) return weight(kg, unit);
   if (set.load === null || !set.by) return '';
@@ -186,10 +187,25 @@ export function scheme(item: Pick<Item, 'sets' | 'reps'> & Partial<Item>): strin
   if (item.sets) return item.sets === 1 ? '1 set' : `${item.sets} sets`;
   return amountOf(reps).unit === 'reps' ? `${reps} ${reps === '1' ? 'rep' : 'reps'}` : reps;
 }
+/** What a record is called in a sentence: "2000 m row", "3 rep max back squat", "12 min run" or "max pull-ups". */
+export function recordWords({ name, key }: Pick<From, 'name' | 'key'>, unit: Unit): string {
+  const [goal, asked = '', kg, pct] = key.split('|');
+  // Nobody says "a 2000 m RowErg".
+  const noun = name.replace(/\s?erg$/i, '').toLowerCase();
+  const all = /(ss|x|ch|sh)$/.test(noun) ? `${noun}es` : noun.endsWith('s') ? noun : `${noun}s`;
+  const what = goal === 'weight' ? (asked === '1' || !asked ? noun : `${asked} rep max ${noun}`)
+    : goal === 'reps' ? `${asked || 'max'} ${all}` : goal === 'hold' ? `longest ${noun}` : goal === 'calories' ? `${asked} ${noun} calories`
+    : amountOf(asked).unit === 'reps' ? `${asked} ${all}` : `${asked} ${noun}`;
+  return `${what.trim()}${kg ? ` at ${weight(Number(kg), unit)}` : pct ? ` at ${pct}%` : ''}`;
+}
+/** "85% of 2000 m row" */
+export const shareOf = (from: Pick<From, 'name' | 'key'>, pct: number, unit: Unit) => `${pct}% of ${recordWords(from, unit)}`;
+
 /** How much of one set: "5 reps", "500 m" or, when nothing is said, "1 set". */
 export const amountOfSet = ({ reps }: Pick<PlanSet, 'reps'>) => scheme({ sets: reps.trim() ? null : 1, reps });
 /** "5 at 60 kg, 3 at 75 kg, 2 × 1 at RPE 8". Sets that are the same and next to each other are told once. */
-function planLine(plan: PlanSet[], best?: number, unit: Unit = 'kg', body?: number | null): string {
+function planLine({ plan: all, from }: Pick<Item, 'plan' | 'from'>, best?: number, unit: Unit = 'kg', body?: number | null): string {
+  const plan = all!.map((s) => (s.by === 'record' && s.load !== null && from && !s.told ? { ...s, told: { load: shareOf(from, s.load, unit), share: '' } } : s));
   const groups: { set: PlanSet; times: number }[] = [];
   for (const set of plan) {
     const last = groups.at(-1);
@@ -205,7 +221,7 @@ function planLine(plan: PlanSet[], best?: number, unit: Unit = 'kg', body?: numb
 }
 /** One line for an item, such as "5 × 5 at 80%" or "5 × 5 at 80 kg". */
 export function prescription(item: Item, best?: number, unit: Unit = 'kg', body?: number | null): string {
-  if (item.plan) return planLine(item.plan, best, unit, body);
+  if (item.plan) return planLine(item, best, unit, body);
   const kg = target(item, best, unit);
   const load = kg !== null ? weight(kg, unit) : item.pct !== null ? `${item.pct}%` : '';
   return [scheme(item), load].filter(Boolean).join(scheme(item) ? ' at ' : '');

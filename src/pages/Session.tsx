@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { calm } from '../lib/device.ts';
 import { markOf } from '../lib/format.ts';
 import { useSaveScore } from '../lib/ranking.ts';
+import { askFor } from '../lib/records.ts';
 import { asksOf, yourScore } from '../lib/scores.ts';
 import { isTest } from '../lib/test.ts';
 import { useLog } from '../lib/training.ts';
@@ -27,6 +28,10 @@ type Props = {
   body: number | null | undefined;
   /** Asks for it. */
   onWeigh: () => void;
+  /** True when an exercise counts from a record this person doesn't have yet. */
+  missing: (item: Item) => boolean;
+  /** Asks for that record. */
+  onAsk: (item: Item) => void;
   sets: SetLog[];
   /** What was logged for the whole part before. */
   result: PartLog | null;
@@ -76,7 +81,7 @@ function useAwake() {
   }, []);
 }
 
-function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, unit, onDone, onUndo }: Props) {
+function Steps({ letter, part, byId, best, body, onWeigh, missing, onAsk, sets, result, userId, unit, onDone, onUndo }: Props) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
@@ -106,7 +111,7 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
   if (!count) return (
     <>
       <SheetHead title={titleOf(part)} />
-      <Work letter={letter} part={part} best={best} body={body} unit={unit} />
+      <Work letter={letter} part={part} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
       <div className="foot">
         {result ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
       </div>
@@ -123,10 +128,10 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
       )}
       {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} />}
       {testing ? null : item
-        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={(n) => (item.plan ? setTarget(item.plan[n - 1]!, best.get(item.exercise_id), unit, body) : target(item, best.get(item.exercise_id), unit))} body={body} onWeigh={onWeigh} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
+        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={(n) => (item.plan ? setTarget(item.plan[n - 1]!, best.get(item.exercise_id), unit, body) : target(item, best.get(item.exercise_id), unit))} body={body} onWeigh={onWeigh} ask={missing(item) ? <Ask item={item} unit={unit} onAsk={onAsk} /> : null} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
         : (
           <>
-            <Work letter={letter} part={part} best={best} body={body} unit={unit} />
+            <Work letter={letter} part={part} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
             <ScoreForm part={part} result={result} me={userId} unit={unit} onSaved={over} />
           </>
         )}
@@ -135,22 +140,24 @@ function Steps({ letter, part, byId, best, body, onWeigh, sets, result, userId, 
 }
 
 /** What to do, to look at between two exercises. */
-function Work({ letter, part, best, body, unit }: Pick<Props, 'letter' | 'part' | 'best' | 'body' | 'unit'>) {
+function Work({ letter, part, best, body, unit, missing, onAsk }: Pick<Props, 'letter' | 'part' | 'best' | 'body' | 'unit' | 'missing' | 'onAsk'>) {
   return (
     <div className="work">
       <FormatLine part={part} />
-      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span></li>)}</ul>}
+      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span>{missing(i) && <Ask item={i} unit={unit} onAsk={onAsk} />}</li>)}</ul>}
       {part.note && <p className="steps">{part.note}</p>}
     </div>
   );
 }
 
-type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; /** The planned weight of a set. */ goal: (set: number) => number | null; body: Props['body']; onWeigh: () => void; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void };
+const Ask = ({ item, unit, onAsk }: { item: Item; unit: Unit } & Pick<Props, 'onAsk'>) => <button type="button" className="see small" onClick={() => onAsk(item)}>{askFor(item.from!, unit)}</button>;
 
-function Sets({ part, item, exercise, unit, goal, body, onWeigh, all, done, userId, isLast, onNext }: SetsProps) {
+type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; /** The planned weight of a set. */ goal: (set: number) => number | null; body: Props['body']; onWeigh: () => void; /** The button that asks for a missing record. */ ask: ReactNode; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void };
+
+function Sets({ part, item, exercise, unit, goal, body, onWeigh, ask, all, done, userId, isLast, onNext }: SetsProps) {
   const { plan } = item;
   const total = setsOf(item).length;
-  const lifts = item.kg !== null || item.pct !== null || Boolean(plan?.some((s) => s.by && s.by !== 'rpe' && s.by !== 'rir')) || exercise?.measure !== 'reps';
+  const lifts = item.kg !== null || item.pct !== null || Boolean(plan?.some((s) => s.by && !['rpe', 'rir', 'record'].includes(s.by))) || exercise?.measure !== 'reps';
   const log = useLog(userId);
   const taken = new Map(done.map((s) => [s.set_no, s]));
   const free = Array.from({ length: total }, (_, i) => i + 1).find((n) => !taken.has(n));
@@ -205,7 +212,7 @@ function Sets({ part, item, exercise, unit, goal, body, onWeigh, all, done, user
   return (
     <>
       <div className="between">
-        {plan ? <About set={plan[(current ?? total) - 1]!} over={current === null} body={body} onWeigh={onWeigh} /> : <p className="muted">{prescription(item, undefined, unit) || `${total} sets`}{goal(1) !== null && item.pct !== null ? `, so ${weight(goal(1)!, unit)}` : ''}</p>}
+        {plan ? <About set={plan[(current ?? total) - 1]!} over={current === null} body={body} onWeigh={onWeigh} ask={ask} /> : <p className="muted">{prescription(item, undefined, unit) || `${total} sets`}{goal(1) !== null && item.pct !== null ? `, so ${weight(goal(1)!, unit)}` : ''}</p>}
         <button type="button" className="ic" aria-label="Undo the last set" disabled={!done.length} onClick={undo}><Icon name="again" /></button>
       </div>
       {plan ? <SetRows {...list} plan={plan} goal={goal} /> : <Tiles {...list} load={load} reps={reps} />}
@@ -280,10 +287,11 @@ function SetRows({ plan, current, taken, lifts, unit, goal, onOpen }: SetListPro
 }
 
 /** Where the weight of the next set comes from, or what is missing to know it. */
-function About({ set, over, body, onWeigh }: { set: PlanSet; over: boolean } & Pick<Props, 'body' | 'onWeigh'>) {
+function About({ set, over, body, onWeigh, ask }: { set: PlanSet; over: boolean; ask: ReactNode } & Pick<Props, 'body' | 'onWeigh'>) {
   if (over) return <p className="muted">All sets are done</p>;
+  if (set.by === 'record' && ask) return ask;
   if (set.by === 'body' && body === null) return <button type="button" className="see small" onClick={onWeigh}>Add your body weight to see the weight</button>;
-  const share = set.load === null ? '' : set.by === 'pct' ? `${set.load}% of your best` : set.by === 'body' ? `${set.load}% of your body weight` : '';
+  const share = set.told ? set.told.share : set.load === null ? '' : set.by === 'pct' ? `${set.load}% of your best` : set.by === 'body' ? `${set.load}% of your body weight` : '';
   return <p className="muted">{share || effortHint(set) || (set.load === null ? 'No weight is set' : 'The planned weight')}</p>;
 }
 

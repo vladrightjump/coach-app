@@ -16,3 +16,5 @@ table.parts { table-layout: fixed; font-size: inherit } table.parts :is(th, td) 
 /* The top of the sheet stays, and brings its own space. */
 @media (min-width: 901px) { .record > header { margin-bottom: var(--space-3) } }
 @media (max-width: 900px) { dialog.record { padding-top: 0 } }
+/* What a record someone types makes of the plan. */
+.ask-today { min-height: 56px; margin: 0; padding: 0 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.72) } .ask-today b { font-weight: 600 }

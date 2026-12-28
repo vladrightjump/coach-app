@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { clock } from '../lib/workout.ts';
 import { Icon } from './Icon.tsx';
 
@@ -26,7 +26,7 @@ export function TimeBox({ min, sec, onChange }: Typed & { onChange: (typed: Type
 }
 
 /** Starts from the last time, so most people only change a digit or two. */
-export function TimeForm({ start, last, onSave }: { start: number | null; last: number | null; onSave: (seconds: number) => void }) {
+export function TimeForm({ start, last, about, onSave }: { start: number | null; last: number | null; /** What the typed time means, above the button. */ about?: (seconds: number) => ReactNode; onSave: (seconds: number) => void }) {
   const [typed, setTyped] = useState<Typed | null>(null);
   const from = start ?? last;
   const shown = typed ?? { min: from ? String(Math.floor(from / 60)) : '', sec: from ? String(from % 60).padStart(2, '0') : '' };
@@ -37,6 +37,7 @@ export function TimeForm({ start, last, onSave }: { start: number | null; last: 
       <div className="foot">
         <TimeBox {...shown} onChange={setTyped} />
         <p className="muted detail last">{last ? `Last time ${clock(last)}` : 'Minutes and seconds'}</p>
+        {valid && about?.(seconds)}
         <button className="btn wide tall" disabled={!valid}>{valid ? `Save ${clock(seconds)}` : 'Save your time'}</button>
       </div>
     </form>

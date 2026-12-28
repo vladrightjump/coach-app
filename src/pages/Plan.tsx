@@ -5,6 +5,7 @@ import { usePhone } from '../lib/device.ts';
 import { addDays, monthOf, today, weekday, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
+import { useTold } from '../lib/history.ts';
 import { useLayers } from '../lib/layers.ts';
 import { loadsOn, totalOf } from '../lib/load.ts';
 import { wentOf } from '../lib/result.ts';
@@ -85,6 +86,7 @@ export function Plan() {
   // What the chosen person or team sees: shared parts, and for a person also those of their teams.
   const mine = (p: Part, changed = own.data) => isTarget(p) || (who ? isFor(p, who, teams.data, changed) : p.user_id === null && p.team_id === null);
   const parts = (week.data ?? []).filter((p) => mine(p));
+  const { tell } = useTold(me.userId, me.workspaceId, who, parts, unit);
   const last = (before.data ?? []).filter((p) => isTarget(p) && !p.own_day);
   const loads = loadsOn(parts, days);
   const load = month || !layers.shows('load') ? null : totalOf(loads);
@@ -106,7 +108,7 @@ export function Plan() {
     const count = countDone(p, countedIn(p, members, rows, team?.people), rows, { teams: teams.data, ownDays: own.data });
     return p.day > today() && !count.done ? null : groupWent(count);
   }
-  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
+  const view: CardView = { phone, who: search.who, isTarget, teams: teams.data, best, body, unit, tell, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: person?.role === 'coach', went: wentIn };
 
   function drop(id: string, d: string) {
     const part = parts.find((p) => p.id === id);

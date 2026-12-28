@@ -3,7 +3,7 @@ import type { Op, Row } from './outbox.ts';
 import { changeText, GOALS, goalOf, keyOf, valueText, type Goal } from './test.ts';
 import type { Exercise } from './types.ts';
 import { toPlates, toUnit, weight, type Unit } from './units.ts';
-import { amountOf, clock, type AmountUnit, type From, type Item, type PlanSet, type SetLog } from './workout.ts';
+import { amountOf, clock, recordWords, type AmountUnit, type From, type Item, type Part, type PlanSet, type SetLog } from './workout.ts';
 
 /** One result in the history of someone. Kilograms, reps, seconds, meters or calories, by its key. */
 export type Rec = {
@@ -179,6 +179,53 @@ export function aimText(aim: Aim, unit: Unit): string {
 /** The record an exercise counts from that this person doesn't have yet, to ask for it. */
 export const missingRecord = (item: Pick<Item, 'plan' | 'from'>, records: Rec[]): From | null =>
   item.from && item.plan?.some((s) => s.by === 'record' && s.load !== null) && bestValue(records, item.from.exercise_id, item.from.key) === null ? item.from : null;
+
+/** One set as this person reads it: the kilograms, how many reps, or the time and pace. Without the record it says what it is a part of. */
+function toldSet({ from }: Pick<Item, 'from'>, set: PlanSet, records: Rec[], unit: Unit): PlanSet {
+  if (set.by !== 'record' || set.load === null || !from) return set;
+  const aim = aimOf({ from }, set, records, unit);
+  const share = `${set.load}% of your ${/^(max|longest) /.test(recordWords(from, unit)) ? '' : 'best '}${recordWords(from, unit)}`;
+  if (!aim) return { ...set, told: { load: `${set.load}% of ${recordWords(from, unit)}`, share } };
+  const told = { load: '', share };
+  if (aim.is === 'weight') return { ...set, by: 'kg', load: aim.kg, told };
+  if (aim.is === 'hold') return { ...set, by: null, load: null, reps: `${aim.seconds} s`, told };
+  // The record says how many. Only a set over some time still needs its own amount.
+  const counted = amountOf(set.reps).unit;
+  if (aim.is === 'amount' && (aim.unit === 'reps' ? counted === 'reps' || counted === null : !set.reps.trim())) return { ...set, by: null, load: null, reps: aim.unit === 'reps' ? String(aim.amount) : `${aim.amount} ${aim.unit}`, told };
+  return { ...set, told: { load: aimText(aim, unit), share } };
+}
+const usesRecord = (item: Pick<Item, 'plan' | 'from'>) => Boolean(item.from && item.plan?.some((s) => s.by === 'record'));
+const toldItem = (item: Item, records: Rec[], unit: Unit): Item => (usesRecord(item) ? { ...item, plan: item.plan!.map((s) => toldSet(item, s, records, unit)) } : item);
+export const needsRecords = (part: Pick<Part, 'items' | 'versions'>) => [part.items, ...(part.versions ?? []).map((v) => v.items ?? [])].flat().some(usesRecord);
+/** A section as one person reads it, with every part of a record counted from their own. Only to show and to log from, never to save as the plan. */
+export const toldTo = <T extends Pick<Part, 'items' | 'versions'>>(part: T, records: Rec[], unit: Unit): T =>
+  (!needsRecords(part) ? part : { ...part, items: part.items.map((i) => toldItem(i, records, unit)), versions: part.versions?.map((v) => (v.items ? { ...v, items: v.items.map((i) => toldItem(i, records, unit)) } : v)) });
+/** Asks for a record someone doesn't have yet: "What is your best 2000 m row?" */
+export function askFor(from: Pick<From, 'name' | 'key'>, unit: Unit): string {
+  const words = recordWords(from, unit);
+  const [goal, asked, ...load] = from.key.split('|') as [Goal, string, ...string[]];
+  if (goal === 'reps') return `How many ${recordWords({ ...from, key: ['reps', '', ...load].join('|') }, unit).slice('max '.length)} can you do${asked ? ` in ${asked}` : ''}?`;
+  if (goal === 'hold') return `What is your ${words}?`;
+  if (goal === 'calories') return `How many calories is your best ${words.replace(' calories', '')}?`;
+  return `What is your best ${goal === 'time' && read(asked).unit === 'reps' ? 'time for ' : ''}${words}?`;
+}
+/** The set to tell with the question, so people see what their answer changes. */
+export const askedBy = (item: Pick<Item, 'plan'>): PlanSet => item.plan!.find((s) => s.by === 'record' && s.load !== null)!;
+/** What someone would do today with this record. */
+export const aimToday = (from: From, set: PlanSet, value: number, unit: Unit): string => {
+  const aim = aimFrom(from, value, set.load!, set.reps, unit);
+  return aim ? aimText(aim, unit) : '';
+};
+
+/** The records an exercise usually has, for a plan to count from. */
+export function usualKeys({ name, measure }: Pick<Exercise, 'name' | 'measure'>): string[] {
+  if (measure === 'weight_reps') return [ONE_REP, 'weight|3||', 'weight|5||', 'reps|||'];
+  if (measure === 'reps') return ['reps|||', 'reps|2 min||'];
+  if (measure === 'time') return ['hold|||'];
+  return [...(paceOver(name) === 500 ? [500, 1000, 2000, 5000] : [1000, 5000, 10_000]).map((m) => `time|${m} m||`), 'distance|12 min||'];
+}
+/** What a record is over, on a button with little room: "2000 m", "1 rep max" or "max reps". */
+export const shortKey = (key: string) => { const [goal, asked] = key.split('|'); return goal === 'weight' ? `${asked || 1} rep max` : asked || (goal === 'reps' ? 'max reps' : 'best'); };
 
 /** The id of a record until the test it comes from has arrived. */
 const waitingId = (s: SetLog) => `${s.part_id}|${s.item_id}|${s.set_no}`;

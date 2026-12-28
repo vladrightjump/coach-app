@@ -1,7 +1,7 @@
 // The history of a record, parts of it, and the plates for a bar.
 import { describe, expect, it } from 'vitest';
 import type { Op } from '../src/lib/outbox.ts';
-import { aimFrom, aimOf, aimText, bestFrom, bestValue, groupOf, isNew, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, withTests, type Rec } from '../src/lib/records.ts';
+import { aimFrom, aimOf, aimText, askFor, bestFrom, bestValue, groupOf, isNew, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, toldTo, withTests, type Rec } from '../src/lib/records.ts';
 import { prescription, withPlan, type Item, type SetLog } from '../src/lib/workout.ts';
 
 const ROW = 'time|2000 m||';
@@ -89,7 +89,31 @@ describe('a part of a record', () => {
     const records = [rec(ONE_REP, 100, '2026-12-01', { exercise_id: 'back' })];
     expect(item.plan!.map((s) => aimOf(item, s, records, 'kg'))).toEqual([{ is: 'weight', kg: 60 }, null]);
     expect([missingRecord(item, records), missingRecord(item, [])?.name]).toEqual([null, 'Back Squat']);
-    expect(prescription(item)).toBe('3 at 60%, 3 at RPE 8');
+    expect(prescription(item)).toBe('3 at 60% of back squat, 3 at RPE 8');
+  });
+  const planned = (key: string, name: string, reps: string, load: number, sets = 3): Item =>
+    ({ ...withPlan({ id: 'i', exercise_id: 'e', name, sets, reps, pct: null, kg: null, rest: null }, Array.from({ length: sets }, () => ({ reps, by: 'record' as const, load }))), from: { exercise_id: 'e', name, key } });
+  const reads = (item: Item, records: Rec[], unit: 'kg' | 'lb' = 'kg') => prescription(toldTo({ items: [item] }, records, unit).items[0]!, undefined, unit);
+  it('tells the plan in the own time, reps and weight', () => {
+    const row = rec(ROW, 420, '2026-12-01');
+    expect(reads(planned(ROW, 'RowErg', '2000 m', 80, 1), [row])).toBe('2000 m at 8:45, 2:11 per 500 m');
+    expect(reads(planned(ROW, 'RowErg', '500 m', 85, 6), [row])).toBe('6 × 500 m at 2:04');
+    expect(reads(planned('reps|||', 'Pull-Up', '', 60), [rec('reps|||', 25, '2026-12-01')])).toBe('3 × 15');
+    expect(reads(planned('reps|||', 'Pull-Up', '', 50), [rec('reps|||', 1, '2026-12-01')])).toBe('3 × 1');
+    expect(reads(planned('reps|2 min||', 'Push-Up', '2 min', 80), [rec('reps|2 min||', 48, '2026-12-01')])).toBe('3 × 2 min at 38 reps');
+    expect(reads(planned('hold|||', 'Plank', '', 60), [rec('hold|||', 150, '2026-12-01')])).toBe('3 × 90 s');
+    expect(reads(planned(ONE_REP, 'Back Squat', '5', 80), [rec(ONE_REP, 100, '2026-12-01')])).toBe('3 × 5 at 80 kg');
+  });
+  it('says what it is a part of without a record, and leaves other plans alone', () => {
+    expect(reads(planned(ROW, 'RowErg', '500 m', 85, 6), [])).toBe('6 × 500 m at 85% of 2000 m row');
+    const plain = { items: [{ ...planned(ROW, 'RowErg', '5', 80), plan: undefined, from: undefined, pct: 80 }] };
+    expect(toldTo(plain, [rec(ROW, 420, '2026-12-01')], 'kg')).toBe(plain);
+  });
+  it('asks for the one that is missing', () => {
+    const ask = (name: string, key: string) => askFor({ name, key }, 'kg');
+    expect([ask('RowErg', ROW), ask('Back Squat', ONE_REP), ask('Back Squat', 'weight|3||'), ask('Pull-Up', 'reps|||'), ask('Push-Up', 'reps|2 min||'), ask('Run', 'distance|12 min||'), ask('Plank', 'hold|||'), ask('Wall Ball', 'time|100||'), ask('BikeErg', 'calories|10 min||')]).toEqual([
+      'What is your best 2000 m row?', 'What is your best back squat?', 'What is your best 3 rep max back squat?', 'How many pull-ups can you do?', 'How many push-ups can you do in 2 min?', 'What is your best 12 min run?', 'What is your longest plank?', 'What is your best time for 100 wall balls?', 'How many calories is your best 10 min bike?',
+    ]);
   });
   it('is listed from 100% to 50%', () => {
     const table = percentTable(ROW, 492, 'kg');

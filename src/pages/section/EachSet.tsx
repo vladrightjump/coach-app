@@ -1,10 +1,11 @@
+import { shortKey } from '../../lib/records.ts';
 import { MOST_SETS, withPlan, type Item, type Load, type PlanSet } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Box, whole } from './Box.tsx';
-import { LoadBox, waysOf } from './Load.tsx';
+import { LoadBox, wayName, waysOf } from './Load.tsx';
 
 /** A row for each set, when they aren't all the same. */
-export function EachSet({ item, loads, onChange, onClose }: { item: Item; loads: Load[]; onChange: (p: Partial<Item>) => void; /** Makes them all the same. */ onClose: () => void }) {
+export function EachSet({ item, loads, onChange, onRecord, onClose }: { item: Item; loads: Load[]; onChange: (p: Partial<Item>) => void; /** Asks which record this set counts from. */ onRecord: (set: number) => void; /** Makes them all the same. */ onClose: () => void }) {
   const plan = item.plan!;
   const save = (next: PlanSet[]) => onChange(withPlan(item, next));
   const set = (n: number, patch: Partial<PlanSet>) => save(plan.map((s, i) => (i === n ? { ...s, ...patch } : s)));
@@ -18,7 +19,7 @@ export function EachSet({ item, loads, onChange, onClose }: { item: Item; loads:
           <li key={n} data-warm={Boolean(s.warm)}>
             <button type="button" className="nth" aria-pressed={Boolean(s.warm)} aria-label={`Set ${n + 1} is a warm-up`} onClick={() => set(n, { warm: s.warm ? undefined : true })}>{s.warm ? 'W' : n + 1}</button>
             <Box label={n ? '' : 'Reps'} name={`Reps of set ${n + 1}`} text value={s.reps} read={(t) => t.slice(0, 30)} onValue={(reps) => set(n, { reps })} />
-            <LoadBox label={n ? '' : 'Weight'} name={`Weight of set ${n + 1}`} by={s.by ?? 'none'} load={s.load} ways={ways} onChange={(by, load) => set(n, { by: by === 'none' ? null : by, load })} />
+            <LoadBox label={n ? '' : wayName(loads)} name={`${wayName(loads)} of set ${n + 1}`} by={s.by ?? 'none'} load={s.load} ways={ways} of={item.from && shortKey(item.from.key)} onRecord={() => onRecord(n)} onChange={(by, load) => set(n, { by: by === 'none' ? null : by, load })} />
             <button type="button" className="ic" aria-label={`Delete set ${n + 1}`} disabled={plan.length === 1} onClick={() => save(plan.toSpliced(n, 1))}><Icon name="x" size={18} /></button>
           </li>
         ))}
