@@ -19,6 +19,7 @@ import { ChangePassword } from './ChangePassword.tsx';
 import { weight } from '../lib/units.ts';
 import { BodySheet } from './Best.tsx';
 import { BestLifts } from './Results.tsx';
+import { AnswersSheet } from './Questions.tsx';
 import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -35,7 +36,7 @@ export function You() {
   const leave = useLeave();
   const toast = useToast();
   const settings = useSettings(me);
-  const [open, setOpen] = useState<'password' | 'stop' | 'body' | null>(null);
+  const [open, setOpen] = useState<'password' | 'stop' | 'body' | 'answers' | null>(null);
   const body = useBody(me.workspaceId, me.userId);
   const [asking, setAsking] = useState(false);
   const [allowed, setAllowed] = useState(noticesAllowed);
@@ -76,6 +77,7 @@ export function You() {
           </div>
           <BestLifts userId={me.userId} />
           <div className="between"><span>Body weight{body.data ? `: ${weight(body.data, me.settings.unit)}` : ''}</span><button type="button" className="see small" disabled={!body.isSuccess} onClick={() => setOpen('body')}>{body.data ? 'Change' : 'Add'}</button></div>
+          {client && <SettingRow name="Your answers" value="Goal, days, what hurts" onOpen={() => setOpen('answers')} />}
         </section>
         <section className="members">
           {!client && <UsualRule />}
@@ -99,6 +101,7 @@ export function You() {
         </section>
       </div>
       {open === 'password' && email && <Sheet label="Change your password" onClose={() => setOpen(null)}><ChangePassword email={email} /></Sheet>}
+      {open === 'answers' && <AnswersSheet onClose={() => setOpen(null)} />}
       {open === 'body' && <BodySheet start={body.data ?? null} onClose={() => setOpen(null)} />}
       {open === 'stop' && <Sheet label={`Stop training with ${me.coach}?`} onClose={() => setOpen(null)}><Stop /></Sheet>}
     </>

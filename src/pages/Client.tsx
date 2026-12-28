@@ -1,11 +1,10 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { usePeople, usePeopleActions, useTeams } from '../lib/data.ts';
-import { addDays, shortWeekday, today, weekday, weekName, weekOf } from '../lib/days.ts';
+import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { labelsOf } from '../lib/labels.ts';
 import { dueDay, runwayOf } from '../lib/needs.ts';
-import { useCoachNote, useIntake } from '../lib/social.ts';
 import { useOwnDays, useParts, useRows } from '../lib/training.ts';
 import { goalOf, valueText } from '../lib/test.ts';
 import { toUnit } from '../lib/units.ts';
@@ -23,6 +22,7 @@ import { NewPassword, RemovePerson } from './Clients.tsx';
 import { DueSheet } from './clients/Due.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
 import { useStates } from './clients/states.ts';
+import { NotesPanel, ProfilePanel } from './ProfilePanel.tsx';
 import { BestLifts, Lifts, Tests } from './Results.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -130,8 +130,10 @@ export function Client() {
         </section>
         <section>
           <Feeling userId={id} />
-          <CoachNote userId={id} />
-          {person.role === 'client' && <About userId={id} level={person.level} />}
+          {person.role === 'client' && <><h2 className="sub gap-top">Profile</h2><ProfilePanel me={me.userId} ws={me.workspaceId} person={id} /></>}
+          <h2 className="sub gap-top">Notes</h2>
+          <NotesPanel me={me.userId} ws={me.workspaceId} person={id} />
+          {person.role === 'client' && <Level userId={id} level={person.level} />}
         </section>
       </div>
       {person.role === 'client' && (
@@ -162,45 +164,13 @@ function Feeling({ userId }: { userId: string }) {
   );
 }
 
-function CoachNote({ userId }: { userId: string }) {
+/** The level groups their times. */
+function Level({ userId, level }: { userId: string; level: number }) {
   const me = useMember();
   const toast = useToast();
-  const sent = useRef<string | null>(null);
-  const note = useCoachNote(me.workspaceId, userId, (e) => {
-    if (e) sent.current = null; // So leaving the box again tries again.
-    toast({ text: e ? `Your note isn't saved. ${explain(e)}` : 'Your note is saved' });
-  });
-  const [typed, setTyped] = useState<string | null>(null);
-  const latest = useRef(() => {});
-  const save = () => {
-    if (typed === null || typed === note.data) return;
-    if (typed !== sent.current) note.save.mutate((sent.current = typed));
-  };
-  // Going back closes the page without leaving the box first.
-  useEffect(() => { latest.current = save; });
-  useEffect(() => () => latest.current(), []);
-  if (note.data === undefined) return null;
-  return (
-    <label className="field gap-top">
-      <span className="sub">Your notes</span>
-      <small>Only coaches see these. They save when you leave the box.</small>
-      <textarea className="in" value={typed ?? note.data} maxLength={4000} onChange={(e) => setTyped(e.target.value)} onBlur={save} />
-    </label>
-  );
-}
-
-/** What they answered after joining, and the level that groups their times. */
-function About({ userId, level }: { userId: string; level: number }) {
-  const me = useMember();
-  const toast = useToast();
-  const { data: said } = useIntake(me.workspaceId, userId);
   const { setLevel } = usePeopleActions(me.workspaceId);
-  const week = weekOf(today());
-  const facts: [string, string][] = said ? [['Wants', said.goal], ['Can train', said.days.map((d) => shortWeekday(week[d - 1]!)).join(', ')], ['Hurts', said.hurts]] : [];
-  const known = facts.filter(([, v]) => v);
   return (
     <>
-      {known.length > 0 && <><h2 className="sub gap-top">When they joined</h2><dl className="facts">{known.map(([k, v]) => <div key={k}><dt className="muted">{k}</dt><dd>{v}</dd></div>)}</dl></>}
       <h2 className="sub gap-top">Level</h2>
       <p className="muted detail">Group times are compared within a level.</p>
       <Segment label="Level" options={[1, 2, 3].map((n) => ({ value: n, name: String(n) }))} value={setLevel.isPending ? setLevel.variables.level : level} onChange={(n) => setLevel.mutate({ userId, level: n }, { onError: (e) => toast({ text: explain(e) }) })} />

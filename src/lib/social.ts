@@ -152,12 +152,14 @@ export function useAnswer(me: Me) {
   const client = useQueryClient();
   return useMutation({
     networkMode: 'always', // Without a connection it says so at once, and what was typed stays.
+    scope: { id: 'answers' }, // Quick taps arrive in the order they were made.
     mutationFn: async (answers: Partial<Intake>) => {
       const { error } = await supabase.from('intake').upsert({ workspace_id: me.workspaceId, user_id: me.userId, ...answers }, { onConflict: 'workspace_id,user_id' });
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, answers) => {
       client.setQueryData<Me>(['me', me.userId], (old) => old && { ...old, asked: true });
+      client.setQueryData<Intake | null>(['intake', me.workspaceId, me.userId], (old) => old && { ...old, ...answers });
       return client.invalidateQueries({ queryKey: ['intake', me.workspaceId, me.userId] });
     },
   });
@@ -184,7 +186,7 @@ export function useBody(ws: string, userId: string | null) {
 export const saveBody = (me: Me, kg: number) => outboxFor(me.userId).add({ table: 'intake', kind: 'save', row: { workspace_id: me.workspaceId, user_id: me.userId, body_kg: kg } });
 
 /** What a coach writes down for themselves. */
-export function useCoachNote(ws: string, userId: string, onDone: (error: unknown) => void) {
+export function useCoachNote(ws: string, userId: string) {
   const client = useQueryClient();
   const key = ['coach-note', ws, userId];
   const query = useQuery({
@@ -192,14 +194,13 @@ export function useCoachNote(ws: string, userId: string, onDone: (error: unknown
     queryFn: async () => (must(await supabase.from('coach_notes').select('note').eq('workspace_id', ws).eq('user_id', userId)) as { note: string }[])[0]?.note ?? '',
   });
   const save = useMutation({
+    networkMode: 'always', // Without a connection it says so at once.
+    scope: { id: 'coach-note' }, // The last words typed are saved last.
     mutationFn: async (note: string) => {
       const { error } = await supabase.from('coach_notes').upsert({ workspace_id: ws, user_id: userId, note, updated_at: new Date().toISOString() }, { onConflict: 'workspace_id,user_id' });
       if (error) throw error;
       client.setQueryData(key, note);
     },
-    // Here and not at the call, because the page is often closed by then.
-    onSuccess: () => onDone(null),
-    onError: onDone,
   });
   return { ...query, save };
 }
