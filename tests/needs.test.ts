@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Label } from '../src/lib/labels.ts';
-import { answersOf, feltOn, feltWords, inFilter, runwayOf, shortReach, type Reach } from '../src/lib/needs.ts';
+import { answersOf, feltOn, feltWords, inFilter, runwayOf, shortReach, stateOf, type Reach } from '../src/lib/needs.ts';
 import type { Feedback } from '../src/lib/workout.ts';
 
 const NOW = '2026-12-30'; // A Wednesday.
@@ -43,4 +43,10 @@ describe('who is in a filter', () => {
 it('says how far a plan goes in fewer words on a phone', () => {
   const short = (reach: Reach) => shortReach(runwayOf(reach, NOW).words);
   expect([until('2027-01-01'), until('2026-12-31'), until('2027-01-17'), until('2026-12-20'), until(null), until('2027-01-20', '2027-01-01')].map(short)).toEqual(['Friday', 'Tomorrow', '17 January', 'Empty', 'No plan', 'Due on Friday']);
+});
+
+it('asks for a first week from the coach, unless a program waits for its first day', () => {
+  const week = { userId: 'm', joined: `${NOW}T08:00:00Z`, parts: [], reach: until(null), logs: [], sets: [], feedback: [], messages: [], unit: 'kg' as const };
+  expect(stateOf({ ...week, given: false }, NOW)).toMatchObject({ text: 'Just joined. Write the first week', needs: true });
+  expect(stateOf({ ...week, given: true }, NOW)).toMatchObject({ text: 'Just joined. Has a plan to start', needs: false });
 });

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { dayMonth, dayNumber, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
+import { addDays, dayMonth, dayNumber, monday, shortWeekday, today, weekday, weekName } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { useStartActions } from '../lib/programHooks.ts';
 import { aboutProgram, dayLine, dayOf, firstDays, type Start } from '../lib/programs.ts';
+import { Corner } from '../ui/Corner.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
@@ -21,24 +22,25 @@ export function ProgramCard({ start, onStarted }: Props) {
       {me.role === 'client' && <p className="muted detail">From {me.coach}</p>}
       <h2>{start.name}</h2>
       <p>{aboutStart(start)}</p>
-      <FirstDay start={start} onStarted={onStarted} at={1} />
+      <FirstDay start={start} onStarted={onStarted} at={firstDays()[1]!} />
     </section>
   );
 }
 
-/** Asks for the day that becomes Day 1. `at` is the one of the four days that is chosen before a tap. */
-export function FirstDay({ start, onStarted, at }: Props & { at: number }) {
+/** Asks for the day that becomes Day 1. `at` is chosen before a tap. */
+export function FirstDay({ start, onStarted, at }: Props & { at: string }) {
   const { workspaceId } = useMember();
   const toast = useToast();
   const { start: begin } = useStartActions(workspaceId);
   const days = firstDays();
-  const [picked, setPicked] = useState(days[at]!);
+  const [picked, setPicked] = useState(at);
   const [finding, setFinding] = useState(false);
   const other = !days.includes(picked);
-  const go = () => begin.mutate({ id: start.id, first: picked }, {
-    // Another phone can have picked a day before this one.
-    onSuccess: (first) => { toast({ text: `Day 1 is on ${weekday(first)} ${dayMonth(first)}` }); onStarted(first); },
-  });
+  // This is gone from the page as soon as it started, so it doesn't wait for its own callbacks.
+  const go = () => begin.mutateAsync({ id: start.id, first: picked }).then((first) => { // Another phone can have picked a day before this one.
+    toast({ text: `Day 1 is on ${weekday(first)} ${dayMonth(first)}` });
+    onStarted(first);
+  }, () => undefined);
   return (
     <div className="first-day">
       <b id={`first-${start.id}`}>Pick your first day</b>
@@ -47,7 +49,7 @@ export function FirstDay({ start, onStarted, at }: Props & { at: number }) {
         <button type="button" aria-haspopup="dialog" aria-pressed={other} aria-label={other ? `${weekday(picked)} ${dayMonth(picked)}, or another day` : 'Another day'} onClick={() => setFinding(true)}><small>{other ? shortWeekday(picked) : 'Other'}</small><b>{other ? dayNumber(picked) : '...'}</b></button>
       </div>
       {begin.isError && <p className="alert-on-card detail" role="alert">{explain(begin.error)}</p>}
-      <button type="button" className="btn wide tall" disabled={begin.isPending} onClick={go}>{begin.isPending ? 'Starting' : `Start on ${weekday(picked)}${other ? ` ${dayMonth(picked)}` : ''}`}</button>
+      <button type="button" className="btn wide tall" disabled={begin.isPending} onClick={() => void go()}>{begin.isPending ? 'Starting' : `Start on ${weekday(picked)}${other ? ` ${dayMonth(picked)}` : ''}`}</button>
       {finding && <Sheet label="Your first day" onClose={() => setFinding(false)}><SheetHead title="Your first day" /><Other start={picked} onPick={setPicked} /></Sheet>}
     </div>
   );
@@ -62,6 +64,22 @@ function Other({ start, onPick }: { start: string; onPick: (day: string) => void
       <WeekStrip day={day} kinds={() => []} onPick={setDay} />
       <p className="muted detail" aria-live="polite">{weekday(day)} {dayMonth(day)}{past ? ' is over. Pick today or later.' : ''}</p>
       <button type="button" className="btn wide tall" disabled={past} onClick={() => { onPick(day); close(); }}>Choose this day</button>
+    </div>
+  );
+}
+
+/** The first screen of someone who joined and has a plan waiting. A new plan starts on a Monday, unless they pick another day. */
+export function PlanReady({ start, onStarted }: Props) {
+  const me = useMember();
+  return (
+    <div className="plan-ready">
+      <div className="head"><span /><Corner /></div>
+      <section>
+        <p className="muted">Welcome, {me.name}</p>
+        <h1>Your plan is ready</h1>
+        <p>{start.name}. {aboutProgram(start)}.</p>
+        <FirstDay start={start} onStarted={onStarted} at={addDays(monday(today()), 7)} />
+      </section>
     </div>
   );
 }

@@ -64,7 +64,7 @@ export function inFilter({ user_id, state }: Listed, filter: string, teams: { id
 }
 
 /** What one client did this week. Everything is already only theirs, except the messages. */
-export type Week = { userId: string; joined: string; parts: Part[]; reach: Reach; logs: PartLog[]; sets: SetLog[]; feedback: Feedback[]; messages: Message[]; unit: Unit };
+export type Week = { userId: string; joined: string; parts: Part[]; reach: Reach; logs: PartLog[]; sets: SetLog[]; feedback: Feedback[]; messages: Message[]; unit: Unit; /** A program waits until they pick its first day. */ given?: boolean };
 export type State = {
   text: string;
   /** Why, as a color. Null when all is well. */
@@ -92,7 +92,7 @@ export function stateOf(w: Week, now = today()): State {
   const trained = new Set([...w.logs.map((l) => l.day), ...w.sets.map((s) => s.day)]);
   const base = { done: [...days].filter((d) => trained.has(d)).length, planned: days.size, last: latest(w.feedback, (f) => f.day), runway: runwayOf(w.reach, now) };
   const ahead = w.reach.last !== null && w.reach.last > now;
-  if (!days.size && !ahead && Date.parse(`${now}T23:59:59`) - Date.parse(w.joined) < 7 * 86_400_000) return { ...base, text: 'Just joined. Write the first week', tint: 'easy', needs: true, why: 'new' };
+  if (!days.size && !ahead && Date.parse(`${now}T23:59:59`) - Date.parse(w.joined) < 7 * 86_400_000) return w.given ? { ...base, text: 'Just joined. Has a plan to start', tint: null, needs: false, why: null } : { ...base, text: 'Just joined. Write the first week', tint: 'easy', needs: true, why: 'new' };
 
   const talk = w.messages.filter((m) => m.client_id === w.userId);
   const answered = Date.parse(latest(talk.filter((m) => m.sender_id !== w.userId), (m) => m.created_at)?.created_at ?? '1970-01-01T00:00:00Z');

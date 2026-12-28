@@ -31,7 +31,7 @@ import { ClientWeek } from './ClientWeek.tsx';
 import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
-import { ProgramCard, ProgramLines } from './ProgramCard.tsx';
+import { PlanReady, ProgramCard, ProgramLines } from './ProgramCard.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -41,7 +41,7 @@ const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 export function Today() {
   const me = useMember();
   const navigate = useNavigate();
-  const { day = today(), view, part: asked } = useSearch({ from: '/app/today' });
+  const { day = today(), view, part: asked, first } = useSearch({ from: '/app/today' });
   const phone = usePhone();
   /** Seven columns need room, so phones keep the day. */
   const weekly = !phone && view === 'week';
@@ -56,7 +56,8 @@ export function Today() {
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
   const planned = useHasPlan(me.workspaceId, me.role === 'client');
-  const starts = useStarts(me.workspaceId, me.userId).data ?? [];
+  const programs = useStarts(me.workspaceId, me.userId);
+  const starts = programs.data ?? [];
   /** A program without a section can't start, so it stays with the coach. */
   const given = starts.filter((s) => stateOf(s) === 'given' && s.sections > 0);
   const { unit } = me.settings;
@@ -122,7 +123,12 @@ export function Today() {
   const isLater = ahead && later !== '' && (!mine.length || (!weekly && !parts.length && Boolean(next.data)));
   const sum = !parts.length ? (isLater || given.length ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
 
-  if (planned.data === false && !given.length) return <Waiting />;
+  // Someone new, so what waits for them comes before a day. It is read first, so the page doesn't change under them.
+  if (me.role === 'client' && (first || planned.data === false)) {
+    if (!programs.data) return programs.isError ? <Failed retry={() => void programs.refetch()} /> : <Loading />;
+    if (given[0]) return <PlanReady key={given[0].id} start={given[0]} onStarted={(d) => go(d)} />;
+    if (planned.data === false) return <Waiting />;
+  }
   return (
     <div className="today" data-week={weekly}>
       <div className="head">

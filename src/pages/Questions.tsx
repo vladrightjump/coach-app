@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayMonth, shortWeekday, weekday, weekOf, today } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
+import { useStarts } from '../lib/programHooks.ts';
 import { PLACES, timeOn, withTime, type Time } from '../lib/profile.ts';
 import { useAnswer, useIntake, type Gear, type Intake } from '../lib/social.ts';
 import { useLog } from '../lib/training.ts';
@@ -32,6 +33,7 @@ export function Questions() {
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
   const answer = useAnswer(me);
+  const planned = useStarts(me.workspaceId, me.userId).data?.some((s) => s.sections > 0);
   if (library.isError && !library.data) return <main className="gate"><Failed retry={() => void library.refetch()} /></main>;
   const lift = library.data?.find((e) => e.name.toLowerCase() === 'back squat');
   const week = weekOf(today());
@@ -57,7 +59,7 @@ export function Questions() {
     <main className="ask">
       <Face name={me.coach} />
       <h1>{me.coach} invited you</h1>
-      <p className="muted">A few answers, then {me.coach} writes your first week. You can change them later.</p>
+      <p className="muted">A few answers, then {planned ? 'you start your plan' : `${me.coach} writes your first week`}. You can change them later.</p>
       <div className="pile">
         {card(0, 'warm_up', 'What do you want most?', goal, pick(0, GOALS, goal, setGoal))}
         {card(1, 'strength', 'When can you train?', days.toSorted().map((d) => shortWeekday(week[d - 1]!)).join(', '), (

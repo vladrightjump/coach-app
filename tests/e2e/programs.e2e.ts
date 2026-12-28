@@ -264,6 +264,7 @@ test('a client starts a program they were given, and sees two at once', async ({
   await expect(page.getByRole('listitem').filter({ hasText: 'Day 1 of 28' })).toContainText('Base for HYROX');
   await expect(page.getByRole('listitem').filter({ hasText: 'Day 3 of 42' })).toBeVisible();
   await expect(given).toHaveCount(0);
+  await expect(page.getByText('Day 1 is on Wednesday 30 December')).toBeVisible();
   await expect(page.locator('.pile .card-top')).toHaveText([/Pull/, /Team engine/, /Squats/]);
   await shot(page, 'two-programs');
   await noSideScroll(page);

@@ -21,6 +21,15 @@ export function useProgram(ws: string, id: string | undefined) {
     queryFn: async () => (must(await supabase.from('templates').select(`${PROGRAM}, parts`).eq('workspace_id', ws).eq('kind', 'program').eq('id', id!)) as FullProgram[])[0] ?? null,
   });
 }
+/** The plans that wait for people who were invited, with their days, because one without any isn't ready. */
+export function useWaitingPlans(ws: string, invites: { program_id: string | null }[]) {
+  const ids = [...new Set(invites.flatMap((i) => i.program_id ?? []))].toSorted();
+  return useQuery({
+    queryKey: ['templates', ws, 'waiting', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => must(await supabase.from('templates').select(`${PROGRAM}, parts`).eq('workspace_id', ws).in('id', ids)) as FullProgram[],
+  });
+}
 export function useProgramActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => Promise.all(['templates', 'starts'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));

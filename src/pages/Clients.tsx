@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from 'react';
-import { usePeopleActions, type Invite, type Person, type Team } from '../lib/data.ts';
+import { useState } from 'react';
+import { usePeopleActions, type Person, type Team } from '../lib/data.ts';
 import { today } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
 import { inFilter, inWords } from '../lib/needs.ts';
 import { useRows } from '../lib/training.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
-import { Face } from '../ui/Face.tsx';
 import { FeedbackMonth, monthStart } from '../ui/FeedbackMonth.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { InviteList, NewInvite, SendLink, Waiting } from './clients/Invites.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
 import { List } from './clients/List.tsx';
 import { Panel } from './clients/Panel.tsx';
@@ -21,12 +21,9 @@ import { findChoices } from './plan/choices.ts';
 import { useMember } from './Shell.tsx';
 import { TeamSheet } from './TeamSheet.tsx';
 
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
-
-type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; invite: Invite } | { at: 'label' };
+type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; id: string } | { at: 'label' };
 /** With more people than this, a search is quicker than looking. */
 const MANY = 10;
-const ended = (i: Invite) => Date.parse(i.expires_at) <= Date.now();
 
 export function Clients() {
   const me = useMember();
@@ -51,6 +48,7 @@ export function Clients() {
   if (visible[0] && !visible.some((r) => r.user_id === picked)) setPicked(visible[0].user_id);
   const shown = visible.find((r) => r.user_id === picked);
   const invites = people.data?.invites ?? [];
+  const invited = invites.find((i) => open?.at === 'invite' && i.id === open.id);
   const title = !ready || !rows.length ? 'Clients' : need ? `${inWords(need).replace(/^./, (c) => c.toUpperCase())} ${need === 1 ? 'person needs' : 'people need'} you` : 'Everyone is on plan';
   // Someone can leave the group while they are ticked.
   const chosen = rows.filter((r) => ticked?.has(r.user_id)).map((r) => r.user_id);
@@ -95,11 +93,7 @@ export function Clients() {
           {invites.length > 0 && (
             <section className="below">
               <h2 className="sub">Not joined yet</h2>
-              <ul className="rows">
-                {invites.map((i) => (
-                  <li key={i.id}><button type="button" className="row" onClick={() => setOpen({ at: 'invite', invite: i })}><Face name={i.name} className="waiting" /><span><b>{i.name}</b><span className="muted detail">{ended(i) ? 'Their link has ended' : `Has a link until ${day.format(new Date(i.expires_at))}`}</span></span></button></li>
-                ))}
-              </ul>
+              <InviteList invites={invites} onOpen={(i) => setOpen({ at: 'invite', id: i.id })} />
             </section>
           )}
           {rows.length > 0 && (
@@ -125,8 +119,8 @@ export function Clients() {
       )}
       {open?.at === 'team' && <TeamSheet ws={me.workspaceId} team={open.team} members={people.data?.members ?? []} me={me.userId} onClose={shut} />}
       {open?.at === 'label' && <LabelSheet title={`Labels for ${count}`} people={chosen} onClose={shut} />}
-      {open?.at === 'new' && <Sheet label="Invite someone" onClose={shut}><NewInvite ws={me.workspaceId} workspace={me.workspace} /></Sheet>}
-      {open?.at === 'invite' && <Sheet label={open.invite.name} onClose={shut}><Waiting ws={me.workspaceId} workspace={me.workspace} invite={open.invite} /></Sheet>}
+      {open?.at === 'new' && <NewInvite onClose={shut} />}
+      {invited && <Waiting key={invited.id} invite={invited} onClose={shut} />}
     </>
   );
 }
@@ -145,82 +139,11 @@ function TeamMonth({ team, clients }: { team: Team; clients: Person[] }) {
   );
 }
 
-function NewInvite({ ws, workspace }: { ws: string; workspace: string }) {
-  const { invite } = usePeopleActions(ws);
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    invite.mutate({ person: String(new FormData(e.currentTarget).get('name')).trim() });
-  }
-  if (invite.data) return <SendLink path={`/join/${invite.data}`} name={invite.variables.person} text={`Hi ${invite.variables.person}, join ${workspace} here:`} />;
-  return (
-    <>
-      <SheetHead title="Invite someone" />
-      <form onSubmit={submit}>
-        <label className="field">Their name<input className="in" name="name" required maxLength={80} pattern=".*\S.*" autoFocus autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
-        {invite.isError && <p className="alert detail" role="alert">{explain(invite.error)}</p>}
-        <button className="btn wide tall" disabled={invite.isPending}>Make a link</button>
-      </form>
-    </>
-  );
-}
-
-function SendLink({ path, name, text, note = 'The link works once, for 14 days.' }: { path: string; name: string; text: string; note?: string }) {
-  const [copied, setCopied] = useState(false);
-  const link = `${location.origin}${path}`;
-  const canShare = typeof navigator.share === 'function';
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false); // The link is on screen and selects with one tap.
-    }
-  }
-  // Closing the phone's share menu without choosing anything is not a failure.
-  const share = () => navigator.share({ text, url: link }).catch(() => undefined);
-  return (
-    <>
-      <SheetHead title={`Send this to ${name}`} />
-      <div className="stack">
-        <p className="muted">{note}</p>
-        <p className="link" data-testid="invite-link">{link}</p>
-        {canShare && <button type="button" className="btn wide tall" onClick={() => void share()}><Icon name="send" size={20} />Send the link</button>}
-        <button type="button" className={`btn wide ${canShare ? 'quiet' : ''}`} onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} size={20} />{copied ? 'Copied' : 'Copy link'}</button>
-      </div>
-    </>
-  );
-}
-
-function Waiting({ ws, workspace, invite: old }: { ws: string; workspace: string; invite: Invite }) {
-  const { cancel, renew } = usePeopleActions(ws);
-  const close = useClose();
-  const toast = useToast();
-  const failed = (e: unknown) => toast({ text: explain(e) });
-  if (renew.data) return <SendLink path={`/join/${renew.data}`} name={old.name} text={`Hi ${old.name}, join ${workspace} here:`} />;
-  const busy = cancel.isPending || renew.isPending;
-  return (
-    <>
-      <SheetHead title={old.name} />
-      <div className="stack">
-        <p className="muted">They haven't joined yet. {ended(old) ? 'Their link has ended, so make a new one and send it to them.' : `Their link works until ${day.format(new Date(old.expires_at))}. If it got lost, make a new one and the old one stops working.`}</p>
-        <button type="button" className="btn wide tall" disabled={busy}
-          onClick={() => renew.mutate(old.id, { onError: failed })}>
-          Make a new link
-        </button>
-        <button type="button" className="btn quiet wide" disabled={busy}
-          onClick={() => cancel.mutate(old.id, { onSuccess: () => { toast({ text: `${old.name}'s invite is cancelled` }); close(); }, onError: failed })}>
-          Cancel the invite
-        </button>
-      </div>
-    </>
-  );
-}
-
 export function NewPassword({ ws, person }: { ws: string; person: Person }) {
   const { newPassword } = usePeopleActions(ws);
   const { name } = person;
   if (newPassword.data) {
-    return <SendLink path={`/reset/${newPassword.data}`} name={name} text={`Hi ${name}, choose a new password here:`} note="The link works once, until this time tomorrow. Anyone who has it can open their account, so send it only to them." />;
+    return <><SheetHead title={`Send this to ${name}`} /><SendLink path={`/reset/${newPassword.data}`} text={`Hi ${name}, choose a new password here:`} note="The link works once, until this time tomorrow. Anyone who has it can open their account, so send it only to them." /></>;
   }
   return (
     <>

@@ -40,7 +40,8 @@ export function Join() {
     if (failure?.message === 'already_member') return setError('This account is already in this group. Sign out first to join as someone else.');
     if (failure) return setError(MESSAGES[failure.message] ?? explain(failure));
     await client.invalidateQueries({ queryKey: ['me'] });
-    await navigate({ to: '/', replace: true });
+    // The first thing a client sees is the plan that waited for them, if there is one.
+    await (preview.data?.role === 'client' ? navigate({ to: '/today', search: { first: true }, replace: true }) : navigate({ to: '/', replace: true }));
   }
 
   async function run(work: () => Promise<void>) {

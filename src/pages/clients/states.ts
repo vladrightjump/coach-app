@@ -2,6 +2,7 @@ import { usePeople, useTeams, type Person } from '../../lib/data.ts';
 import { addDays, today, weekOf } from '../../lib/days.ts';
 import { useLabels } from '../../lib/labels.ts';
 import { stateOf, type Reach, type State } from '../../lib/needs.ts';
+import { useStarts } from '../../lib/programHooks.ts';
 import { NO_PLAN, useReach } from '../../lib/reach.ts';
 import { useMessages } from '../../lib/social.ts';
 import { useOwnDays, useParts, useRows } from '../../lib/training.ts';
@@ -26,7 +27,8 @@ export function useStates() {
   // The last seven days always start before this week does, or with it.
   const feedback = useRows('feedback', me.userId, me.workspaceId, { ...range, from: addDays(today(), -6) });
   const messages = useMessages(me);
-  const queries = [people, teams, labels, own, week, reach, logs, sets, feedback, messages];
+  const starts = useStarts(me.workspaceId, null);
+  const queries = [people, teams, labels, own, week, reach, logs, sets, feedback, messages, starts];
   const ready = queries.every((q) => q.data);
   const of = <T extends { user_id: string }>(rows: T[] | undefined, id: string) => (rows ?? []).filter((r) => r.user_id === id);
   const rows: Row[] = !ready ? [] : people.data!.clients
@@ -36,7 +38,7 @@ export function useStates() {
       return {
         ...p, felt, reach: goes,
         state: stateOf({
-          userId: p.user_id, joined: p.joined_at, unit: me.settings.unit, reach: goes,
+          userId: p.user_id, joined: p.joined_at, unit: me.settings.unit, reach: goes, given: starts.data!.some((s) => s.user_id === p.user_id && !s.first_day && s.sections > 0),
           parts: week.data!.filter((x) => isFor(x, p.user_id, teams.data, own.data)),
           logs: of(logs.data, p.user_id), sets: of(sets.data, p.user_id), feedback: felt.filter((f) => f.day >= range.from),
           messages: messages.data!.filter((m) => m.client_id === p.user_id),

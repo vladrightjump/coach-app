@@ -29,3 +29,12 @@
 /* The programs of one person, for the coach. */
 .has-programs { display: grid; gap: var(--space-2); margin-top: var(--space-5) } .has-program { display: grid; gap: var(--space-2); padding: var(--space-4) 18px 6px; border-radius: var(--radius-card); background: var(--surface) } .has-program .between { align-items: baseline } .has-program .between > a { min-width: 0; font-weight: 600; text-decoration: none; overflow-wrap: anywhere } .has-program .between > span { flex: none; font-variant-numeric: tabular-nums } @media (hover: hover) { .has-program .between > a:hover { text-decoration: underline; text-underline-offset: 3px } }
 .how-far { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden } .how-far i { display: block; height: 100%; border-radius: 3px; background: var(--action) } .has-program .see { min-height: var(--size-tap); font-size: 15px }
+
+/* The first screen of a client whose plan was waiting. The color goes behind the whole phone. */
+.plan-ready .muted { color: var(--on-card-muted) } .plan-ready > section { color: var(--on-card); display: grid; gap: var(--space-3); max-width: 520px; padding: var(--space-6); border-radius: var(--radius-panel); background: var(--card-warm-up); animation: rise 0.28s var(--ease) } .plan-ready h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.045em; overflow-wrap: anywhere } .plan-ready section > p { overflow-wrap: anywhere; text-wrap: pretty } .plan-ready .btn { background: var(--on-card); color: var(--card-paper) } .plan-ready .first-day { margin-top: var(--space-2) } .plan-ready section :focus-visible { outline-color: var(--on-card) }
+@media (max-width: 900px) {
+  .plan-ready { color: var(--on-card) } .plan-ready::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--card-warm-up) } .plan-ready > section { margin-top: 9vh; padding: 0; border-radius: 0; background: none }
+}
+
+/* The plan an invite carries. */
+.invite-plans { margin-inline: -12px } .invite-plans .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere } .invite-plans svg { flex: none }

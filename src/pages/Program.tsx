@@ -45,10 +45,10 @@ export function Program() {
 
 const inWords = (names: string[]) => (names.length > 3 ? `${names.length} people` : names.join(', ').replace(/, ([^,]+)$/, ' and $1'));
 /** Who has it now, because they don't all get what changes here. */
-function noteOf(starts: Start[], nameOf: (s: Start) => string): string {
+function noteOf(starts: Start[], nameOf: (s: Start) => string, personal: boolean): string {
   const [on, given] = [starts.filter((s) => ['running', 'ahead'].includes(stateOf(s))), starts.filter((s) => stateOf(s) === 'given')].map((some) => [...new Set(some.map(nameOf))]) as [string[], string[]];
   const are = (all: string[], one: string, more: string) => `${inWords(all)} ${all.length > 1 || all[0] === 'You' ? more : one}`;
-  return [on.length && `${are(on, 'is', 'are')} on it. Changes are for people who start later.`, given.length && `${are(given, "hasn't", "haven't")} started yet.`].filter(Boolean).join(' ');
+  return [on.length && `${are(on, 'is', 'are')} on it. ${personal ? 'Change their days in their own plan now.' : 'Changes are for people who start later.'}`, given.length && `${are(given, "hasn't", "haven't")} started yet.`].filter(Boolean).join(' ');
 }
 
 function Days({ program }: { program: FullProgram }) {
@@ -80,7 +80,11 @@ function Days({ program }: { program: FullProgram }) {
   const failed = (e: unknown) => toast({ text: explain(e) });
   const go = (to: number) => void navigate({ to: '/programs/$id', params: { id }, search: { day: to }, replace: true, resetScroll: false });
   const nameOf = (s: Start) => (s.user_id === me.userId ? 'You' : (people.data?.members.find((m) => m.user_id === s.user_id)?.name ?? 'Someone'));
-  const note = starts.data && people.data ? noteOf(starts.data.filter((s) => s.program_id === id), nameOf) : '';
+  /** Written for one person who was invited, so it isn't given to others and isn't in the library. */
+  const { personal } = program;
+  const invited = people.data?.invites.filter((i) => i.program_id === id).map((i) => i.name) ?? [];
+  const waits = invited.length ? `This waits for ${inWords(invited)}, who ${invited.length > 1 ? 'pick' : 'picks'} the first day after joining.` : '';
+  const note = starts.data && people.data ? [noteOf(starts.data.filter((s) => s.program_id === id), nameOf, personal), waits].filter(Boolean).join(' ') : '';
 
   /** Saves the whole program, and says it when the program had to get longer. */
   async function save(next: Loose[], said: string) {
@@ -106,7 +110,7 @@ function Days({ program }: { program: FullProgram }) {
     shown.length > 0 && { name: 'Save this week as a template', icon: 'library', onPick: () => setOpen('keep') },
     { name: 'Name and length', icon: 'edit', detail: lengthText(length), onPick: () => setOpen('about') },
     { name: 'Save as a new one', icon: 'copy', onPick: () => setOpen('again') },
-    { name: program.archived_at ? 'Use it again' : 'Archive', icon: program.archived_at ? 'again' : 'trash', onPick: onArchive },
+    !personal && { name: program.archived_at ? 'Use it again' : 'Archive', icon: program.archived_at ? 'again' : 'trash', onPick: onArchive },
   ];
   const ticking = phone && ticks.on !== null;
   const about = { name, level: program.level, length, days_a_week: program.days_a_week, minutes: program.minutes };
@@ -115,7 +119,7 @@ function Days({ program }: { program: FullProgram }) {
       <div className="head plan-head program-head" data-ticking={ticking}>
         {ticking ? <h1 className="small">{chosen.length ? countOf(chosen, false).split(', ')[0] : 'Tick sections'}</h1> : (
           <span className="title">
-            <Link to="/programs" className="ic back" aria-label="Back to programs"><Icon name="left" size={26} /></Link>
+            <Link to={personal ? '/clients' : '/programs'} className="ic back" aria-label={personal ? 'Back to clients' : 'Back to programs'}><Icon name="left" size={26} /></Link>
             <h1 className={phone ? 'small' : undefined}>{name}</h1>
             {program.archived_at && <span className="tag">Archived</span>}
           </span>
@@ -124,12 +128,12 @@ function Days({ program }: { program: FullProgram }) {
           <span className="tools">
             {!phone && <ProgramWeek day={day} length={length} onPick={go} />}
             <Menu name="More" icon="more" small items={items.filter((i) => i !== false)} />
-            {sections.length > 0 && <button type="button" className="btn" onClick={() => setOpen('give')}>Give to</button>}
+            {sections.length > 0 && !personal && <button type="button" className="btn" onClick={() => setOpen('give')}>Give to</button>}
           </span>
         )}
       </div>
       {phone && !ticking && <ProgramWeek day={day} length={length} onPick={go} />}
-      {note && <div className="program-note"><p className="detail"><Icon name="person" size={18} />{note}</p><button type="button" className="see" onClick={() => setOpen('again')}>Save as a new one</button></div>}
+      {note && <div className="program-note"><p className="detail"><Icon name="person" size={18} />{note}</p>{!personal && <button type="button" className="see" onClick={() => setOpen('again')}>Save as a new one</button>}</div>}
       {load !== null && <LoadLine load={load} before={totalOf(loadsOn(parts.filter((p) => before.includes(p.day)), before))} />}
       <Week day={search.day && dateOf(day)} days={days} parts={shown} loading={false} loads={loads} view={view} pasting={change.isPending} onDrop={drop}
         onPaste={copied && !ticks.on ? (d) => void add(copied.sections, numberOf(d), `${many(copied.sections.length, 'section')} pasted`).catch(failed) : undefined}
