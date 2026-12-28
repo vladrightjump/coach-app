@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, expect, it } from 'vitest';
+import { readBeside, unread, type Message } from '../src/lib/social.ts';
 
 const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
 const [COACH, DAN, EVA, OUT, OTHER_COACH] = [id(1), id(2), id(3), id(4), id(5)];
@@ -253,6 +254,25 @@ it('puts a comment on a result, between the client and their coaches only', asyn
   const key = crypto.randomUUID();
   await say(DAN, DAN, own, key);
   await expect(say(DAN, DAN, own, key)).rejects.toThrow(/duplicate key/);
+});
+
+it('marks a talk read beside a result, but never past something new that was not there', () => {
+  const m = (minute: number, sender_id: string, part_id: string | null = null): Message => ({ id: String(minute), workspace_id: ws, client_id: DAN, sender_id, body: 'Hi', created_at: `2026-12-28T10:${minute}:00+00:00`, part_id });
+  const dan = { userId: DAN, role: 'client' } as const;
+  const ana = { userId: COACH, role: 'coach' } as const;
+  const old = [{ client_id: DAN, read_at: '2026-12-28T10:10:00Z' }];
+  const all = [m(10, COACH), m(11, COACH, 'squat'), m(12, DAN, 'squat'), m(13, COACH, 'squat')];
+  const till = readBeside(all, 'squat', DAN, old, dan)!;
+  expect(till).toBe(m(13, COACH).created_at);
+  // The talk, the inbox and the mark at the top read the same moment.
+  expect(unread(all, [{ client_id: DAN, read_at: till }], dan).size).toBe(0);
+  expect(readBeside(all, 'squat', DAN, [{ client_id: DAN, read_at: till }], dan)).toBeNull();
+  expect(readBeside(all, 'squat', DAN, old, ana)).toBe(m(12, DAN).created_at);
+  // A plain message in between stays new, and so does what came after it.
+  const between = [m(11, COACH, 'squat'), m(12, COACH), m(13, COACH, 'squat')];
+  expect(readBeside(between, 'squat', DAN, old, dan)).toBe(m(11, COACH).created_at);
+  expect(readBeside(between, 'run', DAN, old, dan)).toBeNull();
+  expect(readBeside(all, 'squat', DAN, undefined, dan)).toBeNull();
 });
 
 it('refuses a comment on a section that is still hidden, and keeps one whose section was deleted', async () => {

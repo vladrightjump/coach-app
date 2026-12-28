@@ -25,6 +25,7 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { BestSheet, BodySheet } from './Best.tsx';
 import { ClientWeek } from './ClientWeek.tsx';
+import { CommentsSheet, LastComment } from './Comments.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
 import { Session } from './Session.tsx';
@@ -36,7 +37,7 @@ const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 export function Today() {
   const me = useMember();
   const navigate = useNavigate();
-  const { day = today(), view } = useSearch({ from: '/app/today' });
+  const { day = today(), view, part: asked } = useSearch({ from: '/app/today' });
   const phone = usePhone();
   /** Seven columns need room, so phones keep the day. */
   const weekly = !phone && view === 'week';
@@ -58,8 +59,10 @@ export function Today() {
   const best = useMemo(() => bestOf(bests.data, me.userId), [bests.data, me.userId]);
   const byId = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
   /** Which card is open: null follows the first one that isn't done yet. */
-  const [picked, setPicked] = useState<string | null>(null);
-  const [session, setSession] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(asked ?? null);
+  /** A comment in the talk opens its session here. */
+  const [session, setSession] = useState<string | null>(asked ?? null);
+  const [saying, setSaying] = useState<Part | null>(null);
   const [asking, setAsking] = useState(false);
   const [watch, setWatch] = useState<Exercise | null>(null);
   const [lift, setLift] = useState<Item | null>(null);
@@ -201,6 +204,7 @@ export function Today() {
                     </div>
                   </div>
                 </div>
+                <LastComment part={p} asks={Boolean(done) && open} onOpen={() => setSaying(p)} />
               </section>
             );
           })}
@@ -214,8 +218,9 @@ export function Today() {
       <InstallCard />
       {running && (
         <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
-          onFinish={(r) => finish(running, r)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => setSession(null)} />
+          onFinish={(r) => finish(running, r)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => { setSession(null); if (asked) void navigate({ to: '/today', search: { day, ...(view ? { view } : {}) }, replace: true }); }} />
       )}
+      {saying && <CommentsSheet part={saying} onClose={() => setSaying(null)} />}
       {asking && <FeedbackSheet day={day} coach={me.role === 'client' ? me.coach : null} ws={me.workspaceId} userId={me.userId} sent={said} onClose={() => setAsking(false)} />}
       {watch && <ExerciseSheet exercise={byId.get(watch.id) ?? watch} ws={me.workspaceId} onClose={() => setWatch(null)} />}
       {weighing && <BodySheet start={body ?? null} onClose={() => setWeighing(false)} />}

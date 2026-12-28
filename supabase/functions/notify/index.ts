@@ -1,4 +1,5 @@
-// Sends notices to phones: a message, a cheer, or a training reminder.
+// Sends notices to phones: a message, a comment on a result, a cheer, or a training reminder.
+// The database writes the words. For a comment they name the section, such as "Ana commented on your Back squat", and never what was written.
 // Callers prove who they are here: people with their sign-in, the hourly job with its secret.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import webpush from 'npm:web-push@3.6.7';

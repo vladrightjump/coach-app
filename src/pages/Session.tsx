@@ -12,6 +12,7 @@ import { Mark } from '../ui/Mark.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { TimeForm } from '../ui/TimeForm.tsx';
+import { SessionComments } from './Comments.tsx';
 import { TestResult } from './TestResult.tsx';
 import './session.css';
 
@@ -42,6 +43,7 @@ export function Session(props: Props) {
   return (
     <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
       <Steps {...props} />
+      <SessionComments part={props.part} done={props.result !== null} />
     </Sheet>
   );
 }
