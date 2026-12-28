@@ -66,7 +66,7 @@ test('a coach writes several exercises in one section, then copies the week', as
   // Everything about an exercise is on its card, without a tap.
   const squat = strength.getByRole('listitem').filter({ hasText: 'Back Squat' });
   await expect(squat.getByLabel('Sets')).toHaveValue('5');
-  await expect(squat.getByLabel('Reps')).toHaveValue('5');
+  await expect(squat.getByRole('textbox', { name: 'Reps' })).toHaveValue('5');
   await expect(squat.getByRole('textbox', { name: /^Weight/ })).toHaveValue('80');
   await expect(squat.getByRole('button', { name: 'Delete Back Squat' })).toBeVisible();
   await squat.getByRole('button', { name: 'kilograms' }).click();
@@ -126,9 +126,11 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await more('Warm-up');
   await sheet.getByRole('button', { name: 'Copy to Thursday' }).click();
   await expect(page.getByText('Warm-up is copied to Thursday')).toBeVisible();
+  await expect(sheet).toHaveCount(0);
   const balls = section(page, 'Engine').getByRole('listitem').filter({ hasText: 'Wall Ball' });
   await expect(balls.getByRole('textbox', { name: 'Reps' })).toHaveValue('50');
-  await balls.getByRole('button', { name: 'Minutes' }).click();
+  await expect(balls.getByRole('button', { name: '% of best' })).toHaveAttribute('aria-pressed', 'true');
+  await balls.getByLabel('Count Wall Ball in').selectOption('min');
   await balls.getByRole('textbox', { name: 'Minutes' }).fill('2');
   await more('Engine');
   await sheet.getByLabel('Name').fill('Race pace');

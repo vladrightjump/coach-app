@@ -140,7 +140,8 @@ export function loadsOf(item: Item, exercise: Pick<Exercise, 'kind' | 'measure' 
   return own ? ['kg', 'body'] : ['kg'];
 }
 
-export type AmountUnit = 'reps' | 'm' | 'km' | 'min' | 's' | 'cal';
+export const UNITS = ['reps', 'm', 'km', 'min', 's', 'cal'] as const;
+export type AmountUnit = (typeof UNITS)[number];
 const AMOUNT = /^([\d.,:]+(?:\s*[-–]\s*[\d.,:]+)?)\s*(m|km|min|s|sec|cal)?$/i;
 /** Splits "500 m" into its number and unit. The unit is null for words, such as "max". */
 export function amountOf(reps: string): { amount: string; unit: AmountUnit | null } {
@@ -150,12 +151,11 @@ export function amountOf(reps: string): { amount: string; unit: AmountUnit | nul
 }
 /** Puts them back together. Words, and numbers typed with their own unit, stay as they are. */
 export const withUnit = (amount: string, unit: AmountUnit) => (unit !== 'reps' && amountOf(amount).unit === 'reps' ? `${amount.trim()} ${unit}` : amount);
-/** What an exercise can be counted in, the usual one first. Only reps in a strength section, where a text such as "30 s" still works. */
-export function unitsOf(exercise: Pick<Exercise, 'measure' | 'equipment'> | undefined, section: Kind): AmountUnit[] {
-  const { measure, equipment } = exercise ?? { measure: 'reps', equipment: '' };
-  if (measure === 'time') return ['s', 'min', 'reps'];
-  if (measure === 'distance_time') return equipment === '' ? ['m', 'km', 'min', 's', 'cal', 'reps'] : equipment === 'machine' ? ['m', 'km', 'min', 's', 'cal'] : ['m', 's', 'min'];
-  return section === 'strength' ? ['reps'] : ['reps', 's', 'min'];
+/** What an exercise is most likely counted in, until the coach picks something else. */
+export function usualUnit(exercise: Pick<Exercise, 'measure'> | undefined, section: Kind): AmountUnit {
+  if (exercise?.measure === 'time') return 's';
+  if (exercise?.measure === 'distance_time') return section === 'warm_up' || section === 'cooldown' ? 'min' : 'm';
+  return 'reps';
 }
 
 /** Items people log set by set. The rest is done or not done. */
