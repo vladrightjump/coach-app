@@ -80,7 +80,8 @@ export const firstNumber = (s: string) => Number(/\d+/.exec(s)?.[0] ?? 0);
 export type Line = { query: string; sets: number | null; reps: string | null; pct: number | null; kg: number | null };
 /** Reads what a coach types in one go: "back squat 5x5 80%". What is left is the exercise to look for. */
 export function parseLine(text: string): Line {
-  const line: Line = { query: text, sets: null, reps: null, pct: null, kg: null };
+  // "4,000 m" is four thousand.
+  const line: Line = { query: text.replace(/(\d)[,.](\d{3})(?=\s*m\b)/gi, '$1$2'), sets: null, reps: null, pct: null, kg: null };
   const take = (pattern: RegExp, use: (m: RegExpExecArray) => boolean) => {
     const m = pattern.exec(line.query);
     if (m && use(m)) line.query = `${line.query.slice(0, m.index)} ${line.query.slice(m.index + m[0].length)}`;
@@ -88,7 +89,10 @@ export function parseLine(text: string): Line {
   const number = (s: string) => Number(s.replace(',', '.'));
   const amount = '(\\d{1,5}(?:[.,]\\d{1,2})?(?:\\s*-\\s*\\d{1,5})?)';
   const unit = '(min|km|m|sec|s|cal)(?:s|ute|utes|eters?|etres?)?';
-  const say = (n: string, u: string | undefined) => n.replace(/\s/g, '') + (u ? ` ${u.toLowerCase().replace('sec', 's')}` : '');
+  const say = (n: string, u = '') => {
+    const { amount, unit: counted } = amountOf(`${n.replace(/\s/g, '')} ${u}`);
+    return withUnit(amount, counted!);
+  };
   take(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*[x×*]\\s*${amount}(?:\\s*${unit})?(?=[\\s@]|$)`, 'i'), (m) => {
     line.sets = Number(m[1]);
     line.reps = say(m[2]!, m[3]);
@@ -120,7 +124,8 @@ export function itemFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, li
     exercise_id: exercise.id,
     name: exercise.name,
     sets: line.sets ?? (lift ? 3 : null),
-    reps: line.reps ?? (lift ? '8' : ''),
+    // "row 5x500" means meters.
+    reps: withUnit(line.reps ?? (lift ? '8' : ''), exercise.measure === 'distance_time' ? 'm' : 'reps'),
     pct: lift ? line.pct : null,
     kg: line.kg,
     rest: null,
@@ -140,17 +145,20 @@ export function loadsOf(item: Item, exercise: Pick<Exercise, 'kind' | 'measure' 
   return own ? ['kg', 'body'] : ['kg'];
 }
 
-export const UNITS = ['reps', 'm', 'km', 'min', 's', 'cal'] as const;
+export const UNITS = ['reps', 'm', 'min', 's', 'cal'] as const;
 export type AmountUnit = (typeof UNITS)[number];
 const AMOUNT = /^([\d.,:]+(?:\s*[-–]\s*[\d.,:]+)?)\s*(m|km|min|s|sec|cal)?$/i;
-/** Splits "500 m" into its number and unit. The unit is null for words, such as "max". */
+/** Splits "500 m" into its number and unit. Kilometers become meters, and the unit is null for words, such as "max". */
 export function amountOf(reps: string): { amount: string; unit: AmountUnit | null } {
   const m = AMOUNT.exec(reps.trim());
   if (!m) return { amount: reps, unit: null };
+  if (m[2]?.toLowerCase() === 'km') return { amount: m[1]!.replace(/\d+(?:[.,]\d+)?/g, (n) => String(Math.round(Number(n.replace(',', '.')) * 1000))), unit: 'm' };
   return { amount: m[1]!, unit: m[2] ? (m[2].toLowerCase().replace('sec', 's') as AmountUnit) : 'reps' };
 }
 /** Puts them back together. Words, and numbers typed with their own unit, stay as they are. */
 export const withUnit = (amount: string, unit: AmountUnit) => (unit !== 'reps' && amountOf(amount).unit === 'reps' ? `${amount.trim()} ${unit}` : amount);
+/** What an exercise can be counted in. Nobody counts the reps of a run. */
+export const unitsOf = (exercise: Pick<Exercise, 'measure'> | undefined): AmountUnit[] => UNITS.filter((u) => u !== 'reps' || exercise?.measure !== 'distance_time');
 /** What an exercise is most likely counted in, until the coach picks something else. */
 export function usualUnit(exercise: Pick<Exercise, 'measure'> | undefined, section: Kind): AmountUnit {
   if (exercise?.measure === 'time') return 's';

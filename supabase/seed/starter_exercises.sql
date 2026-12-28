@@ -62,6 +62,9 @@ from (values
 ) as v (old_name, new_name, syn)
 where s.name = v.old_name;
 
+-- Cardio in the source list, but people count their reps.
+update private.starter_exercises set measure = 'reps' where name in ('Burpees', 'High Knees', 'Jumping Jacks', 'Jump Rope', 'Butt Kicks');
+
 -- HYROX stations and common conditioning work.
 insert into private.starter_exercises (name, synonyms, kind, measure, equipment, muscles, instructions) values
   ('SkiErg', array['ski erg', 'ski', 'HYROX 1'], 'engine', 'distance_time', 'machine', array['lats', 'triceps', 'abdominals'], 'Reach tall, then pull the handles down with straight arms and a hinge at the hips.

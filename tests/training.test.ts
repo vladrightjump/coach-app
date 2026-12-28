@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { amountOf, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { amountOf, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
 import type { Exercise } from '../src/lib/types.ts';
 
 describe('days', () => {
@@ -64,7 +64,10 @@ describe('loads', () => {
     expect(['500 m', '8-10', '20 cal', '1:30 min', 'max', ''].map(amountOf).map((a) => [a.amount, a.unit])).toEqual([['500', 'm'], ['8-10', 'reps'], ['20', 'cal'], ['1:30', 'min'], ['max', null], ['', null]]);
     expect([withUnit('500', 'm'), withUnit('8', 'reps'), withUnit('max', 'm'), withUnit('5 km', 'm'), withUnit('', 'm')]).toEqual(['500 m', '8', 'max', '5 km', '']);
     expect([usualUnit({ measure: 'distance_time' }, 'engine'), usualUnit({ measure: 'distance_time' }, 'cooldown'), usualUnit({ measure: 'time' }, 'easy'), usualUnit({ measure: 'reps' }, 'engine')]).toEqual(['m', 'min', 's', 'reps']);
-    expect(['run 5 km', 'bike 20 cals', 'row 5x500m', 'easy run 10 minutes', 'ski 4x30 sec', 'run 1.5km'].map(parseLine).map((l) => [l.query, l.sets, l.reps])).toEqual([['run', null, '5 km'], ['bike', null, '20 cal'], ['row', 5, '500 m'], ['easy run', null, '10 min'], ['ski', 4, '30 s'], ['run', null, '1.5 km']]);
+    expect(['run 5 km', 'bike 20 cals', 'row 5x500m', 'easy run 10 minutes', 'ski 4x30 sec', 'run 1.5km', 'run 4,000 m'].map(parseLine).map((l) => [l.query, l.sets, l.reps])).toEqual([['run', null, '5000 m'], ['bike', null, '20 cal'], ['row', 5, '500 m'], ['easy run', null, '10 min'], ['ski', 4, '30 s'], ['run', null, '1500 m'], ['run', null, '4000 m']]);
+    expect(amountOf('1,5-2 km')).toEqual({ amount: '1500-2000', unit: 'm' });
+    expect(unitsOf({ measure: 'distance_time' })).toEqual(['m', 'min', 's', 'cal']);
+    expect(itemFrom({ id: 'e', name: 'Row', measure: 'distance_time' }, parseLine('row 5x500')).reps).toBe('500 m');
     const kb = { measure: 'weight_reps' } as Exercise;
     expect([isLogged({ ...item, reps: '1 min' }, kb), isLogged(item, kb), isLogged({ ...item, reps: '25 m' }, { measure: 'distance_time' } as Exercise)]).toEqual([false, true, false]);
   });

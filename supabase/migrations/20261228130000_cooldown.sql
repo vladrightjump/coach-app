@@ -10,3 +10,7 @@ update public.workout_parts set name = 'Core' where kind = 'easy' and name = 'Ea
 
 update private.starter_exercises set kind = 'cooldown' where name = 'Easy Run' and kind = 'easy';
 update public.exercises set kind = 'cooldown' where name = 'Easy Run' and kind = 'easy';
+
+-- These are cardio in the source list, but people count their reps.
+update private.starter_exercises set measure = 'reps' where measure = 'distance_time' and name in ('Burpees', 'High Knees', 'Jumping Jacks', 'Jump Rope', 'Butt Kicks');
+update public.exercises set measure = 'reps' where measure = 'distance_time' and name in ('Burpees', 'High Knees', 'Jumping Jacks', 'Jump Rope', 'Butt Kicks');

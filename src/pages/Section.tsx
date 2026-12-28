@@ -4,7 +4,7 @@ import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, UNITS, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
+import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -102,7 +102,7 @@ function ExerciseCard({ item, exercise, section, first, added, onChange, onUp, o
       </div>
       <div className="boxes">
         <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />
-        <Amount item={item} usual={usualUnit(exercise, section)} onChange={onChange} />
+        <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />
         <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>
@@ -170,9 +170,9 @@ function Box<T extends string | number | null>({ label, value, read, onValue, te
   );
 }
 
-const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', km: 'Kilometers', min: 'Minutes', s: 'Seconds', cal: 'Calories' };
+const UNIT_LABELS: Record<AmountUnit, string> = { reps: 'Reps', m: 'Meters', min: 'Minutes', s: 'Seconds', cal: 'Calories' };
 /** How much of it: a number, and what it counts. */
-function Amount({ item, usual, onChange }: { item: Item; usual: AmountUnit; onChange: (p: Partial<Item>) => void }) {
+function Amount({ item, units, usual, onChange }: { item: Item; units: AmountUnit[]; usual: AmountUnit; onChange: (p: Partial<Item>) => void }) {
   const { amount, unit } = amountOf(item.reps);
   /** Kept for an empty box, and for words such as "max". */
   const [last, setLast] = useState(usual);
@@ -181,7 +181,7 @@ function Amount({ item, usual, onChange }: { item: Item; usual: AmountUnit; onCh
     <div className="amount">
       <Box label={UNIT_LABELS[by]} text={by === 'reps'} value={amount} read={(t) => t.slice(0, 30)} onValue={(t) => { setLast(by); onChange({ reps: withUnit(t, by) }); }} />
       <select aria-label={`Count ${item.name} in`} value={by} onChange={(e) => { const next = e.target.value as AmountUnit; setLast(next); if (unit) onChange({ reps: withUnit(amount, next) }); }}>
-        {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+        {(units.includes(by) ? units : [by, ...units]).map((u) => <option key={u} value={u}>{u}</option>)}
       </select>
     </div>
   );
