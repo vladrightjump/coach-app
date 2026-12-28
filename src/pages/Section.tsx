@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
-import { FIELDS, formatOf, FORMATS, keep, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
+import { FIELDS, formatOf, FORMATS, keep, markOf, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { amountOf, isEmpty, itemFrom, loadsOf, markOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
+import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -96,7 +96,7 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
       {value.items.length > 0 && (
         <ul className="moves">
           {value.items.map((i, n) => (
-            <ExerciseCard key={`${i.id} ${way}`} item={i} mark={markOf(letter, n, value.items.length)} way={way} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
+            <ExerciseCard key={`${i.id} ${way}`} item={i} mark={markOf(value, letter, n)} way={way} exercise={byId.get(i.exercise_id)} section={value.kind} first={n === 0} added={phone && added === i.id} onChange={(p) => items((all) => all.map((x) => (x.id === i.id ? { ...x, ...p } : x)))}
               onUp={() => items((all) => moved(all, n, -1))} onDelete={() => remove(i, n)} />
           ))}
         </ul>

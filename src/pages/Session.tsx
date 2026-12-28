@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { markOf } from '../lib/format.ts';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
-import { clock, firstNumber, isLogged, markOf, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
+import { clock, firstNumber, isLogged, prescription, resultText, target, titleOf, type Item, type Part, type Result, type SetLog } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -86,7 +87,7 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
       <SheetHead title={item?.name ?? titleOf(part)} />
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
-          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(letter, part.items.indexOf(i), part.items.length)}</Mark>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
+          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
         </div>
       )}
@@ -107,7 +108,7 @@ function Work({ letter, part, best, unit }: Pick<Props, 'letter' | 'part' | 'bes
   return (
     <div className="work">
       <FormatLine part={part} />
-      {part.items.length > 0 && <ul>{part.items.map((i, n, all) => <li key={i.id}><b><Mark>{markOf(letter, n, all.length)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
+      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit)}</span></li>)}</ul>}
       {part.note && <p className="steps">{part.note}</p>}
     </div>
   );

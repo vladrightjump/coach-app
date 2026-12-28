@@ -2,11 +2,12 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useLibrary, useTeams } from '../lib/data.ts';
 import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
+import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
-import { ENERGY, FEEL, isFor, isLogged, letterOf, markOf, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
+import { ENERGY, FEEL, isFor, isLogged, letterOf, prescription, resultText, target, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -133,9 +134,9 @@ export function Today() {
                   <div>
                     <div className="card-body">
                       <FormatLine part={p} />
-                      {p.items.map((i, at, all) => {
+                      {p.items.map((i, at) => {
                         const exercise = byId.get(i.exercise_id);
-                        const mark = <Mark>{markOf(letter, at, all.length)}</Mark>;
+                        const mark = <Mark>{markOf(p, letter, at)}</Mark>;
                         const kg = target(i, best.get(i.exercise_id), unit);
                         const last = i.kg === null && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (

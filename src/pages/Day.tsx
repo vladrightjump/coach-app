@@ -3,13 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLibrary, usePeople, useTeams, type Person, type Team } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
-import { formatLine, withFormat } from '../lib/format.ts';
+import { formatLine, markOf, withFormat } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
 import { fill, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { KINDS, type Kind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { finished, inOrder, isEmpty, isFor, letterOf, markOf, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { finished, inOrder, isEmpty, isFor, letterOf, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -192,7 +192,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
                   <>
                     <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
                     {formatLine(c.draft) && <p className="line"><b>{formatLine(c.draft)}</b></p>}
-                    {c.draft.items.map((i, at, all) => <p key={i.id} className="line"><span><Mark>{markOf(letterOf(n), at, all.length)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
+                    {c.draft.items.map((i, at) => <p key={i.id} className="line"><span><Mark>{markOf(c.draft, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
                     {c.draft.note && <p className="steps detail muted">{c.draft.note}</p>}
                   </>
                 )}
@@ -278,11 +278,11 @@ function Seen({ letter, part, best, unit }: { letter: string; part: Part; best: 
       <div className="card-top"><b><Mark>{letter}</Mark>{titleOf(part)}</b><span className="muted detail">{part.minutes ? `${part.minutes} min` : ''}</span></div>
       <div className="card-body">
         <FormatLine part={part} />
-        {part.items.map((i, n, all) => {
+        {part.items.map((i, n) => {
           const kg = target(i, best.get(i.exercise_id), unit);
           return (
             <div key={i.id} className="todo">
-              <div><b><Mark>{markOf(letter, n, all.length)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, undefined, unit)}</span></div>
+              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, undefined, unit)}</span></div>
               {kg !== null ? <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p> : i.pct !== null && <p className="kg">{i.pct}<small>%</small></p>}
             </div>
           );

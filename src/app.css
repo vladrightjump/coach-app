@@ -362,7 +362,7 @@ a.part { text-decoration: none }
   .shell:has(.page-talk) { padding-bottom: 0 } .page-talk { min-height: calc(100dvh - max(var(--space-2), env(safe-area-inset-top))) } .page-talk .write { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)) }
   .client-head { flex-wrap: wrap } .client-head > .tools:last-child { width: 100%; gap: var(--space-2) } .client-head > .tools:last-child .btn { flex: 1; padding: 0 12px }
   .day { display: block } .under { margin-top: calc(var(--space-4) * -1) } .chips { scroll-padding-inline: var(--space-4) }
-  .boxes { grid-template-columns: 0.8fr 1.7fr 0.8fr } .weight { grid-column: 1 / -1 } .boxes[data-few="true"] .amount:is(:last-child, :has(+ .weight .by)) { grid-column: 1 / -1 } .boxes[data-few="true"] .weight:not(:has(.by)) { grid-column: auto }
+  .boxes { grid-template-columns: 0.8fr 1.7fr 0.8fr } .weight { grid-column: 1 / -1 } .run:has(> label + label + label) .way { flex-basis: 100% } .boxes[data-few="true"] .amount:is(:last-child, :has(+ .weight .by)) { grid-column: 1 / -1 } .boxes[data-few="true"] .weight:not(:has(.by)) { grid-column: auto }
   .notes.you { gap: var(--space-6) }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -376,4 +376,6 @@ a.part { text-decoration: none }
 .how { display: grid } .how b { font-size: 18px; font-weight: 600 } .part .detail > b { font-weight: 600; color: var(--on-card) }
 .work { display: grid; gap: var(--space-3); overflow: auto; overscroll-behavior: contain } .work ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none } .work li { display: flex; justify-content: space-between; gap: var(--space-3) } .work li b { font-weight: 600 } .work li span { text-align: right }
 .ready { display: grid; gap: var(--space-5) } .ready h3 { margin: 0 0 6px; font-size: 17px } .ready button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 64px; padding: 10px 14px; border-radius: 18px; text-align: left; background: var(--surface) } .ready button + button { margin-top: 6px } .ready button > span { display: grid; min-width: 0 } .ready b { font-weight: 600 } .ready button:active { opacity: 0.7 }
+/* A minute or a round is a line of its own. */
+.mark[data-above='true'] { display: block; font-size: 14px; line-height: 1.35 } .see:has(.mark[data-above='true']) { flex-wrap: wrap; row-gap: 0 } .see .mark[data-above='true'] { flex-basis: 100% }
 .mark { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--on-card-muted) }

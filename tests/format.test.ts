@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLine, formatOf, keep, minutesOf, runAs, withFormat, type Format, type Kept } from '../src/lib/format.ts';
+import { formatLine, formatOf, keep, markOf, minutesOf, runAs, withFormat, type Format, type Kept } from '../src/lib/format.ts';
 import { fill, READY } from '../src/lib/ready.ts';
 import { resultText, type Item, type PartDraft } from '../src/lib/workout.ts';
 import starters from './practice/exercises.json';
@@ -12,11 +12,23 @@ describe('how a section runs', () => {
     ['For time', { type: 'for_time', rounds: 1 }],
     ['For time, 3 rounds, 20 min cap', { type: 'for_time', rounds: 3, cap: 20 }],
     ['AMRAP 12 min', { type: 'amrap', minutes: 12 }],
-    ['EMOM 10 min, one exercise at a time', { type: 'emom', every: 1, minutes: 10, turns: true }],
+    ['EMOM 10 min, 5 times through', { type: 'emom', every: 1, minutes: 10, turns: true }],
+    ['EMOM 11 min', { type: 'emom', every: 1, minutes: 11, turns: true }],
     ['Every 2 min for 10 min, all exercises each time', { type: 'emom', every: 2, minutes: 10, turns: false }],
-    ['Tabata, 8 rounds, 20 s work, 10 s rest', { type: 'tabata', rounds: 8, work: 20, rest: 10 }],
+    ['Tabata, 8 rounds, 20 s work, 10 s rest, 4 times through', { type: 'tabata', rounds: 8, work: 20, rest: 10 }],
   ])('%s', (line, format) => expect(formatLine(part({ format }))).toBe(line));
 
+  it.each<[string, Format | null]>([
+    ['B2', null],
+    ['B2', { type: 'amrap', minutes: 12 }],
+    ['B2', { type: 'emom', every: 1, minutes: 10, turns: false }],
+    ['Minute 2', { type: 'emom', every: 1, minutes: 10, turns: true }],
+    ['Minutes 3-4', { type: 'emom', every: 2, minutes: 10, turns: true }],
+    ['Round 2', { type: 'tabata', rounds: 8, work: 20, rest: 10 }],
+  ])('marks the second exercise %s', (mark, format) => {
+    expect(markOf(part({ format }), 'B', 1)).toBe(mark);
+    expect(markOf(part({ format, items: [item('a')] }), 'B', 0)).toBe('');
+  });
   it('reads a timed part from before formats', () => {
     expect(formatOf(part({ score: 'time' }))).toEqual({ type: 'for_time' });
     expect(formatLine(part())).toBe('');
@@ -36,7 +48,7 @@ describe('how a section runs', () => {
     expect(runAs(tabata, 'emom', kept).items[0]).toMatchObject({ reps: '5', sets: null });
     expect(runAs(tabata, 'sets', kept).items).toEqual(before.items);
     expect(withFormat(before, { type: 'for_time', cap: 15 }).minutes).toBe(15);
-    expect(minutesOf({ type: 'tabata', rounds: 8, work: 20, rest: 10 }, 2)).toBe(8);
+    expect(minutesOf({ type: 'tabata', rounds: 8, work: 20, rest: 10 })).toBe(4);
   });
 });
 

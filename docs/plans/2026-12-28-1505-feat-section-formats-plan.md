@@ -27,6 +27,7 @@ Vlad picked one choice at the top of the section (2026-12-28). Not picked: block
 - R7 Ready-made HYROX and CrossFit workouts are added in one tap, matched to the coach's library, and can be changed like any section.
 - R8 A Tabata asks nothing of an exercise but its weight, because the clock says how much. (Added after Vlad tried it.)
 - R9 Sections are lettered in the order of the day, and their exercises numbered: B, B1, B2. The coach and the clients see the same marks. They follow the order, so nothing is stored. (Added after Vlad tried it.)
+- R10 Where exercises take turns, each says when it comes: Minute 1, 2 in an EMOM and Round 1, 2 in a Tabata, instead of B1, B2. After the last one it starts from the top, so 8 rounds of 4 exercises are 2 times through. (Added after Vlad tried it.)
 
 ## Not now
 
