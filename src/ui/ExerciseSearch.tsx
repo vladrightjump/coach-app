@@ -4,7 +4,7 @@ import { explain } from '../lib/errors.ts';
 import { buildIndex, search, type Index } from '../lib/search.ts';
 import type { Exercise, Kind, Measure } from '../lib/types.ts';
 import type { Unit } from '../lib/units.ts';
-import { itemFrom, parseLine, prescription, type Line } from '../lib/workout.ts';
+import { itemFrom, parseLine, prescription, type Item, type Line } from '../lib/workout.ts';
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
 
@@ -21,6 +21,8 @@ type Props = {
   /** Shows the label inside the empty field instead of above it. */
   compact?: boolean;
   autoFocus?: boolean;
+  /** What picking one makes, to say it next to its name. */
+  make?: (exercise: Exercise, line: Line) => Item;
   /** Lists exercises of the same kind before anything is typed. */
   browse?: boolean;
 };
@@ -34,7 +36,7 @@ function indexOf(library: Exercise[]) {
 }
 
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, compact = false, autoFocus = false, browse = false }: Props) {
+export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, make = itemFrom, compact = false, autoFocus = false, browse = false }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -89,7 +91,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
             <li key={e.id} id={`${id}-${i}`} role="option" aria-selected={i === at} onPointerDown={(ev) => ev.preventDefault()} onClick={() => choose(i)}>
               <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" />}</span>
               <b>{e.name}</b>
-              <span className="muted detail">{(create || line.sets || line.reps || line.pct || line.kg) && prescription(itemFrom(e, line), undefined, unit)}</span>
+              <span className="muted detail">{(create || line.sets || line.reps || line.pct || line.kg) && prescription(make(e, line), undefined, unit)}</span>
             </li>
           );
         })}

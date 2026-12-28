@@ -40,13 +40,13 @@ const starters = () => (JSON.parse(readFileSync(new URL('./exercises.json', impo
 function fill(state: State) {
   const idOf = (name: string) => state.exercises.find((e) => e.name === name)?.id;
   let n = 0;
-  const item = (name: string, sets: number | null, reps: string, load: { pct?: number; kg?: number } = {}, rest: number | null = null) => {
+  const item = (name: string, sets: number | null, reps: string, load: { pct?: number; kg?: number } = {}, rest: number | null = null, test?: string) => {
     const exercise_id = idOf(name);
     if (!exercise_id) throw new Error(`${name} isn't in the starter list`);
-    return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest };
+    return { id: `i${n++}`, exercise_id, name, sets, reps, pct: load.pct ?? null, kg: load.kg ?? null, rest, ...(test ? { test } : {}) };
   };
   const part = (day: string, position: number, kind: string, minutes: number, items: object[], more = {}) =>
-    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Core', cooldown: 'Cooldown' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
+    state.workout_parts.push({ id: `p${n++}`, workspace_id: 'ws-1', user_id: null, team_id: null, day, position, kind, name: { warm_up: 'Warm-up', strength: 'Strength', engine: 'Engine', easy: 'Core', cooldown: 'Cooldown', test: 'Test' }[kind], note: '', minutes, score: 'done', items, own_day: false, archived_at: null, ...more });
   const monday = weekOf(today())[0]!;
   for (const start of [monday, addDays(monday, 7)]) {
     part(start, 1, 'warm_up', 10, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '15')]);
@@ -57,6 +57,26 @@ function fill(state: State) {
     part(addDays(start, 2), 1, 'warm_up', 10, [], { note: '3 rounds\n200 m easy\n10 air squats' });
     part(addDays(start, 2), 2, 'strength', 25, [item('Bench Press', 4, '6', { pct: 75 }, 120), item('Push Press', 4, '6', { pct: 70 })]);
     part(addDays(start, 4), 1, 'easy', 10, [item('Plank', 3, '45 s'), item('Toes to Bar', 3, '10')]);
+  }
+  const tests = () => [item('Back Squat', null, '1', {}, null, 'weight'), item('RowErg', null, '2000 m', {}, null, 'time'), item('Pull-Up', null, '', {}, null, 'reps')];
+  const pft = () => [item('Run', null, '1000 m'), item('Burpee Broad Jump', null, '50'), item('Stationary Lunge', null, '100'), item('RowErg', null, '1000 m'), item('Hand-Release Push-Up', null, '30'), item('Wall Ball', null, '100', { kg: 6 })];
+  const race = { name: 'HYROX fitness test', score: 'time', format: { type: 'for_time', rounds: null, cap: null } };
+  part(addDays(monday, 5), 1, 'test', 40, tests());
+  part(addDays(monday, 6), 1, 'test', 40, pft(), race);
+  // The same tests some weeks ago, so there is something to compare with.
+  for (const [weeks, squat, row, pull, whole] of [[12, 95, 492, 8, 1710], [6, 100, 484, 11, 1622]] as const) {
+    const day = addDays(monday, -7 * weeks);
+    part(day, 1, 'test', 40, tests());
+    const one = state.workout_parts.at(-1)!;
+    part(day, 2, 'test', 40, pft(), race);
+    const all = state.workout_parts.at(-1)!;
+    for (const user_id of ['user-1', 'user-2']) {
+      const log = { workspace_id: 'ws-1', user_id, day, done_at: `${day}T10:00:00Z` };
+      const items = one.items as { id: string; exercise_id: string }[];
+      for (const [i, [test, value, kg, reps]] of ([['weight|1||', squat, squat, 1], ['time|2000 m||', row, null, null], ['reps|||', pull, null, pull]] as const).entries())
+        state.set_logs.push({ ...log, part_id: one.id, item_id: items[i]!.id, set_no: 1, exercise_id: items[i]!.exercise_id, kg, reps, planned_kg: null, test, value });
+      state.part_logs.push({ ...log, part_id: one.id, seconds: null, rounds: null, reps: null }, { ...log, part_id: all.id, seconds: whole, rounds: null, reps: null });
+    }
   }
   state.people.push(...['Elena', 'Dan'].map((name, i) => ({ user_id: `user-${i + 3}`, name, role: 'client', level: 1, joined_at: '2026-01-03T00:00:00Z' })));
   for (const [exercise, kg] of [['Back Squat', 100], ['Bench Press', 80], ['Push Press', 60]] as const) state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: idOf(exercise), kg, updated_at: new Date().toISOString() });

@@ -1,10 +1,12 @@
 import type { Exercise } from './types.ts';
 import type { Format } from './format.ts';
+import type { Goal } from './test.ts';
 import { newId, type Item } from './workout.ts';
 
-/** An exercise by its name in the starter library, how much of it, and the men's weight in kilograms. */
-type Move = readonly [name: string, amount: string, kg?: number];
-export type Ready = { name: string; about: string; format: Format; moves: readonly Move[]; note: string };
+/** An exercise by its name in the starter library, how much of it, the men's weight in kilograms, and what a test of it finds out. */
+type Move = readonly [name: string, amount: string, kg?: number | null, test?: Goal];
+/** Without a format it is a test, with a result for each exercise. */
+export type Ready = { name: string; about: string; format: Format | null; moves: readonly Move[]; note: string };
 
 const OPEN = 'Weights are for Open men, sled included. Open women: Sled Push 102 kg, Sled Pull 78 kg, Farmers Carry 2 × 16 kg, Sandbag Lunge 10 kg, Wall Ball 4 kg. Farmers Carry is the weight in each hand.';
 const stations = (part: 1 | 2): Move[] => [
@@ -45,6 +47,19 @@ export const READY: { name: string; all: Ready[] }[] = [
   },
 ];
 
+/** Fitness tests, for a Test section. */
+export const TESTS: Ready[] = [
+  { name: 'HYROX fitness test', about: 'Run, burpee broad jumps, lunges, row, push-ups and wall balls for time', format: time(), moves: [['Run', '1000 m'], ['Burpee Broad Jump', '50'], ['Stationary Lunge', '100'], ['RowErg', '1000 m'], ['Hand-Release Push-Up', '30'], ['Wall Ball', '100', 6]], note: 'On a treadmill, run at a 2% incline.\nWomen: 4 kg wall ball.' },
+  { name: '1 rep max', about: 'Back squat, bench press and deadlift', format: null, moves: [['Back Squat', '1', null, 'weight'], ['Bench Press', '1', null, 'weight'], ['Deadlift', '1', null, 'weight']], note: '' },
+  { name: '5000 m run', about: 'For time', format: null, moves: [['Run', '5000 m', null, 'time']], note: '' },
+  { name: 'Cooper test', about: 'As far as possible in a 12 min run', format: null, moves: [['Run', '12 min', null, 'distance']], note: '' },
+  { name: '2000 m row', about: 'For time', format: null, moves: [['RowErg', '2000 m', null, 'time']], note: '' },
+  { name: '1000 m SkiErg', about: 'For time', format: null, moves: [['SkiErg', '1000 m', null, 'time']], note: '' },
+  { name: 'Max pull-ups', about: 'One set, without coming off the bar', format: null, moves: [['Pull-Up', '', null, 'reps']], note: '' },
+  { name: 'Push-ups in 2 minutes', about: 'As many as possible', format: null, moves: [['Push-Up', '2 min', null, 'reps']], note: '' },
+  { name: 'Plank hold', about: 'As long as possible', format: null, moves: [['Plank', '', null, 'hold']], note: '' },
+];
+
 /** The exercises from the coach's own library. What isn't in it is told in the note, so nothing is lost. */
 export function fill(ready: Ready, library: Pick<Exercise, 'id' | 'name' | 'synonyms'>[]): { items: Item[]; note: string } {
   const find = (name: string) => {
@@ -53,9 +68,9 @@ export function fill(ready: Ready, library: Pick<Exercise, 'id' | 'name' | 'syno
   };
   const items: Item[] = [];
   const missing: string[] = [];
-  for (const [name, reps, kg = null] of ready.moves) {
+  for (const [name, reps, kg = null, test] of ready.moves) {
     const e = find(name);
-    if (e) items.push({ id: newId(), exercise_id: e.id, name: e.name, sets: null, reps, pct: null, kg, rest: null });
+    if (e) items.push({ id: newId(), exercise_id: e.id, name: e.name, sets: null, reps, pct: null, kg, rest: null, ...(test ? { test } : {}) });
     else missing.push(`${reps ? `${reps} ` : ''}${name}${kg ? ` at ${kg} kg` : ''}`);
   }
   return { items, note: [missing.length ? `Also: ${missing.join(', ')}.` : '', ready.note].filter(Boolean).join('\n') };

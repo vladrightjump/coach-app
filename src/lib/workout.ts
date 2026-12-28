@@ -1,6 +1,7 @@
 import type { Format } from './format.ts';
 import type { Place } from './social.ts';
-import { KINDS, type Exercise, type Kind } from './types.ts';
+import type { Goal } from './test.ts';
+import { SECTIONS, type Exercise, type SectionKind } from './types.ts';
 import { toKg, toPlates, weight, type Unit } from './units.ts';
 
 export type Item = {
@@ -14,6 +15,8 @@ export type Item = {
   kg: number | null;
   /** Seconds between sets. */
   rest: number | null;
+  /** Only in a test: what it finds out. */
+  test?: Goal;
 };
 export type Score = 'done' | 'time' | 'rounds';
 export type Part = {
@@ -24,7 +27,7 @@ export type Part = {
   team_id: string | null;
   day: string;
   position: number;
-  kind: Kind;
+  kind: SectionKind;
   name: string;
   note: string;
   minutes: number | null;
@@ -44,7 +47,7 @@ export function ownName({ kind, name, items, score }: Named): string {
   const old = kind === 'strength' && score === 'done' && given === items[0]?.name;
   return old || given === kindName(kind) ? '' : given;
 }
-const kindName = (kind: Kind) => KINDS.find((k) => k.id === kind)!.name;
+const kindName = (kind: SectionKind) => SECTIONS.find((k) => k.id === kind)!.name;
 /** What a section is called: its own name, or its kind. */
 export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
 /** The letter of a section in its day. It follows the order, so it isn't stored. */
@@ -52,7 +55,7 @@ export const letterOf = (at: number) => String.fromCharCode(65 + (at % 26));
 export const isEmpty = (d: PartDraft) => !d.items.length && !d.note.trim() && !ownName(d);
 export const finished = (d: PartDraft): PartDraft => ({ ...d, name: titleOf(d), note: d.note.trim() });
 
-export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string };
+export type SetLog = { workspace_id: string; part_id: string; user_id: string; item_id: string; set_no: number; exercise_id: string; day: string; kg: number | null; reps: number | null; planned_kg: number | null; done_at: string; /** What was tested, and the result. */ test?: string | null; value?: number | null };
 export type PartLog = { workspace_id: string; part_id: string; user_id: string; day: string; seconds: number | null; rounds: number | null; reps: number | null; done_at: string };
 /** What someone logs for a whole part. */
 export type Result = Pick<PartLog, 'seconds' | 'rounds' | 'reps'>;
@@ -68,7 +71,16 @@ export function target(item: Item, best: number | undefined, unit: Unit = 'kg'):
   return item.pct !== null && best ? toPlates((best * item.pct) / 100, unit) : null;
 }
 
-export function scheme(item: Item): string {
+/** What a test asks for: "3 rep max", "2000 m for time" or "Max meters in 12 min". */
+function testLine({ test, reps }: Item): string {
+  const asked = scheme({ sets: null, reps });
+  const within = asked ? ` in ${asked}` : '';
+  if (test === 'weight') return `${reps.trim() || 1} rep max`;
+  if (test === 'time') return asked ? `${asked} for time` : 'Fastest time';
+  return { reps: `Max reps${within}`, distance: `Max meters${within}`, calories: `Max calories${within}`, hold: 'Longest hold' }[test!];
+}
+export function scheme(item: Pick<Item, 'sets' | 'reps'> & Partial<Item>): string {
+  if (item.test) return testLine(item as Item);
   const reps = item.reps.trim();
   if (item.sets && reps) return `${item.sets} × ${reps}`;
   if (item.sets) return item.sets === 1 ? '1 set' : `${item.sets} sets`;
@@ -175,7 +187,7 @@ export const withUnit = (amount: string, unit: AmountUnit) => (unit !== 'reps' &
 /** What an exercise can be counted in. Nobody counts the reps of a run. */
 export const unitsOf = (exercise: Pick<Exercise, 'measure'> | undefined): AmountUnit[] => UNITS.filter((u) => u !== 'reps' || exercise?.measure !== 'distance_time');
 /** What an exercise is most likely counted in, until the coach picks something else. */
-export function usualUnit(exercise: Pick<Exercise, 'measure'> | undefined, section: Kind): AmountUnit {
+export function usualUnit(exercise: Pick<Exercise, 'measure'> | undefined, section: SectionKind): AmountUnit {
   if (exercise?.measure === 'time') return 's';
   if (exercise?.measure === 'distance_time') return section === 'warm_up' || section === 'cooldown' ? 'min' : 'm';
   return 'reps';
@@ -200,7 +212,8 @@ export type Top = { day: string; kg: number; reps: number; planned: number | nul
 export function history(sets: SetLog[], exerciseId: string): Top[] {
   const days = new Map<string, Top>();
   for (const s of sets) {
-    if (s.exercise_id !== exerciseId) continue;
+    // A test over a distance or a time has neither.
+    if (s.exercise_id !== exerciseId || (s.kg === null && s.reps === null)) continue;
     const now = { day: s.day, kg: s.kg ?? 0, reps: s.reps ?? 0, planned: s.planned_kg ?? null };
     const top = days.get(s.day);
     if (!top || now.kg > top.kg || (now.kg === top.kg && now.reps > top.reps)) days.set(s.day, now);

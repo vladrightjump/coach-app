@@ -5,6 +5,7 @@ import { addDays, shortWeekday, today, weekday, weekName, weekOf } from '../lib/
 import { explain } from '../lib/errors.ts';
 import { useCoachNote, useIntake } from '../lib/social.ts';
 import { useOwnDays, useParts, useRows } from '../lib/training.ts';
+import { goalOf, valueText } from '../lib/test.ts';
 import { toUnit } from '../lib/units.ts';
 import { resultText, ENERGY, FEEL, isFor, letterOf, ownDay, titleOf } from '../lib/workout.ts';
 import { Mark } from '../ui/Mark.tsx';
@@ -15,7 +16,7 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { WeekArrows } from '../ui/Week.tsx';
 import { NewPassword, RemovePerson, useStates } from './Clients.tsx';
-import { BestLifts, Lifts } from './Results.tsx';
+import { BestLifts, Lifts, Tests } from './Results.tsx';
 import { useMember } from './Shell.tsx';
 
 export function Client() {
@@ -81,7 +82,7 @@ export function Client() {
                         <span className="part-top"><b><Mark>{letterOf(n)}</Mark>{titleOf(p)}</b><span className="detail">{done ? (resultText(done) || 'Done') : mine.length ? 'Started' : d < today() ? 'Not done' : ''}</span></span>
                         {p.items.map((i) => {
                           const own = mine.filter((s) => s.item_id === i.id);
-                          return own.length > 0 && <span key={i.id} className="detail">{i.name}: {own.map((s) => (s.kg !== null ? `${toUnit(s.kg, unit)} × ${s.reps}` : `${s.reps}`)).join(', ')}</span>;
+                          return own.length > 0 && <span key={i.id} className="detail">{i.name}: {own.map((s) => (s.test && s.value ? valueText(goalOf(s.test), s.value, unit) : s.kg !== null ? `${toUnit(s.kg, unit)} × ${s.reps}` : `${s.reps}`)).join(', ')}</span>;
                         })}
                       </div>
                     );
@@ -98,6 +99,7 @@ export function Client() {
           </div>
         </section>
         <section>
+          <Tests userId={id} />
           <h2 className="sub">Lifts</h2>
           <Lifts userId={id} plan />
         </section>

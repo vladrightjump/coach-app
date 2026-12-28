@@ -5,9 +5,10 @@ import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { formatLine, markOf, withFormat } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
-import { fill, type Ready } from '../lib/ready.ts';
+import { fill, READY, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
-import { KINDS, type Kind } from '../lib/types.ts';
+import { useSort } from '../lib/sort.ts';
+import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
 import { finished, inOrder, isEmpty, isFor, letterOf, newId, ownDay, ownName, prescription, scheme, target, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { FormatLine } from '../ui/FormatLine.tsx';
@@ -17,7 +18,7 @@ import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { ReadySheet } from './ReadySheet.tsx';
-import { MINUTES, moved, Section, SectionSheet, type Change } from './Section.tsx';
+import { MINUTES, MOST_ITEMS, Section, SectionSheet, type Change } from './Section.tsx';
 import { useMember } from './Shell.tsx';
 
 /** One day on one page, with what the client sees next to it. */
@@ -66,7 +67,9 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const [fresh, setFresh] = useState<string | null>(null);
   const [settings, setSettings] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
-  const [choosing, setChoosing] = useState(false);
+  /** Where a ready-made one goes: a new section, or the test with this key. */
+  const [choosing, setChoosing] = useState<'new' | { key: string } | null>(null);
+  const [said, setSaid] = useState('');
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
   // The card that was tapped in the week.
@@ -88,7 +91,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const audience = person ? (who === me.userId ? 'you' : person.name) : (team?.name ?? 'everyone');
   const minutes = here.reduce((n, c) => n + (c.draft.minutes ?? 0), 0);
   const change = (key: string, by: (old: PartDraft) => PartDraft) => setCards((old) => old.map((c) => (c.key === key ? { ...c, draft: by(c.draft) } : c)));
-  function add(kind: Kind, as = (draft: PartDraft) => draft) {
+  function add(kind: SectionKind, as = (draft: PartDraft) => draft) {
     const key = newId();
     const position = Math.max(nextPosition(day) - 1, ...cards.map((c) => c.draft.position)) + 1;
     setCards((old) => [...old, { key, copy: key, part: null, draft: as({ user_id: who, team_id: teamId, day, position, kind, name: '', note: '', minutes: MINUTES[kind], score: 'done', format: null, items: [], own_day: isOwn }) }]);
@@ -96,16 +99,30 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   }
   function addReady(ready: Ready) {
     const key = add('engine', (draft) => withFormat({ ...draft, name: ready.name, minutes: null, ...fill(ready, library.data ?? []) }, ready.format));
-    setChoosing(false);
+    setChoosing(null);
     requestAnimationFrame(() => document.getElementById(`part-${key}`)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
   }
-  /** Changes places with the section above or below that can also move. Equal positions are numbered again first. */
-  function move(key: string, by: -1 | 1) {
+  /** A whole test names its section. The others are added to what is there. */
+  function addTest(key: string, ready: Ready) {
+    const { items, note } = fill(ready, library.data ?? []);
+    change(key, (old) => (ready.format
+      ? withFormat({ ...old, name: ready.name, note, items }, ready.format)
+      : { ...old, note: [old.note, note].filter(Boolean).join('\n'), items: [...old.items, ...items].slice(0, MOST_ITEMS) }));
+    setChoosing(null);
+  }
+  /** Puts a section in another place among those that can move. Equal positions are numbered again first. */
+  function place(key: string, to: number) {
     const spots = mine.map((c) => c.draft.position);
     if (new Set(spots).size < spots.length) spots.forEach((_, i) => (spots[i] = i + 1));
-    const place = new Map(moved(mine, mine.findIndex((c) => c.key === key), by).map((c, i) => [c.key, spots[i]!]));
-    setCards((old) => old.map((c) => ({ ...c, draft: { ...c.draft, position: place.get(c.key) ?? c.draft.position } })).sort(byPosition));
+    const at = mine.findIndex((c) => c.key === key);
+    const order = mine.toSpliced(at, 1).toSpliced(to, 0, mine[at]!);
+    const spot = new Map(order.map((c, i) => [c.key, spots[i]!]));
+    const next = cards.map((c) => ({ ...c, draft: { ...c.draft, position: spot.get(c.key) ?? c.draft.position } })).sort(byPosition);
+    setCards(next);
+    setSaid(`${titleOf(mine[at]!.draft)} is now ${letterOf(next.filter(isHere).findIndex((c) => c.key === key))}`);
   }
+  const list = useRef<HTMLDivElement>(null);
+  const { held, handle } = useSort(list, place);
   /** Its place in another day is last. Back here it gets its old place. */
   function edit(c: Card): Change {
     return (by) => change(c.key, (old) => {
@@ -164,6 +181,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const saving = saveDay.isPending;
   const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
+  const filling = choosing !== null && choosing !== 'new' && cards.find((c) => c.key === choosing.key);
   const hasShared = !isOwn && here.some((c) => c.part && c.part.user_id === null && c.part.team_id === null) && (person !== null || team !== null);
   return (
     <>
@@ -183,11 +201,12 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}
       </p>
       <div className="day">
-        <div className="sections" inert={saving}>
+        <div ref={list} className="sections" data-sorting={held !== null} inert={saving}>
           {here.map((c, n) => (
-            <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`}>
+            <section key={c.key} id={`part-${c.key}`} aria-label={titleOf(c.draft)} className={`card ${c.draft.kind}`} data-key={canEdit(c.draft) ? c.key : undefined} data-held={held === c.key}>
               {canEdit(c.draft)
-                ? <Section letter={letterOf(n)} value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} />
+                ? <Section letter={letterOf(n)} value={c.draft} fresh={fresh === c.key} onChange={edit(c)} onMore={() => setSettings(c.key)} onReady={() => setChoosing({ key: c.key })}
+                    handle={mine.length > 1 && <button type="button" className="ic handle" aria-label={`Move ${titleOf(c.draft)}. Drag it, or use the arrow keys`} {...handle(c.key)}><Icon name="grip" /></button>} />
                 : (
                   <>
                     <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><span className="muted detail">For everyone</span></div>
@@ -198,6 +217,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
                 )}
             </section>
           ))}
+          <span role="status" className="hide">{said}</span>
           {!here.length && <p className="muted">{start.length ? 'Nothing is left. Saved like this, it is a rest day.' : 'Nothing yet. Start with a section below.'}</p>}
           {away.map((c) => (
             <div key={c.key} className="away">
@@ -207,8 +227,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           ))}
           <div className="adds" role="group" aria-label="Add a section">
             <b>Add a section</b>
-            <div className="wrap">{KINDS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => setFresh(add(k.id))}><Icon name="plus" size={18} />{k.name}</button>)}</div>
-            <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing(true)}>HYROX and CrossFit workouts</button>
+            <div className="wrap">{SECTIONS.map((k) => <button key={k.id} type="button" className={`chip ${k.id}`} onClick={() => setFresh(add(k.id))}><Icon name="plus" size={18} />{k.name}</button>)}</div>
+            <button type="button" className="btn quiet" disabled={!library.data} onClick={() => setChoosing('new')}>HYROX and CrossFit workouts</button>
           </div>
         </div>
         {!phone && <aside className="sees" aria-label="What they see">{preview}</aside>}
@@ -223,9 +243,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         <SectionSheet key={more.key} value={more.draft} fresh={!more.part} first={mine[0]?.key === more.key} last={mine.at(-1)?.key === more.key} next={nextDay}
           // A part of a day that is different for one person can't leave that day.
           days={isShared(more) || more.draft.own_day ? [] : days}
-          onChange={edit(more)} onMove={(by) => move(more.key, by)} onCopy={() => copy(more)} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
+          onChange={edit(more)} onMove={(by) => place(more.key, mine.findIndex((c) => c.key === more.key) + by)} onCopy={() => copy(more)} onDelete={() => remove(more)} onClose={() => setSettings(null)} />
       )}
-      {choosing && <ReadySheet onPick={addReady} onClose={() => setChoosing(false)} />}
+      {choosing === 'new' && <ReadySheet title="Ready-made workouts" groups={READY} onPick={addReady} onClose={() => setChoosing(null)} />}
+      {filling && <ReadySheet title="Fitness tests" groups={[{ name: 'Fitness tests', all: TESTS.filter((t) => !t.format || !filling.draft.items.length) }]} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
       {blocker.status === 'blocked' && (
         <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>

@@ -4,6 +4,7 @@ import { useLibrary, useTeams } from '../lib/data.ts';
 import { addDays, today, weekday, weekName, weekOf } from '../lib/days.ts';
 import { markOf } from '../lib/format.ts';
 import { outboxFor } from '../lib/outbox.ts';
+import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
 import { bestOf, useHasPlan, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
@@ -76,13 +77,16 @@ export function Today() {
     setPicked(p.id);
   };
   const lastTime = (i: Item): SetLog | undefined =>
-    (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
+    (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg && !s.test).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
+
+  const testValue = (s: SetLog) => (s.test && s.value ? valueText(goalOf(s.test), s.value, unit) : '');
 
   /** What a finished part says when it is closed: the time, the rounds, or the sets and the heaviest one. */
   const result = (p: Part, l: PartLog): string => {
     const whole = resultText(l);
     if (whole) return whole;
     const lifted = (sets.data ?? []).filter((s) => s.part_id === p.id);
+    if (isTest(p)) return lifted.length === 1 ? testValue(lifted[0]!) : lifted.length ? `${lifted.length} results` : '';
     const top = Math.max(0, ...lifted.map((s) => s.kg ?? 0));
     return lifted.length ? `${lifted.length} ${lifted.length === 1 ? 'set' : 'sets'}${top ? `, ${weight(top, unit)}` : ''}` : '';
   };
@@ -118,7 +122,8 @@ export function Today() {
             const letter = letterOf(n);
             const done = logOf(p);
             const open = p.id === openId;
-            const logged = p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
+            const testing = isTest(p);
+            const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
             const started = (sets.data ?? []).some((s) => s.part_id === p.id);
             const needsSession = logged.length > 0 || p.score !== 'done';
             return (
@@ -138,22 +143,24 @@ export function Today() {
                         const exercise = byId.get(i.exercise_id);
                         const mark = <Mark>{markOf(p, letter, at)}</Mark>;
                         const kg = target(i, best.get(i.exercise_id), unit);
+                        const own = testing ? (sets.data ?? []).find((s) => s.part_id === p.id && s.item_id === i.id) : undefined;
+                        const before = i.test ? lastResult(sets.data ?? [], i.exercise_id, keyOf({ ...i, test: i.test }), day) : null;
                         const last = i.kg === null && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (
                           <div key={i.id} className="todo">
                             <div>
                               {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{mark}{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{mark}{i.name}</b>}
-                              <span className="muted detail">{[kg !== null ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : ''].filter(Boolean).join(', ')}</span>
+                              <span className="muted detail">{[kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
                               {i.pct !== null && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
                             </div>
-                            {kg !== null && <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p>}
+                            {own ? <p className="kg">{testValue(own)}</p> : kg !== null && <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p>}
                           </div>
                         );
                       })}
                       {p.note && <p className="steps">{p.note}</p>}
                       <div className="inline">
                         {needsSession
-                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : logged.length ? 'Log sets' : p.score === 'rounds' ? 'Save your rounds' : 'Save your time'}</button>
+                          ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? 'Change what you logged' : started ? 'Continue' : testing ? 'Save your results' : logged.length ? 'Log sets' : p.score === 'rounds' ? 'Save your rounds' : 'Save your time'}</button>
                           : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(p)}>Mark as done</button>}
                         {done?.seconds && p.user_id === null && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>

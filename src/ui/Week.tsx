@@ -1,9 +1,9 @@
 import { addDays, dayMonth, dayNumber, monday, shortWeekday, today, weekday, weekOf } from '../lib/days.ts';
-import type { Kind } from '../lib/types.ts';
+import type { SectionKind } from '../lib/types.ts';
 import { Icon } from './Icon.tsx';
 
 /** The seven days of a week with a marker that slides to the chosen one. */
-export function WeekStrip({ day, kinds, onPick }: { day: string; kinds: (day: string) => Kind[]; onPick: (day: string) => void }) {
+export function WeekStrip({ day, kinds, onPick }: { day: string; kinds: (day: string) => SectionKind[]; onPick: (day: string) => void }) {
   const days = weekOf(day);
   return (
     <div className="strip" style={{ '--at': days.indexOf(day) } as React.CSSProperties} role="group" aria-label="Day">

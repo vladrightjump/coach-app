@@ -161,6 +161,15 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         return json(route, single ? made[0] : made, 201);
       }
       if (name === 'messages') rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      // Results can bring the part they belong to.
+      if (name === 'part_logs' && url.searchParams.get('select')?.includes('workout_parts')) {
+        const asks = (k: string) => url.searchParams.get(k) ?? '';
+        const of = (r: Row) => state.workout_parts.find((p) => p.id === r.part_id);
+        const same = (r: Row) => ['name', 'kind'].every((k) => !asks(`workout_parts.${k}`) || asks(`workout_parts.${k}`) === `eq.${String(of(r)?.[k])}`);
+        const before = asks('day').replace('lt.', '') || '9999';
+        const found = rows.filter((r) => of(r) && same(r) && asks('user_id') === `eq.${String(r.user_id)}` && String(r.day) < before && (!asks('seconds') || r.seconds));
+        return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));
+      }
       const hit = rows.filter(test);
       if (method === 'PATCH') hit.forEach((r) => Object.assign(r, body));
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));

@@ -17,6 +17,7 @@
   --card-engine: #ffd9cc;
   --card-easy: #d2efd9;
   --card-cooldown: #e4dcfb;
+  --card-test: #fbcfe6;
   --on-card: #0c0c0d;
   --on-card-muted: #45454a;
   --card-paper: #ffffff;
@@ -25,11 +26,13 @@
   --mark-engine: #dd5f3c;
   --mark-easy: #2f9654;
   --mark-cooldown: #7b62c6;
+  --mark-test: #c0417f;
   --mark-on-warm-up: #ffeaa6;
   --mark-on-strength: #cfe0ff;
   --mark-on-engine: #ffd9cc;
   --mark-on-easy: #d2efd9;
   --mark-on-cooldown: #e4dcfb;
+  --mark-on-test: #fbcfe6;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -69,10 +72,12 @@
     --mark-engine: #ffd9cc;
     --mark-easy: #d2efd9;
     --mark-cooldown: #e4dcfb;
+    --mark-test: #fbcfe6;
     --mark-on-warm-up: #b07d00;
     --mark-on-strength: #4a78dd;
     --mark-on-engine: #dd5f3c;
     --mark-on-easy: #2f9654;
     --mark-on-cooldown: #7b62c6;
+    --mark-on-test: #c0417f;
   }
 }

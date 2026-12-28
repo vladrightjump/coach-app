@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { markOf } from '../lib/format.ts';
+import { isTest } from '../lib/test.ts';
 import { useLastTime, useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
@@ -9,6 +10,8 @@ import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { TimeForm } from '../ui/TimeForm.tsx';
+import { TestResult } from './TestResult.tsx';
 
 type Props = {
   letter: string;
@@ -61,13 +64,16 @@ function useAwake() {
 }
 
 function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish }: Props) {
-  const items = part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
+  const testing = isTest(part);
+  const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
   /** Something to log for the whole part, after its sets. */
   const whole = part.score !== 'done';
   const count = items.length + (whole ? 1 : 0);
   const logged = (i: Item) => sets.filter((s) => s.part_id === part.id && s.item_id === i.id);
+  /** A test has one result, the rest one for each set. */
+  const isDone = (i: Item) => logged(i).length >= (testing ? 1 : i.sets!);
   const [at, setAt] = useState(() => {
-    const next = items.findIndex((i) => logged(i).length < i.sets!);
+    const next = items.findIndex((i) => !isDone(i));
     return next >= 0 ? next : whole ? items.length : 0;
   });
   const close = useClose();
@@ -87,11 +93,12 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
       <SheetHead title={item?.name ?? titleOf(part)} />
       {count > 1 && (
         <div className="chips steps-nav" role="group" aria-label="Exercise">
-          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{logged(i).length >= i.sets! && <Icon name="check" size={16} />}</button>)}
+          {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{isDone(i) && <Icon name="check" size={16} />}</button>)}
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
         </div>
       )}
-      {item
+      {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} />}
+      {testing ? null : item
         ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={target(item, best.get(item.exercise_id), unit)} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
         : (
           <>
@@ -140,7 +147,7 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
   /** In the unit they see. It is turned into kilograms when it is saved. */
   const [load, setLoad] = useState(() => {
     const here = done.toSorted((a, b) => b.set_no - a.set_no)[0]?.kg;
-    const before = all.filter((s) => s.exercise_id === item.exercise_id && s.kg && s.day < part.day).toSorted((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0]?.kg;
+    const before = all.filter((s) => s.exercise_id === item.exercise_id && s.kg && !s.test && s.day < part.day).toSorted((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0]?.kg;
     return toUnit(here ?? goal ?? before ?? 20, unit);
   });
   const [reps, setReps] = useState(() => firstNumber(item.reps) || 5);
@@ -240,34 +247,7 @@ function useRest() {
   };
 }
 
-/** Starts from the last time, so most people only change a digit or two. */
 function Time({ start, part, me, onSave }: { start: number | null; part: Part; me: string; onSave: (seconds: number) => void }) {
   const last = useLastTime(me, part);
-  const [typed, setTyped] = useState<{ min: string; sec: string } | null>(null);
-  const from = start ?? last.data ?? null;
-  const { min, sec } = typed ?? { min: from ? String(Math.floor(from / 60)) : '', sec: from ? String(from % 60).padStart(2, '0') : '' };
-  const seconds = Number(min || 0) * 60 + Number(sec || 0);
-  const valid = seconds > 0 && seconds <= 86_400 && Number(sec || 0) < 60;
-  const digits = (s: string, n: number) => s.replace(/\D/g, '').slice(0, n);
-  const add = (by: number) => {
-    const next = Math.min(86_400, Math.max(0, seconds + by));
-    setTyped({ min: String(Math.floor(next / 60)), sec: String(next % 60).padStart(2, '0') });
-  };
-  const column = (name: 'minutes' | 'seconds', value: string, by: number) => (
-    <div role="group" aria-label={name}>
-      <button type="button" className="ic" aria-label={`More ${name}`} onClick={() => add(by)}><Icon name="plus" /></button>
-      <input aria-label={name} inputMode="numeric" value={value} placeholder={by === 60 ? '0' : '00'} autoComplete="off" onFocus={(e) => e.target.select()}
-        onChange={(e) => setTyped(by === 60 ? { min: digits(e.target.value, 3), sec } : { min, sec: digits(e.target.value, 2) })} />
-      <button type="button" className="ic" aria-label={`Less ${name}`} disabled={seconds < by} onClick={() => add(-by)}><Icon name="minus" /></button>
-    </div>
-  );
-  return (
-    <form className="timing" onSubmit={(e) => { e.preventDefault(); if (valid) onSave(seconds); }}>
-      <div className="foot">
-        <div className="time">{column('minutes', min, 60)}<b>:</b>{column('seconds', sec, 1)}</div>
-        <p className="muted detail last">{last.data ? `Last time ${clock(last.data)}` : 'Minutes and seconds'}</p>
-        <button className="btn wide tall" disabled={!valid}>{valid ? `Save ${clock(seconds)}` : 'Save your time'}</button>
-      </div>
-    </form>
-  );
+  return <TimeForm start={start} last={last.data ?? null} onSave={onSave} />;
 }

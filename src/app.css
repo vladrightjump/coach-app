@@ -84,7 +84,7 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) }
 .row b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere }
 .pic { flex: none; width: 76px; height: 48px; border-radius: var(--radius-thumb); display: grid; place-items: center; overflow: hidden; color: var(--on-card) }
 .pic img { width: 100%; height: 100%; object-fit: cover; display: block }
-.warm_up { background: var(--card-warm-up) } .strength { background: var(--card-strength) } .engine { background: var(--card-engine) } .easy { background: var(--card-easy) } .cooldown { background: var(--card-cooldown) }
+.warm_up { background: var(--card-warm-up) } .strength { background: var(--card-strength) } .engine { background: var(--card-engine) } .easy { background: var(--card-easy) } .cooldown { background: var(--card-cooldown) } .test { background: var(--card-test) }
 
 .card { color: var(--on-card); border-radius: var(--radius-panel); padding: var(--space-5) }
 .card .muted { color: var(--on-card-muted) }
@@ -158,8 +158,8 @@ dialog > header h2 { min-width: 0; overflow-wrap: anywhere }
 .strip [aria-pressed='true'] { color: var(--on-action) }
 .strip [aria-current='date'] b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px }
 .dots { display: flex; gap: 3px; height: 6px } .dots i { width: 5px; height: 5px; border-radius: 3px }
-.dots .warm_up { background: var(--mark-warm-up) } .dots .strength { background: var(--mark-strength) } .dots .engine { background: var(--mark-engine) } .dots .easy { background: var(--mark-easy) } .dots .cooldown { background: var(--mark-cooldown) }
-.strip [aria-pressed='true'] .warm_up { background: var(--mark-on-warm-up) } .strip [aria-pressed='true'] .strength { background: var(--mark-on-strength) } .strip [aria-pressed='true'] .engine { background: var(--mark-on-engine) } .strip [aria-pressed='true'] .easy { background: var(--mark-on-easy) } .strip [aria-pressed='true'] .cooldown { background: var(--mark-on-cooldown) }
+.dots .warm_up { background: var(--mark-warm-up) } .dots .strength { background: var(--mark-strength) } .dots .engine { background: var(--mark-engine) } .dots .easy { background: var(--mark-easy) } .dots .cooldown { background: var(--mark-cooldown) } .dots .test { background: var(--mark-test) }
+.strip [aria-pressed='true'] .warm_up { background: var(--mark-on-warm-up) } .strip [aria-pressed='true'] .strength { background: var(--mark-on-strength) } .strip [aria-pressed='true'] .engine { background: var(--mark-on-engine) } .strip [aria-pressed='true'] .easy { background: var(--mark-on-easy) } .strip [aria-pressed='true'] .cooldown { background: var(--mark-on-cooldown) } .strip [aria-pressed='true'] .test { background: var(--mark-on-test) }
 
 .pile { display: flex; flex-direction: column; animation: rise 0.45s var(--ease) }
 .pile > .card { position: relative; display: block; width: 100%; padding: 0 20px 14px; border-radius: var(--radius-card); box-shadow: var(--shadow-stack) }
@@ -263,7 +263,7 @@ a.person, a.row, a.ic { text-decoration: none; color: inherit }
   dialog[open] { animation: up 0.4s var(--ease) }
   dialog.full { height: calc(100dvh - max(24px, env(safe-area-inset-top))) }
   dialog > header { position: sticky; top: 0; z-index: 1; margin-inline: calc(var(--space-5) * -1); padding: 20px var(--space-3) var(--space-2) var(--space-5); background: inherit; touch-action: none; user-select: none }
-  dialog.warm_up { background: var(--card-warm-up) } dialog.strength { background: var(--card-strength) } dialog.engine { background: var(--card-engine) } dialog.easy { background: var(--card-easy) } dialog.cooldown { background: var(--card-cooldown) } .cooldown { background: var(--card-cooldown) }
+  dialog.warm_up { background: var(--card-warm-up) } dialog.strength { background: var(--card-strength) } dialog.engine { background: var(--card-engine) } dialog.easy { background: var(--card-easy) } dialog.cooldown { background: var(--card-cooldown) } dialog.test { background: var(--card-test) } .cooldown { background: var(--card-cooldown) } .test { background: var(--card-test) }
   .grip { position: sticky; top: 0; z-index: 2; display: block; height: 0; touch-action: none }
   .grip::before { content: ''; position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.25 }
   .toast { bottom: calc(92px + env(safe-area-inset-bottom)); width: calc(100vw - 32px); justify-content: space-between }
@@ -379,3 +379,13 @@ a.part { text-decoration: none }
 /* A minute or a round is a line of its own. */
 .mark[data-above='true'] { display: block; font-size: 14px; line-height: 1.35 } .see:has(.mark[data-above='true']) { flex-wrap: wrap; row-gap: 0 } .see .mark[data-above='true'] { flex-basis: 100% }
 .mark { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--on-card-muted) }
+/* While a section is dragged the others fold to one line, so a long day fits on the screen. */
+.handle { cursor: grab; touch-action: none; color: var(--on-card-muted) } .section-top:has(> .handle) { padding-left: 0 }
+.sections[data-sorting='true'] { cursor: grabbing } .sections[data-sorting='true'] .handle { cursor: grabbing } .sections[data-sorting='true'] > section { padding-bottom: 6px } .sections[data-sorting='true'] > section > :not(.section-top) { display: none } .sections[data-sorting='true'] h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .sections[data-sorting='true'] > section:not([data-held='true']) { transition: transform 0.2s var(--ease) }
+.sections > [data-held='true'] { position: relative; z-index: 2; box-shadow: var(--shadow-held) }
+/* A test: what counts, and how much of it. */
+.boxes[data-test] { grid-template-columns: 1.7fr 1.3fr 1.8fr } .boxes[data-test='weight'], .boxes[data-test='distance'], .boxes[data-test='calories'] { grid-template-columns: 1.7fr 1fr } .goal .pick > button { width: 100%; justify-content: space-between; padding: 0 12px; border-radius: var(--radius-thumb); font-size: 17px; white-space: nowrap } .goal .pick ul { left: 0; right: auto; width: max-content; transform-origin: top left } .goal .pick ul[data-to='up'] { transform-origin: bottom left } .goal .pick li { min-height: 56px }
+.tests { margin-bottom: var(--space-6) } .tests ul { padding: 4px 20px } .tests li { display: flex; justify-content: space-between; gap: var(--space-3); padding: 14px 0 } .tests li + li { box-shadow: 0 -1px 0 rgba(12, 12, 13, 0.1) } .tests li > span { display: grid; min-width: 0 } .tests li > span:last-child { flex: none; justify-items: end; font-variant-numeric: tabular-nums } .tests b { font-weight: 600; overflow-wrap: anywhere }
+@media (max-width: 900px) { .boxes[data-test='reps'], .boxes[data-test='time'], .boxes[data-test='hold'] { grid-template-columns: 1.5fr 1fr } .boxes[data-test='time'] :is(.goal, .amount:not(:has(+ .weight .by))), .boxes[data-test='hold'] .goal { grid-column: 1 / -1 } }
+/* Above the buttons that log the next one. */
+html:has(dialog.session[open]) .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto } .session .chip[aria-pressed='true'] .mark { color: inherit }

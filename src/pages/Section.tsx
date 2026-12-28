@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayNumber, shortWeekday, weekday } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { FIELDS, formatOf, FORMATS, keep, markOf, runAs, WAY_HINTS, WAY_NAMES, withFormat, type Format, type Kept, type Way } from '../lib/format.ts';
-import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
+import { GOAL_HINTS, GOAL_NAMES, goalsOf, hasLoad, testFrom, withGoal, type Goal } from '../lib/test.ts';
+import { SECTIONS, type Exercise, type SectionKind } from '../lib/types.ts';
 import { toKg, toUnit, UNIT_NAMES } from '../lib/units.ts';
-import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Load, type PartDraft } from '../lib/workout.ts';
+import { amountOf, isEmpty, itemFrom, loadsOf, ownName, titleOf, unitsOf, usualUnit, withUnit, type AmountUnit, type Item, type Line, type Load, type PartDraft } from '../lib/workout.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { KindPicker } from '../ui/KindPicker.tsx';
@@ -16,9 +17,9 @@ import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 
-export const MINUTES: Record<Kind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10 };
+export const MINUTES: Record<SectionKind, number> = { warm_up: 10, strength: 20, engine: 20, easy: 10, cooldown: 10, test: 20 };
 /** The most exercises the database keeps in one section. */
-const MOST_ITEMS = 30;
+export const MOST_ITEMS = 30;
 const number = (text: string, max: number): number | null => {
   const n = Number(text.replace(',', '.'));
   return text.trim() && Number.isFinite(n) && n > 0 ? Math.min(max, n) : null;
@@ -28,7 +29,7 @@ const whole = (max: number) => (text: string) => {
   return n && Math.max(1, Math.round(n));
 };
 /** The same list with the entry at `at` one place up (-1) or down (1). */
-export const moved = <T,>(all: T[], at: number, by: -1 | 1): T[] => (all[at] === undefined || all[at + by] === undefined ? all : all.with(at + by, all[at]).with(at, all[at + by]!));
+const moved = <T,>(all: T[], at: number, by: -1 | 1): T[] => (all[at] === undefined || all[at + by] === undefined ? all : all.with(at + by, all[at]).with(at, all[at + by]!));
 
 export type Change = (change: (old: PartDraft) => PartDraft) => void;
 type SectionProps = {
@@ -38,10 +39,19 @@ type SectionProps = {
   fresh: boolean;
   onChange: Change;
   onMore: () => void;
+  /** Opens the ready-made fitness tests. */
+  onReady: () => void;
+  /** What it is dragged by. */
+  handle: ReactNode;
 };
+/** A test has one result for each exercise, or one for all of it. */
+const TEST_WAYS: Way[] = ['sets', 'for_time', 'amrap'];
+const TEST_NAMES = { ...WAY_NAMES, sets: 'One by one' };
+const TEST_HINTS = { ...WAY_HINTS, sets: 'A result for each exercise', for_time: 'One time for all of it', amrap: 'Rounds in a set time' };
+const NO_LINE: Line = { query: '', sets: null, reps: null, pct: null, kg: null };
 
 /** One section of a day: a card for each exercise, and a way to add the next one. */
-export function Section({ letter, value, fresh, onChange, onMore }: SectionProps) {
+export function Section({ letter, value, fresh, onChange, onMore, onReady, handle }: SectionProps) {
   const me = useMember();
   const phone = usePhone();
   const toast = useToast();
@@ -54,13 +64,20 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
   const title = titleOf(value);
   const format = formatOf(value);
   const way: Way = format?.type ?? 'sets';
+  const test = value.kind === 'test';
+  /** Each exercise is a test of its own. */
+  const single = test && way === 'sets';
   /** What the exercises had before another way to run it was picked. */
   const kept = useRef<Kept>(new Map());
   function run(next: Way) {
     if (next === way) return;
     keep(value, kept.current);
     setAdded(null);
-    onChange((old) => runAs(old, next, kept.current));
+    onChange((old) => {
+      const ran = runAs(old, next, kept.current);
+      if (!test || next !== 'sets') return ran;
+      return { ...ran, items: ran.items.map((i) => (i.test ? i : { ...testFrom(byId.get(i.exercise_id) ?? { id: i.exercise_id, name: i.name, measure: 'weight_reps' }, { ...NO_LINE, reps: i.reps || null }), id: i.id })) };
+    });
   }
   const items = (change: (all: Item[]) => Item[]) => onChange((old) => ({ ...old, items: change(old.items) }));
   function remove(item: Item, at: number) {
@@ -68,9 +85,9 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
     toast({ text: `${item.name} deleted`, undo: () => items((all) => all.toSpliced(at, 0, item)) });
   }
   const search = (
-    <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" create={{ ws: me.workspaceId, kind: value.kind }}
+    <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" make={single ? testFrom : undefined} create={{ ws: me.workspaceId, kind: value.kind === 'test' ? 'strength' : value.kind }}
       onPick={(e, line) => {
-        const item = itemFrom(e, line);
+        const item = single ? testFrom(e, line) : itemFrom(e, line);
         // Rounds take the place of sets, unless the coach typed them.
         if (format && !line.sets) item.sets = null;
         if (way === 'tabata') item.reps = '';
@@ -82,6 +99,7 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
   return (
     <>
       <div className="section-top">
+        {handle}
         <h2><Mark>{letter}</Mark>{title}</h2>
         {value.minutes && <span className="muted detail">{value.minutes} min</span>}
         <button type="button" className="ic" aria-label={`More for ${title}`} aria-haspopup="dialog" onClick={onMore}><Icon name="more" /></button>
@@ -89,7 +107,7 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
       <div className="run">
         <div className="way">
           <small aria-hidden="true">How it runs</small>
-          <Pick label={`How ${title} runs`} value={way} options={['sets', ...FORMATS]} names={WAY_NAMES} hints={WAY_HINTS} shown={WAY_NAMES[way]} onPick={run} />
+          <Pick label={`How ${title} runs`} value={way} options={test ? TEST_WAYS : ['sets', ...FORMATS]} names={test ? TEST_NAMES : WAY_NAMES} hints={test ? TEST_HINTS : WAY_HINTS} shown={(test ? TEST_NAMES : WAY_NAMES)[way]} onPick={run} />
         </div>
         {format && <Numbers key={way} format={format} several={value.items.length > 1} onChange={(f) => onChange((old) => withFormat(old, f))} />}
       </div>
@@ -102,6 +120,7 @@ export function Section({ letter, value, fresh, onChange, onMore }: SectionProps
         </ul>
       )}
       {value.items.length < MOST_ITEMS && (phone ? <button type="button" className="btn quiet wide" onClick={() => setFinding(true)}><Icon name="plus" size={20} />Add an exercise</button> : search)}
+      {test && (single || !value.items.length) && value.items.length < MOST_ITEMS && <button type="button" className="btn quiet wide" disabled={!library.length} onClick={onReady}>Pick a fitness test</button>}
       {finding && <Sheet label="Add an exercise" className="full" onClose={() => setFinding(false)}><SheetHead title={`Add to ${title}`} />{search}</Sheet>}
       {value.note || noting
         ? <textarea className="in" aria-label={`Note for ${title}`} value={value.note} autoFocus={noting} onChange={(e) => { setNoting(true); onChange((old) => ({ ...old, note: e.target.value })); }} maxLength={4000} placeholder="3 rounds, 1 min rest between them" />
@@ -125,7 +144,7 @@ function Numbers({ format, several, onChange }: { format: Format; several: boole
   );
 }
 
-type CardProps = { item: Item; mark: string; way: Way; exercise: Exercise | undefined; section: Kind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
+type CardProps = { item: Item; mark: string; way: Way; exercise: Exercise | undefined; section: SectionKind; first: boolean; added: boolean; onChange: (p: Partial<Item>) => void; onUp: () => void; onDelete: () => void };
 /** One exercise with everything a coach sets for it. */
 function ExerciseCard({ item, mark, way, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
@@ -140,13 +159,32 @@ function ExerciseCard({ item, mark, way, exercise, section, first, added, onChan
         {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={onUp}><Icon name="up" size={20} /></button>}
         <button type="button" className="ic" aria-label={`Delete ${item.name}`} onClick={onDelete}><Icon name="trash" size={20} /></button>
       </div>
-      {(way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
+      {item.test ? <Trial item={item} test={item.test} exercise={exercise} loads={loads} onChange={onChange} /> : (way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
         {had.sets && <Box label="Sets" value={item.sets} read={whole(50)} onValue={(sets) => onChange({ sets })} />}
         {way !== 'tabata' && <Amount item={item} units={unitsOf(exercise)} usual={usualUnit(exercise, section)} onChange={onChange} />}
         {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
         {loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
       </div>}
     </li>
+  );
+}
+
+/** What a test finds out, and how much is asked for. */
+function Trial({ item, test, exercise, loads, onChange }: { item: Item; test: Goal; exercise: Exercise | undefined; loads: Load[]; onChange: (p: Partial<Item>) => void }) {
+  const goals = goalsOf(exercise);
+  const minutes = (label: string) => <Box label={label} value={Number(amountOf(item.reps).amount) || null} read={whole(600)} onValue={(n) => onChange({ reps: n ? `${n} min` : '' })} />;
+  return (
+    <div className="boxes" data-test={test}>
+      <div className="goal">
+        <small aria-hidden="true">What counts</small>
+        <Pick label={`What counts in ${item.name}`} value={test} options={goals.includes(test) ? goals : [test, ...goals]} names={GOAL_NAMES} hints={GOAL_HINTS} shown={GOAL_NAMES[test]} onPick={(next) => { if (next !== test) onChange(withGoal(next, exercise?.measure === 'distance_time')); }} />
+      </div>
+      {test === 'weight' && <Box label="Reps" value={Number(item.reps) || null} read={whole(50)} onValue={(n) => onChange({ reps: n ? String(n) : '' })} />}
+      {test === 'reps' && minutes('Limit, min')}
+      {(test === 'distance' || test === 'calories') && minutes('Minutes')}
+      {test === 'time' && <Amount item={item} units={unitsOf(exercise).filter((u) => u !== 'min' && u !== 's')} usual={exercise?.measure === 'distance_time' ? 'm' : 'reps'} onChange={onChange} />}
+      {hasLoad(test) && loads.length > 0 && <Weight item={item} loads={loads} onChange={onChange} />}
+    </div>
   );
 }
 
@@ -180,8 +218,9 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
     <>
       <SheetHead title={titleOf(value)} />
       <div className="stack settings">
-        <label className="field">Name<input className="in" value={name} onChange={(e) => { setName(e.target.value); set({ name: e.target.value }); }} placeholder={KINDS.find((k) => k.id === value.kind)!.name} maxLength={80} autoComplete="off" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') close(); }} /></label>
-        <KindPicker start={value.kind} onChange={(kind) => onChange((old) => ({ ...old, kind, ...(fresh && old.minutes === MINUTES[old.kind] ? { minutes: MINUTES[kind] } : {}) }))} />
+        <label className="field">Name<input className="in" value={name} onChange={(e) => { setName(e.target.value); set({ name: e.target.value }); }} placeholder={SECTIONS.find((k) => k.id === value.kind)!.name} maxLength={80} autoComplete="off" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') close(); }} /></label>
+        {/* What a test asks for doesn't fit another kind. */}
+        {value.kind !== 'test' && <KindPicker start={value.kind} onChange={(kind) => onChange((old) => ({ ...old, kind, ...(fresh && old.minutes === MINUTES[old.kind] ? { minutes: MINUTES[kind] } : {}) }))} />}
         <div className="between"><b>Minutes</b><Stepper label="minutes" value={value.minutes ?? 0} onChange={(v) => set({ minutes: Math.round(v) || null })} step={5} min={0} max={600} /></div>
         {days.length > 0 && (
           <fieldset className="pickday"><legend>Day</legend>

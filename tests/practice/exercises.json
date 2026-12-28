@@ -907,5 +907,7 @@
 {"name":"Yoke Walk","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"","muscles":["quadriceps"]},
 {"name":"Zercher Squats","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"barbell","muscles":["quadriceps"]},
 {"name":"Zottman Curl","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"dumbbell","muscles":["biceps"]},
-{"name":"Zottman Preacher Curl","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"dumbbell","muscles":["biceps"]}
+{"name":"Zottman Preacher Curl","synonyms":[],"kind":"strength","measure":"weight_reps","equipment":"dumbbell","muscles":["biceps"]},
+{"name":"Stationary Lunge","synonyms":["alternating lunge"],"kind":"strength","measure":"reps","equipment":"","muscles":["quadriceps","glutes"]},
+{"name":"Hand-Release Push-Up","synonyms":["HRPU"],"kind":"strength","measure":"reps","equipment":"","muscles":["chest","triceps"]}
 ]

@@ -260,6 +260,105 @@ test('a coach picks how a section runs and adds a ready-made workout', async ({ 
   await shot(page, 'plan-formats');
 });
 
+test('a coach drags sections up and down', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  plan(state);
+  await signIn(page, `/day?day=${DAY}`);
+  const names = page.locator('.sections > section h2');
+  await expect(names).toHaveCount(4);
+  const before = await names.allTextContents();
+  const handle = page.getByRole('button', { name: /^Move Core/ });
+  await handle.scrollIntoViewIfNeeded();
+  const at = (await handle.boundingBox())!;
+  const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 10);
+  // All fold to one line, and the one that is held stays under the finger.
+  await expect(section(page, 'Strength').getByRole('list')).toBeHidden();
+  await expect.poll(async () => { const b = (await handle.boundingBox())!; return Math.round(b.y + b.height / 2 - (y - 10)); }).toBe(0);
+  const first = (await section(page, 'Warm-up').boundingBox())!;
+  await page.mouse.move(x, first.y + 20, { steps: 4 });
+  await shot(page, 'day-drag');
+  await page.mouse.up();
+  await expect(names.first()).toHaveText('A Core');
+  await expect(section(page, 'Strength').getByRole('list')).toBeVisible();
+  // Escape puts it back, and the arrow keys move it too.
+  await handle.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(names.nth(1)).toHaveText('B Core');
+  await expect(handle).toBeFocused();
+  for (let i = 2; i < before.length; i++) await page.keyboard.press('ArrowDown');
+  await expect(names).toHaveText(before);
+  await handle.scrollIntoViewIfNeeded();
+  const b = (await handle.boundingBox())!;
+  await page.mouse.move(b.x + 10, b.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 10, b.y - 90, { steps: 3 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(section(page, 'Strength').getByRole('list')).toBeVisible();
+  await expect(names).toHaveText(before);
+});
+
+test('a coach writes tests, one by one and as one workout', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  await signIn(page, `/day?day=${DAY}`);
+  const add = page.getByRole('group', { name: 'Add a section' });
+  await add.getByRole('button', { name: 'Test' }).click();
+  if (await page.getByRole('dialog').count()) await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await section(page, 'Test').getByRole('button', { name: 'Pick a fitness test' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^1 rep max/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const squat = section(page, 'Test').getByRole('listitem').filter({ hasText: 'Back Squat' });
+  await expect(squat.getByRole('button', { name: /^What counts in Back Squat/ })).toHaveText('Heaviest weight');
+  await squat.getByRole('textbox', { name: 'Reps' }).fill('3');
+  await shot(page, 'day-test');
+  await add.getByRole('button', { name: 'Test' }).click();
+  if (await page.getByRole('dialog').count()) await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.locator('.sections > section').nth(1).getByRole('button', { name: 'Pick a fitness test' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^HYROX fitness test/ }).click();
+  await expect(page.getByRole('heading', { name: 'B HYROX fitness test' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText(/is saved for everyone/)).toBeVisible();
+  const [one, whole] = state.workout_parts.toSorted((a, b) => Number(a.position) - Number(b.position));
+  expect(one).toMatchObject({ kind: 'test', format: null, items: [{ name: 'Back Squat', test: 'weight', reps: '3' }] });
+  expect(whole).toMatchObject({ kind: 'test', score: 'time', format: { type: 'for_time' }, items: [{ name: 'Wall Ball', reps: '100', kg: 6 }] });
+});
+
+test('a client saves test results and sees what changed', async ({ page }) => {
+  const state = await serve(page, 'client');
+  const base = { workspace_id: 'ws-1', user_id: null, team_id: null, kind: 'test', name: 'Test', note: '', minutes: 20, score: 'done', format: null, own_day: false, archived_at: null };
+  const item = (id: string, name: string, exercise_id: string, test: string, reps: string) => ({ id, name, exercise_id, sets: null, reps, pct: null, kg: null, rest: null, test });
+  state.workout_parts.push({ ...base, id: 't1', day: DAY, position: 1, items: [item('a', 'Back Squat', 'e1', 'weight', '1'), item('b', 'Plank', 'e4', 'hold', '')] });
+  const old = { workspace_id: 'ws-1', user_id: 'user-1', part_id: 't0', day: '2026-11-02', set_no: 1, planned_kg: null, done_at: '2026-11-02T10:00:00Z' };
+  state.set_logs.push({ ...old, item_id: 'a', exercise_id: 'e1', kg: 100, reps: 1, test: 'weight|1||', value: 100 }, { ...old, item_id: 'b', exercise_id: 'e4', kg: null, reps: null, test: 'hold|||', value: 60 });
+  state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-1', exercise_id: 'e1', kg: 100, updated_at: '2026-11-02T10:00:00Z' });
+  await signIn(page, `/today?day=${DAY}`);
+  await expect(page.getByText('1 rep max, last time 100 kg')).toBeVisible();
+  await page.getByRole('button', { name: 'Save your results' }).click();
+  await page.getByRole('button', { name: 'More kilograms' }).click();
+  await page.getByRole('button', { name: 'Save 102.5 kg' }).click();
+  await expect(page.getByText('102.5 kg is your new best in Back Squat')).toBeVisible();
+  await expect.poll(() => state.best_lifts[0]!.kg).toBe(102.5);
+  // A typing mistake doesn't stay their best.
+  await page.getByRole('button', { name: /Back Squat/ }).last().click();
+  await page.getByRole('button', { name: 'Remove this result' }).click();
+  await expect.poll(() => state.best_lifts[0]!.kg).toBe(100);
+  await page.getByRole('button', { name: 'Save 102.5 kg' }).click();
+  await expect.poll(() => state.best_lifts[0]!.kg).toBe(102.5);
+  await page.getByRole('textbox', { name: 'minutes' }).fill('1');
+  await page.getByRole('textbox', { name: 'seconds' }).fill('15');
+  await page.getByRole('button', { name: 'Save 1:15' }).click();
+  await expect(page.getByText('2 results')).toBeVisible();
+  await expect.poll(() => state.set_logs.filter((s) => s.part_id === 't1').map((s) => [s.test, s.value, s.kg])).toEqual([['weight|1||', 102.5, 102.5], ['hold|||', 75, null]]);
+  await page.goto('/progress');
+  const tests = page.getByRole('region', { name: 'Tests' });
+  await expect(tests.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
+  await expect(tests.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('0:15 longer');
+  await shot(page, 'progress-tests');
+});
+
 test('a client logs the rounds of an AMRAP', async ({ page }) => {
   const state = await serve(page, 'client');
   state.workout_parts.push(part('p1', { kind: 'engine', name: 'Engine', score: 'rounds', format: { type: 'amrap', minutes: 12 }, note: 'Keep one pace', items: [item('b', 'e3', 'Wall Ball', { reps: '15', kg: 9 })] }));

@@ -149,3 +149,25 @@ it('keeps the rounds and extra reps of an AMRAP', async () => {
   expect(await save(18, 0)).toEqual([{ rounds: 18, reps: 0 }]);
   await expect(save(-1, 0)).rejects.toThrow(/check/);
 });
+
+it('keeps the result of a test next to the sets', async () => {
+  const id = String((await as(COACH, `insert into workout_parts (workspace_id, user_id, day, kind, name) values ($1, $2, '2026-12-28', 'test', 'Test') returning id`, [ws, EVA]))[0]!.id);
+  const save = (test: string | null, value: number | null) =>
+    as(EVA, `insert into set_logs (workspace_id, part_id, user_id, item_id, set_no, exercise_id, day, test, value) values ($1, $2, $3, 'a', 1, $4, '2026-12-28', $5, $6)
+      on conflict (part_id, user_id, item_id, set_no) do update set test = excluded.test, value = excluded.value returning test, value`, [ws, id, EVA, squat, test, value]);
+  expect(await save('time|2000 m||', 484)).toHaveLength(1);
+  expect((await as(COACH, 'select value::float from set_logs where part_id = $1', [id]))[0]!.value).toBe(484);
+  await expect(save('time|2000 m||', null)).rejects.toThrow(/set_logs_test_value/);
+  await expect(save('time|2000 m||', 0)).rejects.toThrow(/check/);
+  await expect(as(COACH, `insert into exercises (workspace_id, name, kind, measure) values ($1, 'Odd', 'test', 'reps')`, [ws])).rejects.toThrow(/kind_check/);
+});
+
+it('adds the movements of the HYROX fitness test to libraries that lack them, once', async () => {
+  const sql = readFileSync('supabase/migrations/20261228150000_tests.sql', 'utf8');
+  const extra = sql.slice(sql.indexOf('with extra'));
+  const count = async () => (await db.query<{ n: number }>(`select count(*)::int n from exercises where name in ('Stationary Lunge', 'Hand-Release Push-Up')`)).rows[0]!.n;
+  await db.exec(extra);
+  expect(await count()).toBe(4);
+  await db.exec(extra);
+  expect(await count()).toBe(4);
+});

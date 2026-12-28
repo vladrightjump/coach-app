@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/data.ts';
 import { dayMonth } from '../lib/days.ts';
-import { bestOf, useRows } from '../lib/training.ts';
+import { changeText, goalOf, lineOf, testsOf, valueText } from '../lib/test.ts';
+import { bestOf, useRows, useWholeTests } from '../lib/training.ts';
 import { toUnit, weight, type Unit } from '../lib/units.ts';
-import { history, type Top } from '../lib/workout.ts';
+import { history, resultText, type Top } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -43,6 +44,41 @@ export function Lifts({ userId, plan = false }: { userId: string; plan?: boolean
     <div className="pile">
       {lifts.map((l) => <Lift key={l.id} name={l.exercise!.name} kind={l.exercise!.kind} days={l.days} plan={plan} unit={me.settings.unit} open={l.id === openId} onOpen={() => setOpen(l.id === openId ? 'none' : l.id)} />)}
     </div>
+  );
+}
+
+/** The latest result of every test and how it changed. Nothing until there is one. */
+export function Tests({ userId }: { userId: string }) {
+  const me = useMember();
+  const library = useLibrary(me.workspaceId);
+  const sets = useRows('set_logs', me.userId, me.workspaceId, { user: userId });
+  const whole = useWholeTests(me.workspaceId, userId);
+  const { unit } = me.settings;
+  const names = new Map((library.data ?? []).map((e) => [e.id, e.name]));
+  const rows = testsOf(sets.data ?? []).flatMap(({ exerciseId, key, results }) => {
+    const name = names.get(exerciseId);
+    const [now, before] = [results.at(-1)!, results.at(-2)];
+    const goal = goalOf(key);
+    return name ? [{ id: `${exerciseId}|${key}`, name, line: lineOf(key, unit), value: valueText(goal, now.value, unit), day: now.day, change: before && changeText(goal, now.value, before.value, unit) }] : [];
+  });
+  // A test done as one workout, such as the one of HYROX, is compared by its name.
+  for (const name of new Set(whole.data?.map((l) => l.name))) {
+    const [now, before] = whole.data!.filter((l) => l.name === name);
+    if (now) rows.push({ id: name, name, line: now.seconds ? 'For time' : 'AMRAP', value: resultText(now), day: now.day, change: now.seconds && before?.seconds ? changeText('time', now.seconds, before.seconds, unit) : before && `${resultText(before)} last time` });
+  }
+  if (!rows.length) return null;
+  return (
+    <section className="tests" aria-label="Tests">
+      <h2 className="sub">Tests</h2>
+      <ul className="card test">
+        {rows.toSorted((a, b) => b.day.localeCompare(a.day)).map((r) => (
+          <li key={r.id}>
+            <span><b>{r.name}</b><span className="muted detail">{r.line}, {dayMonth(r.day)}</span></span>
+            <span><b>{r.value}</b>{r.change && <span className="muted detail">{r.change}</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -117,6 +153,7 @@ export function Progress() {
   return (
     <div className="narrow">
       <div className="head"><h1>Progress</h1><Corner /></div>
+      <Tests userId={me.userId} />
       <Lifts userId={me.userId} />
     </div>
   );

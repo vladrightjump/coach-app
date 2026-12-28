@@ -24,6 +24,9 @@ export const KINDS = [
   { id: 'cooldown', name: 'Cooldown' },
 ] as const;
 export type Kind = (typeof KINDS)[number]['id'];
+/** A section of a day can also be a test. An exercise can't. */
+export const SECTIONS = [...KINDS, { id: 'test', name: 'Test' }] as const;
+export type SectionKind = (typeof SECTIONS)[number]['id'];
 
 export const MEASURES = [
   { id: 'weight_reps', name: 'Weight and reps' },

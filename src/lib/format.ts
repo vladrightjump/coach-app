@@ -50,17 +50,21 @@ export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   minutes: (format && minutesOf(format)) ?? p.minutes,
 });
 
-export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps'>>>;
+export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps' | 'test'>>>;
 /** Remembers what the next way to run it may take away. */
 export function keep(p: PartDraft, kept: Kept) {
   const type = formatOf(p)?.type;
-  for (const { id, sets, rest, reps } of p.items) kept.set(id, { ...kept.get(id), ...(type ? {} : { sets, rest }), ...(type === 'tabata' ? {} : { reps }) });
+  for (const { id, sets, rest, reps, test } of p.items) {
+    // What a test asks for isn't what a round has.
+    if (test) kept.set(id, { sets, rest, reps, test });
+    else if (!kept.get(id)?.test) kept.set(id, { ...kept.get(id), ...(type ? {} : { sets, rest }), ...(type === 'tabata' ? {} : { reps }) });
+  }
 }
 /** Another way to run it. Only sets have sets and rest, and in a Tabata the clock says how much, so what was kept comes back later. */
 export function runAs(p: PartDraft, way: Way, kept: Kept): PartDraft {
   if (way === 'sets') return { ...withFormat(p, null), items: p.items.map((i) => ({ ...i, ...kept.get(i.id) })) };
   const back = (i: Item) => (formatOf(p)?.type === 'tabata' ? (kept.get(i.id)?.reps ?? i.reps) : i.reps);
-  return withFormat({ ...p, items: p.items.map((i) => ({ ...i, sets: null, rest: null, reps: way === 'tabata' ? '' : back(i) })) }, START[way]);
+  return withFormat({ ...p, items: p.items.map((i) => ({ ...i, sets: null, rest: null, test: undefined, reps: way === 'tabata' ? '' : back(i) })) }, START[way]);
 }
 
 type Run = Pick<Part, 'format' | 'score' | 'items'>;
