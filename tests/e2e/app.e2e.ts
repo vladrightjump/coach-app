@@ -106,8 +106,8 @@ test('a coach invites, cancels and removes', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: /Elena/ }).click();
   await page.getByRole('button', { name: 'Cancel the invite' }).click();
-  await expect(page.getByText("Hasn't joined yet")).toBeHidden();
-  await page.getByRole('link', { name: /Mihai/ }).click();
+  await expect(page.getByText("Not joined yet")).toBeHidden();
+  await page.getByRole('link', { name: test.info().project.name === 'phone' ? /Mihai/ : 'Open page' }).click();
   await page.getByRole('button', { name: 'Remove Mihai' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove Mihai' }).click();
   await expect(page.getByText('No clients yet')).toBeVisible();
@@ -121,17 +121,17 @@ test('a client joins with a link and can only look', async ({ page }) => {
   await page.getByLabel('Email').fill('mihai@example.com');
   await page.getByLabel('Choose a password').fill('a-long-password');
   await page.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ana is writing your first week' })).toBeVisible();
   expect(state.joined).toHaveLength(1);
-  await shot(page, 'today');
-  await page.getByRole('link', { name: 'Exercises', exact: true }).click();
+  await page.getByRole('link', { name: 'You', exact: true }).click();
+  await page.getByRole('link', { name: 'All exercises and videos' }).click();
   await page.getByRole('button', { name: /Back Squat/ }).click();
   const panel = detail(page, 'Back Squat');
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await expect(panel.getByLabel('Add a YouTube video')).toHaveCount(0);
   await page.goto('/clients');
-  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ana is writing your first week' })).toBeVisible();
 });
 
 test('a used link explains itself', async ({ page }) => {

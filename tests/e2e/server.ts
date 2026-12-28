@@ -52,6 +52,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
 
+  page.on('pageerror', (e) => { throw e; });
+  page.on('console', (m) => { if (m.type() === 'error' && /TypeError|ReferenceError|React/.test(m.text())) throw new Error(m.text()); });
   await page.route('https://i.ytimg.com/**', (r) => r.fulfill({ body: PIXEL, contentType: 'image/gif' }));
   await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ body: '<body>player</body>', contentType: 'text/html' }));
   await page.route('https://*.supabase.co/**', async (route) => {
@@ -144,14 +146,15 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         });
       if (method === 'POST') {
         const sent = (Array.isArray(body) ? body : [body]) as Row[];
-        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: new Date().toISOString() } : {}), ...b }));
-        for (const m of made as Row[]) {
+        const made = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z' } : {}), ...b }));
+        for (const [i, m] of (made as Row[]).entries()) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
-          if (old >= 0) rows[old] = m;
+          if (old >= 0) Object.assign(rows[old]!, sent[i]);
           else rows.push(m);
         }
         return json(route, single ? made[0] : made, 201);
       }
+      if (name === 'messages') rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       const hit = rows.filter(test);
       if (method === 'PATCH') hit.forEach((r) => Object.assign(r, body));
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));

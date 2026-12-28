@@ -31,7 +31,8 @@ export function Shell() {
   const router = useRouter();
 
   // A tab starts at its top. Opening an exercise keeps the place in the list.
-  useEffect(() => scrollTo(0, 0), [path]);
+  // In braces, because newer browsers give back a promise, which isn't a cleanup.
+  useEffect(() => { scrollTo(0, 0); }, [path]);
 
   // A tapped notice opens its page here, when the app is already open.
   useEffect(() => {

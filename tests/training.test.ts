@@ -45,8 +45,8 @@ describe('loads', () => {
   it('keeps the best set of each day', () => {
     const s = (day: string, kg: number, reps: number) => ({ exercise_id: 'e', day, kg, reps }) as SetLog;
     expect(history([s('2026-12-28', 80, 5), s('2026-12-21', 75, 5), s('2026-12-28', 82.5, 3)], 'e')).toEqual([
-      { day: '2026-12-21', kg: 75, reps: 5 },
-      { day: '2026-12-28', kg: 82.5, reps: 3 },
+      { day: '2026-12-21', kg: 75, reps: 5, planned: null },
+      { day: '2026-12-28', kg: 82.5, reps: 3, planned: null },
     ]);
   });
 });

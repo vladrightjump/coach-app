@@ -4,9 +4,9 @@ import { useTeams } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday } from '../lib/days.ts';
 import { calm } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
-import { useGroup, type Place } from '../lib/social.ts';
+import { useGroup } from '../lib/social.ts';
 import { useOwnDays, useParts } from '../lib/training.ts';
-import { clock, isFor } from '../lib/workout.ts';
+import { clock, isFor, ranked, type Order } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -16,13 +16,6 @@ import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 
 const BACK = 28;
-type Order = 'fastest' | 'improved';
-/** Ties share a place, as they do in a race. */
-export function ranked(rows: Place[], order: Order): (Place & { place: number })[] {
-  const by = (p: Place) => (order === 'fastest' ? p.seconds : -(p.better_by ?? -Infinity));
-  const sorted = rows.toSorted((a, b) => by(a) - by(b) || a.name.localeCompare(b.name));
-  return sorted.map((p) => ({ ...p, place: sorted.findIndex((x) => by(x) === by(p)) + 1 }));
-}
 const change = (by: number | null) => (by === null ? 'First time' : by === 0 ? 'Same time' : `${Math.abs(by) < 60 ? `${Math.abs(by)} s` : clock(Math.abs(by))} ${by > 0 ? 'faster' : 'slower'}`);
 
 /** Times of everyone who did the same timed part. */

@@ -24,7 +24,7 @@ test('a client chooses a new password with the link', async ({ page }) => {
   await shot(page, 'password-new');
   await page.getByLabel('New password').fill('a-brand-new-password');
   await page.getByRole('button', { name: 'Save and sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ana is writing your first week' })).toBeVisible();
   expect(state.resets).toEqual([{ token: 'b'.repeat(64), password: 'a-brand-new-password' }]);
 });
 

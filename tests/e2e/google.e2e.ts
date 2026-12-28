@@ -27,7 +27,7 @@ test('a client uses an invite with Google', async ({ page }) => {
   await shot(page, 'google-join');
   await google(page).click();
   await page.getByRole('button', { name: 'Join with this account' }).click();
-  await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ana is writing your first week' })).toBeVisible();
   expect(state.joined).toHaveLength(0);
 });
 

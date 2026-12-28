@@ -47,6 +47,7 @@ test('a coach writes a part with one typed line, then copies the week', async ({
   await shot(page, 'plan-form');
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toHaveCount(0);
+  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
   await expect(page.getByRole('button', { name: /Back Squat.*5 × 5 at 80%/ })).toBeVisible();
   expect(state.workout_parts[0]).toMatchObject({ name: 'Back Squat', day: DAY, user_id: null, team_id: null, items: [{ exercise_id: 'e1', sets: 5, reps: '5', pct: 80, rest: 120 }, { sets: 3, reps: '40 m' }] });
 
@@ -98,7 +99,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await signIn(page, '/clients');
   await page.getByRole('button', { name: 'New team' }).click();
   await page.getByLabel('Name').fill('Morning group');
-  await page.getByLabel('Mihai').check();
+  await page.getByRole('switch', { name: 'Mihai' }).check();
   await page.getByRole('button', { name: 'Save the team' }).click();
   await expect(page.getByRole('button', { name: /Morning group.*Mihai/ })).toBeVisible();
   expect(state.team_members).toEqual([expect.objectContaining({ user_id: 'user-2' })]);
@@ -116,7 +117,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   expect(state.workout_parts[0]).toMatchObject({ team_id: state.teams[0]!.id, user_id: null });
   // Mihai is in the team, so it is in their plan too. Everyone else's plan doesn't have it.
   await page.getByRole('button', { name: 'Mihai' }).click();
-  await expect(page.getByText('For Morning group')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Wall Ball.*For Morning group/ })).toBeVisible();
   await page.getByRole('button', { name: 'Everyone' }).click();
   await expect(page.getByRole('button', { name: /Wall Ball/ })).toHaveCount(0);
 });
@@ -153,20 +154,21 @@ test('a client logs a whole workout', async ({ page }) => {
   await expect(session).toHaveCount(0);
   await expect.poll(() => state.set_logs.filter((s) => s.part_id === 'p2').map((s) => [s.set_no, s.kg, s.reps]).sort()).toEqual([[1, 80, 4], [2, 82.5, 5], [3, 82.5, 5]]);
 
-  await page.getByRole('button', { name: 'Log your time' }).click();
-  await page.getByLabel('minutes').fill('16');
-  await page.getByLabel('seconds').fill('18');
-  await shot(page, 'time');
   await page.getByRole('button', { name: 'Save your time' }).click();
-  await expect(page.getByText('16:18')).toBeVisible();
+  await page.getByRole('textbox', { name: 'minutes' }).fill('16');
+  await page.getByRole('textbox', { name: 'seconds' }).fill('17');
+  await page.getByRole('button', { name: 'More seconds' }).click();
+  await shot(page, 'time');
+  await page.getByRole('button', { name: 'Save 16:18' }).click();
+  await expect(page.getByRole('button', { name: /Engine 16:18/ })).toBeVisible();
   await page.locator('.fold[data-open=true]').getByRole('button', { name: 'Mark as done' }).click();
   await page.getByRole('button', { name: /How did it go/ }).click();
   await page.getByLabel('How it felt').fill('4');
   await page.getByRole('button', { name: 'Knee' }).click();
-  await page.getByLabel('Note').fill('Left knee from the third set');
+  await page.getByLabel('Note for Ana').fill('Left knee from the third set');
   await shot(page, 'feedback');
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByRole('button', { name: /How did it go.*Sent/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Send to Ana' }).click();
+  await expect(page.getByRole('button', { name: /Ana has your note.*Hard/ })).toBeVisible();
   await expect.poll(() => [state.part_logs.length, state.feedback[0]?.pain]).toEqual([4, 'Knee']);
   await shot(page, 'today-done');
 
@@ -202,11 +204,20 @@ test('a coach sees what a client did and how it felt', async ({ page }) => {
   const own = { workspace_id: 'ws-1', user_id: 'user-2', day: DAY };
   state.part_logs.push({ ...own, part_id: 'p2', seconds: null }, { ...own, part_id: 'p3', seconds: 978 });
   for (const n of [1, 2, 3]) state.set_logs.push({ ...own, part_id: 'p2', item_id: 'a', exercise_id: 'e1', set_no: n, kg: 60, reps: 5 });
-  state.feedback.push({ ...own, feel: 4, energy: 2, pain: 'Knee', note: 'Left knee from the third set' });
+  state.feedback.push({ ...own, feel: 4, energy: 2, pain: 'Knee', note: 'Left knee from the third set', sent_at: NOW.toISOString() });
   await signIn(page, '/clients');
-  await expect(page.getByText('Trained 1 of 1 days this week')).toBeVisible();
-  await expect(page.getByText('Pain: knee')).toBeVisible();
-  await page.getByRole('link', { name: /Mihai/ }).click();
+  await expect(page.getByRole('heading', { name: 'One person needs you' })).toBeVisible();
+  await expect(page.getByText('Knee pain')).toBeVisible();
+  await expect(page.getByText('1 of 1')).toBeVisible();
+  await shot(page, 'clients-need');
+  await noSideScroll(page);
+  if (!phone()) {
+    await page.getByRole('button', { name: 'Skip it this week' }).click();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Everyone is on plan' })).toBeVisible();
+    await expect.poll(() => state.messages[0]).toMatchObject({ body: 'Skip it this week', client_id: 'user-2', sender_id: 'user-1' });
+  }
+  await page.getByRole('link', { name: phone() ? /Mihai/ : 'Open page' }).click();
   await expect(page.getByText('60 × 5, 60 × 5, 60 × 5')).toBeVisible();
   await expect(page.getByText('16:18')).toBeVisible();
   await expect(page.getByText('Left knee from the third set')).toBeVisible();
@@ -218,4 +229,138 @@ test('a coach sees what a client did and how it felt', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'More kilograms' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('button', { name: /Front Squat 62.5 kg/ })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel(/Your notes/).fill('Old knee injury');
+  await page.getByLabel(/Your notes/).blur();
+  await expect(page.getByText('Your note is saved')).toBeVisible();
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await expect.poll(() => [state.coach_notes[0]?.note, state.people[1]!.level]).toEqual(['Old knee injury', 2]);
+});
+
+test('a coach changes a day for one person and goes back', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  plan(state);
+  state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-2', exercise_id: 'e1', kg: 70 });
+  await signIn(page, `/day?day=${DAY}&who=user-2`);
+  await expect(page.getByRole('heading', { name: 'Wednesday, only Mihai' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save for Mihai' })).toBeDisabled();
+  await shot(page, 'day');
+  await noSideScroll(page);
+  await page.getByRole('slider', { name: /Back Squat, percent/ }).fill('60');
+  if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
+  const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
+  await expect(seen.getByText('42.5')).toBeVisible();
+  await shot(page, 'day-preview');
+  if (phone()) await seen.getByRole('button', { name: 'Close' }).click();
+  // Leaving asks first.
+  await page.getByRole('link', { name: 'Back to the week' }).click();
+  await page.getByRole('button', { name: 'Keep writing' }).click();
+  await page.getByRole('button', { name: 'Save for Mihai' }).click();
+  await expect(page.getByText('Wednesday is saved for Mihai')).toBeVisible();
+  await expect(page).toHaveURL(/plan/);
+  await expect(page.getByText('Wednesday is different from the shared plan.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Back Squat/ })).toHaveCount(1);
+  expect(state.own_days).toHaveLength(1);
+  expect(state.workout_parts.find((p) => p.id === 'p2')).toMatchObject({ items: [{ pct: 80 }] });
+  expect(state.workout_parts.filter((p) => p.own_day).map((p) => p.name)).toEqual(['Warm-up', 'Back Squat', 'Engine', 'Core']);
+  await page.goto(`/day?day=${DAY}&who=user-2`);
+  await page.getByRole('button', { name: 'Back to the shared day' }).click();
+  await expect(page.getByText('Wednesday is the shared day again for Mihai')).toBeVisible();
+  await expect(page.getByText('different from the shared plan')).toHaveCount(0);
+});
+
+test('a coach writes a whole day for everyone and undoes it', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  await signIn(page, `/day?day=${DAY}`);
+  await page.getByRole('button', { name: 'Strength' }).click();
+  await page.getByRole('combobox').fill('back squat 5x5 80%');
+  await page.getByRole('combobox').press('Enter');
+  await page.getByRole('button', { name: 'Easy and core' }).last().click();
+  await page.getByLabel('Notes').fill('10 min walk');
+  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await expect(page).toHaveURL(/plan/);
+  await expect(page.getByRole('button', { name: /^Back Squat/ })).toBeVisible();
+  expect(state.workout_parts.map((p) => [p.name, p.position])).toEqual([['Back Squat', 1], ['Easy and core', 2]]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: /^Back Squat/ })).toHaveCount(0);
+});
+
+test('a client answers the questions, then says hello', async ({ page }) => {
+  const state = await serve(page, 'client');
+  state.asked = false;
+  await page.goto('/');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Ana invited you' })).toBeVisible();
+  await page.getByRole('button', { name: 'First race' }).click();
+  await page.getByRole('button', { name: 'Monday' }).click();
+  await page.getByRole('button', { name: 'Friday' }).click();
+  await shot(page, 'questions');
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'These days' }).click();
+  await page.getByRole('button', { name: 'More kilograms' }).click();
+  await page.getByRole('button', { name: "That's it" }).click();
+  await page.getByRole('button', { name: 'Knee' }).click();
+  await page.getByRole('button', { name: 'Send to Ana' }).click();
+  await expect(page.getByRole('heading', { name: 'Ana is writing your first week' })).toBeVisible();
+  await shot(page, 'waiting');
+  await expect.poll(() => [state.intake[0], state.best_lifts[0]]).toMatchObject([{ goal: 'First race', days: [1, 5], hurts: 'Knee' }, { exercise_id: 'e1', kg: 62.5 }]);
+  await page.getByRole('link', { name: 'Say hello to Ana' }).click();
+  await page.getByRole('textbox', { name: 'Write to Ana' }).fill('Hello!');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Hello!')).toBeVisible();
+  await expect.poll(() => state.messages.length).toBe(1);
+  await shot(page, 'messages');
+});
+
+const talk = (state: State) => {
+  const m = (id: string, sender_id: string, body: string, at: string) => ({ id, workspace_id: 'ws-1', client_id: 'user-2', sender_id, body, created_at: at });
+  state.messages.push(m('m2', 'user-2', 'Yes, all good. Stairs are fine again.', '2026-12-29T18:10:00Z'), m('m1', 'user-1', 'Knee feels better today?', '2026-12-29T18:00:00Z'));
+};
+test('a coach answers from the inbox', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  talk(state);
+  await signIn(page, '/plan');
+  await expect(page.getByLabel('1 new')).toBeVisible();
+  await page.getByRole('link', { name: /Inbox/ }).click();
+  await expect(page.getByRole('heading', { name: 'One to answer' })).toBeVisible();
+  await shot(page, 'inbox');
+  if (phone()) await page.getByRole('link', { name: /Mihai/ }).click();
+  await expect(page.locator('.bubble').getByText('Stairs are fine')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Write to Mihai' }).fill('Great. Stay at 80 kg today, even if it feels light.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.own .bubble').getByText('Stay at 80 kg')).toBeVisible();
+  await shot(page, 'inbox-talk');
+  await noSideScroll(page);
+  await expect(page.getByLabel('1 new')).toHaveCount(0);
+  await expect.poll(() => state.message_reads.length).toBe(1);
+});
+
+test('a client sees the group, cheers and hides', async ({ page }) => {
+  const state = await serve(page, 'client');
+  plan(state);
+  const row = (user_id: string, name: string, seconds: number, better_by: number | null, cheers = 0) => ({ user_id, name, level: 2, seconds, better_by, cheers, cheered: false });
+  state.group.push(row('a', 'Andrei', 952, 4, 2), row('user-1', 'Mihai', 978, 47, 4), row('e', 'Elena', 1004, -12), row('d', 'Dan', 1031, null));
+  await signIn(page, '/group');
+  await expect(page.getByRole('heading', { name: 'Engine' })).toBeVisible();
+  await expect(page.locator('.places li').first()).toContainText('Andrei');
+  await shot(page, 'group');
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'Most improved' }).click();
+  await expect(page.locator('.places li').first()).toContainText('You');
+  await expect(page.getByText('47 s faster')).toBeVisible();
+  await page.getByRole('button', { name: /Cheer for Andrei/ }).click();
+  await expect(page.getByRole('button', { name: 'Cheer for Andrei, 3 so far' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'You', exact: true }).click();
+  await page.getByRole('button', { name: 'lb', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Back Squat 220.5 lb/ })).toBeVisible();
+  await page.getByLabel(/Hide my results/).click();
+  await expect(page.getByLabel(/Hide my results/)).toBeChecked();
+  await shot(page, 'client-you');
+  await noSideScroll(page);
+  await expect.poll(() => state.settings[0]).toMatchObject({ unit: 'lb', hidden: true });
+  await page.getByRole('button', { name: 'Stop training with Ana' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Ana keeps the results');
+  await shot(page, 'stop');
 });

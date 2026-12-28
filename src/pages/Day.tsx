@@ -127,7 +127,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
   }
 
   const shown = cards.map((c): Part => ({ ...finished(c.draft), id: c.key, workspace_id: me.workspaceId }));
-  const preview = <Preview day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
+  const preview = <Preview titled={!phone} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
   const saving = saveDay.isPending || endOwnDay.isPending;
   return (
     <>
@@ -202,7 +202,7 @@ function Editor({ day, person, team, all, members, teams, ownDays }: Props) {
 }
 
 /** The day as a client's phone shows it, with their own weights. */
-function Preview({ day, shown, all, person, team, members, teams, ownDays }: Props & { shown: Part[] }) {
+function Preview({ titled, day, shown, all, person, team, members, teams, ownDays }: Props & { titled: boolean; shown: Part[] }) {
   const me = useMember();
   const { unit } = me.settings;
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
@@ -216,7 +216,7 @@ function Preview({ day, shown, all, person, team, members, teams, ownDays }: Pro
   const others = members.filter((m) => m.role === 'client' && ownDays.has(ownDay(m.user_id, day)));
   return (
     <>
-      <h2 className="sub">What {person ? (person.user_id === me.userId ? 'you see' : `${person.name} sees`) : 'they see'}</h2>
+      {titled && <h2 className="sub">What {person ? (person.user_id === me.userId ? 'you see' : `${person.name} sees`) : 'they see'}</h2>}
       {!person && readers.length > 0 && (
         <div className="chips" role="group" aria-label="See it as">
           <button type="button" className="chip" aria-pressed={!reader} onClick={() => setPicked(null)}>{team ? team.name : 'Everyone'}</button>
