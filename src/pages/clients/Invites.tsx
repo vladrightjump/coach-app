@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { usePeopleActions, type Invite } from '../../lib/data.ts';
 import { explain } from '../../lib/errors.ts';
 import { useProgramActions, usePrograms, useWaitingPlans } from '../../lib/programHooks.ts';
-import { aboutProgram, type FullProgram } from '../../lib/programs.ts';
+import { aboutProgram, type FullProgram, type NewProgram } from '../../lib/programs.ts';
 import { newId } from '../../lib/workout.ts';
 import { Face } from '../../ui/Face.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -24,7 +24,7 @@ const ended = (i: Invite) => Date.parse(i.expires_at) <= Date.now();
 const OWN = 'own';
 const NONE = { id: null, name: 'None yet', about: 'You can write their first week after they join.' };
 /** Made empty, so the coach writes it while the link is on its way. */
-const ownPlan = (id: string, person: string): Omit<FullProgram, 'archived_at'> => ({ ...NEW, id, name: `Plan for ${person}`.slice(0, 80), parts: [], tags: [], personal: true });
+const ownPlan = (id: string, person: string): NewProgram => ({ ...NEW, id, name: `Plan for ${person}`.slice(0, 80), parts: [], tags: [], personal: true });
 
 /** Everyone with a link they haven't used, and if a plan waits for them. */
 export function InviteList({ invites, onOpen }: { invites: Invite[]; onOpen: (invite: Invite) => void }) {

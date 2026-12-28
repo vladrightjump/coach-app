@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow } from './data.ts';
 import { apply, outboxFor, type Op, type Row } from './outbox.ts';
-import { bestFrom, needsRecords, ONE_REP, toldTo, withTests, type Rec } from './records.ts';
+import { bestFrom, needsRecords, ONE_REP, saidBests, toldTo, withTests, type Rec } from './records.ts';
 import { supabase } from './supabase.ts';
 import { useLog } from './training.ts';
 import type { Unit } from './units.ts';
@@ -31,7 +31,7 @@ export function useRecords(me: string, ws: string, user: string | null, enabled 
   }, [data, waiting, ws, user]);
   /** Percentages in the plan follow at once. The database does the same when it gets the record. */
   const follow = ({ user_id, exercise_id }: Pick<Rec, 'user_id' | 'exercise_id'>, next: Rec[]) => {
-    const kg = bestFrom(next.filter((r) => r.user_id === user_id && r.exercise_id === exercise_id));
+    const kg = bestFrom([...next, ...saidBests(box.waiting())].filter((r) => r.user_id === user_id && r.exercise_id === exercise_id));
     void client.cancelQueries({ queryKey: ['rows', 'best_lifts', ws] });
     for (const [at, old] of client.getQueriesData<Best[]>({ queryKey: ['rows', 'best_lifts', ws] })) {
       if (!old || (at[3] && at[3] !== user_id)) continue;

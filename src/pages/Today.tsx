@@ -49,7 +49,13 @@ const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 export function Today() {
   const me = useMember();
   const navigate = useNavigate();
-  const { day = today(), view, part: asked, first } = useSearch({ from: '/app/today' });
+  const { day: opened, view, part: asked, first } = useSearch({ from: '/app/today' });
+  /** A comment in the talk opens its session here. */
+  const [session, setSession] = useState<string | null>(asked ?? null);
+  /** The day it is, held while a session is open, or a workout around midnight would close by itself. */
+  const [date, setDate] = useState(today);
+  if (!session && date !== today()) setDate(today());
+  const day = opened ?? date;
   const phone = usePhone();
   /** Seven columns need room, so phones keep the day. */
   const weekly = !phone && view === 'week';
@@ -58,14 +64,17 @@ export function Today() {
   const range = { user: me.userId, from: days[0]!, to: days[6]! };
   const week = useParts(me.workspaceId, range.from, range.to);
   const partLogs = useRows('part_logs', me.userId, me.workspaceId, range);
-  const sets = useRows('set_logs', me.userId, me.workspaceId, { user: me.userId });
+  // Each set that is sent reads its week again. The earlier ones can be years, so they are a list of their own.
+  const recent = useRows('set_logs', me.userId, me.workspaceId, { user: me.userId, from: monday(date) });
+  const earlier = useRows('set_logs', me.userId, me.workspaceId, { user: me.userId, to: addDays(monday(date), -1) });
+  const sets = useMemo(() => recent.data && earlier.data && [...earlier.data, ...recent.data], [recent.data, earlier.data]);
   const feedback = useRows('feedback', me.userId, me.workspaceId, range);
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: me.userId });
   const teams = useTeams(me.workspaceId);
   const own = useOwnDays(me.workspaceId, range.from, range.to);
   const phases = usePhases(me).data;
   const phaseOf = (d: string) => phaseOn(phases ?? [], { user_id: me.userId, team_id: null }, d, teams.data);
-  const planned = useHasPlan(me.workspaceId, me.role === 'client');
+  const planned = useHasPlan(me.workspaceId, me.userId, me.role === 'client');
   const programs = useStarts(me.workspaceId, me.userId);
   const starts = programs.data ?? [];
   /** A program without a section can't start, so it stays with the coach. */
@@ -78,8 +87,6 @@ export function Today() {
   const byId = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
   /** Which card is open: null follows the first one that isn't done yet. */
   const [picked, setPicked] = useState<string | null>(asked ?? null);
-  /** A comment in the talk opens its session here. */
-  const [session, setSession] = useState<string | null>(asked ?? null);
   const [saying, setSaying] = useState<Part | null>(null);
   const [asking, setAsking] = useState(false);
   const [watch, setWatch] = useState<Exercise | null>(null);
@@ -102,9 +109,9 @@ export function Today() {
   const lastOf = useLastVersions(me.userId, me.workspaceId, range.from, mine, partLogs.data);
   /** Chosen in a session, before anything was logged. */
   const [versions, setVersions] = useState<Record<string, string>>({});
-  const versionOf = (p: Part) => (!logOf(p) && !startedIn(p, sets.data ?? []) && versions[p.id]) || versionFor(p, { log: logOf(p), sets: sets.data, last: lastOf(p) });
+  const versionOf = (p: Part) => (!logOf(p) && !startedIn(p, sets ?? []) && versions[p.id]) || versionFor(p, { log: logOf(p), sets, last: lastOf(p) });
   /** The section with the exercises of their version. */
-  const theirs = (p: Part) => (logOf(p) ? asDone(p, me.userId, { logs: partLogs.data!, sets: sets.data ?? [] }, byId) : inVersion(p, versionOf(p)));
+  const theirs = (p: Part) => (logOf(p) ? asDone(p, me.userId, { logs: partLogs.data!, sets: sets ?? [] }, byId) : inVersion(p, versionOf(p)));
   const nameOf = (p: Part) => (hasVersions(p) || logOf(p) ? versionName(p, logOf(p) ?? { version: versionOf(p) }) : '');
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
@@ -126,13 +133,13 @@ export function Today() {
     setPicked(p.id);
   };
   const lastTime = (i: Item): SetLog | undefined =>
-    (sets.data ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg && !s.test).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
+    (sets ?? []).filter((s) => s.exercise_id === i.exercise_id && s.day < day && s.kg && !s.test).sort((a, b) => b.day.localeCompare(a.day) || b.kg! - a.kg!)[0];
 
   const testValue = (s: SetLog) => (s.test && s.value ? valueText(goalOf(s.test), s.value, unit) : '');
-  const says = (p: Part) => resultOf(p, me.userId, { logs: partLogs.data ?? [], sets: sets.data ?? [] }, byId, unit);
+  const says = (p: Part) => resultOf(p, me.userId, { logs: partLogs.data ?? [], sets: sets ?? [] }, byId, unit);
 
-  const failed = [week, partLogs, sets, feedback, bests, teams, own, planned].filter((q) => q.isError && !q.data);
-  const loading = week.isPending || partLogs.isPending || sets.isPending || library.isPending || teams.isPending || own.isPending || (me.role === 'client' && planned.isPending);
+  const failed = [week, partLogs, recent, earlier, feedback, bests, teams, own, planned].filter((q) => q.isError && !q.data);
+  const loading = week.isPending || partLogs.isPending || !sets || library.isPending || teams.isPending || own.isPending || (me.role === 'client' && planned.isPending);
 
   // An empty day can still be hidden. Coaches see every plan, so nothing is hidden from them.
   const empty = (d: string) => !mine.some((p) => p.day === d);
@@ -200,7 +207,7 @@ export function Today() {
             const open = p.id === openId;
             const testing = isTest(p);
             const logged = testing ? p.items : p.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
-            const started = (sets.data ?? []).some((s) => s.part_id === p.id);
+            const started = (sets ?? []).some((s) => s.part_id === p.id);
             const result = says(planned);
             const logs = logged.length > 0 || asksOf(p).length > 0;
             /** Tips and pictures are in the session too. */
@@ -224,8 +231,8 @@ export function Today() {
                         const exercise = byId.get(i.exercise_id);
                         const mark = <Mark>{markOf(p, letter, at)}</Mark>;
                         const kg = i.plan ? Math.max(0, ...i.plan.map((s) => setTarget(s, best.get(i.exercise_id), unit, body) ?? 0)) || null : target(i, best.get(i.exercise_id), unit);
-                        const own = testing ? (sets.data ?? []).find((s) => s.part_id === p.id && s.item_id === i.id) : undefined;
-                        const before = i.test ? lastResult(sets.data ?? [], i.exercise_id, keyOf({ ...i, test: i.test }), day) : null;
+                        const own = testing ? (sets ?? []).find((s) => s.part_id === p.id && s.item_id === i.id) : undefined;
+                        const before = i.test ? lastResult(sets ?? [], i.exercise_id, keyOf({ ...i, test: i.test }), day) : null;
                         const last = i.kg === null && (!i.plan || i.plan.some((s) => s.by === 'rpe' || s.by === 'rir' || !s.by)) && isLogged(i, exercise) ? lastTime(i) : undefined;
                         return (
                           <div key={i.id} className="todo">
@@ -264,7 +271,7 @@ export function Today() {
       )}
       <InstallCard />
       {running && (
-        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} version={versionOf(running)} onVersion={(id) => setVersions((old) => ({ ...old, [running.id]: id }))} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets.data ?? []} result={logOf(running) ?? null} userId={me.userId}
+        <Session letter={letterOf(mine.filter((p) => p.day === running.day).indexOf(running))} part={running} version={versionOf(running)} onVersion={(id) => setVersions((old) => ({ ...old, [running.id]: id }))} unit={unit} from={place(running.id)} byId={byId} best={best} body={body} onWeigh={() => setWeighing(true)} missing={(i) => Boolean(missing(i))} onAsk={setAskingFor} sets={sets ?? []} result={logOf(running) ?? null} userId={me.userId}
           onDone={() => setPicked(null)} onUndo={() => { const l = logOf(running); if (l) undo(running, l); }} onClose={() => { setSession(null); if (asked) void navigate({ to: '/today', search: { day, ...(view ? { view } : {}) }, replace: true }); }} />
       )}
       {saying && <CommentsSheet part={saying} onClose={() => setSaying(null)} />}

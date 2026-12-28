@@ -104,7 +104,7 @@ export function Inbox() {
   const news = unread(messages.data, reads, me);
   const withPeople = people.data.clients.map((p) => {
     const last = messages.data!.filter((m) => m.client_id === p.user_id).at(-1);
-    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? `${last.sender_id === me.userId ? 'You: ' : ''}${last.body}` : 'Nothing written yet' };
+    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? `${last.sender_id === me.userId ? 'You: ' : ''}${last.body}` : messages.full ? 'Nothing lately' : 'Nothing written yet' };
   });
   // Nobody waits for an answer in a chat. It has its place by when something was written.
   const withTeams = chats.talks.map((c) => ({ id: c.team.id, name: c.team.name, team: c.team, at: c.last?.created_at ?? '', waits: false, isNew: c.isNew, says: lastIn(c, me.userId) }));

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { must } from './data.ts';
 import { apply, notify, outboxFor, type Row } from './outbox.ts';
@@ -8,7 +8,9 @@ import type { Me, Settings } from './types.ts';
 export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string; /** The section it is about, when it is a comment on a result. Null for the rest, and once that section is gone for good. */ part_id: string | null };
 export type Read = { client_id: string; read_at: string };
 
-/** The latest rows of a talk, oldest first, with what this phone hasn't sent yet. */
+/** How many of the latest messages are read for all talks together. */
+const LATEST = 1000;
+/** The latest rows of all talks, oldest first, with what this phone hasn't sent yet. */
 export function useTalk<T extends { id: string }>(me: Me, table: 'messages' | 'team_messages', columns: string, often: boolean, enabled = true) {
   const box = outboxFor(me.userId);
   const waiting = useSyncExternalStore(box.watch, box.waiting);
@@ -18,7 +20,7 @@ export function useTalk<T extends { id: string }>(me: Me, table: 'messages' | 't
     staleTime: 10_000,
     refetchInterval: often ? 8_000 : 60_000,
     queryFn: async () =>
-      (must(await supabase.from(table).select(columns).eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(1000)) as unknown as T[]).reverse(),
+      (must(await supabase.from(table).select(columns).eq('workspace_id', me.workspaceId).order('created_at', { ascending: false }).limit(LATEST)) as unknown as T[]).reverse(),
   });
   const { data } = query;
   const all = useMemo(() => {
@@ -27,15 +29,67 @@ export function useTalk<T extends { id: string }>(me: Me, table: 'messages' | 't
     // A message that arrived but whose answer got lost is in both.
     return apply(table, data as unknown as Row[], waiting.filter((o) => !known.has(String(o.row.id))), (r) => r.workspace_id === me.workspaceId) as unknown as T[];
   }, [data, waiting, table, me.workspaceId]);
-  return { ...query, data: all };
+  return { ...query, data: all, /** Older ones are not in it. */ full: (data?.length ?? 0) >= LATEST };
 }
+type Shown = { id: string; created_at: string };
+/** What makes one talk: the client, the section of a comment, or the team. */
+type Of = Record<string, string>;
+export const within = <T,>(all: T[] | undefined, of: Of): T[] => (all ?? []).filter((m) => Object.entries(of).every(([k, v]) => (m as Record<string, unknown>)[k] === v));
+/** As many as one page of a talk has. */
+const PAGE = 100;
+/** One talk, oldest first: its pages, each with the newest first, and what the list of all talks has since then. */
+export function together<T extends Shown>(latest: T[], pages: T[][] | undefined): T[] {
+  const found = [...new Map((pages ?? []).flat().map((m) => [m.id, m])).values()].reverse();
+  if (!found[0]) return latest;
+  // The list of all talks can go back further. Those wait for their page, or asking for older ones would change nothing.
+  const near = latest.filter((m) => time(m.created_at) >= time(found[0]!.created_at));
+  const known = new Set(near.map((m) => m.id));
+  const rest = found.filter((m) => !known.has(m.id));
+  const isOlder = (m: T) => !near[0] || time(m.created_at) <= time(near[0].created_at);
+  return [...rest.filter(isOlder), ...near, ...rest.filter((m) => !isOlder(m))];
+}
+/** One talk out of the latest messages. When there are more than those, the talk is also read by itself, a page at a time. */
+export function useOneTalk<T extends Shown>(me: Me, table: 'messages' | 'team_messages', columns: string, latest: { data: T[] | undefined; full: boolean }, of: Of, often: boolean, enabled = true) {
+  const box = outboxFor(me.userId);
+  const waiting = useSyncExternalStore(box.watch, box.waiting);
+  const apart = enabled && latest.full;
+  const query = useInfiniteQuery({
+    queryKey: ['rows', table, me.workspaceId, of],
+    enabled: apart,
+    staleTime: 10_000,
+    refetchInterval: often ? 8_000 : 60_000,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam: from }) => must(await supabase.from(table).select(columns).eq('workspace_id', me.workspaceId).match(of).order('created_at', { ascending: false }).order('id').range(from, from + PAGE - 1).retry(false)) as unknown as T[],
+    getNextPageParam: (last, all) => (last.length < PAGE ? undefined : all.length * PAGE),
+  });
+  // One that was deleted here goes away before the server knows.
+  const pages = apart ? query.data?.pages.map((p) => apply(table, p as unknown as Row[], waiting.filter((o) => o.kind === 'remove')) as unknown as T[]) : undefined;
+  return {
+    data: together(within(latest.data, of), pages),
+    /** For `Older`, above the talk. */
+    older: {
+      isLoading: query.isLoading,
+      failed: apart && (query.isFetchNextPageError || (!query.data && (query.isError || query.isPaused))),
+      more: apart && query.hasNextPage,
+      busy: query.isFetchingNextPage,
+      show: () => void (query.data ? query.fetchNextPage() : query.refetch()),
+    },
+  };
+}
+export type OlderMessages = ReturnType<typeof useOneTalk>['older'];
 /** The ids of what this phone hasn't sent yet. */
 export function useUnsent(me: Me, table: 'messages' | 'team_messages'): Set<string> {
   const box = outboxFor(me.userId);
   return new Set(useSyncExternalStore(box.watch, box.waiting).filter((o) => o.table === table).map((o) => String(o.row.id)));
 }
+const MESSAGE = 'id, workspace_id, client_id, sender_id, body, created_at, part_id';
 /** The latest messages this person may read: their own talk, or every talk for a coach. */
-export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', 'id, workspace_id, client_id, sender_id, body, created_at, part_id', often);
+export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', MESSAGE, often);
+/** The talk of one client, or with a section only what was said about their result in it. */
+export function useMessagesOf(me: Me, clientId: string, { partId, often = false, enabled }: { partId?: string; often?: boolean; enabled?: boolean } = {}) {
+  const latest = useMessages(me, often);
+  return { latest, ...useOneTalk(me, 'messages', MESSAGE, latest, { client_id: clientId, ...(partId ? { part_id: partId } : {}) }, often, enabled) };
+}
 
 const newMessage = (me: Me, clientId: string, body: string, partId: string | null): Message => ({ id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId });
 /** Shows messages at once and sends them. Each has its id from here, so it can't arrive twice. */
@@ -67,9 +121,6 @@ export function useSendMessage(me: Me) {
     return row.id;
   };
 }
-
-/** What was said about one person's result, oldest first. */
-export const commentsOn = (messages: Message[] | undefined, partId: string, clientId: string) => (messages ?? []).filter((m) => m.part_id === partId && m.client_id === clientId);
 
 export function useReads(me: Me) {
   const client = useQueryClient();

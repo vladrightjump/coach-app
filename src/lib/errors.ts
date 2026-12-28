@@ -10,6 +10,7 @@ export function explain(e: unknown): string {
   if (code === 'already_started') return 'This program already starts on that day. Pick another one.';
   if (code === 'program_empty') return "This program has nothing in it yet, so it can't start.";
   if (code === 'program_started') return 'It started in the meantime. You can still stop it.';
+  if (code === 'program_changed') return 'This program changed in the meantime, so nothing was saved. You see it as it is now. Try again.';
   if (code === 'day_passed') return 'That day is over. Pick today or later.';
   if (code === 'file_type') return 'Pick a picture, or a video in MP4, MOV or WebM.';
   if (code === 'file_empty') return 'This file is empty. Pick another one.';

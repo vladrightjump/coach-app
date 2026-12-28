@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { must, useTeams, type Team } from './data.ts';
 import { outboxFor, type Op } from './outbox.ts';
-import { useTalk, whenSeen } from './social.ts';
+import { useOneTalk, useTalk, whenSeen, within } from './social.ts';
 import { supabase } from './supabase.ts';
 import type { Me } from './types.ts';
 
@@ -10,10 +10,16 @@ import type { Me } from './types.ts';
 export type TeamMessage = { id: string; workspace_id: string; team_id: string; sender_id: string; sender_name: string; body: string; created_at: string };
 export type TeamRead = { team_id: string; read_at: string };
 
+const TEAM_MESSAGE = 'id, workspace_id, team_id, sender_id, sender_name, body, created_at';
 /** The latest messages of every chat this person is in, or of all teams for a coach. Oldest first, with what waits to be sent.
  * `useTeams` says which teams have a chat that is on. */
-export const useTeamMessages = (me: Me, often = false, enabled = true) => useTalk<TeamMessage>(me, 'team_messages', 'id, workspace_id, team_id, sender_id, sender_name, body, created_at', often, enabled);
-export const inChat = (messages: TeamMessage[] | undefined, teamId: string) => (messages ?? []).filter((m) => m.team_id === teamId);
+export const useTeamMessages = (me: Me, often = false, enabled = true) => useTalk<TeamMessage>(me, 'team_messages', TEAM_MESSAGE, often, enabled);
+/** The chat of one team. */
+export function useMessagesIn(me: Me, teamId: string) {
+  const latest = useTeamMessages(me, true);
+  return { latest, ...useOneTalk(me, 'team_messages', TEAM_MESSAGE, latest, { team_id: teamId }, true) };
+}
+export const inChat = (messages: TeamMessage[] | undefined, teamId: string) => within(messages, { team_id: teamId });
 
 function useChange(me: Me) {
   const client = useQueryClient();

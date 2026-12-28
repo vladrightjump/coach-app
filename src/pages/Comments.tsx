@@ -1,12 +1,12 @@
 import { usePeople } from '../lib/data.ts';
 import { dayMonth, iso, today, weekday } from '../lib/days.ts';
-import { commentsOn, readBeside, useMarkRead, useMessages, useReads, useUnsent, type Message } from '../lib/social.ts';
+import { readBeside, useMarkRead, useMessagesOf, useReads, useUnsent, type Message } from '../lib/social.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { Attached, saysNothing, useAttached } from './SentMedia.tsx';
 import { useMember } from './Shell.tsx';
-import { clockTime, dayName, WriteTo } from './Talk.tsx';
+import { clockTime, dayName, Older, WriteTo } from './Talk.tsx';
 import './comments.css';
 
 type Props = { me: string; ws: string; /** Whose result it is. */ clientId: string; partId: string };
@@ -21,12 +21,11 @@ function useNames(ws: string) {
 /** What was said about one person's result, with a box to write in. The same words are in their talk. */
 export function Comments({ me, ws, clientId, partId }: Props) {
   const member = useMember();
-  const messages = useMessages(member, true);
+  const { latest: messages, data: said, older } = useMessagesOf(member, clientId, { partId, often: true });
   const { reads } = useReads(member);
   const nameOf = useNames(ws);
   const unsent = useUnsent(member, 'messages');
   useMarkRead(member, clientId, readBeside(messages.data ?? [], partId, clientId, reads, member));
-  const said = commentsOn(messages.data, partId, clientId);
   const { attached } = useAttached(said.map((m) => m.id), true);
   // A coach's own training has nobody to talk to.
   if (clientId === me && member.role === 'coach') return null;
@@ -39,6 +38,7 @@ export function Comments({ me, ws, clientId, partId }: Props) {
     <section className="comments" aria-label="Comments">
       {messages.isError && !messages.data ? <Failed retry={() => void messages.refetch()} /> : messages.isPending ? <Loading /> : (
         <>
+          <Older {...older} />
           {said.length > 0 && (
             <ol>
               {said.map((m) => [m, attached(m.id)] as const).map(([m, files]) => (
@@ -60,17 +60,16 @@ export function Comments({ me, ws, clientId, partId }: Props) {
 /** For the session: comments show once it is done, or when the coach already said something. */
 export function SessionComments({ part, done }: { part: Part; done: boolean }) {
   const me = useMember();
-  const messages = useMessages(me);
-  if (me.role !== 'client' || (!done && !commentsOn(messages.data, part.id, me.userId).length)) return null;
+  const { data: said } = useMessagesOf(me, me.userId, { partId: part.id, enabled: me.role === 'client' });
+  if (me.role !== 'client' || (!done && !said.length)) return null;
   return <Comments me={me.userId} ws={me.workspaceId} clientId={me.userId} partId={part.id} />;
 }
 
 /** The last comment on a card of today. `asks` offers to write the first one. */
 export function LastComment({ part, asks, onOpen }: { part: Part; asks: boolean; onOpen: () => void }) {
   const me = useMember();
-  const messages = useMessages(me);
   const nameOf = useNames(me.workspaceId);
-  const last = commentsOn(messages.data, part.id, me.userId).at(-1);
+  const last = useMessagesOf(me, me.userId, { partId: part.id, enabled: me.role === 'client' }).data.at(-1);
   if (me.role !== 'client' || (!last && !asks)) return null;
   return (
     <div className="last-comment">

@@ -69,6 +69,8 @@ export function useShowParts(ws: string) {
 
 /** When more shows up, and if some of it is already visible. */
 export type Next = { at: string; some: boolean };
+/** How long until the plan is read again, when something shows up at this moment. A phone with a fast clock asks too early, and then again in a while. */
+export const waitFor = (at: string, now = Date.now()) => (Date.parse(at) > now ? Date.parse(at) - now + 1000 : 15_000);
 /** The longest a browser can wait. */
 const LONGEST = 2 ** 31 - 1;
 /** When something hidden between two days shows up for the signed-in person. Null when nothing is written yet. An open app reads the plan again at that moment. */
@@ -87,11 +89,12 @@ export function useNextPlan(ws: string, first: string, last: string, enabled: bo
   });
   const at = query.data?.at;
   useEffect(() => {
-    const wait = at ? Math.max(0, Date.parse(at) - Date.now()) + 1000 : LONGEST;
+    const wait = at ? waitFor(at) : LONGEST;
     if (wait >= LONGEST) return;
     const timer = setTimeout(() => void client.invalidateQueries({ queryKey: ['parts', ws] }), wait);
     return () => clearTimeout(timer);
-  }, [at, ws, client]);
+    // Also after an answer that says the same as the one before.
+  }, [at, query.dataUpdatedAt, ws, client]);
   return query;
 }
 /** "Next week shows up on Sunday at 18:00", for the week of a day. */

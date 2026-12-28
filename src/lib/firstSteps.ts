@@ -9,6 +9,6 @@ export function stepsOf({ written, invites, clients }: { written: boolean; invit
 /** What a new coach did already. Undefined while it loads. A coach who joins a group that runs has nothing left to do. */
 export function useFirstSteps(ws: string, enabled = true): FirstSteps | undefined {
   const people = usePeople(ws);
-  const plan = useHasPlan(ws, enabled);
+  const plan = useHasPlan(ws, null, enabled);
   return people.data && plan.data !== undefined ? stepsOf({ written: plan.data, invites: people.data.invites.length, clients: people.data.clients.length }) : undefined;
 }

@@ -7,7 +7,7 @@ import { loosen, type Loose } from './spread.ts';
 import { plain } from './rich.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise } from './types.ts';
-import { MAIN, type DoneVersion } from './versions.ts';
+import { insideOf, MAIN, type DoneVersion } from './versions.ts';
 import type { PartDraft } from './workout.ts';
 
 /** A scored section people do again to compare. `id` is what its sections carry: the id of a template, or the name of a ready-made one. */
@@ -84,7 +84,7 @@ export const aboutBenchmark = (part: Loose) => formatLine(part) || SCORE_NAMES[p
 export function findBenchmarks(all: Benchmark[], text: string): Benchmark[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   return all.filter(({ name, tags, part }) => {
-    const inside = [name, ...tags, plain(part.note), ...part.items.map((i) => i.name)].join(' ').toLowerCase();
+    const inside = [name, ...tags, plain(part.note), ...insideOf(part)].join(' ').toLowerCase();
     return words.every((w) => inside.includes(w));
   });
 }

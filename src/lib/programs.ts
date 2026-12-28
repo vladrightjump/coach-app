@@ -17,7 +17,9 @@ export type Program = {
   personal: boolean;
   archived_at: string | null;
 };
-export type FullProgram = Program & { parts: Loose[] };
+export type FullProgram = Program & { parts: Loose[]; /** Counted by the database, one more with each change. A change says which count it was made from. */ edits: number };
+/** What a page makes. The database fills in the rest. */
+export type NewProgram = Omit<FullProgram, 'archived_at' | 'edits'>;
 /** A program that was given to someone. Once it starts it is a copy, so its name and length stay. */
 export type Start = Pick<Program, 'name' | 'level' | 'length' | 'days_a_week' | 'minutes'> & {
   id: string;
@@ -109,6 +111,10 @@ const inDays = (sections: Loose[]) => sections.toSorted((a, b) => a.offset - b.o
 export const addTo = (all: Loose[], more: Loose[], day: number) => inDays([...all, ...more.map((s) => ({ ...s, offset: s.offset + day - 1 }))]);
 export const takeOut = (all: Loose[], ids: Set<string>) => all.filter((_, n) => !ids.has(`${n}`));
 export const moveBy = (all: Loose[], ids: Set<string>, days: number) => inDays([...takeOut(all, ids), ...all.filter((_, n) => ids.has(`${n}`)).map((s) => ({ ...s, offset: s.offset + days }))]);
+export const dayIn = (all: Loose[], day: number) => all.filter((s) => s.offset === day - 1);
+/** The same content. The database gives the parts of a value back in its own order. */
+export const isSame = (a: unknown, b: unknown) => inOrder(a) === inOrder(b);
+const inOrder = (value: unknown) => JSON.stringify(value, (_, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 export const withDay = (all: Loose[], day: number, sections: Loose[]) => inDays([...all.filter((s) => s.offset !== day - 1), ...sections]);
 /** The length it needs. It grows by whole weeks when it had whole weeks, and never gets shorter by itself. */
 export function fitLength(length: number, sections: Loose[]): number {

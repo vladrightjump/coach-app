@@ -12,6 +12,8 @@ type Has = Pick<Part, 'items' | 'versions'>;
 /** Every version with its exercises, the main one first. One when the section has no others. */
 export const versionsOf = ({ items, versions }: Has): Version[] =>
   versions?.length ? versions.map((v) => ({ ...v, items: v.items ?? items })) : [{ id: MAIN, name: 'As written', about: '', items }];
+/** What a search finds in a section: its exercises and the names of its versions, in all of them. */
+export const insideOf = (part: Has) => versionsOf(part).flatMap((v) => [...(hasVersions(part) ? [v.name] : []), ...v.items.map((i) => i.name)]);
 export const hasVersions = ({ versions }: Pick<Part, 'versions'>) => Boolean(versions?.length);
 /** The section with the exercises of one version, for everything that reads `items`. The main one when that version is gone. */
 export function inVersion<T extends Has>(part: T, id: string): T {

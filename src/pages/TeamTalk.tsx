@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { usePeople } from '../lib/data.ts';
 import { iso } from '../lib/days.ts';
 import { useUnsent } from '../lib/social.ts';
-import { canDelete, inChat, newestUnread, useDeleteTeamMessage, useMarkTeamRead, useSendToTeam, useTeamMessages, useTeamReads, useTeamSizes, type TeamMessage, type TeamTalk as Talk } from '../lib/teamChat.ts';
+import { canDelete, newestUnread, useDeleteTeamMessage, useMarkTeamRead, useSendToTeam, useMessagesIn, useTeamReads, useTeamSizes, type TeamMessage, type TeamTalk as Talk } from '../lib/teamChat.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
-import { clockTime, dayName, End, Unsent, WriteBox } from './Talk.tsx';
+import { clockTime, dayName, End, Older, Unsent, WriteBox } from './Talk.tsx';
 
 export const peopleText = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
@@ -21,7 +21,7 @@ export function ChatReaders({ team }: { team: Talk['team'] }) {
 /** The chat of a team: everyone in it and the coaches. */
 export function TeamTalk({ team }: { team: Talk['team'] }) {
   const me = useMember();
-  const messages = useTeamMessages(me, true);
+  const { latest: messages, data: all, older } = useMessagesIn(me, team.id);
   const { reads } = useTeamReads(me);
   const people = usePeople(me.workspaceId).data;
   const unsent = useUnsent(me, 'team_messages');
@@ -31,14 +31,14 @@ export function TeamTalk({ team }: { team: Talk['team'] }) {
 
   if (messages.isError && !messages.data) return <Failed retry={() => void messages.refetch()} />;
   if (messages.isPending) return <Loading />;
-  const all = inChat(messages.data, team.id);
   const dayOf = (m: TeamMessage | undefined) => m && iso(new Date(m.created_at));
   // Only coaches can see who is in a team.
   const hasLeft = (id: string) => me.role === 'coach' && Boolean(people?.clients.some((p) => p.user_id === id)) && !team.people.includes(id);
   return (
     <div className="talk">
+      <Older {...older} />
       <ol aria-label={`Messages with ${team.name}`}>
-        {!all.length && <li className="muted detail when">Nothing written yet.</li>}
+        {!all.length && !older.isLoading && !older.failed && <li className="muted detail when">Nothing written yet.</li>}
         {all.map((m, i) => {
           const before = all[i - 1];
           const newDay = dayOf(m) !== dayOf(before);

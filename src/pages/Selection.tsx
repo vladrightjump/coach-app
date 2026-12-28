@@ -65,6 +65,28 @@ export function countOf(chosen: Part[], month: boolean) {
   return days > 1 ? `${sections}, ${days} days` : sections;
 }
 
+/** Written for exactly this person, team or everyone. The shared sections in someone's plan belong to more people. */
+const isOf = (p: Part, to: Target) => p.user_id === to.user_id && p.team_id === to.team_id;
+/** A section that can go to another day, unless someone logged it. A day that is different for one person keeps its own. */
+export const canMove = (p: Part, to: Target) => isOf(p, to) && !p.own_day;
+/** The new places of sections that move by some days. Fails with the reason when one of them can't. */
+export async function placesAfter(ws: string, chosen: Part[], by: number): Promise<{ part: Part; day: string; position: number }[]> {
+  const fixed = chosen.filter((p) => p.own_day);
+  if (fixed.length) throw new Said(`${fixed.map(titleOf).join(', ')} can't move, because that day is different for one person.`);
+  const logged = await loggedOf(chosen.map((p) => p.id));
+  const stuck = chosen.filter((p) => logged.has(p.id));
+  if (stuck.length) throw new Said(`Someone already logged ${stuck.map((p) => `${titleOf(p)} on ${weekday(p.day)}`).join(' and ')}, so nothing moved. ${chosen.length > 1 ? 'Untick it, or copy' : 'Copy it'} instead.`);
+  const days = chosen.map((p) => addDays(p.day, by)).toSorted();
+  const next = await nextPlaces(ws, days[0]!, days.at(-1)!);
+  const used = new Map<string, number>();
+  return chosen.toSorted((a, b) => a.day.localeCompare(b.day) || a.position - b.position).map((part) => {
+    const day = addDays(part.day, by);
+    const position = used.get(day) ?? next(day);
+    used.set(day, position + 1);
+    return { part, day, position };
+  });
+}
+
 /** Moves and deletes sections of a program, where they aren't in anyone's plan yet. `by` is in days. */
 export type InProgram = { length: number; move: (ids: Set<string>, by: number) => void; remove: (ids: Set<string>) => void };
 type Props = { chosen: Part[]; /** Whole weeks are ticked. They start on their Monday, also when it is empty. */ month: boolean; to: Target; choices: Choice[]; program?: InProgram; onStop: () => void };
@@ -77,8 +99,7 @@ export function SelectionBar({ chosen, month, to, choices, program, onStop }: Pr
   const earliest = chosen.map((p) => p.day).toSorted()[0];
   const first = earliest && month ? monday(earliest) : earliest;
   const count = many(chosen.length, 'section');
-  /** While someone's plan is open, the shared sections in it belong to everyone. */
-  const theirs = chosen.every((p) => p.user_id === to.user_id && p.team_id === to.team_id);
+  const theirs = chosen.every((p) => isOf(p, to));
   const none = !chosen.length;
   const failed = (e: unknown) => toast({ text: explain(e) });
   const undo = (back: DaySave) => () => void saveDay.mutateAsync(back).catch(failed);
@@ -96,20 +117,8 @@ export function SelectionBar({ chosen, month, to, choices, program, onStop }: Pr
   async function move(day: string) {
     const by = daysBetween(first!, day);
     if (!by) return onStop();
-    const fixed = chosen.filter((p) => p.own_day);
-    if (fixed.length) throw new Said(`${fixed.map(titleOf).join(', ')} can't move, because that day is different for one person.`);
-    const logged = await loggedOf(chosen.map((p) => p.id));
-    const stuck = chosen.filter((p) => logged.has(p.id));
-    if (stuck.length) throw new Said(`Someone already logged ${stuck.map((p) => `${titleOf(p)} on ${weekday(p.day)}`).join(' and ')}, so nothing moved. Untick it, or copy instead.`);
-    const next = await nextPlaces(me.workspaceId, day, addDays(day, daysBetween(first!, chosen.map((p) => p.day).toSorted().at(-1)!)));
-    const used = new Map<string, number>();
-    const parts = chosen.toSorted((a, b) => a.day.localeCompare(b.day) || a.position - b.position).map((p) => {
-      const to = addDays(p.day, by);
-      const position = used.get(to) ?? next(to);
-      used.set(to, position + 1);
-      return { id: p.id, draft: { ...draftOf(p), day: to, position } };
-    });
-    await saveDay.mutateAsync({ parts });
+    const places = await placesAfter(me.workspaceId, chosen, by);
+    await saveDay.mutateAsync({ parts: places.map(({ part, ...place }) => ({ id: part.id, draft: { ...draftOf(part), ...place } })) });
     toast({ text: `${count} moved`, undo: undo({ parts: chosen.map((p) => ({ id: p.id, draft: draftOf(p) })) }) });
     onStop();
   }

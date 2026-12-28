@@ -5,7 +5,7 @@ import { addDays, today, weekName } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
 import { labelsOf } from '../lib/labels.ts';
 import { dueDay, runwayOf } from '../lib/needs.ts';
-import { useParts, useRows } from '../lib/training.ts';
+import { useOwnDays, useParts, useRows } from '../lib/training.ts';
 import { isFor } from '../lib/workout.ts';
 import { FeedbackMonth, monthStart } from '../ui/FeedbackMonth.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -37,6 +37,7 @@ export function Client() {
   const { rows, labels } = useStates();
   // The plan can also be changed for a day that hasn't come yet.
   const ahead = useParts(me.workspaceId, today(), addDays(today(), 7));
+  const own = useOwnDays(me.workspaceId, today(), addDays(today(), 7));
 
   const person = people.data?.members.find((m) => m.user_id === id);
   const queries = [people, teams];
@@ -48,7 +49,7 @@ export function Client() {
   const state = row?.state;
   const due = row && dueDay(row.reach);
   const theirs = labelsOf(labels.data, id);
-  const next = ahead.data?.find((p) => isFor(p, id, teams.data))?.day;
+  const next = ahead.data?.find((p) => isFor(p, id, teams.data, own.data))?.day;
   const inTeams = teams.data?.filter((t) => t.people.includes(id)).map((t) => t.name).join(', ');
   return (
     <>

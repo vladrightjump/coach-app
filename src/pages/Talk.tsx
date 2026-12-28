@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { explain } from '../lib/errors.ts';
 import { useSendWithMedia } from '../lib/mediaHooks.ts';
 import { dayMonth, iso, today, addDays, weekday } from '../lib/days.ts';
-import { useMarkRead, useMessages, useReads, useSendMessage, useUnsent, type Message } from '../lib/social.ts';
+import { useMarkRead, useMessagesOf, useReads, useSendMessage, useUnsent, type Message, type OlderMessages } from '../lib/social.ts';
 import { usePartsOf } from '../lib/training.ts';
 import { titleOf, type Part } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -19,10 +19,9 @@ export const dayName = (d: string) => (d === today() ? 'Today' : d === addDays(t
 /** The conversation of one client with their coach. `to` is who the reader writes to. */
 export function Talk({ clientId, to }: { clientId: string; to: string }) {
   const me = useMember();
-  const messages = useMessages(me, true);
+  const { latest: messages, data: mine, older } = useMessagesOf(me, clientId, { often: true });
   const { reads } = useReads(me);
   const unsent = useUnsent(me, 'messages');
-  const mine = (messages.data ?? []).filter((m) => m.client_id === clientId);
   const last = mine.at(-1);
   const theirs = mine.findLast((m) => m.sender_id !== me.userId);
   const seen = reads?.find((r) => r.client_id === clientId)?.read_at;
@@ -35,8 +34,9 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   if (messages.isPending) return <Loading />;
   return (
     <div className="talk">
+      <Older {...older} />
       <ol aria-label={`Messages with ${to}`}>
-        {!mine.length && <li className="muted detail when">Nothing written yet.</li>}
+        {!mine.length && !older.isLoading && !older.failed && <li className="muted detail when">Nothing written yet.</li>}
         {mine.map((m, i) => {
           const day = iso(new Date(m.created_at));
           const files = attached(m.id);
@@ -59,6 +59,12 @@ export function Talk({ clientId, to }: { clientId: string; to: string }) {
   );
 }
 
+/** Above a talk that goes back further than what is shown. */
+export function Older({ isLoading, failed, more, busy, show }: OlderMessages) {
+  if (isLoading) return <Loading />;
+  if (failed) return <p className="muted detail when" role="alert">Older messages didn't load. <button type="button" className="see small" onClick={show}>Try again</button></p>;
+  return more && <p className="when"><button type="button" className="see small" aria-disabled={busy} onClick={busy ? undefined : show}>{busy ? 'Loading' : 'Show older'}</button></p>;
+}
 /** Keeps the newest message in sight. */
 export function End({ of }: { of: string | undefined }) {
   const end = useRef<HTMLDivElement>(null);
