@@ -32,7 +32,7 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 
 ### Key Decisions
 
-- KD1. **All of Strivee's training features are in this plan.** (session-settled: user-directed — chosen over a short list of borrowed ideas: Vlad asked for all the functionality.) Governs R1–R34.
+- KD1. **All of Strivee's training features are in this plan.** (session-settled: user-directed — chosen over a short list of borrowed ideas: Vlad asked for all the functionality.) Governs R1–R37.
 - KD2. **Selling stays out.** (session-settled: user-directed — chosen over payments in the app: the app is for Vlad, friends and a few known clients.) Storefront, coupons, packs, sales reports, media kit and waivers only serve selling, so they stay out with it.
 - KD3. **Exercises stay cards with sets, reps and weight visible at once.** (session-settled: user-directed — chosen over a tap to open each exercise: Vlad tried that version and rejected it.) Governs R1, R2.
 - KD4. **Each stage is tested by Vlad before it goes live.** (session-settled: user-directed — chosen over direct release: Vlad wants to test locally before every deploy.)
@@ -46,42 +46,45 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 
 - R1. Each set of an exercise can have its own reps and load. The usual "5 × 5 at 80%" stays one line until the coach opens it into sets.
 - R2. A load can be % of best, kg or lb, RPE (effort from 1 to 10), RIR (reps left in the tank), % of body weight, or nothing. A set can be marked as a warm-up set.
-- R3. A section, a day or a week can be saved as a template under a name, and added to any date, person or team.
-- R4. Several sections or days can be ticked, then copied, moved, deleted, or sent to other dates, people and teams. One Undo takes it back.
-- R5. The plan has a month view beside the week view.
+- R3. A section, a day or a week can be saved as a template under a name, and added to any date, person or team. It can have a type (warm-up, workout, cool-down) and tags, and the list filters by both.
+- R4. Several sections or days can be ticked, then copied, moved, deleted, or sent to other dates, people and teams. One Undo takes it back. What was copied stays ready to paste on any day and in anyone's plan, until the coach clears it.
+- R5. The plan has a month view beside the week view. A whole week can be ticked, copied or saved as a template from there.
 - R6. A section can have a target effort from 1 to 10. Effort × minutes gives its load, and the plan shows the load of each day and week.
+- R35. The coach can fold the plan to section names, and sees small marks on a section that has a score, a load or tips.
 
 **Stage 2: see how it went**
 
-- R7. The plan shows what people did: finished or not on each section, and their results beside the day.
+- R7. The plan shows what people did: finished or not on each section, and their results beside the day. The coach can turn the results off.
 - R8. The coach can comment on a result and the client can answer. Both get a notice, if they have notices on.
 - R9. The client list shows how far ahead each person's plan goes: green when something is planned after tomorrow, orange when the last workout is tomorrow, red when nothing is planned after today.
-- R10. The client list shows feedback of the last 7 days, and a client's page shows a month of it.
+- R10. The client list shows feedback of the last 7 days, and a client's page shows a month of it. A team has the same month with the average of each day.
 - R11. The coach can choose when a plan becomes visible: at once, a number of days ahead at a set hour, or the whole week on a weekday and hour. A day can be shown earlier by hand.
 
 - R32. On a laptop, a client can see their whole week in seven columns, with their own weights in it. Tapping a section opens it to log.
-- R33. A person's profile has a goal with a date, equipment they have, days they can train with morning or afternoon, and what hurts. They can change it any time. The coach sees it beside the plan while writing.
+- R33. A person's profile has a goal with a date, equipment they have, days they can train with morning or afternoon, and what hurts. They can change it any time. The coach sees it beside the plan while writing. Equipment is kept per place, such as home, gym and travel, and the coach can keep several private notes with titles.
+- R36. The coach can put labels on people, such as "Weight loss", filter the client list by them, and send a plan to everyone with a label.
+- R37. The coach can set by hand the day a person's next plan is due. The colors of R9 then follow that day.
 
 **Stage 3: records and scores**
 
 - R12. Records cover more than one rep max: rep maxes, times over a distance, most reps, distance, calories and holds. Each keeps its history.
 - R13. A client's record shows a progress line, a table of percentages, and which plates go on the bar for each.
 - R14. A load, a time or a number of reps can be a percentage of any record, so "2000 m row at 80%" shows a time and a pace.
-- R15. A section can be scored by time, rounds and reps, weight, reps, calories, meters, centimeters, watts, strokes or turns per minute, heart rate, a tick, words, or a 1 to 5 face.
+- R15. A section can be scored by time, rounds and reps, weight, reps, calories, meters, centimeters, watts, strokes or turns per minute, heart rate, a tick, words, or a 1 to 5 face. The coach can choose the usual score for new sections, one for teams and one for one-to-one plans.
 - R16. A section can ask for up to four more results beside the main one. Only the main one is ranked.
 - R17. Someone who runs out of time in a workout with a time cap logs the rounds and reps they reached, and ranks after everyone who finished.
 - R18. The group page ranks every countable score. The coach chooses whether more or less is better, with the usual choice filled in.
-- R19. A coach can save any scored section as their own benchmark, add it again later, and see each person's results over time.
+- R19. A coach can save any scored section as their own benchmark, add it again later, and see each person's results over time. Benchmarks can have tags.
 
 **Stage 4: programs**
 
-- R20. A program of a fixed length is written as Day 1, Day 2 and so on. The coach gives it to a person, and it starts on the day either of them picks.
+- R20. A program of a fixed length is written as Day 1, Day 2 and so on. The coach gives it to a person, and it starts on the day either of them picks. It says for which level it is, how many days a week and how many minutes a day. An old program can be archived.
 - R21. A person's program shows which day they are on. The coach can stop it, which removes only days not done yet.
 - R22. The coach can write a plan for someone invited who hasn't joined. It is waiting for them when they join.
 - R23. A section can have up to three versions, such as Beginner and Intermediate. The client picks one, and the app offers the same choice next time.
 - R24. One section can go to several teams at once, with one ranking for all of them. Editing it changes it for every team.
 
-- R34. The coach can name training phases for a person or a team, such as "Build, 4 weeks". The phase shows above the weeks it covers, with the weeks left until the goal date.
+- R34. The coach can name training phases for a person or a team, such as "Build, 4 weeks". The phase shows above the weeks it covers, with the weeks left until the goal date. A phase can give each weekday a focus, such as "strength" on Monday, shown at the top of that day.
 
 **Stage 5: team and media**
 
@@ -114,6 +117,7 @@ Vlad studied Strivee, FITR and Hevy Coach and wants what Strivee does in their o
 - Emails to clients. Messages and notices cover the same need.
 - A list of past notices inside the app.
 - Feet, inches and colors chosen by hand for sections.
+- Other languages for the app. Strivee has five.
 
 **Outside this product's identity:** everything in KD2, and gym management such as bookings and memberships.
 
@@ -215,6 +219,7 @@ stateDiagram-v2
 | U21 | The whole week for a client on a laptop | 2 | U1 |
 | U22 | Profile beside the plan | 2 | - |
 | U23 | Training phases | 4 | U4, U22 |
+| U24 | Labels and a due day | 2 | U7 |
 
 ### PR1: Write plans faster
 
@@ -246,13 +251,14 @@ stateDiagram-v2
 - **Goal:** Save good work once and use it again.
 - **Requirements:** R3, KTD2, KTD3.
 - **Files:** `supabase/migrations/<stage 1>.sql`, `src/lib/templates.ts`, `src/pages/TemplatesSheet.tsx`, `src/pages/ReadySheet.tsx`, `src/pages/Section.tsx`, `src/pages/Day.tsx`, `src/pages/Plan.tsx`, `tests/templates.test.ts`, `tests/practice/plugin.ts`, `tests/e2e/server.ts`.
-- **Approach:** Save from the menu of a section, a day or the week. "Add from templates" sits beside the ready-made workouts, with search by name. Adding a week asks for a person or team and a first day. Deleting a template hides it.
+- **Approach:** Save from the menu of a section, a day or the week. "Add from templates" sits beside the ready-made workouts, with search by name. Adding a week asks for a person or team and a first day. Deleting a template hides it. Type and tags are asked for when saving and can stay empty.
 - **Patterns to follow:** `ReadySheet.tsx` for the list, `copyWeek` for new ids.
 - **Test scenarios:**
   - A week with sections on Monday and Thursday added on 5 January lands on 5 and 8 January.
   - Changing a template later leaves plans made from it alone.
   - A template with an exercise since deleted from the library still opens and says so.
   - A client can't read or write templates.
+  - Filtering by "Warm-up" and a tag shows only templates with both.
 - **Verification:** A saved week can be given to another team in one go, and undone in one tap.
 
 ### U3. Tick several, then copy, move, delete or send
@@ -260,10 +266,11 @@ stateDiagram-v2
 - **Goal:** Plan for several people without repeating work.
 - **Requirements:** R4, KTD3.
 - **Files:** `src/pages/Plan.tsx`, `src/pages/SendSheet.tsx`, `src/lib/training.ts`, `src/app.css`, `tests/training.test.ts`, `tests/e2e/training.e2e.ts`.
-- **Approach:** Ticking a section or a day header opens a bar with Copy, Move, Delete and Send to. On a phone, holding a section starts it. "Send to" picks people and teams, and a first day. Moving is refused for sections someone has logged, and the bar says which.
+- **Approach:** Ticking a section or a day header opens a bar with Copy, Move, Delete and Send to. On a phone, holding a section starts it. "Send to" picks people and teams, and a first day. Moving is refused for sections someone has logged, and the bar says which. After Copy, each day in the plan gets a Paste button, also after changing week or person. The copy lives in memory only and goes when the app closes.
 - **Test scenarios:**
   - Four sections from two days sent to two people make eight sections with the same gaps between days.
   - Undo takes away all copies at once.
+  - Two days copied from Ana and pasted on Ion's Thursday land on Thursday and Friday.
   - Moving a day with a logged section leaves everything where it was and explains why.
   - The connection drops while sending and the coach tries again: nothing is there twice.
 - **Verification:** All of it works with the keyboard and on a phone.
@@ -273,7 +280,7 @@ stateDiagram-v2
 - **Goal:** See a month at once, and how heavy each week is.
 - **Requirements:** R5, R6.
 - **Files:** `supabase/migrations/<stage 1>.sql`, `src/pages/Plan.tsx`, `src/pages/Month.tsx`, `src/pages/Section.tsx`, `src/lib/load.ts`, `src/lib/training.ts`, `tests/load.test.ts`.
-- **Approach:** A Week / Month choice, kept in the address. The month shows section names in their colors, and a tap opens the day. Effort sits beside minutes in the section settings. The week shows seven bars and a total compared with the week before.
+- **Approach:** A Week / Month choice, kept in the address. The month shows section names in their colors, and a tap opens the day. Effort sits beside minutes in the section settings. The week shows seven bars and a total compared with the week before. "Short" folds sections to their names, and the choice is remembered on that device. A week row in the month has the same tick box as a day.
 - **Test scenarios:**
   - Effort 8 for 20 minutes adds 160 to that day.
   - A section with only one of the two adds nothing and isn't shown as zero.
@@ -316,7 +323,7 @@ stateDiagram-v2
 - **Goal:** Know who needs a plan before they have none.
 - **Requirements:** R9, R10, AE2.
 - **Files:** `src/lib/needs.ts`, `src/pages/Clients.tsx`, `src/pages/Client.tsx`, `src/ui/FeedbackMonth.tsx`, `tests/social.test.ts`, `tests/training.test.ts`.
-- **Approach:** `stateOf` gets the last planned day in place of `ahead`. The dot is separate from the reason someone needs the coach, and has words for people who can't tell the colors apart. Red counts as needing the coach. Feedback uses the existing two ratings.
+- **Approach:** `stateOf` gets the last planned day in place of `ahead`. The dot is separate from the reason someone needs the coach, and has words for people who can't tell the colors apart. Red counts as needing the coach. Feedback uses the existing two ratings. The team month reads the same rows and shows an average with how many answered.
 - **Test scenarios:**
   - Covers AE2.
   - Only a team plan ahead counts as planned for its members.
@@ -357,12 +364,26 @@ stateDiagram-v2
 - **Goal:** Write for the person, without opening another page.
 - **Requirements:** R33.
 - **Files:** `supabase/migrations/<stage 2>.sql`, `src/lib/social.ts`, `src/pages/Questions.tsx`, `src/pages/You.tsx`, `src/pages/Client.tsx`, `src/pages/ProfilePanel.tsx`, `src/pages/Plan.tsx`, `src/pages/Privacy.tsx`, `tests/social.test.ts`.
-- **Approach:** Add `goal_day`, `equipment` and `slots` to `intake`, whose rules already let only the person and their coaches read it. `days` stays and is kept in step with `slots`, because older versions of the app read it. The four questions stay four; the rest is filled in later from You. With one person chosen in Plan, a panel on a laptop and a sheet on a phone show the profile and the coach's private note.
+- **Approach:** Add `goal_day`, `equipment` and `slots` to `intake`, whose rules already let only the person and their coaches read it. `days` stays and is kept in step with `slots`, because older versions of the app read it. The four questions stay four; the rest is filled in later from You. With one person chosen in Plan, a panel on a laptop and a sheet on a phone show the profile and the coach's private notes. `coach_notes` holds one note per person and old versions of the app write to it, so it stays, and further notes with titles get a new table with the same rules. Equipment is a list of places, each with its own things.
 - **Test scenarios:**
   - Answers given before this stage show unchanged.
   - An old version of the app saves its answers and the new fields stay.
-  - A teammate can't read any of it, and the private note never reaches the client.
+  - A teammate can't read any of it, and private notes never reach the client.
+  - The private note written before this stage is still there, first in the list.
 - **Verification:** The coach writes a week without leaving Plan to look something up.
+
+### U24. Labels and a due day
+
+- **Goal:** Find and plan for people who train alike, and decide by hand when the next plan is due.
+- **Requirements:** R36, R37.
+- **Files:** `supabase/migrations/<stage 2>.sql`, `src/lib/needs.ts`, `src/lib/data.ts`, `src/pages/Clients.tsx`, `src/pages/Client.tsx`, `src/pages/SendSheet.tsx`, `tests/social.test.ts`, `tests/training.test.ts`.
+- **Approach:** A `labels` table and a link table, both readable by coaches only. The client list filters by label, team and state. "Send to" lists labels above people, and a label only picks the people who have it now. `due_on` sits beside the private notes, never in a row the client can read. Once a plan reaches past that day, the app counts by itself again.
+- **Test scenarios:**
+  - A client can't read their labels or due day, not even through a direct request.
+  - Someone with two chosen labels gets the plan once.
+  - A due day on Friday makes the person orange on Thursday, although plans exist until Sunday.
+  - Deleting a label takes it off everyone and changes no plan.
+- **Verification:** With no labels, the client list looks the same as before.
 
 ### PR3: Records and scores
 
@@ -400,7 +421,7 @@ stateDiagram-v2
 - **Goal:** Score a section by what matters in it.
 - **Requirements:** R15, R16, R17, KTD8.
 - **Files:** `supabase/migrations/<stage 3>.sql`, `src/lib/score.ts`, `src/lib/workout.ts`, `src/lib/format.ts`, `src/pages/Section.tsx`, `src/pages/ScoreForm.tsx`, `src/pages/Session.tsx`, `src/pages/DayResults.tsx`, `src/ui/TimeForm.tsx`, `tests/score.test.ts`, `tests/format.test.ts`.
-- **Approach:** The format still picks the usual score. "Score" in the section settings changes it and adds more. The client sees one form with all of them. Words are only seen by that client and their coaches.
+- **Approach:** The format still picks the usual score. "Score" in the section settings changes it and adds more. The client sees one form with all of them. Words are only seen by that client and their coaches. The usual score is stored in `settings`, and a format that brings its own score still wins.
 - **Test scenarios:**
   - Every kind saves, shows and can be corrected.
   - A heart rate of 0 and a face of 6 are refused in the database too.
@@ -488,7 +509,7 @@ stateDiagram-v2
 - **Goal:** See what a week is for, months ahead of a race.
 - **Requirements:** R34.
 - **Files:** `supabase/migrations/<stage 4>.sql`, `src/lib/phases.ts`, `src/pages/PhaseSheet.tsx`, `src/pages/Plan.tsx`, `src/pages/Month.tsx`, `tests/phases.test.ts`.
-- **Approach:** A `phases` table: person or team, name, first day, last day, optional weekly load to aim for. Phases of one target can't overlap. The week view shows the name and week number, the month view a line along the weeks, and the load bars the aim when there is one. Clients see the name of their phase, not the aim.
+- **Approach:** A `phases` table: person or team, name, first day, last day, optional weekly load to aim for. Phases of one target can't overlap. `focus` holds up to three words per weekday. The week view shows the name and week number, the month view a line along the weeks, and the load bars the aim when there is one. Clients see the name of their phase, not the aim.
 - **Test scenarios:**
   - A phase from Monday 4 January for 4 weeks ends on Sunday 31 January.
   - An overlapping phase is refused in the database too.
@@ -568,6 +589,30 @@ Done on 2026-12-28 by comparing every item of the Strivee study with this plan a
 | Periodization beside a 1:1 plan | Nothing | U23 |
 | Records sorted into groups | One list | Added to U9 below |
 
+### What the second walk through Strivee added
+
+The coach screens for training were opened again on 2026-12-28 by hand, with their menus, filters and forms. Forms were closed without saving.
+
+| Seen in Strivee | Now |
+|---|---|
+| Templates have a type and tags, with a filter | R3, U2 |
+| Copied blocks stay ready to paste on any day until cleared | R4, U3 |
+| Month view: copy, save or tick a whole week | R5, U4 |
+| Blocks fold to two lines, with marks for score, load and tips | R35, U4 |
+| Results in the calendar can be turned off | R7, U5 |
+| Month of feedback for a whole program | R10, U7 |
+| Groups (labels) for 1:1 clients | R36, U24 |
+| Due day set by hand | R37, U24 |
+| Equipment for home, gym and travel; several notes with titles | R33, U22 |
+| Usual score for group and for 1:1 programs | R15, U11 |
+| Tags on own benchmarks | R19, U12 |
+| Level, days per week and minutes on a program; archive | R20, U13 |
+| Focus words for each weekday in a phase | R34, U23 |
+
+Left out on purpose: blocking screenshots, export to another Strivee account, emails to many clients, sorting and grouping in the program picker, and everything for selling.
+
+Not opened this time: storefront, coupons, payouts, subscription and invoices, because they are only for selling. Not seen: the rights an extra coach gets, variants in the group calendar, and whether a client sees the focus words, because Strivee's server stopped answering from 18:28. Results with real data and the phone app are still unseen.
+
 ### What the code says about the hard parts
 
 - **Hiding a plan (U8) touches six places, not one.** The read policy on `workout_parts` covers the app's own queries and the checks on new logs. These skip it and need the same rule: `private.in_group_part`, `group_results`, `cheer` through it, `cheer_notice` and `due_reminders`. One function, `private.is_visible(part, person)`, should serve all of them.
@@ -581,14 +626,14 @@ Done on 2026-12-28 by comparing every item of the Strivee study with this plan a
 ### Order of work inside each stage
 
 - Stage 1: U1, U4, U2, U3. Load needs only U1, and copying needs templates.
-- Stage 2: U8 first, because every later screen has to respect it. Then U5, U6, U7, U22, U21.
+- Stage 2: U8 first, because every later screen has to respect it. Then U5, U6, U7, U24, U22, U21.
 - Stage 3: U9, U10, U11, U12.
 - Stage 4: U13, U14, U23, U15, U16. U16 last, because it changes who can read a section.
 - Stage 5: U18, U19, U17, U20.
 
 ### State of stage 1
 
-U1 to U4 are written on this branch but not finished: two of six new browser tests fail, and the screens weren't looked at. The migration `20261228190000_faster_plans.sql` isn't applied anywhere. Work is paused until Vlad agrees with this plan.
+U1 to U4 are written on this branch but not finished: two of six new browser tests fail, and the screens weren't looked at. The migration `20261228190000_faster_plans.sql` isn't applied anywhere. The second walk added template types and tags, pasting, whole weeks in the month, and R35, none of which is written yet. Work is paused until Vlad agrees with this plan.
 
 ---
 
