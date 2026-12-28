@@ -12,6 +12,7 @@ export const KEYS = {
   best_lifts: ['workspace_id', 'user_id', 'exercise_id'],
   intake: ['workspace_id', 'user_id'],
   messages: ['id'],
+  records: ['id'],
 } as const;
 export type Table = keyof typeof KEYS;
 export type Row = Record<string, unknown>;
@@ -123,6 +124,12 @@ export const notify = (body: Record<string, string>) => void supabase.functions.
 
 async function send(op: Op): Promise<Result> {
   const table = supabase.from(op.table);
+  if (op.table === 'records' && op.kind === 'save') {
+    // Records are added or deleted, never changed. The server says when it was told.
+    const { created_at: _, set_best: _by, part_id: _part, item_id: _item, set_no: _set, ...row } = op.row;
+    const { error, status } = await table.insert(row);
+    return error && error.code !== '23505' ? outcome(status) : 'sent';
+  }
   if (op.table === 'messages') {
     // The server sets the time. An answer that got lost means the message is already there.
     const { created_at: _, ...row } = op.row;

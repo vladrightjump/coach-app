@@ -74,8 +74,21 @@ export function unread(messages: Message[] = [], reads: Read[] | undefined, me: 
 }
 
 export type Place = { user_id: string; name: string; level: number; seconds: number; better_by: number | null; cheers: number; cheered: boolean };
-export function useGroup(part: string | undefined) {
+/** Cheers for one result. It shows at once in the list with this key. */
+export function useCheer<T extends Pick<Place, 'user_id' | 'cheers' | 'cheered'>>(key: unknown[], part: string | undefined) {
   const client = useQueryClient();
+  return useMutation({
+    scope: { id: 'cheer' }, // Quick taps arrive in the order they were made.
+    mutationFn: async ({ person, on }: { person: string; on: boolean }) => {
+      const { error } = await supabase.rpc('cheer', { part, person, on });
+      if (error) throw error;
+      if (on && part) notify({ kind: 'cheer', part, person });
+    },
+    onMutate: ({ person, on }) => client.setQueryData<T[]>(key, (old) => old?.map((p) => (p.user_id === person ? { ...p, cheered: on, cheers: p.cheers + (on ? 1 : -1) } : p))),
+    onSettled: () => client.invalidateQueries({ queryKey: ['group', part] }),
+  });
+}
+export function useGroup(part: string | undefined) {
   const key = ['group', part];
   const query = useQuery({
     queryKey: key,
@@ -83,17 +96,7 @@ export function useGroup(part: string | undefined) {
     staleTime: 10_000,
     queryFn: async () => must(await supabase.rpc('group_results', { part })) as Place[],
   });
-  const cheer = useMutation({
-    scope: { id: 'cheer' }, // Quick taps arrive in the order they were made.
-    mutationFn: async ({ person, on }: { person: string; on: boolean }) => {
-      const { error } = await supabase.rpc('cheer', { part, person, on });
-      if (error) throw error;
-      if (on && part) notify({ kind: 'cheer', part, person });
-    },
-    onMutate: ({ person, on }) => client.setQueryData<Place[]>(key, (old) => old?.map((p) => (p.user_id === person ? { ...p, cheered: on, cheers: p.cheers + (on ? 1 : -1) } : p))),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
-  });
-  return { ...query, cheer };
+  return { ...query, cheer: useCheer<Place>(key, part) };
 }
 
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

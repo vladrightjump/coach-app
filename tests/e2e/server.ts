@@ -1,6 +1,8 @@
 import type { Page, Route } from '@playwright/test';
+import { bestFrom, ONE_REP, type Rec } from '../../src/lib/records.ts';
+import { canRank, inPlaces, mainOf, wasStopped, type Before, type Logged } from '../../src/lib/scores.ts';
 import { isHidden, ruleFor, showsAt, type Rule } from '../../src/lib/when.ts';
-import { isFor, ownDay, type Part } from '../../src/lib/workout.ts';
+import { isFor, ownDay, type Part, type SetLog } from '../../src/lib/workout.ts';
 
 /** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
 const KINDS = ['warm_up', 'strength', 'engine', 'easy', 'cooldown'];
@@ -9,7 +11,7 @@ const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email:
 
 type Row = Record<string, unknown>;
 export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; group: Row[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null } & Record<Results, Row[]>;
-const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes'] as const;
+const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers'] as const;
 type Results = (typeof RESULTS)[number];
 
 export async function serve(page: Page, role: 'coach' | 'client', member = true): Promise<State> {
@@ -43,6 +45,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     labels: [],
     label_people: [],
     titled_notes: [],
+    records: [],
+    cheers: [],
     group: [],
     asked: true,
     lost: false,
@@ -74,6 +78,44 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     p.visible_from = isLater({ visible_from: at }) && (done || open) ? null : at;
   };
   const recount = () => state.workout_parts.filter((p) => isLater(p)).forEach((p) => { p.visible_from = fromRule(p); });
+  const isBest = (b: Row, r: Row) => b.user_id === r.user_id && b.exercise_id === r.exercise_id;
+  const bestIn = (r: Row) => bestFrom(state.records.filter((x) => isBest(x, r)) as Rec[]);
+  const record = (r: Row) => void state.records.push({ id: crypto.randomUUID(), workspace_id: 'ws-1', part_id: null, item_id: null, set_no: null, set_best: false, created_at: new Date().toISOString(), ...r });
+  /** What the triggers do: a best that someone said is in the history, */
+  const said = () => state.best_lifts.filter((b) => bestIn(b) !== b.kg).forEach((b) => record({ user_id: b.user_id, exercise_id: b.exercise_id, key: ONE_REP, value: b.kg, day: String(b.updated_at ?? now).slice(0, 10), set_best: true }));
+  /** each test has its record, */
+  const tested = (logs: Row[], gone = false) => logs.forEach((s) => {
+    const at = state.records.findIndex((r) => r.part_id === s.part_id && r.user_id === s.user_id && r.item_id === s.item_id && r.set_no === s.set_no);
+    const { workspace_id, user_id, exercise_id, part_id, item_id, set_no, day, value } = s as unknown as SetLog;
+    const row = !gone && s.test && value ? { workspace_id, user_id, exercise_id, part_id, item_id, set_no, day, value, key: s.test === 'weight|||' ? ONE_REP : s.test } : null;
+    if (at < 0) { if (row) record(row); } else if (row) Object.assign(state.records[at]!, row);
+    else state.records.splice(at, 1);
+    follow(s);
+  });
+  /** and the best follows the history. */
+  const follow = (r: Row) => {
+    const kg = bestIn(r);
+    const old = state.best_lifts.find((b) => isBest(b, r));
+    if (kg === null) state.best_lifts = state.best_lifts.filter((b) => b !== old);
+    else if (old) old.kg = kg;
+    else state.best_lifts.push({ workspace_id: 'ws-1', user_id: r.user_id, exercise_id: r.exercise_id, kg, updated_at: new Date().toISOString() });
+  };
+  const countedOf = (l: Row) => (wasStopped(l as Logged) ? 'time' : mainOf(l as Logged)?.kind);
+  const resultOf = (l: Row): Before => ({ seconds: null, rounds: null, reps: null, value: null, ...Object.fromEntries(['seconds', 'rounds', 'reps', 'value'].filter((k) => l[k] !== undefined).map((k) => [k, l[k]])), capped: wasStopped(l as Logged) });
+  const sameWork = (a: Row, b: Row) => (a.benchmark && b.benchmark ? a.benchmark === b.benchmark : String(a.name).trim().toLowerCase() === String(b.name).trim().toLowerCase());
+  /** Everyone who did a shared section, as the database ranks them. */
+  const ranking = (part: unknown) => {
+    const p = parts().find((x) => x.id === part && !x.user_id && canRank(x.score) && (role === 'coach' || !isLater(x)));
+    if (!p || !canRank(p.score)) return [];
+    const rows = state.part_logs.filter((l) => l.part_id === p.id && countedOf(l) === p.score).flatMap((l) => {
+      const who = state.people.find((x) => x.user_id === l.user_id);
+      const earlier = state.part_logs.filter((b) => b.user_id === l.user_id && String(b.day) < String(l.day) && countedOf(b) === p.score).toSorted((a, b) => String(b.day).localeCompare(String(a.day)))
+        .find((b) => state.workout_parts.some((q) => q.id === b.part_id && !q.user_id && (q.team_id ?? null) === p.team_id && sameWork(q, p as unknown as Row)));
+      const cheers = state.cheers.filter((c) => c.part_id === p.id && c.user_id === l.user_id);
+      return who ? [{ user_id: String(who.user_id), name: String(who.name), level: Number(who.level), ...resultOf(l), score: p.score, before: earlier ? resultOf(earlier) : null, cheers: cheers.length, cheered: cheers.some((c) => c.from_id === 'user-1') }] : [];
+    });
+    return inPlaces(p.score, p.better, rows).map(({ score: _score, ...r }) => r);
+  };
   /** Each of the two fills in the other, as a trigger does. */
   const inStep = (row: Row, sent: Row) => {
     const slots = (row.slots ?? []) as string[];
@@ -136,8 +178,20 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     }
     if (path === '/functions/v1/notify') return json(route, { ok: true });
     if (path === '/rest/v1/rpc/group_results') return json(route, state.group);
+    if (path === '/rest/v1/rpc/ranking') return json(route, ranking(body.part));
+    if (path === '/rest/v1/rpc/benchmark_results') {
+      const linked = state.workout_parts.filter((p) => p.benchmark);
+      return json(route, state.part_logs.toSorted((a, b) => String(a.day).localeCompare(String(b.day))).flatMap((l) => {
+        const p = state.workout_parts.find((x) => x.id === l.part_id);
+        const benchmark = p?.benchmark ?? linked.find((q) => p && q.score === p.score && sameWork(q, p))?.benchmark ?? null;
+        const mine = body.person ? l.user_id === body.person : role === 'coach' || l.user_id === 'user-1';
+        return p && mine && countedOf(l) === p.score && (benchmark || p.kind === 'test') ? [{ user_id: l.user_id, benchmark, name: p.name, score: p.score, better: p.better ?? null, day: l.day, part_id: p.id, ...resultOf(l) }] : [];
+      }));
+    }
     if (path === '/rest/v1/rpc/cheer') {
-      Object.assign(state.group.find((p) => p.user_id === body.person)!, { cheered: body.on });
+      state.cheers = state.cheers.filter((c) => !(c.part_id === body.part && c.user_id === body.person && c.from_id === 'user-1'));
+      if (body.on) state.cheers.push({ part_id: body.part, user_id: body.person, from_id: 'user-1' });
+      Object.assign(state.group.find((p) => p.user_id === body.person) ?? {}, { cheered: body.on });
       return json(route, null);
     }
     if (path === '/rest/v1/rpc/save_day') {
@@ -190,6 +244,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     if (path === '/rest/v1/invites') return give(method === 'DELETE' ? state.invites.splice(0, 1) : state.invites);
     const name = RESULTS.find((t) => path === `/rest/v1/${t}`);
     if (name) {
+      // Tests put bests straight into the state, without a history.
+      if (['best_lifts', 'records', 'set_logs'].includes(name)) said();
       const rows = state[name];
       const keys = url.searchParams.get('on_conflict')?.split(',');
       const test = (r: Row) =>
@@ -213,6 +269,9 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
           if (name === 'intake') inStep(old >= 0 ? rows[old]! : m, sent[i]!);
         }
         if (name === 'publish_rules') recount();
+        if (name === 'set_logs') tested(made);
+        if (name === 'best_lifts') said();
+        if (name === 'records') { made.forEach((m) => Object.assign(m, { part_id: null, item_id: null, set_no: null, set_best: false, created_at: new Date().toISOString() })); made.forEach(follow); }
         return json(route, single ? made[0] : made, 201);
       }
       if (name === 'messages') rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -220,7 +279,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (name === 'part_logs' && url.searchParams.get('select')?.includes('workout_parts')) {
         const asks = (k: string) => url.searchParams.get(k) ?? '';
         const of = (r: Row) => state.workout_parts.find((p) => p.id === r.part_id);
-        const same = (r: Row) => ['name', 'kind'].every((k) => !asks(`workout_parts.${k}`) || asks(`workout_parts.${k}`) === `eq.${String(of(r)?.[k])}`);
+        const same = (r: Row) => ['name', 'kind', 'benchmark'].every((k) => !asks(`workout_parts.${k}`) || asks(`workout_parts.${k}`) === `eq.${String(of(r)?.[k])}`);
         const before = asks('day').replace('lt.', '') || '9999';
         const found = rows.filter((r) => of(r) && same(r) && asks('user_id') === `eq.${String(r.user_id)}` && String(r.day) < before && (!asks('seconds') || r.seconds));
         return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));
@@ -232,6 +291,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         if (moved) place(r);
       });
       if (method === 'DELETE') hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+      if (method === 'DELETE' && name === 'records') hit.forEach(follow);
+      if (method === 'DELETE' && name === 'set_logs') tested(hit, true);
       if (method === 'DELETE' && name === 'publish_rules') recount();
       if (method === 'DELETE' && name === 'labels') state.label_people = state.label_people.filter((l) => !hit.some((h) => h.id === l.label_id));
       return give(hit);

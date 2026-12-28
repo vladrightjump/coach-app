@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { dayNumber, shortWeekday, weekday } from '../../lib/days.ts';
 import { formatOf, withFormat } from '../../lib/format.ts';
 import { SECTIONS, type SectionKind } from '../../lib/types.ts';
-import { isEmpty, ownName, titleOf, type PartDraft, type Score } from '../../lib/workout.ts';
+import { SCORE_NAMES } from '../../lib/scores.ts';
+import { isEmpty, ownName, titleOf, type PartDraft } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { KindPicker } from '../../ui/KindPicker.tsx';
 import { PagedSheet, PageDone } from '../../ui/PagedSheet.tsx';
@@ -36,7 +37,7 @@ type SettingsProps = {
 /** A setting with a page of its own. `now` says what is set in a few words, or null when it doesn't fit this section. */
 type Line = { name: string; now: (value: PartDraft) => string | null; page: (props: { value: PartDraft; onChange: Change }) => ReactNode };
 const LINES: Line[] = [
-  { name: 'Score', now: (value) => (formatOf(value) ? SCORES[value.score] : null), page: (props) => <ScorePage {...props} /> },
+  { name: 'Score', now: (value) => (formatOf(value) ? SCORE_NAMES[value.score] : null), page: (props) => <ScorePage {...props} /> },
 ];
 
 /** Everything about a section that isn't an exercise. */
@@ -77,7 +78,6 @@ function Settings({ value, fresh, days, first, last, next, onChange, onMove, onC
   );
 }
 
-const SCORES: Record<Score, string> = { time: 'Time', rounds: 'Rounds and reps', done: 'Only that it is done' };
 /** What people log for the whole section. */
 function ScorePage({ value, onChange }: { value: PartDraft; onChange: Change }) {
   const format = formatOf(value);
@@ -87,9 +87,9 @@ function ScorePage({ value, onChange }: { value: PartDraft; onChange: Change }) 
       <div className="field" role="group" aria-label="What counts">
         <span aria-hidden="true">What counts</span>
         {/* An old section for time has no format of its own, and would turn into sets without one. */}
-        <div className="wrap">{(['time', 'rounds', 'done'] as const).map((s) => <button key={s} type="button" className="chip" aria-pressed={value.score === s} onClick={() => onChange((old) => ({ ...old, format: formatOf(old), score: s }))}>{SCORES[s]}</button>)}</div>
+        <div className="wrap">{(['time', 'rounds', 'done'] as const).map((s) => <button key={s} type="button" className="chip" aria-pressed={value.score === s} onClick={() => onChange((old) => ({ ...old, format: formatOf(old), score: s }))}>{SCORE_NAMES[s]}</button>)}</div>
       </div>
-      <p className="muted detail">{value.score === usual ? 'This is the usual one for how it runs.' : `The usual one for how it runs is: ${SCORES[usual].toLowerCase()}.`}</p>
+      <p className="muted detail">{value.score === usual ? 'This is the usual one for how it runs.' : `The usual one for how it runs is: ${SCORE_NAMES[usual].toLowerCase()}.`}</p>
       <PageDone />
     </div>
   );

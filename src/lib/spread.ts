@@ -10,7 +10,7 @@ export type Target = Pick<Part, 'user_id' | 'team_id'>;
 export const loosen = (parts: PartDraft[], first: string): Loose[] =>
   parts
     .toSorted((a, b) => a.day.localeCompare(b.day) || a.position - b.position)
-    .map(({ kind, name, note, minutes, effort, score, format, items, day }) => ({ offset: daysBetween(first, day), kind, name, note, minutes, effort: effort ?? null, score, format, items }));
+    .map(({ kind, name, note, minutes, effort, score, better, also, benchmark, format, items, day }) => ({ offset: daysBetween(first, day), kind, name, note, minutes, effort: effort ?? null, score, better: better ?? null, also: also ?? [], benchmark: benchmark ?? null, format, items }));
 
 type Room = {
   /** The place after the last section of a day. */

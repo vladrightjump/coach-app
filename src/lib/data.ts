@@ -10,7 +10,7 @@ export function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
   return res.data as NonNullable<T>;
 }
 
-const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false, time_zone: '' };
+const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false, time_zone: '', usual_team: null, usual_person: null };
 type MeRow = {
   workspace_id: string;
   role: Role;
@@ -29,7 +29,7 @@ export function useMe(userId: string | undefined) {
       const rows = must(
         await supabase
           .from('members')
-          .select('workspace_id, role, name, workspaces(name, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, time_zone), intake(sent_at)')
+          .select('workspace_id, role, name, workspaces(name, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, time_zone, usual_team, usual_person), intake(sent_at)')
           .eq('user_id', userId!)
           .order('joined_at')
           .limit(1),

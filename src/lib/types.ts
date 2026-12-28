@@ -1,7 +1,8 @@
 import type { Unit } from './units.ts';
+import type { Score } from './workout.ts';
 
 export type Role = 'coach' | 'client';
-export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; time_zone: string };
+export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; time_zone: string; /** The score a coach starts new sections with. Null for the one of how it runs. */ usual_team: Score | null; usual_person: Score | null };
 export type Me = {
   userId: string;
   workspaceId: string;
