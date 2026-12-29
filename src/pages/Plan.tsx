@@ -1,10 +1,11 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { usePeople, useTeams } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
 import { addDays, daysBetween, monthOf, today, weekday, weekOf } from '../lib/days.ts';
 import { explain } from '../lib/errors.ts';
+import { kept } from '../lib/groups.ts';
 import { countedIn, countOf as countDone, groupWent } from '../lib/done.ts';
 import { useTold } from '../lib/history.ts';
 import { needsRecords } from '../lib/records.ts';
@@ -62,6 +63,8 @@ export function Plan() {
   /** Every day on the screen. */
   const shown = month ? monthOf(day).flat() : days;
   const people = usePeople(me.workspaceId);
+  // The tab opens the same plan again, see the route.
+  useEffect(() => { kept.who = search.who; }, [search.who]);
   const members = people.data?.members ?? [];
   const person = members.find((m) => m.user_id === search.who) ?? null;
   const teams = useTeams(me.workspaceId);

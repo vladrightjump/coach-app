@@ -10,7 +10,7 @@ import type { Row } from './states.ts';
 
 /** Rows under a heading. The heading of a team opens the team. */
 export type Section = { id: string; title?: string; onOpen?: () => void; rows: Row[] };
-type Props = { sections: Section[]; /** Whose panel is open beside the list. */ shown: string | undefined; onShow: (id: string) => void; /** Who is ticked, or null when nobody is being ticked. */ ticked: Set<string> | null; onTick: (id: string) => void };
+type Props = { sections: Section[]; /** Whose panel is open beside the list. */ shown: { id: string; under: string } | null; onShow: (id: string, under: string) => void; /** Who is ticked, or null when nobody is being ticked. */ ticked: Set<string> | null; onTick: (id: string) => void };
 
 export function List(props: Props) {
   return usePhone() ? <Lines {...props} /> : <Table {...props} />;
@@ -35,7 +35,7 @@ function Table({ sections, shown, onShow, ticked, onTick }: Props) {
           const face = <><Face name={r.name} className={r.state.tint ?? 'plain-face'} /><b>{r.name}</b></>;
           return (
             // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the name is a button
-            <tr key={r.user_id} aria-current={!ticked && shown === r.user_id ? 'true' : undefined} onClick={() => (ticked ? onTick : onShow)(r.user_id)}>
+            <tr key={r.user_id} aria-current={!ticked && shown?.id === r.user_id && shown.under === s.id ? 'true' : undefined} onClick={() => (ticked ? onTick(r.user_id) : onShow(r.user_id, s.id))}>
               <td>{ticked ? <button type="button" className="who-cell" role="checkbox" aria-checked={ticked.has(r.user_id)}><Box />{face}</button> : <button type="button" className="who-cell">{face}</button>}</td>
               <td className={r.state.needs ? '' : 'muted'}>{r.state.text}</td>
               <td><Runway {...r.state.runway} /></td>

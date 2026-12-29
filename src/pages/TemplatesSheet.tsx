@@ -7,7 +7,7 @@ import { SECTIONS, type Exercise, type SectionKind } from '../lib/types.ts';
 import { newId } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
@@ -144,7 +144,7 @@ function SaveForm({ parts, kind, start, onSaved }: { parts: Loose[]; kind: Templ
   }
   return (
     <form className="stack" onSubmit={submit}>
-      <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} maxLength={80} autoComplete="off" autoFocus /></label>
+      <label className="field">Name<input ref={startsHere} className="in" value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} maxLength={80} autoComplete="off" /></label>
       <p className="muted detail">{aboutOf({ kind, parts })}</p>
       {old && <p className="detail">You have one with this name. This takes its place, and plans made from it stay as they are.</p>}
       <TagsField text={text} known={known} onChange={setTyped} />

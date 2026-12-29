@@ -6,4 +6,4 @@ export const GROUPS: { value: Group; name: string }[] = [{ value: 'one', name: '
 export const inTeam = (teams: { people: string[] }[], id: string) => teams.some((t) => t.people.includes(id));
 
 /** What the coach looked at last, so coming back to a page shows the same. A reload forgets it. */
-export const lastGroup: { clients: Group | null; plan: Group | null } = { clients: null, plan: null };
+export const kept: { clients: Group | null; filter: string; search: string; plan: Group | null; /** Whose plan. */ who: string | undefined } = { clients: null, filter: 'all', search: '', plan: null, who: undefined };

@@ -277,3 +277,100 @@ test('the plan lists 1:1 clients and teams apart, with the people of a team unde
   await expect(who).toHaveText(['All clients', 'Morning', 'Me', 'Mihai', 'Elena', 'Dan']);
   await noSideScroll(page);
 });
+
+/** Mihai and Elena are in Morning, Dan trains 1:1, nobody is in Evening. */
+function teams(state: State) {
+  group(state);
+  state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null }, { id: 'team-2', ...ws, name: 'Evening', archived_at: null });
+  state.team_members.push({ ...ws, team_id: 'team-1', user_id: 'user-2' }, { ...ws, team_id: 'team-1', user_id: 'user-3' });
+  return () => state.team_members.map((m) => `${m.team_id} ${m.user_id}`).sort();
+}
+const which = (page: Page, name: string) => page.getByRole('group', { name: 'Which clients' }).getByRole('button', { name });
+
+test('a coach moves a client between 1:1 and teams, and takes it back', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  const places = teams(state);
+  await signIn(page, '/clients');
+  await expect(row(page, 'Dan')).toBeVisible();
+  if (phone()) await openPage(page, 'Dan');
+  await page.getByRole('button', { name: phone() ? /^1:1.*change where/ : 'Move Dan' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Where Dan trains' });
+  await expect(sheet.getByRole('checkbox', { name: /^1:1/ })).toBeChecked();
+  await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await sheet.getByRole('checkbox', { name: /^Evening/ }).click();
+  await expect(sheet.getByRole('checkbox', { name: /^1:1/ })).not.toBeChecked();
+  await expect(sheet.getByRole('status')).toHaveText('They get what you write for Evening.');
+  await shot(page, 'move-one');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(places).toEqual(['team-1 user-2', 'team-1 user-3', 'team-2 user-4']);
+  await expect(page.getByText('Dan moved to Evening')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(places).toEqual(['team-1 user-2', 'team-1 user-3']);
+  await noSideScroll(page);
+});
+
+test('several people move together, and only what was tapped changes', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  const places = teams(state);
+  await signIn(page, '/clients');
+  await which(page, 'All').click();
+  if (phone()) await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole(phone() ? 'menuitem' : 'button', { name: 'Select' }).click();
+  await page.getByRole('checkbox', { name: /Mihai/ }).click();
+  await page.getByRole('checkbox', { name: /Dan/ }).click();
+  await page.getByRole('region', { name: 'Ticked people' }).getByRole('button', { name: 'Move' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Where these 2 train' });
+  await expect(sheet.getByRole('checkbox', { name: /^Morning/ })).toHaveAttribute('aria-checked', 'mixed');
+  await sheet.getByRole('checkbox', { name: /^Evening/ }).click();
+  await shot(page, 'move-many');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(places).toEqual(['team-1 user-2', 'team-1 user-3', 'team-2 user-2', 'team-2 user-4']);
+  // Nobody is ticked any more, and out of every team is 1:1.
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await which(page, 'Teams').click();
+  await openPage(page, 'Elena');
+  await page.getByRole('button', { name: /^Morning.*change where/ }).click();
+  await page.getByRole('checkbox', { name: /^1:1/ }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /^1:1.*change where/ })).toBeVisible();
+  expect(places()).not.toContain('team-1 user-3');
+});
+
+test('an invite starts in the name, and a space does not close it', async ({ page }) => {
+  teams(await serve(page, 'coach'));
+  await signIn(page, '/clients');
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  const name = page.getByRole('dialog').getByLabel('Their name');
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Ana Maria');
+  await expect(name).toHaveValue('Ana Maria');
+});
+
+test('the lists are as they were when the coach comes back', async ({ page }) => {
+  teams(await serve(page, 'coach'));
+  await signIn(page, '/clients');
+  await which(page, 'Teams').click();
+  await filter(page, 'Morning').click();
+  await openPage(page, 'Mihai');
+  await page.getByRole('link', { name: 'Back to clients' }).click();
+  await expect(filter(page, 'Morning')).toHaveAttribute('aria-pressed', 'true');
+  const tab = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+  await tab('Plan').click();
+  await page.getByRole('group', { name: 'Which plans' }).getByRole('button', { name: '1:1' }).click();
+  await expect(page).toHaveURL(/who=user-4/);
+  await tab('Clients').click();
+  await tab('Plan').click();
+  await expect(page).toHaveURL(/who=user-4/);
+});
+
+test('with many teams, the people of the open one are still in the row', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  group(state);
+  for (let i = 1; i < 10; i++) state.teams.push({ id: `team-${i}`, ...ws, name: `Team ${i}`, archived_at: null });
+  state.team_members.push({ ...ws, team_id: 'team-9', user_id: 'user-2' }, { ...ws, team_id: 'team-9', user_id: 'user-3' });
+  await signIn(page, '/plan?who=user-2');
+  const who = page.getByRole('group', { name: 'Show the plan for' }).getByRole('button');
+  await expect(who).toHaveText(['All clients', 'Team 1', 'Team 2', 'Team 3', 'Team 4', 'Team 5', 'Team 6', 'Team 9', 'Mihai', 'Elena', 'Find']);
+  await noSideScroll(page);
+});

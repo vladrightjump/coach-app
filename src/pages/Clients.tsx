@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePeopleActions, type Person, type Team } from '../lib/data.ts';
 import { today } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
-import { GROUPS, inTeam, lastGroup, type Group } from '../lib/groups.ts';
+import { GROUPS, inTeam, kept, type Group } from '../lib/groups.ts';
 import { inFilter, inWords } from '../lib/needs.ts';
 import { useRows } from '../lib/training.ts';
+import { inWords as inWordsOf } from '../lib/shared.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
 import { FeedbackMonth, monthStart } from '../ui/FeedbackMonth.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -18,6 +19,7 @@ import { useToast } from '../ui/Toast.tsx';
 import { InviteList, NewInvite, SendLink, Waiting } from './clients/Invites.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
 import { List, type Section } from './clients/List.tsx';
+import { MoveSheet } from './clients/MoveSheet.tsx';
 import { Panel } from './clients/Panel.tsx';
 import { useStates } from './clients/states.ts';
 import './clients/clients.css';
@@ -27,7 +29,7 @@ import { useMember } from './Shell.tsx';
 import { TeamSheet } from './TeamSheet.tsx';
 import { WriteToMany } from './WriteToMany.tsx';
 
-type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; id: string } | { at: 'label' } | { at: 'write' };
+type Open = { at: 'team'; team: Team | null } | { at: 'new' } | { at: 'invite'; id: string } | { at: 'label' } | { at: 'move'; people: string[] } | { at: 'write' };
 /** With more people than this, a search is quicker than looking. */
 const MANY = 10;
 
@@ -36,13 +38,15 @@ export function Clients() {
   const phone = usePhone();
   const { rows, ready, people, teams, labels, isError, refetch } = useStates();
   const [open, setOpen] = useState<Open | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [wanted, setWanted] = useState(lastGroup.clients);
-  const [asked, setAsked] = useState('all');
-  const [text, setText] = useState('');
+  const [picked, setPicked] = useState<{ id: string; /** The heading they were picked under. */ under: string } | null>(null);
+  const [wanted, setWanted] = useState(kept.clients);
+  const [asked, setAsked] = useState(kept.filter);
+  const [text, setText] = useState(kept.search);
+  // Back from someone's page, the list is as it was.
+  useEffect(() => { kept.filter = asked; kept.search = text; }, [asked, text]);
   const [ticked, setTicked] = useState<Set<string> | null>(null);
   const shut = () => setOpen(null);
-  const look = (g: Group) => { lastGroup.clients = g; setWanted(g); };
+  const look = (g: Group) => { kept.clients = g; setWanted(g); };
   /** The first team splits the list, and then its people are what the coach wants to see. */
   const newTeam = () => { if (!teams.data?.length) look('teams'); setOpen({ at: 'team', team: null }); };
   const need = rows.filter((r) => r.state.needs).length;
@@ -66,8 +70,9 @@ export function Clients() {
     // An empty team is only worth a line when nothing is being looked for.
     .filter((s) => s.rows.length > 0 || (!(searching && text) && (filter === 'all' || team)));
   // Stays on the same person when an answer changes the order.
-  if (visible[0] && !visible.some((r) => r.user_id === picked)) setPicked(visible[0].user_id);
-  const shown = visible.find((r) => r.user_id === picked);
+  const top = sections.find((s) => s.rows.length);
+  if (top && !sections.some((s) => s.id === picked?.under && s.rows.some((r) => r.user_id === picked.id))) setPicked({ id: top.rows[0]!.user_id, under: top.id });
+  const shown = visible.find((r) => r.user_id === picked?.id);
   const invites = people.data?.invites ?? [];
   const invited = invites.find((i) => open?.at === 'invite' && i.id === open.id);
   const title = !ready || !rows.length ? 'Clients' : need ? `${inWords(need).replace(/^./, (c) => c.toUpperCase())} ${need === 1 ? 'person needs' : 'people need'} you` : 'Everyone is on plan';
@@ -103,16 +108,16 @@ export function Clients() {
                   {filters.map(([f, name]) => <button key={f} type="button" className="chip" aria-pressed={f === filter} onClick={() => setAsked(f)}><span>{name}</span></button>)}
                 </div>
                 {sections.some((s) => s.rows.length || s.title)
-                  ? <List sections={sections} shown={shown?.user_id} onShow={setPicked} ticked={ticked} onTick={flip} />
+                  ? <List sections={sections} shown={picked} onShow={(id, under) => setPicked({ id, under })} ticked={ticked} onTick={flip} />
                   : <p className="muted" role="status">{inIt.length ? 'Nobody here has that name.' : filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : filter === 'all' ? (group === 'one' ? 'Everyone is in a team.' : 'Nobody is in a team yet.') : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
                 {team && <TeamMonth key={team.id} team={team} clients={rows} />}
               </div>
-              {!phone && shown && <Panel key={shown.user_id} row={shown} hidden={ticked !== null} />}
+              {!phone && shown && <Panel key={shown.user_id} row={shown} hidden={ticked !== null} trains={all.length ? inWordsOf(all.filter((t) => t.people.includes(shown.user_id)).map((t) => t.name)) || '1:1' : undefined} onMove={() => setOpen({ at: 'move', people: [shown.user_id] })} />}
             </div>
           )}
           {ticked && (
             <ActionBar label="Ticked people" count={count} stop="Stop ticking" onStop={stop}
-              actions={[{ name: 'Write to', icon: 'chat', disabled: !chosen.length, onPick: () => setOpen({ at: 'write' }) }, { name: 'Add a label', icon: 'plus', disabled: !chosen.length, onPick: () => setOpen({ at: 'label' }) }]} />
+              actions={[{ name: 'Write to', icon: 'chat', disabled: !chosen.length, onPick: () => setOpen({ at: 'write' }) }, ...(all.length ? [{ name: 'Move', icon: 'people' as const, disabled: !chosen.length, onPick: () => setOpen({ at: 'move', people: chosen }) }] : []), { name: 'Add a label', icon: 'plus', disabled: !chosen.length, onPick: () => setOpen({ at: 'label' }) }]} />
           )}
           {invites.length > 0 && (
             <section className="below">
@@ -144,6 +149,7 @@ export function Clients() {
       )}
       {open?.at === 'team' && <TeamSheet ws={me.workspaceId} team={open.team} members={people.data?.members ?? []} me={me.userId} onClose={shut} />}
       {open?.at === 'label' && <LabelSheet title={`Labels for ${count}`} people={chosen} onClose={shut} />}
+      {open?.at === 'move' && <MoveSheet people={rows.filter((r) => open.people.includes(r.user_id))} onMoved={stop} onClose={shut} />}
       {open?.at === 'write' && <WriteToMany people={rows.filter((r) => chosen.includes(r.user_id))} onSent={stop} onClose={shut} />}
       {open?.at === 'new' && <NewInvite team={team?.id} onClose={shut} />}
       {invited && <Waiting key={invited.id} invite={invited} onClose={shut} />}

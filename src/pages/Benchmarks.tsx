@@ -11,7 +11,7 @@ import { usePartActions, type DaySave } from '../lib/training.ts';
 import { newId, titleOf, type PartDraft } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
-import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { CloseWith, Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
@@ -161,7 +161,7 @@ function SaveForm({ part, from, onSaved }: SaveProps) {
   }
   return (
     <form className="stack" onSubmit={submit}>
-      <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} maxLength={80} autoComplete="off" autoFocus /></label>
+      <label className="field">Name<input ref={startsHere} className="in" value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} maxLength={80} autoComplete="off" /></label>
       {taken ? <p className="detail" role="status">Another benchmark has this name. Choose a different one.</p> : <p className="muted detail">{headOf(part)}. Results are compared every time someone does it again.</p>}
       <TagsField text={text} known={known} onChange={setText} />
       {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}

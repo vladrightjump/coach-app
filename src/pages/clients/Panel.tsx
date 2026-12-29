@@ -4,6 +4,7 @@ import { answersOf, feltOn, feltWords, lastDays, REPLIES } from '../../lib/needs
 import { useMessages } from '../../lib/social.ts';
 import { toUnit } from '../../lib/units.ts';
 import type { Feedback } from '../../lib/workout.ts';
+import { Icon } from '../../ui/Icon.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLifts } from '../Results.tsx';
 import { useMember } from '../Shell.tsx';
@@ -12,7 +13,7 @@ import { DueLine } from './Due.tsx';
 import type { Row } from './states.ts';
 
 /** Why someone needs the coach, and a quick way to answer. */
-export function Panel({ row, hidden }: { row: Row; /** While people are ticked. What is typed in it stays. */ hidden: boolean }) {
+export function Panel({ row, hidden, trains, onMove }: { row: Row; /** Their teams, or 1:1. Nothing when there are no teams. */ trains?: string; onMove: () => void; /** While people are ticked. What is typed in it stays. */ hidden: boolean }) {
   const me = useMember();
   const toast = useToast();
   const { state, reach } = row;
@@ -39,6 +40,7 @@ export function Panel({ row, hidden }: { row: Row; /** While people are ticked. 
         </section>
       )}
       <section>
+        {trains && <div className="between due-line"><span className="detail"><Icon name="people" size={20} /><span>{trains}</span></span><button type="button" onClick={onMove}>Move<span className="hide"> {row.name}</span></button></div>}
         <DueLine userId={row.user_id} name={row.name} reach={reach} />
         {state.why === 'new'
           ? <Link to="/plan" search={{ who: row.user_id }} className="btn wide">Write their first week</Link>

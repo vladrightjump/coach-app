@@ -27,8 +27,11 @@ export function choicesIn(group: Group, all: Choice[], me: string, teams: Team[]
 
 /** More than this many don't fit in one calm row, or in a list without a search. */
 export const FEW = 7;
-/** The first few, and the chosen one when it isn't among them. */
-export const shownOf = (all: Choice[], chosen: string) => all.filter((c, i) => i < FEW || keyOf(c.target) === chosen);
+/** The first few, and the chosen one when it isn't among them. The people of the open team have their own few, and their team always stays. */
+export function shownOf(all: Choice[], chosen: string): Choice[] {
+  let [few, inside] = [0, 0];
+  return all.filter((c, i) => (c.inside ? inside++ : few++) < FEW || keyOf(c.target) === chosen || (!c.inside && all[i + 1]?.inside));
+}
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Every word starts a word of the name. Accents don't matter. */

@@ -5,10 +5,11 @@ import './ui/parts.css';
 import './pages/templates.css';
 import type { Session } from '@supabase/supabase-js';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createRootRoute, createRoute, createRouter, Navigate, Outlet, retainSearchParams, RouterProvider } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect, retainSearchParams, RouterProvider } from '@tanstack/react-router';
 import { StrictMode, useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isDay } from './lib/days.ts';
+import { kept } from './lib/groups.ts';
 import { registerWorker } from './lib/push.ts';
 import { SessionContext } from './lib/session.ts';
 import { supabase } from './lib/supabase.ts';
@@ -78,6 +79,10 @@ const plan = createRoute({
     ...(isTab(search.beside) ? { beside: search.beside } : {}),
   }),
   search: { middlewares: [keepBeside] },
+  // The tab opens the plan that was open last. On the page, no `who` is the plan for all.
+  beforeLoad: ({ search, cause }) => {
+    if (cause !== 'stay' && !search.who && kept.who) throw redirect({ to: '/plan', search: { ...search, who: kept.who }, replace: true });
+  },
 });
 const dayPage = createRoute({
   getParentRoute: () => shell,

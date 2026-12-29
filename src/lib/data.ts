@@ -301,6 +301,8 @@ export function useTeams(ws: string) {
   });
 }
 
+/** Who comes into a team, and who leaves it. */
+export type Move = { team: string; into: string[]; out: string[] };
 export function useTeamActions(ws: string) {
   const client = useQueryClient();
   const refresh = () => Promise.all(['teams', 'parts', 'reach'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));
@@ -317,6 +319,16 @@ export function useTeamActions(ws: string) {
     },
     onSettled: refresh,
   });
+  /** Puts people into teams and takes them out. Someone in no team trains 1:1. */
+  const move = useMutation({
+    mutationFn: async (moves: Move[]) => {
+      const rows = moves.flatMap(({ team, into }) => into.map((user_id) => ({ workspace_id: ws, team_id: team, user_id })));
+      // In first, so nobody is left without a team when the second half doesn't arrive.
+      if (rows.length) must(await supabase.from('team_members').insert(rows).select('user_id'));
+      for (const { team, out } of moves) if (out.length) must(await supabase.from('team_members').delete().eq('team_id', team).in('user_id', out).select('user_id'));
+    },
+    onSettled: refresh,
+  });
   const archive = useMutation({
     mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
       must(await supabase.from('teams').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id).select('id').single());
@@ -329,5 +341,5 @@ export function useTeamActions(ws: string) {
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => void must(await supabase.from('teams').update({ chat: on }).eq('id', id).select('id').single()),
     onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['team-sizes', ws] })]),
   });
-  return { save, archive, setChat };
+  return { save, move, archive, setChat };
 }

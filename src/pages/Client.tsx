@@ -18,6 +18,7 @@ import { WeekArrows } from '../ui/Week.tsx';
 import { NewPassword, RemovePerson } from './Clients.tsx';
 import { DueSheet } from './clients/Due.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
+import { MoveSheet } from './clients/MoveSheet.tsx';
 import { PersonPrograms } from './clients/PersonPrograms.tsx';
 import { useStates } from './clients/states.ts';
 import { PersonResults } from './plan/WeekResults.tsx';
@@ -33,7 +34,7 @@ export function Client() {
   const people = usePeople(me.workspaceId);
   const teams = useTeams(me.workspaceId);
   const [day, setDay] = useState(today());
-  const [open, setOpen] = useState<'password' | 'remove' | 'due' | 'labels' | null>(null);
+  const [open, setOpen] = useState<'password' | 'remove' | 'due' | 'labels' | 'move' | null>(null);
   const { rows, labels } = useStates();
   // The plan can also be changed for a day that hasn't come yet.
   const ahead = useParts(me.workspaceId, today(), addDays(today(), 7));
@@ -58,15 +59,15 @@ export function Client() {
           <Link to="/clients" className="ic back" aria-label="Back to clients"><Icon name="left" size={26} /></Link>
           <h1>{person.name}</h1>
           {state?.needs && <span className={`tag ${state.tint}`}>{state.text}</span>}
-          {inTeams && <span className="muted detail">{inTeams}</span>}
         </span>
         <span className="tools">
-          {person.role === 'client' && <Link to="/inbox" search={{ who: id }} className="btn quiet">Write to {person.name}</Link>}
+          {person.role === 'client' && <Link to="/inbox" search={{ who: id }} className="btn quiet">Write<span className="hide"> to {person.name}</span></Link>}
           {next ? <Link to="/day" search={{ who: id, day: next }} className="btn">Change the plan</Link> : <Link to="/plan" search={{ who: id }} className="btn">Write the plan</Link>}
         </span>
       </div>
       {person.role === 'client' && (
         <div className="client-about">
+          {teams.data!.length > 0 && <button type="button" className="chip" onClick={() => setOpen('move')}><Icon name="people" size={20} /><span>{inTeams || '1:1'}</span><span className="hide">, change where they train</span></button>}
           {row && (
             <>
               <Runway {...row.state.runway} />
@@ -108,6 +109,7 @@ export function Client() {
       )}
       {open === 'due' && row && <DueSheet userId={id} name={person.name} reach={row.reach} onClose={() => setOpen(null)} />}
       {open === 'labels' && <LabelSheet title={`Labels for ${person.name}`} people={[id]} onClose={() => setOpen(null)} />}
+      {open === 'move' && <MoveSheet people={[person]} onClose={() => setOpen(null)} />}
       {open === 'password' && <Sheet label="New password link" onClose={() => setOpen(null)}><NewPassword ws={me.workspaceId} person={person} /></Sheet>}
       {open === 'remove' && <Sheet label={`Remove ${person.name}?`} onClose={() => setOpen(null)}><RemovePerson ws={me.workspaceId} person={person} onRemoved={() => void navigate({ to: '/clients', replace: true })} /></Sheet>}
     </>

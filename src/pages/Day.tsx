@@ -7,6 +7,7 @@ import { addDays, dayMonth, today, weekday, weekOf } from '../lib/days.ts';
 import { calm, usePhone } from '../lib/device.ts';
 import { formatLine, markOf, withFormat, type Format } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
+import { kept } from '../lib/groups.ts';
 import { fill, TESTS, type Ready } from '../lib/ready.ts';
 import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { loosen, spread, type Loose } from '../lib/spread.ts';
@@ -47,6 +48,8 @@ import { useMember } from './Shell.tsx';
 export function Day() {
   const me = useMember();
   const { day = today(), who, part } = useSearch({ from: '/app/day' });
+  // Back in the plan, and from its tab, it's the same one.
+  useEffect(() => { kept.who = who; }, [who]);
   const days = weekOf(day);
   const week = useParts(me.workspaceId, days[0]!, days[6]!);
   const people = usePeople(me.workspaceId);

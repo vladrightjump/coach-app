@@ -5,7 +5,7 @@ import { weeksIn, type FullProgram } from '../lib/programs.ts';
 import type { Loose } from '../lib/spread.ts';
 import { many, newId } from '../lib/workout.ts';
 import { Stepper } from '../ui/Roll.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
 import { useMember } from './Shell.tsx';
 
 /** As many weeks as fit in a year. */
@@ -54,7 +54,7 @@ function Form({ button, start, parts, id: old, edits = 0, onSaved }: Omit<Props,
   }
   return (
     <form onSubmit={(e) => void submit(e)}>
-      <label className="field">Name<input className="in" value={about.name} onChange={(e) => set({ name: e.target.value })} required pattern=".*\S.*" maxLength={80} autoComplete="off" autoFocus={!old} /></label>
+      <label className="field">Name<input ref={startsHere} className="in" value={about.name} onChange={(e) => set({ name: e.target.value })} required pattern=".*\S.*" maxLength={80} autoComplete="off" autoFocus={!old} /></label>
       <label className="field">Who it is for<input className="in" value={about.level} onChange={(e) => set({ level: e.target.value })} placeholder="Has lifted a year" maxLength={200} autoComplete="off" aria-describedby="level-hint" /></label>
       <p id="level-hint" className="muted detail">They read this before they start. You can leave it empty.</p>
       <div className="between"><b>Weeks</b><Stepper label="weeks" value={weeksIn(about.length)} onChange={(v) => set({ length: Math.round(v) * 7 })} step={1} min={1} max={MOST_WEEKS} /></div>

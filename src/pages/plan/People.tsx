@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Team } from '../../lib/data.ts';
 import { calm } from '../../lib/device.ts';
-import { GROUPS, lastGroup, type Group } from '../../lib/groups.ts';
+import { GROUPS, kept, type Group } from '../../lib/groups.ts';
 import { Face } from '../../ui/Face.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { SearchField } from '../../ui/SearchField.tsx';
@@ -38,7 +38,7 @@ type Grouped = { all: Choice[]; who: string | null; team: string | null; me: str
 
 /** The same row, split into 1:1 clients, teams and all. Someone in a team is under that team only. */
 export function GroupedPeople({ all, who, team, me, teams, onPick }: Grouped) {
-  const [everybody, setEverybody] = useState(lastGroup.plan === 'all');
+  const [everybody, setEverybody] = useState(kept.plan === 'all');
   const [opened, setOpened] = useState<string | null>(null);
   const chosen = who ?? team ?? 'all';
   if (!teams.length) return <People all={all} chosen={chosen} onPick={onPick} />;
@@ -47,7 +47,7 @@ export function GroupedPeople({ all, who, team, me, teams, onPick }: Grouped) {
   const open = team ?? (who ? (teams.find((t) => t.id === opened && t.people.includes(who)) ?? teams.find((t) => t.people.includes(who)))?.id ?? null : null);
   const pick = (c: Choice) => { setOpened(c.target.team_id ?? open); onPick(c); };
   const show = (next: Group) => {
-    lastGroup.plan = next;
+    kept.plan = next;
     setEverybody(next === 'all');
     if (next === 'all' || groupOf(who, me, teams) === next) return;
     // The plan on the screen always belongs to someone in the row.

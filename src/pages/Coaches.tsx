@@ -3,7 +3,7 @@ import { usePeople, usePeopleActions, type Invite, type Person } from '../lib/da
 import { explain } from '../lib/errors.ts';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { InviteList, SendLink } from './clients/Invites.tsx';
@@ -59,7 +59,7 @@ function NewCoach() {
       <form onSubmit={submit}>
         <p>They see every client, with their results, messages and your private notes. They can change every plan, and invite and remove people, but not the first coach.</p>
         <p>Someone who trains here as a client can't become a coach with the same account. They need one with another email.</p>
-        <label className="field">Their name<input className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
+        <label className="field">Their name<input ref={startsHere} className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
         {invite.error && <p className="alert detail" role="alert">{explain(invite.error)}</p>}
         <button className="btn wide tall" disabled={invite.isPending}>{invite.isPending ? 'Making the link' : 'Make a link'}</button>
       </form>

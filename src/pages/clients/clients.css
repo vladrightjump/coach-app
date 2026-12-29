@@ -37,3 +37,5 @@
 .list-title { min-height: var(--size-tap); font-size: 17px } .list-title b { min-width: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere } .list-title .see { flex: none }
 .client-table .titled :is(th, td) { height: auto; padding-top: var(--space-3) } .new-team { margin-top: var(--space-4) }
 @media (max-width: 900px) { .clients .segment { width: 100% } .client-lines + .list-title { margin-top: var(--space-4) } }
+.panel header .btn { white-space: nowrap } .panel header h2 { min-width: 0; overflow-wrap: anywhere } .due-line span > span { min-width: 0; overflow-wrap: anywhere }
+@media (max-width: 900px) { .clients-head[data-ticking='true'] { --above: max(var(--space-2), env(safe-area-inset-top)); position: sticky; top: 0; z-index: 3; margin: calc(var(--space-4) - var(--above)) calc(var(--space-4) * -1) 0; padding: var(--above) var(--space-4) var(--space-3); background: var(--ground) } }

@@ -9,7 +9,7 @@ import { Face } from '../../ui/Face.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PagedSheet, usePages } from '../../ui/PagedSheet.tsx';
 import { SettingRow } from '../../ui/SettingRow.tsx';
-import { useClose } from '../../ui/Sheet.tsx';
+import { startsHere, useClose } from '../../ui/Sheet.tsx';
 import { Failed, Loading } from '../../ui/State.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { FEW } from '../plan/choices.ts';
@@ -111,7 +111,7 @@ export function NewInvite({ team = null, onClose }: { /** The team that is on th
         </SendLink>
       ) : (
         <form onSubmit={(e) => void submit(e)}>
-          <label className="field">Their name<input className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoFocus autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
+          <label className="field">Their name<input ref={startsHere} className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
           {teams.length > 0 && <SettingRow name="Trains" value={teams.find((t) => t.id === place)?.name ?? '1:1'} page="place" />}
           <SettingRow name="Plan" value={plan === OWN ? 'One only for them' : (programs.data?.find((p) => p.id === plan)?.name ?? NONE.name)} page="plan" />
           {error && <p className="alert detail" role="alert">{explain(error)}</p>}
