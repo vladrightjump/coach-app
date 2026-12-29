@@ -15,7 +15,8 @@ import { Corner } from '../ui/Corner.tsx';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Segment } from '../ui/Segment.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed } from '../ui/State.tsx';
+import { Waiting } from '../ui/Waiting.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -63,8 +64,16 @@ export function Group() {
   const rows = improved && part && canRank(part.score) ? byImproved(part.score, part.better, inLevel) : inLevel;
   const list = useFlip(rows.map((r) => r.user_id).join());
 
-  if ([parts, teams, own].some((q) => q.isError && !q.data)) return <Failed retry={() => { void parts.refetch(); void teams.refetch(); void own.refetch(); }} />;
-  if (older.isLoading || parts.isPending || teams.isPending || own.isPending) return <Loading />;
+  const reads = [parts, teams, own];
+  const failed = reads.some((q) => q.isError && !q.data);
+  if (failed || (older.isPending && older.fetchStatus !== 'idle') || reads.some((q) => q.isPending)) {
+    return (
+      <div className="narrow">
+        <div className="head"><h1>Group</h1><Corner /></div>
+        {failed ? <Failed retry={() => reads.forEach((q) => void q.refetch())} /> : <Waiting of={[...reads, older]} />}
+      </div>
+    );
+  }
   const go = (id: string) => { setVersion(null); setLevel(null); void navigate({ to: '/group', search: { part: id }, replace: true }); };
   if (!part) {
     return (
@@ -93,7 +102,7 @@ export function Group() {
           <button type="button" aria-pressed={improved} onClick={() => setImproved(true)}>Most improved</button>
         </div>
       )}
-      {ranking.isError && !ranking.data ? <Failed retry={() => void ranking.refetch()} /> : ranking.isPending ? <Loading /> : !rows.length ? (
+      {ranking.isError && !ranking.data ? <Failed retry={() => void ranking.refetch()} /> : ranking.isPending ? <Waiting of={[ranking]} /> : !rows.length ? (
         <div className="empty"><h2>No results yet</h2><p className="muted">{all.length ? 'Nobody did this version.' : 'Be the first. Save yours in the workout and it shows up here.'}</p></div>
       ) : (
         <ol className="places" ref={list}>

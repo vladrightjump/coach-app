@@ -10,6 +10,10 @@
 /* The name of an exercise is as large to tap as every other button, without pushing the lines apart. */
 .today .card-body { padding-top: 4px } .today .todo > div > .see:not(.small) { min-width: var(--size-tap); min-height: var(--size-tap); margin-block: -4px -8px }
 
+.today .todo > div > .see:has(.mark[data-above='true']) { margin-bottom: 0 }
+
+/* The page doesn't move by itself while cards fold. The one that was tapped is held instead. */
+.today .pile { overflow-anchor: none } .today .pile > .card { scroll-margin: var(--space-3) 0 }
 @media (max-width: 900px) {
   .today .pile > .card { scroll-margin: var(--space-3) 0 calc(92px + env(safe-area-inset-bottom)) }
 }

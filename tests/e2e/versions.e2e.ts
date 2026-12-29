@@ -78,6 +78,7 @@ test('a client picks a version, logs it, and is asked before sets go away', asyn
   await noSideScroll(page);
   await shot(page, 'session-start');
   await sheet(page).getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForTimeout(450); // A tap in the same place right after counts as the same one.
   await sheet(page).getByRole('button', { name: 'Log set 1' }).click();
   await expect.poll(() => state.set_logs.map((s) => s.item_id)).toEqual(['b']);
   await shot(page, 'session-version');
@@ -91,6 +92,7 @@ test('a client picks a version, logs it, and is asked before sets go away', asyn
   await expect(tab(sheet(page), 'Easier')).toHaveAttribute('aria-pressed', 'true');
   expect(state.set_logs).toHaveLength(1);
   await sheet(page).getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.waitForTimeout(450);
   await sheet(page).getByRole('button', { name: 'Log set 2' }).click();
   await sheet(page).getByRole('button', { name: 'Finish', exact: true }).click();
   await expect.poll(() => state.part_logs[0]).toMatchObject({ part_id: 'p1', version: 'v1', version_name: 'Easier' });
@@ -134,6 +136,7 @@ test('a section marked as done from today keeps the version they did the last ti
   await card(page).getByRole('button', { name: 'Another version' }).click();
   await tab(sheet(page), 'Easier').click();
   await sheet(page).getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForTimeout(450); // A tap in the same place right after counts as the same one.
   await sheet(page).getByRole('button', { name: 'Mark as done' }).click();
   await expect.poll(() => state.part_logs.find((l) => l.part_id === 'p2')).toMatchObject({ version: 'v1', version_name: 'Easier' });
 });
