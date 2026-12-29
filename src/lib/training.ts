@@ -200,9 +200,10 @@ export function useLastVersions(me: string, ws: string, from: string, parts: Par
   };
 }
 
-export function useWaiting(me: string) {
+/** Whether something they logged can't reach the server for now. */
+export function useHeld(me: string) {
   const box = outboxFor(me);
-  return useSyncExternalStore(box.watch, box.waiting).length;
+  return useSyncExternalStore(box.watch, box.held);
 }
 
 export const bestOf = (bests: Best[] | undefined, user: string) => new Map((bests ?? []).filter((b) => b.user_id === user).map((b) => [b.exercise_id, b.kg]));

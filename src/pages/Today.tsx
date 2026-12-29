@@ -17,7 +17,7 @@ import { resultOf, asDone } from '../lib/result.ts';
 import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
-import { bestOf, useHasPlan, useLastVersions, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
+import { bestOf, useHasPlan, useHeld, useLastVersions, useLog, useOwnDays, useParts, useRows } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
 import { hasVersions, inVersion, logged as versionIn, startedIn, versionFor, versionName, versionsOf } from '../lib/versions.ts';
@@ -105,7 +105,7 @@ export function Today() {
   const { unit } = me.settings;
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
-  const waiting = useWaiting(me.userId);
+  const held = useHeld(me.userId);
   const best = useMemo(() => bestOf(bests.data, me.userId), [bests.data, me.userId]);
   const byId = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
   /** Which card is open: null follows the first one that isn't done yet. */
@@ -214,7 +214,7 @@ export function Today() {
         </>
       )}
       {(weekly || !phone) && phase}
-      {waiting > 0 && (
+      {held && (
         <div className="offline" role="status">
           <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
           <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>

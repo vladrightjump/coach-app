@@ -271,6 +271,29 @@ describe('results waiting to be sent', async () => {
     await vi.waitFor(() => expect(told).toEqual([{ kind: 'message', id: 'm1' }]));
     vi.unstubAllGlobals();
   });
+  it('says that things are held up only after a failed try or a long wait, not while they are being sent', async () => {
+    vi.useFakeTimers();
+    let answer: (r: Result) => void = () => {};
+    const box = new Outbox(store(), 'x', () => new Promise<Result>((ok) => { answer = ok; }));
+    const reply = async (r: Result) => { answer(r); await vi.advanceTimersByTimeAsync(0); };
+    box.add(op(1, 80));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(box.held()).toBe(false);
+    await reply('sent');
+    box.add(op(2, 80));
+    await reply('later');
+    expect(box.held()).toBe(true);
+    void box.flush();
+    expect(box.held()).toBe(true);
+    await reply('sent');
+    expect(box.held()).toBe(false);
+    box.add(op(3, 80));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(box.held()).toBe(true);
+    await reply('sent');
+    expect(box.held()).toBe(false);
+    vi.useRealTimers();
+  });
   it('drops what the server refuses and says so', async () => {
     const box = new Outbox(store(), 'x', async () => 'refused');
     let refused = false;
