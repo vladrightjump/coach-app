@@ -38,6 +38,8 @@ export function apply<T extends Row>(table: Table, rows: T[], ops: Op[], fits: (
 export type Result = 'sent' | 'later' | 'refused';
 type Send = (op: Op) => Promise<Result>;
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
+/** An answer that takes longer than this counts as no connection. */
+const LONG = 3_000;
 
 export class Outbox {
   private ops: Op[] = [];
@@ -45,6 +47,8 @@ export class Outbox {
   private running = false;
   /** Storage refused the last write, so only this tab knows the newest list. */
   private full = false;
+  /** The last try failed, or still has no answer after a while. */
+  private stuck = false;
   private readonly store: Store;
   private readonly name: string;
   private readonly send: Send;
@@ -76,6 +80,13 @@ export class Outbox {
     this.listeners.forEach((tell) => tell());
   };
   waiting = () => this.ops;
+  /** Whether something can't get through. Just being on its way doesn't count. */
+  held = () => this.stuck && this.ops.length > 0;
+  private stick(stuck: boolean) {
+    if (stuck === this.stuck) return;
+    this.stuck = stuck;
+    this.listeners.forEach((tell) => tell());
+  }
   watch = (tell: () => void) => {
     this.listeners.add(tell);
     return () => this.listeners.delete(tell);
@@ -93,6 +104,7 @@ export class Outbox {
   }
   add(op: Op) {
     this.reload();
+    if (!this.ops.length) this.stuck = false;
     this.set([...this.ops.filter((o) => !same(o, op)), op]);
     void this.flush();
   }
@@ -108,7 +120,10 @@ export class Outbox {
     try {
       while (this.ops[0]) {
         const op = this.ops[0];
+        const slow = setTimeout(() => this.stick(true), LONG);
         const result = await this.send(op).catch((): Result => 'later');
+        clearTimeout(slow);
+        this.stick(result === 'later');
         if (result === 'later') break;
         answered.push(op);
         refused ||= result === 'refused';

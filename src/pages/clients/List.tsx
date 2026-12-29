@@ -65,7 +65,7 @@ function Lines({ sections, ticked, onTick }: Props) {
             <span className="goes">
               <span className="hide">{r.state.runway.words}, </span>
               <span aria-hidden="true"><Runway state={r.state.runway.state} words={shortReach(r.state.runway.words)} /></span>
-              {r.state.planned > 0 && <span className="muted detail"><span className="hide">done </span>{r.state.done} of {r.state.planned}</span>}
+              {r.state.planned > 0 && <span className="muted detail"><span className="hide">done </span>{r.state.done} of {r.state.planned} {r.state.planned === 1 ? 'day' : 'days'}</span>}
             </span>
           </>
         );

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useArchive, useInstructions, useVideoActions } from '../lib/data.ts';
 import { usePhone } from '../lib/device.ts';
@@ -7,6 +8,7 @@ import { embed, parseYouTube, thumbnail } from '../lib/youtube.ts';
 import { CloseWith, Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useToast } from '../ui/Toast.tsx';
+import { useMember } from './Shell.tsx';
 
 type Props = { exercise: Exercise; coach: boolean; ws: string; onClose: () => void; onEdit: () => void };
 
@@ -31,6 +33,7 @@ export function ExerciseSheet({ exercise, ws, onClose }: Pick<Props, 'exercise' 
 }
 
 function Content({ exercise, coach, ws, onEdit }: Props) {
+  const me = useMember();
   const close = useClose();
   const instructions = useInstructions(exercise.id);
   const archive = useArchive(ws);
@@ -89,6 +92,12 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
           <i><Icon name="play" size={28} /></i>
         </button>
       ))}
+      {!main && !coach && (
+        <section className="note">
+          <p>There is no video{instructions.isSuccess && !instructions.data && ' and no note'} for this exercise yet.</p>
+          {me.role === 'client' && <Link to="/messages" search={{ open: 'coach' }} className="btn quiet">Ask {me.coach} how to do it</Link>}
+        </section>
+      )}
       {(exercise.videos.length > 1 || (coach && exercise.videos.length > 0)) && (
         <section>
           <h3>Videos</h3>
@@ -120,7 +129,6 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
       {instructions.data && (
         <section><h3>How to do it</h3><p className="steps" style={{ marginTop: 6 }}>{instructions.data}</p></section>
       )}
-      {!coach && !main && instructions.isSuccess && !instructions.data && <section><p>There is no video and no note for this exercise yet.</p></section>}
       {instructions.isError && <section><p className="detail">The notes didn't load. <button type="button" style={{ textDecoration: 'underline' }} onClick={() => void instructions.refetch()}>Try again</button></p></section>}
       {coach && exercise.synonyms.length > 0 && (
         <section><h3>Also found as</h3><p className="muted detail" style={{ marginTop: 6 }}>{exercise.synonyms.join(', ')}</p></section>

@@ -5,8 +5,8 @@ import { buildIndex, readLine, search, type Index } from '../lib/search.ts';
 import type { Exercise, Kind, Measure } from '../lib/types.ts';
 import type { Unit } from '../lib/units.ts';
 import { itemFrom, prescription, type Item, type Line } from '../lib/workout.ts';
-import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
+import { Pic } from './Pic.tsx';
 
 const MEASURE: Record<Kind, Measure> = { warm_up: 'reps', strength: 'weight_reps', engine: 'distance_time', easy: 'reps', cooldown: 'time' };
 
@@ -94,11 +94,10 @@ export function ExerciseSearch({ library, label, hint, example = 'Back squat 5x5
       {hint && !count && <small className="muted">{hint}</small>}
       <ul ref={list} id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>
         {found.map((e, i) => {
-          const video = e.videos.find((v) => !v.unavailable);
           return (
             // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the field handles the keys
             <li key={e.id} id={`${id}-${i}`} role="option" aria-selected={i === at} onPointerDown={(ev) => ev.preventDefault()} onClick={() => choose(i)}>
-              <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" />}</span>
+              <Pic exercise={e} />
               <b>{e.name}</b>
               <span className="muted detail">{(create || line.sets || line.reps || line.pct || line.kg) && prescription(make(e, line), undefined, unit)}</span>
             </li>

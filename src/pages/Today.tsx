@@ -17,7 +17,7 @@ import { asDone, asLogged, resultOf } from '../lib/result.ts';
 import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
-import { bestOf, useHasPlan, useLastVersions, useLog, useOwnDays, useParts, useRows, useWaiting } from '../lib/training.ts';
+import { bestOf, useHasPlan, useHeld, useLastVersions, useLog, useOwnDays, useParts, useRows } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
 import { hasVersions, inVersion, logged as versionIn, startedIn, versionFor, versionName, versionsOf } from '../lib/versions.ts';
@@ -30,6 +30,7 @@ import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { extrasOf, Marks } from '../ui/Marks.tsx';
 import { Note } from '../ui/Note.tsx';
+import { Pile } from '../ui/Pile.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { Waiting } from '../ui/Waiting.tsx';
@@ -106,7 +107,7 @@ export function Today() {
   const { unit } = me.settings;
   const library = useLibrary(me.workspaceId);
   const log = useLog(me.userId);
-  const waiting = useWaiting(me.userId);
+  const held = useHeld(me.userId);
   const best = useMemo(() => bestOf(bests.data, me.userId), [bests.data, me.userId]);
   const byId = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
   /** Which card is open: null follows the first one that isn't done yet. */
@@ -140,6 +141,7 @@ export function Today() {
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
   const toDo = parts.filter((p) => !logOf(p));
+  const isDone = (d: string) => mine.some((p) => p.day === d) && mine.every((p) => p.day !== d || logOf(p));
   const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
   const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
   const dayAfter = addDays(day, 1);
@@ -147,6 +149,8 @@ export function Today() {
   const go = (d: string, as: 'day' | 'week' = weekly ? 'week' : 'day') => { setPicked(null); void navigate({ to: '/today', search: { ...(d === now ? {} : { day: d }), ...(as === 'week' ? { view: as } : {}) }, replace: true }); };
   const pick = (d: string) => go(d);
   const said = feedback.data?.find((f) => f.day === day);
+  /** Something to say how it went about, also when they train a day early. */
+  const begun = Boolean(said) || toDo.length < parts.length;
   const running = mine.find((p) => p.id === session);
 
   const finish = (p: Part) => {
@@ -200,7 +204,7 @@ export function Today() {
       {!weekly && (
         <>
           <div className="week-bar">
-            <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
+            <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} isDone={isDone} onPick={pick} />
             {!phone && <><p className="muted detail">{weekName(day)}</p><WeekArrows day={day} onPick={pick} /></>}
           </div>
           {/* Seven days leave no room beside them on a phone, so the arrows share the one line under them. */}
@@ -216,7 +220,7 @@ export function Today() {
         </>
       )}
       {(weekly || !phone) && phase}
-      {waiting > 0 && (
+      {held && (
         <div className="offline" role="status">
           <p className="detail">No connection. What you log is kept on this {phone ? 'phone' : 'computer'}.</p>
           <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>
@@ -232,6 +236,7 @@ export function Today() {
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
           <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : later && ahead ? `${later}.` : 'A walk counts, sleep counts more.'}</p>
+          {nextDay && <button type="button" className="btn quiet" onClick={() => { pick(nextDay); document.getElementById(`strip-${nextDay}`)?.focus(); }}>See {weekday(nextDay)}</button>}
         </section>
       ) : (
         <div className="pile" key={day}>
@@ -300,10 +305,10 @@ export function Today() {
               </section>
             );
           })}
-          <button type="button" className="card ink" onClick={() => setAsking(true)}>
-            <b>{said && me.role === 'client' ? `${me.coach} has your note` : 'How did it go?'}</b>
+          {(day <= now || begun) && <button type="button" className={`card asks ${begun ? 'ink' : 'plain-card'}`} onClick={() => setAsking(true)}>
+            <b>{said && me.role === 'client' ? `${me.coach} has your note` : toDo.length ? 'How did it go?' : 'All done. How did it go?'}</b>
             <span className="detail">{said ? `${FEEL[said.feel - 1]}, energy ${ENERGY[said.energy - 1]!.toLowerCase()}` : me.role === 'coach' ? 'For you' : `For ${me.coach}`}</span>
-          </button>
+          </button>}
           {!toDo.length && (upNext.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{upNext.length ? `${day === now ? 'Tomorrow' : weekday(dayAfter)}: ${upNext.join(', ')}` : later}</p>}
         </div>
       )}
@@ -342,7 +347,7 @@ function BeforePlan() {
   return (
     <div className="narrow">
       <div className="head"><span /><Corner /></div>
-      <div className="blank" aria-hidden="true"><i className="warm_up" /><i className="strength" /><i className="engine" /><i className="easy" /></div>
+      <Pile />
       <h1>{next.data ? `Your first workouts show up ${whenWords(next.data.at)}` : `${me.coach} is writing your first week`}</h1>
       <p className="muted lead">{next.data ? "They're here from then on." : "Your workouts show up here as soon as they're ready."}</p>
       <Link to="/messages" className="btn wide tall">Say hello to {me.coach}</Link>
