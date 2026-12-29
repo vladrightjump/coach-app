@@ -30,6 +30,7 @@ import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
 import { extrasOf, Marks } from '../ui/Marks.tsx';
 import { Note } from '../ui/Note.tsx';
+import { Pile } from '../ui/Pile.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { Waiting } from '../ui/Waiting.tsx';
@@ -139,17 +140,17 @@ export function Today() {
   const openId = picked ?? parts.find((p) => !logOf(p))?.id;
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
   const toDo = parts.filter((p) => !logOf(p));
-  const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
   const isDone = (d: string) => mine.some((p) => p.day === d) && mine.every((p) => p.day !== d || logOf(p));
+  const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
   const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
   const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map(titleOf);
   const go = (d: string, as: 'day' | 'week' = weekly ? 'week' : 'day') => { setPicked(null); void navigate({ to: '/today', search: { ...(d === now ? {} : { day: d }), ...(as === 'week' ? { view: as } : {}) }, replace: true }); };
   const pick = (d: string) => go(d);
   const said = feedback.data?.find((f) => f.day === day);
-  const running = mine.find((p) => p.id === session);
-
   /** Something to say how it went about, also when they train a day early. */
   const begun = Boolean(said) || toDo.length < parts.length;
+  const running = mine.find((p) => p.id === session);
+
   const finish = (p: Part) => {
     log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...NOTHING, ...versionIn(p, versionOf(p)), done_at: new Date().toISOString() } });
     setPicked(null);
@@ -349,7 +350,7 @@ function BeforePlan() {
   return (
     <div className="narrow">
       <div className="head"><span /><Corner /></div>
-      <div className="blank" aria-hidden="true"><i className="warm_up" /><i className="strength" /><i className="engine" /><i className="easy" /></div>
+      <Pile />
       <h1>{next.data ? `Your first workouts show up ${whenWords(next.data.at)}` : `${me.coach} is writing your first week`}</h1>
       <p className="muted lead">{next.data ? "They're here from then on." : "Your workouts show up here as soon as they're ready."}</p>
       <Link to="/messages" className="btn wide tall">Say hello to {me.coach}</Link>

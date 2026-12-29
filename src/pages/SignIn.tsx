@@ -3,6 +3,7 @@ import { explain } from '../lib/errors.ts';
 import { supabase } from '../lib/supabase.ts';
 import { Google } from '../ui/Google.tsx';
 import { Password } from '../ui/Password.tsx';
+import { Pile } from '../ui/Pile.tsx';
 
 export function SignIn() {
   const [error, setError] = useState('');
@@ -21,6 +22,7 @@ export function SignIn() {
   }
   return (
     <main className="gate">
+      <Pile />
       <h1>Welcome back</h1>
       <Google />
       <form onSubmit={submit}>
