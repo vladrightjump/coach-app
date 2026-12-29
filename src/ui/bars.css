@@ -1,0 +1,4 @@
+/* The value stands on its bar, and over the line of the plan when that is higher. */
+.bars button > :is(span, i, small) { --at: calc((100% - 24px) * var(--h)) } .bars button > span { height: var(--at) } .bars button > i { bottom: var(--at) }
+.bars button > small { position: absolute; inset: auto -6px calc(var(--at) + 4px); font-size: 13px; line-height: 1.4; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums } .bars [aria-pressed='true'] > small { font-weight: 600 }
+.bars[data-many='true'] small { font-size: 12px; letter-spacing: -0.03em }

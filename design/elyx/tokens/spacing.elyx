@@ -1,0 +1,27 @@
+export spacing = tokens {
+  // Between rows in a list, and inside a track.
+  space-1: 4,
+  // Between buttons, choices and set tiles.
+  space-2: 8,
+  // Icon or picture to text.
+  space-3: 12,
+  // Phone screen edge for cards and lists.
+  space-4: 16,
+  // Inside a card. Phone screen edge for logging and feedback.
+  space-5: 20,
+  // Between groups on a phone.
+  space-6: 28,
+  // Coach page edge and the gap between columns.
+  space-7: 32,
+  // Top of a phone screen, under the status bar.
+  space-8: 48
+}
+
+export size = tokens {
+  // The smallest thing anyone can tap.
+  tap: 44,
+  // Normal buttons and fields.
+  control: 52,
+  // The main button on a phone, sliders and the tab bar.
+  tall: 64
+}

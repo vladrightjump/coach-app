@@ -1,0 +1,288 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "icons/image.svg" as imageIcon
+import "icons/left.svg" as leftIcon
+import "icons/up.svg" as upIcon
+
+// Client: the team talks with the coach in it. The coach can turn it off.
+export clientTeamChat = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, talk, writeRow]
+
+  topBar = frame {
+    left: 22px,
+    top: 52px,
+    height: 44px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [backGlyph, pic, words]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.text,
+      contents: leftIcon
+    }
+
+    pic = frame : avatar.avatar {
+      fill[0].color: colors.theme.card-strength
+
+      initial {
+        contents: "M"
+      }
+    }
+
+    words = frame {
+      layout: {stack: {direction: .column}},
+      children: [titleText, sub]
+
+      titleText = text {
+        fill: colors.theme.text,
+        contents: "Morning",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      sub = text {
+        fill: colors.theme.text-muted,
+        contents: "Ana and 6 people",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  talk = frame {
+    left: 22px,
+    top: 124px,
+    width: 346px,
+    layout: {stack: {direction: .column, item-gap: 12px}},
+    children: [msg0, msg1, msg2, msg3, msg4]
+
+    msg0 = frame {
+      width: 346px,
+      layout: {stack: {justify-content: .start}},
+      children: box
+
+      box = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: [who, bubble]
+
+        who = text {
+          fill: colors.theme.text-muted,
+          contents: "Ana",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+
+        bubble = frame {
+          layout: {stack: {}},
+          fill: colors.theme.surface,
+          corner-radius: radius.radius.card,
+          padding: [12px, 16px],
+          children: words
+
+          words = text {
+            width: 230px,
+            fill: colors.theme.text,
+            contents: "Tomorrow we test the squat. Sleep well.",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            line-height: typography.lineHeight.body
+          }
+        }
+      }
+    }
+
+    msg1 = frame {
+      width: 346px,
+      layout: {stack: {justify-content: .start}},
+      children: box
+
+      box = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: [who, bubble]
+
+        who = text {
+          fill: colors.theme.text-muted,
+          contents: "Elena",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+
+        bubble = frame {
+          layout: {stack: {}},
+          fill: colors.theme.surface,
+          corner-radius: radius.radius.card,
+          padding: [12px, 16px],
+          children: words
+
+          words = text {
+            fill: colors.theme.text,
+            contents: "Can I come at 8?",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    msg2 = frame {
+      width: 346px,
+      layout: {stack: {justify-content: .start}},
+      children: box
+
+      box = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: [who, bubble]
+
+        who = text {
+          fill: colors.theme.text-muted,
+          contents: "Ana",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+
+        bubble = frame {
+          layout: {stack: {}},
+          fill: colors.theme.surface,
+          corner-radius: radius.radius.card,
+          padding: [12px, 16px],
+          children: words
+
+          words = text {
+            fill: colors.theme.text,
+            contents: "Yes",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    msg3 = frame {
+      width: 346px,
+      layout: {stack: {justify-content: .end}},
+      children: box
+
+      box = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: bubble
+
+        bubble = frame {
+          layout: {stack: {}},
+          fill: colors.theme.action,
+          corner-radius: radius.radius.card,
+          padding: [12px, 16px],
+          children: words
+
+          words = text {
+            fill: colors.theme.on-action,
+            contents: "See you there",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+
+    msg4 = frame {
+      width: 346px,
+      layout: {stack: {justify-content: .start}},
+      children: box
+
+      box = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: [who, bubble]
+
+        who = text {
+          fill: colors.theme.text-muted,
+          contents: "Dan",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+
+        bubble = frame {
+          layout: {stack: {}},
+          fill: colors.theme.surface,
+          corner-radius: radius.radius.card,
+          padding: [12px, 16px],
+          children: words
+
+          words = text {
+            fill: colors.theme.text,
+            contents: "See you at 7",
+            font-size: typography.fontSize.body,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+  }
+
+  writeRow = frame {
+    left: 22px,
+    top: 760px,
+    layout: {stack: {align-items: .center, item-gap: 8px}},
+    children: [addPicture, entry, sendButton]
+
+    addPicture = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.text,
+        contents: imageIcon
+      }
+    }
+
+    entry = frame {
+      width: 234px,
+      height: 52px,
+      layout: {stack: {align-items: .center}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.control,
+      padding: [0px, 16px],
+      children: hint
+
+      hint = text {
+        fill: colors.theme.text-muted,
+        contents: "Write to Morning",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+    }
+
+    sendButton = frame {
+      width: 52px,
+      height: 52px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.control,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: upIcon
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachMonth.elyx" as coachMonth
+import "design/screens/coachPaste.elyx" as coachPaste
+import "design/screens/coachSelect.elyx" as coachSelect
+import "design/screens/coachSend.elyx" as coachSend
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Give one plan to several people"
+  }
+
+  about {
+    contents: "Tick, choose people, done. One Undo puts everything back."
+  }
+}
+
+coachSelectStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Tick days or sections"
+    }
+  }
+
+  what {
+    contents: "Ticking a day takes all its sections."
+  }
+
+  motion {
+    contents: "Motion: the bar rises from the bottom, 240 ms. The cards don’t move."
+  }
+}
+
+coachSelectStep = frame : coachSelect.coachSelect {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachSendStep,
+  connections[0].label: "Send to"
+}
+
+coachSendStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. Choose people and the first day"
+    }
+  }
+
+  what {
+    contents: "Labels pick many people at once. It says what lands on whom before you send."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises 24 px and fades in, 240 ms. It leaves faster, 160 ms."
+  }
+}
+
+coachSendStep = frame : coachSend.coachSend {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPasteStep,
+  connections[0].label: "Send"
+}
+
+coachPasteStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "3. Or copy into another week"
+    }
+  }
+
+  what {
+    contents: "The days light up where a paste can go."
+  }
+
+  motion {
+    contents: "Motion: the pasted cards drop in one after another, 30 ms apart."
+  }
+}
+
+coachPasteStep = frame : coachPaste.coachPaste {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachMonthStep,
+  connections[0].label: "Month"
+}
+
+coachMonthStepNote = frame : note.later {
+  left: 4380px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "4. Whole weeks, from the month"
+    }
+  }
+
+  what {
+    contents: "Tick a week on the left to copy it as one piece."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachMonthStep = frame : coachMonth.coachMonth {
+  left: 4380px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

@@ -1,0 +1,2733 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/iconButton.elyx" as iconButton
+import "design/blocks/workoutCard.elyx" as cards
+import "design/blocks/tabBar.elyx" as tabBar
+import "design/blocks/weekStrip.elyx" as weekStrip
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientToday.elyx" as clientToday
+import "design/screens/clientSession.elyx" as clientSession
+import "design/screens/clientTodayNext.elyx" as clientTodayNext
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1500px,
+
+  title {
+    contents: "Motion"
+  }
+
+  about {
+    contents: "The three moments that carry the app, frame by frame. Every move starts fast and settles softly: cubic-bezier(0.16, 1, 0.3, 1)."
+  }
+}
+
+openHead = frame {
+  left: 0px,
+  top: 230px,
+  width: 1200px,
+  layout: {stack: {direction: .column, item-gap: 6px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "A card opens into logging",
+    font-size: typography.fontSize.title-tab,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-tab
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "620 ms. The card is the lead. The title, the number and the button travel inside it, and the rest of the page only fades.",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+}
+
+openNote0 = frame {
+  left: 0px,
+  top: 335px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "0 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The finger lifts from Log sets.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+openFrame0 = frame : clientToday.clientToday {
+  left: 0px,
+  top: 420px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+openNote1 = frame {
+  left: 470px,
+  top: 335px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "60 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The card leaves first. The page behind starts to fade.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+openFrame1 = frame {
+  left: 470px,
+  top: 420px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, card],
+
+  page = frame : clientToday.clientToday {
+    left: 0px,
+    top: 0px,
+    opacity: 0.7
+  }
+
+  card = frame {
+    left: 8.3px,
+    top: 135.6px,
+    width: 373.4px,
+    height: 512.4px,
+    fill: colors.theme.card-strength,
+    corner-radius: 30px,
+    overflow: .clip,
+    children: [title, amount, action],
+
+    title = text {
+      left: 20px,
+      top: 60px,
+      fill: colors.theme.on-card,
+      contents: "Back squat",
+      font-size: 25.7,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    amount = frame {
+      left: 192px,
+      top: 352.9px,
+      layout: {stack: {align-items: .end, item-gap: 4px}},
+      children: [value, unit],
+
+      value = text {
+        fill: colors.theme.on-card,
+        contents: "80",
+        font-size: 63.6,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1,
+        letter-spacing: typography.tracking.number-card
+      }
+
+      unit = text {
+        fill: colors.theme.on-card,
+        contents: "kg",
+        font-size: typography.fontSize.number-unit,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1.7
+      }
+    }
+
+    action = frame {
+      left: 20px,
+      top: 434.7px,
+      width: 333.4px,
+      height: 57.8px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Log sets",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+openNote2 = frame {
+  left: 940px,
+  top: 335px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "130 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Title, number and button travel inside the card.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+openFrame2 = frame {
+  left: 940px,
+  top: 420px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, card],
+
+  page = frame : clientToday.clientToday {
+    left: 0px,
+    top: 0px,
+    opacity: 0.35
+  }
+
+  card = frame {
+    left: 3.7px,
+    top: 60.7px,
+    width: 382.6px,
+    height: 695.6px,
+    fill: colors.theme.card-strength,
+    corner-radius: 33px,
+    overflow: .clip,
+    children: [title, plan, amount, action],
+
+    title = text {
+      left: 20px,
+      top: 84.3px,
+      fill: colors.theme.on-card,
+      contents: "Back squat",
+      font-size: 30.3,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    plan = text {
+      left: 104.5px,
+      top: 61.4px,
+      fill: colors.theme.on-card-muted,
+      contents: "5 sets of 5 at 80%",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    amount = frame {
+      left: 158.9px,
+      top: 519.3px,
+      layout: {stack: {align-items: .end, item-gap: 4px}},
+      children: [value, unit],
+
+      value = text {
+        fill: colors.theme.on-card,
+        contents: "80",
+        font-size: 70.4,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1,
+        letter-spacing: typography.tracking.number-card
+      }
+
+      unit = text {
+        fill: colors.theme.on-card,
+        contents: "kg",
+        font-size: typography.fontSize.number-unit,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1.7
+      }
+    }
+
+    action = frame {
+      left: 20px,
+      top: 612.2px,
+      width: 342.6px,
+      height: 61.2px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Log sets",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+openNote3 = frame {
+  left: 1410px,
+  top: 335px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "300 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Almost there. The sets fade in, all five at once.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+openFrame3 = frame {
+  left: 1410px,
+  top: 420px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, card],
+
+  page = frame : clientToday.clientToday {
+    left: 0px,
+    top: 0px,
+    opacity: 0.12
+  }
+
+  card = frame {
+    left: 0.5px,
+    top: 8.4px,
+    width: 389px,
+    height: 823.5px,
+    fill: colors.theme.card-strength,
+    corner-radius: 36px,
+    overflow: .clip,
+    children: [title, plan, sets, amount, action],
+
+    title = text {
+      left: 20px,
+      top: 101.3px,
+      fill: colors.theme.on-card,
+      contents: "Back squat",
+      font-size: 33.5,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    plan = text {
+      left: 126.5px,
+      top: 60.2px,
+      fill: colors.theme.on-card-muted,
+      contents: "5 sets of 5 at 80%",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    sets = frame {
+      left: 20px,
+      top: 290px,
+      width: 350px,
+      height: 330px,
+      opacity: 0.62,
+      layout: {stack: {justify-content: .space-between, align-items: .end}},
+      children: [set1, set2, set3, set4, set5],
+
+      set1 = frame {
+        width: 63px,
+        height: 330px,
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control
+      }
+
+      set2 = frame {
+        width: 63px,
+        height: 330px,
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control
+      }
+
+      set3 = frame {
+        width: 63px,
+        height: 330px,
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.control
+      }
+
+      set4 = frame {
+        width: 63px,
+        height: 110px,
+        fill: opacity(colors.theme.card-paper, 50%),
+        corner-radius: radius.radius.control
+      }
+
+      set5 = frame {
+        width: 63px,
+        height: 110px,
+        fill: opacity(colors.theme.card-paper, 50%),
+        corner-radius: radius.radius.control
+      }
+    }
+
+    amount = frame {
+      left: 135.7px,
+      top: 635.3px,
+      layout: {stack: {align-items: .end, item-gap: 4px}},
+      children: [value, unit],
+
+      value = text {
+        fill: colors.theme.on-card,
+        contents: "80",
+        font-size: 75.2,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1,
+        letter-spacing: typography.tracking.number-card
+      }
+
+      unit = text {
+        fill: colors.theme.on-card,
+        contents: "kg",
+        font-size: typography.fontSize.number-unit,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        line-height: 1.7
+      }
+    }
+
+    action = frame {
+      left: 20px,
+      top: 736.1px,
+      width: 349px,
+      height: 63.6px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Log set 3",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+openNote4 = frame {
+  left: 1880px,
+  top: 335px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "620 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Settled. Taps work from the first frame.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+openFrame4 = frame : clientSession.clientSession {
+  left: 1880px,
+  top: 420px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+logHead = frame {
+  left: 0px,
+  top: 1374px,
+  width: 1200px,
+  layout: {stack: {direction: .column, item-gap: 6px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "A set is logged",
+    font-size: typography.fontSize.title-tab,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-tab
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "500 ms. The black rises from the floor of the tile, like something being filled. The button turns into the timer at the same moment.",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+}
+
+logNote0 = frame {
+  left: 0px,
+  top: 1479px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "0 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The white tile is the set to do.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+logFrame0 = frame {
+  left: 0px,
+  top: 1564px,
+  width: 390px,
+  height: 470px,
+  fill: colors.theme.card-strength,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  children: [sets, action],
+
+  sets = frame {
+    left: 20px,
+    top: 24px,
+    width: 350px,
+    height: 330px,
+    layout: {stack: {justify-content: .space-between, align-items: .end}},
+    children: [set1, set2, set3, set4, set5],
+
+    set1 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 1",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set2 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 2",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set3 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.control,
+      overflow: .clip,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 3",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set4 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 4",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set5 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 5",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  action = frame {
+    left: 20px,
+    top: 382px,
+    width: 350px,
+    height: 64px,
+    fill: colors.theme.on-card-muted,
+    corner-radius: radius.radius.large,
+    overflow: .clip,
+    children: [timeLeft, words],
+
+    timeLeft = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.large
+    }
+
+    words = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Log set 3",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+logNote1 = frame {
+  left: 470px,
+  top: 1479px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "60 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Black rises from the bottom.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+logFrame1 = frame {
+  left: 470px,
+  top: 1564px,
+  width: 390px,
+  height: 470px,
+  fill: colors.theme.card-strength,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  children: [sets, action],
+
+  sets = frame {
+    left: 20px,
+    top: 24px,
+    width: 350px,
+    height: 330px,
+    layout: {stack: {justify-content: .space-between, align-items: .end}},
+    children: [set1, set2, set3, set4, set5],
+
+    set1 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 1",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set2 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 2",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set3 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.control,
+      overflow: .clip,
+      children: [fillUp, weight, named],
+
+      fillUp = frame {
+        left: 0px,
+        top: 144.6px,
+        width: 63px,
+        height: 185.4px,
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control
+      }
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 3",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set4 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 4",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set5 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 5",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  action = frame {
+    left: 20px,
+    top: 382px,
+    width: 350px,
+    height: 64px,
+    fill: colors.theme.on-card-muted,
+    corner-radius: radius.radius.large,
+    overflow: .clip,
+    children: [timeLeft, words],
+
+    timeLeft = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.large
+    }
+
+    words = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Rest, tap to skip",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+logNote2 = frame {
+  left: 940px,
+  top: 1479px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "140 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The weight turns white as the black passes it.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+logFrame2 = frame {
+  left: 940px,
+  top: 1564px,
+  width: 390px,
+  height: 470px,
+  fill: colors.theme.card-strength,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  children: [sets, action],
+
+  sets = frame {
+    left: 20px,
+    top: 24px,
+    width: 350px,
+    height: 330px,
+    layout: {stack: {justify-content: .space-between, align-items: .end}},
+    children: [set1, set2, set3, set4, set5],
+
+    set1 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 1",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set2 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 2",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set3 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.control,
+      overflow: .clip,
+      children: [fillUp, weight, named],
+
+      fillUp = frame {
+        left: 0px,
+        top: 46.6px,
+        width: 63px,
+        height: 283.4px,
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control
+      }
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 3",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set4 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 4",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set5 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 5",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  action = frame {
+    left: 20px,
+    top: 382px,
+    width: 350px,
+    height: 64px,
+    fill: colors.theme.on-card-muted,
+    corner-radius: radius.radius.large,
+    overflow: .clip,
+    children: [timeLeft, words],
+
+    timeLeft = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.large
+    }
+
+    words = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Rest, tap to skip",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+logNote3 = frame {
+  left: 1410px,
+  top: 1479px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "500 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Full. The timer starts to run down.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+logFrame3 = frame {
+  left: 1410px,
+  top: 1564px,
+  width: 390px,
+  height: 470px,
+  fill: colors.theme.card-strength,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  children: [sets, action],
+
+  sets = frame {
+    left: 20px,
+    top: 24px,
+    width: 350px,
+    height: 330px,
+    layout: {stack: {justify-content: .space-between, align-items: .end}},
+    children: [set1, set2, set3, set4, set5],
+
+    set1 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 1",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set2 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.control,
+      children: [weight, named],
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 2",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set3 = frame {
+      width: 63px,
+      height: 330px,
+      fill: colors.theme.card-paper,
+      corner-radius: radius.radius.control,
+      overflow: .clip,
+      children: [fillUp, weight, named],
+
+      fillUp = frame {
+        left: 0px,
+        top: 0px,
+        width: 63px,
+        height: 330px,
+        fill: colors.theme.on-card,
+        corner-radius: radius.radius.control
+      }
+
+      weight = frame {
+        left: 0px,
+        top: 14px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: value,
+
+        value = text {
+          fill: colors.theme.card-paper,
+          contents: "80",
+          font-size: typography.fontSize.body-strong,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      named = frame {
+        left: 0px,
+        top: 298px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.card-paper,
+          contents: "Set 3",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set4 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 4",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    set5 = frame {
+      width: 63px,
+      height: 110px,
+      fill: opacity(colors.theme.card-paper, 50%),
+      corner-radius: radius.radius.control,
+      children: named,
+
+      named = frame {
+        left: 0px,
+        top: 78px,
+        width: 63px,
+        layout: {stack: {justify-content: .center}},
+        children: label,
+
+        label = text {
+          fill: colors.theme.on-card,
+          contents: "Set 5",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  action = frame {
+    left: 20px,
+    top: 382px,
+    width: 350px,
+    height: 64px,
+    fill: colors.theme.on-card-muted,
+    corner-radius: radius.radius.large,
+    overflow: .clip,
+    children: [timeLeft, words],
+
+    timeLeft = frame {
+      left: 0px,
+      top: 0px,
+      width: 338px,
+      height: 64px,
+      fill: colors.theme.on-card,
+      corner-radius: radius.radius.large
+    }
+
+    words = frame {
+      left: 0px,
+      top: 0px,
+      width: 350px,
+      height: 64px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: label,
+
+      label = text {
+        fill: colors.theme.card-paper,
+        contents: "Rest, tap to skip",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}
+
+nextHead = frame {
+  left: 0px,
+  top: 2144px,
+  width: 1200px,
+  layout: {stack: {direction: .column, item-gap: 6px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "One part closes, the next opens",
+    font-size: typography.fontSize.title-tab,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-tab
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "340 ms to close, 500 ms to open. The second starts just before the first ends, so it reads as one move.",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+}
+
+nextNote0 = frame {
+  left: 0px,
+  top: 2249px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "0 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Set five is logged and the card is back in the stack.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+nextFrame0 = frame {
+  left: 0px,
+  top: 2334px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, person],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      person = frame : iconButton.person {}
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {}
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squatHeld, engineHeld, core, feedback],
+
+      warmUp = frame : cards.done {
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squatHeld = frame {
+        width: 358px,
+        height: 203px,
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: squat,
+
+        squat = frame : cards.open {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-strength,
+
+          heading {
+            title {
+              contents: "Back squat"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      engineHeld = frame {
+        width: 358px,
+        height: 76px,
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: engine,
+
+        engine = frame : cards.openTimed {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-engine,
+
+          heading {
+            title {
+              contents: "Engine"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      feedback = frame : cards.folded {
+        fill[0].color: colors.theme.action,
+
+        heading {
+          title {
+            fill[0].color: colors.theme.on-action,
+            contents: "How did it go?"
+          }
+
+          summary {
+            detail {
+              fill[0].color: opacity(colors.theme.on-action, 78%),
+              contents: "For Ana"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}
+
+nextNote1 = frame {
+  left: 470px,
+  top: 2249px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "80 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "It folds. The cards under it move up as one.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+nextFrame1 = frame {
+  left: 470px,
+  top: 2334px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, person],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      person = frame : iconButton.person {}
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {}
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squatHeld, engineHeld, core, feedback],
+
+      warmUp = frame : cards.done {
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squatHeld = frame {
+        width: 358px,
+        height: 100.6px,
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: squat,
+
+        squat = frame : cards.open {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-strength,
+
+          heading {
+            title {
+              contents: "Back squat"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      engineHeld = frame {
+        width: 358px,
+        height: 76px,
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: engine,
+
+        engine = frame : cards.openTimed {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-engine,
+
+          heading {
+            title {
+              contents: "Engine"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      feedback = frame : cards.folded {
+        fill[0].color: colors.theme.action,
+
+        heading {
+          title {
+            fill[0].color: colors.theme.on-action,
+            contents: "How did it go?"
+          }
+
+          summary {
+            detail {
+              fill[0].color: opacity(colors.theme.on-action, 78%),
+              contents: "For Ana"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}
+
+nextNote2 = frame {
+  left: 940px,
+  top: 2249px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "300 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The check draws while Engine begins to open.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+nextFrame2 = frame {
+  left: 940px,
+  top: 2334px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, person],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      person = frame : iconButton.person {}
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {}
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squatHeld, engineHeld, core, feedback],
+
+      warmUp = frame : cards.done {
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squatHeld = frame {
+        width: 358px,
+        height: 76px,
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: squat,
+
+        squat = frame : cards.done {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-strength,
+
+          heading {
+            title {
+              contents: "Back squat"
+            }
+
+            summary {
+              detail {
+                contents: "5 sets, 80 kg"
+              }
+            }
+          }
+        }
+      }
+
+      engineHeld = frame {
+        width: 358px,
+        height: 76px,
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: engine,
+
+        engine = frame : cards.openTimed {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-engine,
+
+          heading {
+            title {
+              contents: "Engine"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      feedback = frame : cards.folded {
+        fill[0].color: colors.theme.action,
+
+        heading {
+          title {
+            fill[0].color: colors.theme.on-action,
+            contents: "How did it go?"
+          }
+
+          summary {
+            detail {
+              fill[0].color: opacity(colors.theme.on-action, 78%),
+              contents: "For Ana"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}
+
+nextNote3 = frame {
+  left: 1410px,
+  top: 2249px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "400 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Engine pushes the rest down.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+nextFrame3 = frame {
+  left: 1410px,
+  top: 2334px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  border: colors.theme.line,
+  corner-radius: 36px,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 16px],
+    children: [topBar, week, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      padding: [0px, 6px],
+      children: [title, person],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      person = frame : iconButton.person {}
+    }
+
+    week = frame {
+      width: 100%,
+      layout: {stack: {}},
+      padding: [18px, 0px, 22px],
+      children: strip,
+
+      strip = frame : weekStrip.weekStrip {}
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squatHeld, engineHeld, core, feedback],
+
+      warmUp = frame : cards.done {
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squatHeld = frame {
+        width: 358px,
+        height: 76px,
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: squat,
+
+        squat = frame : cards.done {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-strength,
+
+          heading {
+            title {
+              contents: "Back squat"
+            }
+
+            summary {
+              detail {
+                contents: "5 sets, 80 kg"
+              }
+            }
+          }
+        }
+      }
+
+      engineHeld = frame {
+        width: 358px,
+        height: 221.9px,
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.card,
+        overflow: .clip,
+        children: engine,
+
+        engine = frame : cards.openTimed {
+          left: 0px,
+          top: 0px,
+          fill[0].color: colors.theme.card-engine,
+
+          heading {
+            title {
+              contents: "Engine"
+            }
+
+            summary {
+              detail {
+                contents: "20 min"
+              }
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      feedback = frame : cards.folded {
+        fill[0].color: colors.theme.action,
+
+        heading {
+          title {
+            fill[0].color: colors.theme.on-action,
+            contents: "How did it go?"
+          }
+
+          summary {
+            detail {
+              fill[0].color: opacity(colors.theme.on-action, 78%),
+              contents: "For Ana"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}
+
+nextNote4 = frame {
+  left: 1880px,
+  top: 2249px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "800 ms",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "The next thing to do is open.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+nextFrame4 = frame : clientTodayNext.clientTodayNext {
+  left: 1880px,
+  top: 2334px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+tableHead = frame {
+  left: 0px,
+  top: 3288px,
+  width: 1200px,
+  layout: {stack: {direction: .column, item-gap: 6px}},
+  children: [title, what],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "Times to build with",
+    font-size: typography.fontSize.title-tab,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-tab
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Leaving is always faster than arriving. With reduced motion switched on, every line below becomes a 150 ms fade.",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+}
+
+times = frame {
+  left: 0px,
+  top: 3398px,
+  layout: {stack: {direction: .column}},
+  children: [line0, line1, line2, line3, line4, line5, line6, line7, line8],
+
+  line0 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Card opens into logging",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "620 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "grows from its place in the stack",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line1 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Logging closes",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "340 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "back to the same place",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line2 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Card unfolds or folds",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "500, 340 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "the cards below move with it",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line3 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Set is logged",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "500 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "fills from the bottom",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line4 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Rows change places",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "560 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "in lists and in the group",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line5 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Thumb in tabs and switches",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "450, 200 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "slides, never jumps",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line6 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Numbers",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "300 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "each digit rolls in the direction of the change",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line7 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Sheet or dialog",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "400, 250 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "sheet follows the finger, dialog grows from 96%",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  line8 = frame {
+    width: 1200px,
+    height: 56px,
+    layout: {stack: {align-items: .center}},
+    border: {color: colors.theme.line, sides: .bottom},
+    children: [what, time, how],
+
+    what = text {
+      width: 380px,
+      fill: colors.theme.text,
+      contents: "Dropdowns, typing, search",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.body-strong
+    }
+
+    time = text {
+      width: 170px,
+      fill: colors.theme.text,
+      contents: "0 ms",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    how = text {
+      width: 560px,
+      fill: colors.theme.text-muted,
+      contents: "used all day, so they do not move",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+}

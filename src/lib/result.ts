@@ -1,0 +1,92 @@
+import { today } from './days.ts';
+import { DID_WORDS, didOf, setsText, type Did } from './done.ts';
+import { loggedText } from './scores.ts';
+import { goalOf, isTest, valueText } from './test.ts';
+import type { Exercise } from './types.ts';
+import { toUnit, weight, type Unit } from './units.ts';
+import { inVersion, isGone, versionFor } from './versions.ts';
+import { amountOfSet, loadText, prescription, setsOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from './workout.ts';
+
+type Rows = { logs: PartLog[]; sets: SetLog[] };
+/** Every weight, or only one when they are all the same: "82.5, 82.5, 80 kg". */
+const weights = (kgs: number[], unit: Unit) => { const all = kgs.map((kg) => toUnit(kg, unit)); return `${new Set(all).size === 1 ? all[0] : all.join(', ')} ${unit}`; };
+const ownSets = (part: Pick<Part, 'id'>, userId: string, sets: SetLog[]) => sets.filter((s) => s.part_id === part.id && s.user_id === userId).toSorted((a, b) => a.set_no - b.set_no);
+
+/** The section with the exercises this person did, started or has as written. When the coach took their version away, the exercises are the ones they logged. */
+export function asDone(part: Part, userId: string, { logs, sets }: Rows, exercises: Map<string, Exercise>): Part {
+  const log = logs.find((l) => l.part_id === part.id && l.user_id === userId);
+  const own = ownSets(part, userId, sets);
+  if (!isGone(part, log)) return inVersion(part, versionFor(part, { log, sets: own }));
+  const items = [...new Map(own.map((s) => [s.item_id, s])).values()].map((s): Item => ({ id: s.item_id, exercise_id: s.exercise_id, name: exercises.get(s.exercise_id)?.name ?? 'An exercise', sets: null, reps: '', pct: null, kg: null, rest: null, ...(s.test ? { test: goalOf(s.test) } : { plan: [] }) }));
+  return { ...part, items };
+}
+
+const MOST_LETTERS = 60;
+/** What a section says about one person: "16:18", "3 rounds + 10", "82.5, 82.5, 80 kg", "2 of 5 sets" or "Done". Nothing before they start. */
+export function resultOf(section: Part, userId: string, { logs, sets }: Rows, exercises: Map<string, Exercise>, unit: Unit): string {
+  const part = asDone(section, userId, { logs, sets }, exercises);
+  const did = didOf(part, userId, { logs, sets });
+  if (did === 'started') return setsText(part, userId, sets, exercises) || DID_WORDS.started;
+  if (did !== 'done') return '';
+  const whole = loggedText(logs.find((l) => l.part_id === part.id && l.user_id === userId)!, unit).replace(/\s+/g, ' ');
+  // Words can be a whole story, and this is one line.
+  if (whole) return whole.length > MOST_LETTERS ? `${whole.slice(0, MOST_LETTERS - 1)}…` : whole;
+  const own = ownSets(part, userId, sets);
+  const lifts = part.items.map((i) => own.filter((s) => s.item_id === i.id));
+  const all = lifts.flat();
+  if (isTest(part)) {
+    const [one] = all;
+    if (all.length > 1) return `${all.length} results`;
+    return one?.test && one.value ? valueText(goalOf(one.test), one.value, unit) : DID_WORDS.done;
+  }
+  const lifted = lifts.map((l) => l.flatMap((s) => s.kg || [])).filter((l) => l.length);
+  // One lift has room for every set. Of several, the heaviest set of each says enough.
+  if (lifted.length > 1) return lifted.map((l) => weight(Math.max(...l), unit)).join(', ');
+  if (lifted[0]) return weights(lifted[0], unit);
+  return all.length ? `${all.length} ${all.length === 1 ? 'set' : 'sets'}` : DID_WORDS.done;
+}
+/** What a section says about someone in a plan: the result, a quiet "Not done" once the day is over, and nothing before that. */
+export function wentOf(part: Part, userId: string, rows: Rows, exercises: Map<string, Exercise>, unit: Unit, now = today()): { did: Did; text: string } {
+  const did = didOf(part, userId, rows, now);
+  return { did, text: did === 'missed' ? DID_WORDS.missed : resultOf(part, userId, rows, exercises, unit) };
+}
+
+/** The same under lines from `liftLines`. With several lifts those have the numbers, and next to their names. `score` is the result of the whole section, which they never say. */
+export const onlyOnce = <T extends { did: Did; text: string }>(went: T, lines: string[], score: string): T => (went.did === 'done' && lines.length > 1 && !score ? { ...went, text: DID_WORDS.done } : went);
+
+/** What someone's plan is counted from. */
+export type About = { best: Map<string, number>; unit: Unit; body: number | null | undefined };
+const setText = (set: PlanSet, kg: number | null | undefined, { best, unit, body }: About, exercise: string) => {
+  const load = kg ? weight(kg, unit) : loadText(set, best.get(exercise), unit, body);
+  return !load ? amountOfSet(set) : [set.reps.trim(), load].filter(Boolean).join(load.endsWith(` ${unit}`) ? ' × ' : ' at ');
+};
+const didText = ({ test, value, kg, reps }: SetLog, unit: Unit) =>
+  test && value ? valueText(goalOf(test), value, unit) : kg ? [reps, weight(kg, unit)].filter((v) => v !== null).join(' × ') : `${reps ?? 0} ${reps === 1 ? 'rep' : 'reps'}`;
+/** Each set as it was planned and as it was lifted. The plan is the one they saw, also after a new best. A set that is only planned, or only lifted, leaves the other side empty. */
+export function setRows(item: Item, own: SetLog[], about: About): { no: number; planned: string; lifted: string }[] {
+  const plan = item.test ? [] : setsOf(item);
+  const done = new Map(own.filter((s) => s.item_id === item.id).map((s) => [s.set_no, s]));
+  const last = Math.max(plan.length, ...done.keys());
+  return Array.from({ length: last }, (_, i) => {
+    const [set, log] = [plan[i], done.get(i + 1)];
+    return { no: i + 1, planned: set ? setText(set, log?.planned_kg, about, item.exercise_id) : !plan.length && log?.planned_kg ? weight(log.planned_kg, about.unit) : item.test && !i ? prescription(item, undefined, about.unit) : '', lifted: log ? didText(log, about.unit) : '' };
+  });
+}
+/** Planned against lifted in one line for each exercise with sets. What `resultOf` says already isn't said again. Give it the section from `asDone`. */
+export function liftLines(part: Part, userId: string, rows: Rows, about: About): string[] {
+  const own = ownSets(part, userId, rows.sets);
+  const finished = didOf(part, userId, rows) === 'done';
+  const logged = part.items.map((item) => ({ item, sets: own.filter((s) => s.item_id === item.id) })).filter((l) => l.sets.length);
+  return logged.map(({ item, sets }) => {
+    if (item.test) return `${item.name}: ${sets.map((s) => didText(s, about.unit)).join(', ')}`;
+    const kgs = sets.flatMap((s) => s.kg || []);
+    const goals = sets.flatMap((s) => s.planned_kg || []);
+    const loads = (item.plan ?? []).map((set, i) => { const goal = sets.find((s) => s.set_no === i + 1)?.planned_kg; return goal ? weight(goal, about.unit) : loadText(set, about.best.get(item.exercise_id), about.unit, about.body); }).filter(Boolean);
+    // Sets that differ are told by their loads. Their reps are in the plan next to it.
+    const planned = `planned ${goals.length === sets.length ? weights(goals, about.unit) : loads.length ? [...new Set(loads)].join(', ') : prescription(item, about.best.get(item.exercise_id), about.unit, about.body)}`;
+    const said = finished && logged.length === 1 && kgs.length > 0;
+    const known = !item.plan || item.plan.length > 0 || goals.length > 0;
+    const line = [known && planned, !said && (kgs.length ? `lifted ${weights(kgs, about.unit)}` : `did ${sets.map((s) => s.reps ?? 0).join(', ')}`)].filter(Boolean).join(', ');
+    return logged.length > 1 && line ? `${item.name}: ${line}` : line.replace(/^./, (l) => l.toUpperCase());
+  });
+}

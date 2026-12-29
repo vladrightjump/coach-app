@@ -1,0 +1,7 @@
+/* Names can be long, so they go on two lines. */
+.versions .segment { width: 100%; min-width: 0 } .versions .segment button { min-width: 0; min-height: var(--size-tap); padding: 4px 6px; line-height: 1.2; text-align: center; overflow-wrap: anywhere }
+.sections .versions, .sections .versions-about, .sections .also-for { margin: 0 4px 6px } .sections :is(.versions-about, .also-for) { padding: 0 8px; color: var(--on-card-muted); overflow-wrap: anywhere }
+/* On a pastel card the colors stay light, also at night. */
+.card .versions .segment { background: rgba(255, 255, 255, 0.5); color: var(--on-card) } .card .versions .segment::before { background: var(--card-paper) }
+.session .versions { flex: none } .session .versions-about { color: var(--on-card-muted); overflow-wrap: anywhere } .session .versions .segment { min-height: var(--size-control) } .session .versions .segment button { min-height: var(--size-tap) }
+.session .its-version { flex: none; align-self: start; min-height: var(--size-tap); max-width: 100%; text-align: left; overflow-wrap: anywhere }

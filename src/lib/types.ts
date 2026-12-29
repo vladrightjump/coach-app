@@ -1,7 +1,8 @@
 import type { Unit } from './units.ts';
+import type { Score } from './workout.ts';
 
 export type Role = 'coach' | 'client';
-export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; time_zone: string };
+export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; /** A team chat has something new. */ team_notes: boolean; time_zone: string; /** The score a coach starts new sections with. Null for the one of how it runs. */ usual_team: Score | null; usual_person: Score | null };
 export type Me = {
   userId: string;
   workspaceId: string;
@@ -10,6 +11,10 @@ export type Me = {
   name: string;
   /** The name of the coach, for labels such as "For Ana". */
   coach: string;
+  /** Everyone who coaches here, the one who is there longest first. */
+  coaches: { id: string; name: string }[];
+  /** The first coach of the group, whom nobody can remove. */
+  firstCoach: string | null;
   settings: Settings;
   /** False until a client answered or skipped the questions after joining. */
   asked: boolean;

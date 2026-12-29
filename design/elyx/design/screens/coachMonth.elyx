@@ -1,0 +1,1587 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/chip.elyx" as chip
+import "design/controls/tick.elyx" as tick
+import "design/blocks/actionBar.elyx" as actionBar
+import "icons/eye.svg" as eyeIcon
+import "icons/left.svg" as leftIcon
+import "icons/more.svg" as moreIcon
+import "icons/right.svg" as rightIcon
+
+// Coach: the month. A tick at the start of a row takes the whole week.
+export coachMonth = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 880px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, people, weekdays, weeks, bottomBar]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [leftSide, rightSide]
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: words
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "January 2027",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: [beforeButton, afterButton, viewChoice, showButton, moreButton]
+
+      beforeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.ground,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: leftIcon
+        }
+      }
+
+      afterButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.ground,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: rightIcon
+        }
+      }
+
+      viewChoice = frame {
+        layout: {stack: {}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: 4px,
+        children: [option0, option1]
+
+        option0 = frame {
+          width: 78px,
+          height: 36px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          corner-radius: radius.radius.thumb,
+          children: label
+
+          label = text {
+            fill: colors.theme.text,
+            contents: "Week",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        option1 = frame {
+          width: 78px,
+          height: 36px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.surface-raised,
+          corner-radius: radius.radius.thumb,
+          children: label
+
+          label = text {
+            fill: colors.theme.text,
+            contents: "Month",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+
+      showButton = frame {
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 16px],
+        children: [glyph, label]
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.theme.text,
+          contents: eyeIcon
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Show",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      moreButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: moreIcon
+        }
+      }
+    }
+  }
+
+  people = frame {
+    left: 32px,
+    top: 160px,
+    layout: {stack: {item-gap: 8px}},
+    children: [choice0, choice1, choice2, choice3, choice4, choice5, choice6, choice7]
+
+    choice0 = frame : chip.choice {
+      label {
+        contents: "Everyone"
+      }
+    }
+
+    choice1 = frame : chip.choice {
+      label {
+        contents: "Morning"
+      }
+    }
+
+    choice2 = frame : chip.choice {
+      label {
+        contents: "Evening"
+      }
+    }
+
+    choice3 = frame : chip.choice {
+      label {
+        contents: "Me"
+      }
+    }
+
+    choice4 = frame : chip.chosen {
+      label {
+        contents: "Mihai"
+      }
+    }
+
+    choice5 = frame : chip.choice {
+      label {
+        contents: "Elena"
+      }
+    }
+
+    choice6 = frame : chip.choice {
+      label {
+        contents: "Dan"
+      }
+    }
+
+    choice7 = frame : chip.choice {
+      label {
+        contents: "Find"
+      }
+    }
+  }
+
+  weekdays = frame {
+    left: 105px,
+    top: 222px,
+    layout: {stack: {item-gap: 7px}},
+    children: [wd0, wd1, wd2, wd3, wd4, wd5, wd6]
+
+    wd0 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Mon",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd1 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Tue",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd2 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Wed",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd3 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Thu",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd4 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Fri",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd5 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Sat",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+
+    wd6 = text {
+      width: 158px,
+      fill: colors.theme.text-muted,
+      contents: "Sun",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      line-height: typography.lineHeight.small
+    }
+  }
+
+  weeks = frame {
+    left: 32px,
+    top: 256px,
+    layout: {stack: {direction: .column, item-gap: 8px}},
+    children: [week1, week2, week3, week4]
+
+    week1 = frame {
+      layout: {stack: {align-items: .start, item-gap: 7px}},
+      children: [weekSide, d1, d2, d3, d4, d5, d6, d7]
+
+      weekSide = frame {
+        width: 66px,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+        padding: [10px, 0px],
+        children: [box, loadWords]
+
+        box = frame : tick.ticked {}
+
+        loadWords = text {
+          fill: colors.theme.text-muted,
+          contents: "Load 835",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d1 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1, item2, moreWords]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "4",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Strength",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item2 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Engine",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        moreWords = text {
+          fill: colors.theme.text-muted,
+          contents: "1 more",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d2 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "5",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d3 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "6",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Bench",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d4 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "7",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d5 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "8",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Core",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Row intervals",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d6 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "9",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d7 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "10",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    week2 = frame {
+      layout: {stack: {align-items: .start, item-gap: 7px}},
+      children: [weekSide, d1, d2, d3, d4, d5, d6, d7]
+
+      weekSide = frame {
+        width: 66px,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+        padding: [10px, 0px],
+        children: [box, loadWords]
+
+        box = frame : tick.empty {}
+
+        loadWords = text {
+          fill: colors.theme.text-muted,
+          contents: "Load 910",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d1 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1, item2, moreWords]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "11",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Strength",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item2 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Engine",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        moreWords = text {
+          fill: colors.theme.text-muted,
+          contents: "1 more",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d2 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "12",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d3 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "13",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Bench",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d4 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "14",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d5 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "15",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Core",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Row intervals",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d6 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "16",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-test,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Test",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d7 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "17",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    week3 = frame {
+      layout: {stack: {align-items: .start, item-gap: 7px}},
+      children: [weekSide, d1, d2, d3, d4, d5, d6, d7]
+
+      weekSide = frame {
+        width: 66px,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+        padding: [10px, 0px],
+        children: [box, loadWords]
+
+        box = frame : tick.empty {}
+
+        loadWords = text {
+          fill: colors.theme.text-muted,
+          contents: "Load 940",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d1 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1, item2, moreWords]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "18",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Strength",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item2 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Engine",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        moreWords = text {
+          fill: colors.theme.text-muted,
+          contents: "1 more",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d2 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "19",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d3 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "20",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Bench",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d4 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "21",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d5 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "22",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Core",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Row intervals",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d6 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "23",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d7 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "24",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    week4 = frame {
+      layout: {stack: {align-items: .start, item-gap: 7px}},
+      children: [weekSide, d1, d2, d3, d4, d5, d6, d7]
+
+      weekSide = frame {
+        width: 66px,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 8px}},
+        padding: [10px, 0px],
+        children: [box, loadWords]
+
+        box = frame : tick.empty {}
+
+        loadWords = text {
+          fill: colors.theme.text-muted,
+          contents: "Load 420",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      d1 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "25",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Bench",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d2 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "26",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d3 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0, item1]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "27",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+
+        item1 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Bench",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d4 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "28",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d5 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: [number, item0]
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "29",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        item0 = frame {
+          width: 100%,
+          height: 21px,
+          layout: {stack: {align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: 7px,
+          overflow: .clip,
+          padding: [0px, 8px],
+          children: name
+
+          name = text {
+            fill: colors.theme.on-card,
+            contents: "Easy run",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      d6 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "30",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      d7 = frame {
+        width: 158px,
+        height: 134px,
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.control,
+        padding: 10px,
+        children: number
+
+        number = text {
+          fill: colors.theme.text,
+          contents: "31",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  bottomBar = frame : actionBar.selected {
+    left: 320px,
+    top: 804px
+
+    count {
+      contents: "1 week, 9 sections"
+    }
+  }
+}

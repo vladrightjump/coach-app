@@ -1,0 +1,353 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/down.svg" as downIcon
+
+// Client: for a distance, the table gives time and pace. With one result there is no line.
+export clientRecordRow = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: downIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 104px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [title, number, change, percents]
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "2000 m row",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    number = text {
+      fill: colors.theme.on-card,
+      contents: "8:12",
+      font-size: typography.fontSize.number-hero,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.number-hero
+    }
+
+    change = text {
+      fill: colors.theme.on-card-muted,
+      contents: "One result so far, 5 December",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    percents = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [hd, r100, r95, r90, r85, r80, r75]
+
+      hd = frame {
+        width: 100%,
+        layout: {stack: {}},
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card-muted,
+          contents: "Part of your pace",
+          font-size: typography.fontSize.small,
+          font-family: "Onest",
+          line-height: typography.lineHeight.small
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card-muted,
+          contents: "500 m",
+          font-size: typography.fontSize.small,
+          font-family: "Onest",
+          line-height: typography.lineHeight.small
+        }
+
+        c = text {
+          fill: colors.theme.on-card-muted,
+          contents: "2000 m",
+          font-size: typography.fontSize.small,
+          font-family: "Onest"
+        }
+      }
+
+      r100 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "100%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:03",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "8:12",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      r95 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "95%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:09",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "8:38",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      r90 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "90%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:17",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "9:07",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      r85 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        fill: colors.theme.card-paper,
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "85%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:25",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "9:39",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      r80 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "80%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:34",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "10:15",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      r75 = frame {
+        width: 100%,
+        height: 48px,
+        layout: {stack: {align-items: .center}},
+        corner-radius: radius.radius.control,
+        padding: [0px, 14px],
+        children: [a, b, c]
+
+        a = text {
+          width: 140px,
+          fill: colors.theme.on-card,
+          contents: "75%",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+
+        b = text {
+          width: 100px,
+          fill: colors.theme.on-card,
+          contents: "2:44",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          line-height: typography.lineHeight.body
+        }
+
+        c = text {
+          fill: colors.theme.on-card,
+          contents: "10:56",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Add a result",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

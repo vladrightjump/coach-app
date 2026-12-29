@@ -1,0 +1,65 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// First letter on the color of what the person needs. Gray means nothing is waiting.
+export avatar = frame {
+  left: 0px,
+  top: 0px,
+  width: 40px,
+  height: 40px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.card-strength,
+  corner-radius: radius.radius.choice,
+  children: initial,
+
+  initial = text {
+    fill: colors.theme.on-card,
+    contents: "M",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Invited, not here yet: an outline until they join.
+export invited = frame {
+  left: 56px,
+  top: 0px,
+  width: 40px,
+  height: 40px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  border: {color: colors.theme.line, width: 2px},
+  corner-radius: radius.radius.choice,
+  children: initial,
+
+  initial = text {
+    fill: colors.theme.text-muted,
+    contents: "E",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Gray, for a person with nothing waiting.
+export calm = frame {
+  left: 112px,
+  top: 0px,
+  width: 40px,
+  height: 40px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.theme.line,
+  corner-radius: radius.radius.choice,
+  children: initial,
+
+  initial = text {
+    fill: colors.theme.text,
+    contents: "S",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}

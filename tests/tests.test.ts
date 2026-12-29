@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { keep, runAs, type Kept } from '../src/lib/format.ts';
 import { fill, TESTS } from '../src/lib/ready.ts';
-import { changeText, goalsOf, keyOf, lastResult, lineOf, testFrom, testsOf, valueText, withGoal, type Goal } from '../src/lib/test.ts';
+import { changeText, goalsOf, keyOf, lastResult, testFrom, valueText, withGoal, type Goal } from '../src/lib/test.ts';
 import { history, parseLine, scheme, type PartDraft, type SetLog } from '../src/lib/workout.ts';
 
 const exercise = (name: string, measure: 'weight_reps' | 'reps' | 'time' | 'distance_time') => ({ id: name, name, measure });
@@ -13,6 +13,7 @@ describe('what a test asks for', () => {
   it('follows the exercise and what was typed', () => {
     expect([typed('squat', 'weight_reps'), typed('pull-up', 'reps'), typed('push-up 2 min', 'reps'), typed('hang', 'time'), typed('run 5 km', 'distance_time'), typed('run 12 min', 'distance_time')].map(scheme)).toEqual(['1 rep max', 'Max reps', 'Max reps in 2 min', 'Longest hold', '5000 m for time', 'Max meters in 12 min']);
     expect(typed('squat 5x5 80%', 'weight_reps')).toMatchObject({ test: 'weight', reps: '1', sets: null, pct: null });
+    expect(typed('squat 3@RPE8', 'weight_reps')).not.toHaveProperty('plan');
     expect(goalsOf({ measure: 'distance_time' })).not.toContain('weight');
   });
   it('drops a weight that would be the result', () => {
@@ -37,15 +38,13 @@ describe('comparing results', () => {
     expect(key('time', '2 km')).toBe(key('time', '2000 m'));
     expect(key('weight', '1')).not.toBe(key('weight', '3'));
     expect(key('reps', '', 60)).not.toBe(key('reps', ''));
-    expect([key('weight', '3'), key('time', '2000 m'), key('reps', '', 60)].map((k) => lineOf(k, 'kg'))).toEqual(['3 rep max', '2000 m for time', 'Max reps at 60 kg']);
   });
   it('says the result and how it changed', () => {
     expect([valueText('weight', 100, 'lb'), valueText('time', 484, 'kg'), valueText('reps', 1, 'kg'), valueText('distance', 2800, 'kg')]).toEqual(['220.5 lb', '8:04', '1 rep', '2800 m']);
-    expect([changeText('time', 484, 492, 'kg'), changeText('weight', 105, 100, 'kg'), changeText('reps', 8, 11, 'kg'), changeText('hold', 70, 60, 'kg'), changeText('weight', 100, 100, 'kg')]).toEqual(['0:08 faster', '5 kg up', '3 reps down', '0:10 longer', 'Same as last time']);
+    expect([changeText('time', 484, 492, 'kg'), changeText('weight', 105, 100, 'kg'), changeText('reps', 8, 11, 'kg'), changeText('time', 530, 460, 'kg'), changeText('hold', 70, 60, 'kg'), changeText('weight', 100, 100, 'kg')]).toEqual(['8 s faster', '5 kg up', '3 reps down', '1:10 slower', '10 s longer', 'Same as last time']);
   });
-  it('keeps every test apart and finds the one before', () => {
+  it('finds the one before in the same test', () => {
     const sets = [log('2026-12-01', 'time|2000 m||', 484), log('2026-10-01', 'time|2000 m||', 492), log('2026-12-02', 'time|500 m||', 100), log('2026-12-03', null, null, { kg: 80, reps: 5 })];
-    expect(testsOf(sets).map((t) => [t.key, t.results.map((r) => r.value)])).toEqual([['time|500 m||', [100]], ['time|2000 m||', [492, 484]]]);
     expect(lastResult(sets, 'e', 'time|2000 m||', '2026-12-01')).toBe(492);
     expect(history(sets, 'e').map((t) => t.kg)).toEqual([80]);
   });

@@ -1,0 +1,15 @@
+.today:not([data-week='true']) > :not(.head, dialog) { max-width: 640px } .today > .head { max-width: 640px } .today > .head h1 { overflow-wrap: normal } .today > .head .tools { align-items: center; gap: var(--space-2); margin-left: auto } .today > .head .segment { min-width: 164px }
+/* A long day name keeps everything in one line, so the days under it never move. */
+.today .sum { white-space: nowrap } @media (max-width: 430px) { .today .sum .left { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } } @media (max-width: 380px) { .today > .head h1 { font-size: 28px } } @media (max-width: 340px) { .today .sum { display: none } }
+.calm { display: grid; gap: var(--space-3); justify-items: start; max-width: 420px; padding: var(--space-6) 0; animation: rise 0.4s var(--ease) } .calm h2 { font-size: 34px; line-height: 1.1; letter-spacing: -0.035em } .calm p { max-width: 34ch; text-wrap: pretty }
+
+.own-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 11px }
+.own-week > section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }
+.own-week h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-height: 32px; padding: 6px 10px; border-radius: var(--radius-thumb); font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: 0 } .own-week h2 > span + span { font-weight: 400; color: var(--text-muted) }
+.own-week h2[aria-current] { background: var(--action); color: var(--on-action) } .own-week h2[aria-current] > span + span { color: inherit }
+.own-week > section > p { padding: 0 10px } .own-week .focus { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.own-week .part { display: block; width: 100%; padding: 12px; border-radius: var(--radius-large); font-size: 15px; transition: transform 0.2s, box-shadow 0.2s } @media (hover: hover) { .own-week .part:hover { transform: translateY(-2px); box-shadow: var(--shadow-held) } }
+.own-week .part:focus-visible { outline: 2px solid var(--text) } /* A title breaks between words. When it needs the width, the marks go under it. */
+.own-week .part-top { flex-wrap: wrap; align-items: flex-start } .own-week .part-top b { flex: 1 1 min-content; max-width: 100%; overflow-wrap: break-word } .own-week .marks { padding-top: 2px } .own-week .line, .own-week .line > span { display: block; overflow-wrap: anywhere } .own-week .steps { overflow-wrap: anywhere }
+@media (prefers-reduced-motion: reduce) { .calm { animation: none } .own-week .part { transition: none } .own-week .part:hover { transform: none } }
+.week-note { margin: calc(var(--space-3) * -1) 0 var(--space-4) }

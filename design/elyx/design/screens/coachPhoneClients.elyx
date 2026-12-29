@@ -1,0 +1,436 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "design/controls/chip.elyx" as chip
+import "design/controls/runway.elyx" as runway
+import "icons/chat.svg" as chatIcon
+import "icons/group.svg" as groupIcon
+import "icons/library.svg" as libraryIcon
+import "icons/person.svg" as personIcon
+import "icons/plus.svg" as plusIcon
+import "icons/today.svg" as todayIcon
+
+// Coach on a phone: who needs you, and how far each plan goes.
+export coachPhoneClients = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, filters, list, tabs]
+
+  topBar = frame {
+    left: 16px,
+    top: 52px,
+    width: 358px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [titleText, tools]
+
+    titleText = text {
+      fill: colors.theme.text,
+      contents: "Three need you",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+
+    tools = frame {
+      layout: {stack: {align-items: .center, item-gap: 4px}},
+      children: invite
+
+      invite = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: plusIcon
+        }
+      }
+    }
+  }
+
+  filters = frame {
+    left: 16px,
+    top: 112px,
+    layout: {stack: {item-gap: 8px}},
+    children: [choice0, choice1, choice2, choice3]
+
+    choice0 = frame : chip.chosen {
+      label {
+        contents: "All"
+      }
+    }
+
+    choice1 = frame : chip.choice {
+      label {
+        contents: "Needs you"
+      }
+    }
+
+    choice2 = frame : chip.choice {
+      label {
+        contents: "Runs out"
+      }
+    }
+
+    choice3 = frame : chip.choice {
+      label {
+        contents: "Morning"
+      }
+    }
+  }
+
+  list = frame {
+    left: 16px,
+    top: 172px,
+    layout: {stack: {direction: .column}},
+    children: [person0, person1, person2, person3, person4, person5]
+
+    person0 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-engine
+
+        initial {
+          contents: "M"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Maria",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text,
+          contents: "Knee pain after squats",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.soon {
+        words {
+          contents: "Friday"
+        }
+      }
+    }
+
+    person1 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-warm-up
+
+        initial {
+          contents: "D"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Dan",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text,
+          contents: "Missed two workouts",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.out {
+        words {
+          contents: "Empty"
+        }
+      }
+    }
+
+    person2 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-strength
+
+        initial {
+          contents: "E"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Elena",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text,
+          contents: "10 kg over the plan",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.good {
+        words {
+          contents: "17 Jan"
+        }
+      }
+    }
+
+    person3 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.calm {
+        initial {
+          contents: "I"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Ion",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text-muted,
+          contents: "On plan",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.good {
+        words {
+          contents: "10 Jan"
+        }
+      }
+    }
+
+    person4 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.calm {
+        initial {
+          contents: "S"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Sofia",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text-muted,
+          contents: "On plan",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.good {
+        words {
+          contents: "Day 8 of 28"
+        }
+      }
+    }
+
+    person5 = frame {
+      width: 358px,
+      height: 70px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, until]
+
+      pic = frame : avatar.calm {
+        initial {
+          contents: "R"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, says]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Radu",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        says = text {
+          fill: colors.theme.text-muted,
+          contents: "Plan ready, not opened",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      until = frame : runway.none {
+        words {
+          contents: "No plan"
+        }
+      }
+    }
+  }
+
+  tabs = frame {
+    left: 37px,
+    top: 756px,
+    height: 64px,
+    layout: {stack: {}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.card,
+    padding: 8px,
+    children: [tab0, tab1, tab2, tab3, tab4]
+
+    tab0 = frame {
+      width: 60px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: todayIcon
+      }
+    }
+
+    tab1 = frame {
+      width: 60px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-action,
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.action,
+        contents: groupIcon
+      }
+    }
+
+    tab2 = frame {
+      width: 60px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: libraryIcon
+      }
+    }
+
+    tab3 = frame {
+      width: 60px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: chatIcon
+      }
+    }
+
+    tab4 = frame {
+      width: 60px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: personIcon
+      }
+    }
+  }
+}

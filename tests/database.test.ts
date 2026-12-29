@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { STORAGE } from './storage.ts';
 
 const COACH = '00000000-0000-0000-0000-000000000001';
 const CLIENT = '00000000-0000-0000-0000-000000000002';
@@ -25,6 +26,7 @@ const addExercise = (user: string, workspace: string, name: string) =>
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    ${STORAGE}
     create schema auth; grant usage on schema auth, public to anon, authenticated;
     create table auth.users (id uuid primary key, email text);
     create table auth.sessions (id serial, user_id uuid);
@@ -194,4 +196,15 @@ describe('members', () => {
     expect(await as(COACH, `delete from members where name in ('Dan', 'Ana') returning name`)).toEqual([{ name: 'Dan' }]);
     expect(await as(CLIENT, 'select * from exercises')).toEqual([]);
   });
+});
+
+it('opens nothing of what Supabase opens by itself', async () => {
+  // Every new table and function in public starts open there, so each migration has to close its own.
+  const open = async (role: string) => (await db.query<Row>(`select p.proname f from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege($1, p.oid, 'execute') order by 1`, [role])).rows.map((r) => r.f);
+  expect(await open('anon')).toEqual(['invite_preview', 'password_reset_preview']);
+  expect(await open('authenticated')).toEqual(['accept_invite', 'benchmark_results', 'cheer', 'create_invite', 'create_password_reset', 'finish_media', 'give_program', 'group_results', 'invite_preview', 'media_uses', 'next_plan', 'own_phases', 'password_reset_preview', 'plan_reach', 'programs_of', 'ranking', 'renew_invite', 'save_day', 'save_device', 'show_parts', 'start_program', 'stop_program', 'team_sizes']);
+  const tables = async (what: string, role: string) => (await db.query<Row>(`select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and (${what}) order by 1`, role ? [role] : [])).rows.map((r) => r.t);
+  expect(await tables(`has_any_column_privilege($1, c.oid, 'select, insert, update') or has_table_privilege($1, c.oid, 'delete, truncate')`, 'anon')).toEqual([]);
+  expect(await tables(`has_table_privilege($1, c.oid, 'truncate, references, trigger')`, 'authenticated')).toEqual([]);
+  expect(await tables('not c.relrowsecurity', '')).toEqual([]);
 });

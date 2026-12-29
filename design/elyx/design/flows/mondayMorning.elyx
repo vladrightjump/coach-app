@@ -1,0 +1,108 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachClientFull.elyx" as coachClientFull
+import "design/screens/coachClientsReach.elyx" as coachClientsReach
+import "design/screens/coachWeek.elyx" as coachWeek
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Monday morning"
+  }
+
+  about {
+    contents: "Who needs an answer, and whose plan runs out."
+  }
+}
+
+coachClientsReachStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Clients"
+    }
+  }
+
+  what {
+    contents: "A colored mark and words say how far each plan reaches."
+  }
+
+  motion {
+    contents: "Motion: the seven bars grow once, 300 ms."
+  }
+}
+
+coachClientsReachStep = frame : coachClientsReach.coachClientsReach {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachClientFullStep,
+  connections[0].label: "Open page"
+}
+
+coachClientFullStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. One person"
+    }
+  }
+
+  what {
+    contents: "The week, the records, a month of feeling and the profile."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachClientFullStep = frame : coachClientFull.coachClientFull {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachWeekStep,
+  connections[0].label: "Change the plan"
+}
+
+coachWeekStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "3. Straight into their week"
+    }
+  }
+
+  what {
+    contents: "The panel is already open on Results."
+  }
+
+  motion {
+    contents: "Motion: the panel comes in from the right, 260 ms."
+  }
+}
+
+coachWeekStep = frame : coachWeek.coachWeek {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

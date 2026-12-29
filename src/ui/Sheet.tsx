@@ -58,7 +58,7 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
 
   function down(e: PointerEvent<HTMLDialogElement>) {
     const target = e.target as Element;
-    if (guard || !isPhone() || !target.closest('.grip, header') || target.closest('button, a')) return;
+    if (guard || !isPhone() || !target.closest('.grip, header') || target.closest('button, a') || target.closest('dialog') !== e.currentTarget) return;
     drag.current = { y: e.clientY, at: e.timeStamp, moved: 0 };
     ref.current?.setPointerCapture(e.pointerId);
   }
@@ -89,8 +89,9 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
       ref={ref}
       className={className}
       aria-label={label}
-      onClose={onClose}
-      onCancel={(e) => { e.preventDefault(); close(); }}
+      // A sheet can stand in another one, and React tells both when the inner one closes.
+      onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); close(); }}
       onClick={outside}
       onPointerDown={down}
       onPointerMove={move}

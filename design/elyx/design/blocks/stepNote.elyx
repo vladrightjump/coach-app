@@ -1,0 +1,133 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+
+// Stands above a screen in a flow: the step, what happens, and how it moves.
+export step = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+  children: [heading, what, motion],
+
+  heading = frame {
+    height: 28px,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-2}},
+    children: title,
+
+    title = text {
+      fill: colors.theme.text,
+      contents: "1. Open the link",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text,
+    contents: "What happens on this screen.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  motion = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Motion: how the screen arrives.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+// The same for a screen the app does not have yet.
+export later = frame {
+  left: 0px,
+  top: 170px,
+  width: 390px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+  children: [heading, what, motion],
+
+  heading = frame {
+    height: 28px,
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-2}},
+    children: [title, tag],
+
+    title = text {
+      fill: colors.theme.text,
+      contents: "1. Open the link",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    tag = frame {
+      height: 26px,
+      layout: {stack: {align-items: .center}},
+      fill: colors.theme.surface,
+      corner-radius: 9px,
+      padding: [0px, 10px],
+      children: label,
+
+      label = text {
+        fill: colors.theme.text-muted,
+        contents: "Not built yet",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  what = text {
+    width: 100%,
+    fill: colors.theme.text,
+    contents: "What happens on this screen.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+
+  motion = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "Motion: how the screen arrives.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest",
+    line-height: typography.lineHeight.detail
+  }
+}
+
+// The name of a flow.
+export flowTitle = frame {
+  left: 0px,
+  top: 340px,
+  width: 900px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+  children: [title, about],
+
+  title = text {
+    fill: colors.theme.text,
+    contents: "Client, first day",
+    font-size: typography.fontSize.title-hero,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-hero
+  }
+
+  about = text {
+    width: 100%,
+    fill: colors.theme.text-muted,
+    contents: "From the link to the first workout.",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+}

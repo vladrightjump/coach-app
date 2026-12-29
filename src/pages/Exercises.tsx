@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { recheckVideos, useLibrary } from '../lib/data.ts';
 import { isPhone } from '../lib/device.ts';
@@ -10,6 +9,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { ExerciseForm } from './ExerciseForm.tsx';
 import { ExercisePanel } from './ExercisePanel.tsx';
+import { LibraryHead, useOpened } from './Library.tsx';
 import { useMember } from './Shell.tsx';
 
 const PAGE = 40;
@@ -31,25 +31,7 @@ export function Exercises() {
   const more = useRef<HTMLButtonElement>(null);
   const query = useDeferredValue(text);
 
-  const { open: openId } = useSearch({ from: '/app/exercises' });
-  const navigate = useNavigate();
-  const { history } = useRouter();
-  const pushed = useRef(false);
-  /** Adds one step to the history, however many exercises are opened after it. */
-  const show = (id: string) => {
-    if (id === openId) return;
-    void navigate({ to: '/exercises', search: { open: id }, replace: Boolean(openId), resetScroll: false });
-    pushed.current ||= !openId;
-  };
-  const hide = () => {
-    if (pushed.current) history.back();
-    else void navigate({ to: '/exercises', search: {}, replace: true, resetScroll: false });
-    pushed.current = false;
-  };
-  useEffect(() => {
-    if (!openId) pushed.current = false; // Closed with the back button.
-  }, [openId]);
-
+  const { open: openId, show, hide } = useOpened('/exercises');
   const all = library.data ?? NONE;
   const index = useMemo(() => buildIndex(all), [all]);
   const kit = useMemo(() => [...new Set(all.map((e) => e.equipment).filter(Boolean))].sort(), [all]);
@@ -108,10 +90,9 @@ export function Exercises() {
 
   return (
     <>
-      <div className="head">
-        <h1>Exercises</h1>
-        {coach && <button type="button" className="btn float" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" /><span>New exercise</span></button>}
-      </div>
+      {coach
+        ? <LibraryHead action={<button type="button" className="btn float" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" /><span>New exercise</span></button>} />
+        : <div className="head"><h1>Exercises</h1></div>}
       {library.isPending ? <Loading /> : library.isError ? <Failed retry={() => void library.refetch()} /> : (
         <div className="library">
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the field and the rows inside */}

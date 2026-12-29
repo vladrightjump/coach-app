@@ -1,0 +1,265 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "design/controls/field.elyx" as field
+import "design/controls/avatar.elyx" as avatar
+import "design/controls/switch.elyx" as switch
+import "design/screens/coachClients.elyx" as coachClients
+import "icons/x.svg" as xIcon
+
+// Coach: a team. One workout for all of them, with each person’s own kilograms.
+export coachTeam = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : coachClients.coachClients {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 420px,
+    top: 90px,
+    width: 440px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    fill: colors.theme.ground,
+    shadow: {
+      drop-shadow: {
+        color: #0c0c0d33,
+        offset: point(0px, 24px),
+        blur-radius: 64px,
+        spread: 0px
+      }
+    },
+    corner-radius: radius.radius.panel,
+    padding: 28px,
+    children: [heading, nameField, members, actions],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [title, closeButton],
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Morning team",
+        font-size: 26,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    nameField = frame : field.field {
+      width: 100%,
+
+      caption {
+        contents: "Name"
+      }
+
+      entry {
+        value {
+          contents: "Morning"
+        }
+      }
+    }
+
+    members = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+      children: [caption, maria, ion, sofia, radu],
+
+      caption = text {
+        fill: colors.theme.text,
+        contents: "Who is in it",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      maria = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [who, control],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [picture, person],
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.card-engine,
+
+            initial {
+              contents: "M"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Maria",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        control = frame : switch.switchOn {}
+      }
+
+      ion = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [who, control],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [picture, person],
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.line,
+
+            initial {
+              contents: "I"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Ion",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        control = frame : switch.switchOn {}
+      }
+
+      sofia = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [who, control],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [picture, person],
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.line,
+
+            initial {
+              contents: "S"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Sofia",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        control = frame : switch.switchOn {}
+      }
+
+      radu = frame {
+        width: 100%,
+        height: 56px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [who, control],
+
+        who = frame {
+          layout: {
+            stack: {align-items: .center, item-gap: spacing.spacing.space-3}
+          },
+          children: [picture, person],
+
+          picture = frame : avatar.avatar {
+            fill[0].color: colors.theme.line,
+
+            initial {
+              contents: "R"
+            }
+          }
+
+          person = text {
+            fill: colors.theme.text,
+            contents: "Radu",
+            font-size: typography.fontSize.body-strong,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        control = frame : switch.switchOff {}
+      }
+    }
+
+    actions = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+      children: [writeButton, deleteButton],
+
+      writeButton = frame : button.main {
+        width: 100%,
+
+        label {
+          contents: "Write their week"
+        }
+      }
+
+      deleteButton = frame : button.danger {
+        width: 100%,
+
+        label {
+          contents: "Delete the team"
+        }
+      }
+    }
+  }
+}

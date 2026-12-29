@@ -1,0 +1,19 @@
+/* The seven days, and beside them where there is room the week and the way to other weeks. */
+.week-bar { display: flex; align-items: center; gap: var(--space-3) } .week-bar > .strip { flex: 1; min-width: 0; margin-bottom: 0 } .week-bar > p { flex: none } .week-bar + .own-phase { margin-top: var(--space-3) }
+.week-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-tap); margin: var(--space-2) 0 var(--space-3) } .week-line > div { min-width: 0 } .week-line .own-phase { margin: 0; text-wrap: wrap } .week-line .own-phase > :is(b, .muted) { display: inline-block }
+.week-bar + :not(.own-phase, .week-line) { margin-top: var(--space-4) }
+
+/* The name of a section and its marks, then a line each for its exercises, its program and how it went. */
+.today .card-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 0 var(--space-3) } .today .card-top > .what { display: contents !important } .today .what > b { grid-area: 1 / 1 } .today .card-top > .result { grid-area: 1 / 2; min-height: 24px }
+.today .what > .detail { grid-column: 1 / -1; overflow: visible; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty } .today .what > .went-how { font-weight: 600; font-variant-numeric: tabular-nums }
+
+/* The name of an exercise is as large to tap as every other button, without pushing the lines apart. */
+.today .card-body { padding-top: 4px } .today .todo > div > .see:not(.small) { min-width: var(--size-tap); min-height: var(--size-tap); margin-block: -4px -8px }
+
+.today .todo > div > .see:has(.mark[data-above='true']) { margin-bottom: 0 }
+
+/* The page doesn't move by itself while cards fold. The one that was tapped is held instead. */
+.today .pile { overflow-anchor: none } .today .pile > .card { scroll-margin: var(--space-3) 0 }
+@media (max-width: 900px) {
+  .today .pile > .card { scroll-margin: var(--space-3) 0 calc(92px + env(safe-area-inset-bottom)) }
+}

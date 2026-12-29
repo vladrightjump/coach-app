@@ -1,0 +1,212 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/left.svg" as leftIcon
+
+// Client: every score in one form. Only the first one is ranked.
+export clientScore = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-engine,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: leftIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "Engine, easier",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 112px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    children: [title, time, last, cal, hr, ran, capWords]
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Your score",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    time = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .center}},
+      padding: [18px, 0px],
+      children: number
+
+      number = text {
+        fill: colors.theme.on-card,
+        contents: "16:18",
+        font-size: typography.fontSize.number-hero,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.number-hero
+      }
+    }
+
+    last = text {
+      fill: colors.theme.on-card-muted,
+      contents: "Last time 16:44",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    cal = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, entry]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "Calories",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      entry = frame {
+        width: 150px,
+        height: 56px,
+        layout: {stack: {justify-content: .end, align-items: .center, item-gap: 6px}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: [value, unit]
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "212",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+
+        unit = text {
+          fill: colors.theme.on-card-muted,
+          contents: "cal",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    hr = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, entry]
+
+      name = text {
+        fill: colors.theme.on-card,
+        contents: "Heart rate",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      entry = frame {
+        width: 150px,
+        height: 56px,
+        layout: {stack: {justify-content: .end, align-items: .center, item-gap: 6px}},
+        fill: opacity(colors.theme.card-paper, 78%),
+        corner-radius: radius.radius.control,
+        padding: [0px, 16px],
+        children: [value, unit]
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "168",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+
+        unit = text {
+          fill: colors.theme.on-card-muted,
+          contents: "bpm",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    ran = frame {
+      height: 48px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [box, ranWords]
+
+      box = frame {
+        width: 24px,
+        height: 24px,
+        border: {color: colors.theme.on-card, width: 2px},
+        corner-radius: 8px
+      }
+
+      ranWords = text {
+        fill: colors.theme.on-card,
+        contents: "I ran out of time",
+        font-size: typography.fontSize.body,
+        font-family: "Onest"
+      }
+    }
+
+    capWords = text {
+      fill: colors.theme.on-card-muted,
+      contents: "The limit is 20 minutes.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Save",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

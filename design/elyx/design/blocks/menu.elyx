@@ -1,0 +1,362 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/switch.elyx" as switch
+import "icons/chart.svg" as chartIcon
+import "icons/check.svg" as checkIcon
+import "icons/clock.svg" as clockIcon
+import "icons/copy.svg" as copyIcon
+import "icons/flag.svg" as flagIcon
+import "icons/library.svg" as libraryIcon
+import "icons/plus.svg" as plusIcon
+import "icons/print.svg" as printIcon
+import "icons/weights.svg" as weightsIcon
+
+showMenu = frame {
+  left: 0px,
+  top: 0px,
+  width: 260px,
+  layout: {stack: {direction: .column, item-gap: 2px}},
+  fill: colors.theme.surface-raised,
+  border: colors.theme.line,
+  shadow: {drop-shadow: {color: #0c0c0d1a, offset: point(0px, 12px), blur-radius: 28px, spread: 0px}},
+  corner-radius: radius.radius.large,
+  padding: 8px,
+  children: [exercises, results, load]
+
+  exercises = frame {
+    width: 100%,
+    height: 52px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words, toggle]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: weightsIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Exercises",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    toggle = frame : switch.switchOn {}
+  }
+
+  results = frame {
+    width: 100%,
+    height: 52px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words, toggle]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: checkIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Results",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    toggle = frame : switch.switchOn {}
+  }
+
+  load = frame {
+    width: 100%,
+    height: 52px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words, toggle]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: chartIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Load",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    toggle = frame : switch.switchOff {}
+  }
+}
+
+moreMenu = frame {
+  left: 300px,
+  top: 0px,
+  width: 310px,
+  layout: {stack: {direction: .column, item-gap: 2px}},
+  fill: colors.theme.surface-raised,
+  border: colors.theme.line,
+  shadow: {drop-shadow: {color: #0c0c0d1a, offset: point(0px, 12px), blur-radius: 28px, spread: 0px}},
+  corner-radius: radius.radius.large,
+  padding: 8px,
+  children: [select, add, keep, last, publish, phase, print]
+
+  select = frame {
+    width: 100%,
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: checkIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Select",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  add = frame {
+    width: 100%,
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: plusIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Add a template",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  keep = frame {
+    width: 100%,
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: libraryIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Save this week as a template",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  last = frame {
+    width: 100%,
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: copyIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Copy last week here",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  publish = frame {
+    width: 100%,
+    height: 52px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: clockIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: [title, sub]
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "When they see it",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      sub = text {
+        fill: colors.theme.text-muted,
+        contents: "Sunday, 18:00",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  phase = frame {
+    width: 100%,
+    height: 52px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: flagIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: [title, sub]
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Training phase",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      sub = text {
+        fill: colors.theme.text-muted,
+        contents: "Build, 4 weeks",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+    }
+  }
+
+  print = frame {
+    width: 100%,
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    corner-radius: radius.radius.choice,
+    padding: [0px, 12px],
+    children: [glyph, words]
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: printIcon
+    }
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 1px}},
+      children: title
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Print this week",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}

@@ -122,10 +122,10 @@ test('a menu that is taller than the room it has scrolls instead of being cut', 
   longDay(await serve(page, 'coach'));
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 620 });
   await signIn(page, `/day?day=${DAY}`);
-  const button = page.getByRole('button', { name: /^How Core runs/ });
+  const button = page.getByRole('button', { name: /^Weight of Back Squat in/ }).nth(3);
   await button.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 280));
   await button.click();
-  await expect(page.getByRole('option', { selected: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('option', { name: /^% of best/ })).toBeInViewport({ ratio: 1 });
   const menu = (await page.getByRole('listbox').boundingBox())!;
   expect(menu.y).toBeGreaterThanOrEqual(0);
   expect(menu.y + menu.height).toBeLessThanOrEqual(620);

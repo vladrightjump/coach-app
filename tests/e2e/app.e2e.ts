@@ -87,14 +87,14 @@ test('filters and arrow keys work together', async ({ page }) => {
   await expect(page.getByLabel('Find an exercise')).toBeFocused();
 });
 
-test('a coach invites, cancels and removes', async ({ page }) => {
+test('a coach invites, cancels and removes', async ({ page, baseURL }) => {
   await serve(page, 'coach');
   await signIn(page, '/exercises');
   await page.getByRole('link', { name: 'Clients' }).click();
   await page.getByRole('button', { name: 'Invite' }).click();
   await page.getByLabel('Their name').fill('Elena');
   await page.getByRole('button', { name: 'Make a link' }).click();
-  await expect(page.getByTestId('invite-link')).toHaveText(`http://localhost:4173/join/${'a'.repeat(64)}`);
+  await expect(page.getByTestId('invite-link')).toHaveText(`${baseURL}/join/${'a'.repeat(64)}`);
   await shot(page, 'invite');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -110,7 +110,7 @@ test('a coach invites, cancels and removes', async ({ page }) => {
   await page.getByRole('link', { name: test.info().project.name === 'phone' ? /Mihai/ : 'Open page' }).click();
   await page.getByRole('button', { name: 'Remove Mihai' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove Mihai' }).click();
-  await expect(page.getByText('No clients yet')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Three first steps' })).toBeVisible();
 });
 
 test('a client joins with a link and can only look', async ({ page }) => {

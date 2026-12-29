@@ -1,0 +1,179 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/copy.svg" as copyIcon
+import "icons/right.svg" as rightIcon
+import "icons/send.svg" as sendIcon
+import "icons/trash.svg" as trashIcon
+import "icons/x.svg" as xIcon
+
+// What can be done with ticked sections. It rises from the bottom in 200 ms.
+export selected = frame {
+  left: 0px,
+  top: 0px,
+  width: 640px,
+  height: 60px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.action,
+  corner-radius: radius.radius.large,
+  padding: [0px, 8px, 0px, 20px],
+  children: [count, actions]
+
+  count = text {
+    fill: colors.theme.on-action,
+    contents: "4 sections",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  actions = frame {
+    layout: {stack: {align-items: .center}},
+    children: [copyButton, moveButton, sendButton, deleteButton, stopButton]
+
+    copyButton = frame {
+      height: 44px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      corner-radius: radius.radius.thumb,
+      padding: [0px, 12px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-action,
+        contents: copyIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Copy",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    moveButton = frame {
+      height: 44px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      corner-radius: radius.radius.thumb,
+      padding: [0px, 12px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-action,
+        contents: rightIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Move",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    sendButton = frame {
+      height: 44px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      corner-radius: radius.radius.thumb,
+      padding: [0px, 12px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-action,
+        contents: sendIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Send to",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    deleteButton = frame {
+      height: 44px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      corner-radius: radius.radius.thumb,
+      padding: [0px, 12px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-action,
+        contents: trashIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Delete",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    stopButton = frame {
+      width: 44px,
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      children: glyph
+
+      glyph = asset {
+        width: 20px,
+        height: 20px,
+        fill: colors.theme.on-action,
+        contents: xIcon
+      }
+    }
+  }
+}
+
+// Stays until it is cleared, also in the plan of another person.
+export copied = frame {
+  left: 0px,
+  top: 90px,
+  width: 460px,
+  height: 60px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: colors.theme.action,
+  corner-radius: radius.radius.large,
+  padding: [0px, 8px, 0px, 20px],
+  children: [count, clearButton]
+
+  count = text {
+    fill: colors.theme.on-action,
+    contents: "4 sections copied. Paste them on any day",
+    font-size: typography.fontSize.label,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  clearButton = frame {
+    height: 44px,
+    layout: {stack: {align-items: .center}},
+    padding: [0px, 14px],
+    children: label
+
+    label = text {
+      fill: colors.theme.on-action,
+      contents: "Clear",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase.ts';
 import { Google } from '../ui/Google.tsx';
 import { Password } from '../ui/Password.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
+import { SignOut } from './SignOut.tsx';
 
 type Preview = { workspace_name: string; person: string; role: 'coach' | 'client' };
 const MESSAGES: Record<string, string> = {
@@ -37,10 +38,11 @@ export function Join() {
 
   async function accept() {
     const { error: failure } = await supabase.rpc('accept_invite', { token });
-    if (failure?.message === 'already_member') return setError('This account is already in this group. Sign out first to join as someone else.');
+    if (failure?.message === 'already_member') return setError(preview.data?.role === 'coach' ? "This account is already in this group, and a client can't become a coach with it. Use an account with another email." : 'This account is already in this group. To join as someone else, use another account.');
     if (failure) return setError(MESSAGES[failure.message] ?? explain(failure));
     await client.invalidateQueries({ queryKey: ['me'] });
-    await navigate({ to: '/', replace: true });
+    // The first thing a client sees is the plan that waited for them, if there is one.
+    await (preview.data?.role === 'client' ? navigate({ to: '/today', search: { first: true }, replace: true }) : navigate({ to: '/', replace: true }));
   }
 
   async function run(work: () => Promise<void>) {
@@ -92,14 +94,14 @@ export function Join() {
     <main className="gate">
       <div>
         <h1>Hi {person}</h1>
-        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'client' && ' Your coach will see your workouts, results and notes. The group sees your times unless you hide them.'}</p>
+        <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'coach' && " You'll see every client with their results, messages and notes, and you can write their plans. If you already train here, join with another email."}{role === 'client' && ' Your coach will see your workouts, results and notes. The group sees your scores, such as times and rounds, unless you hide them.'}</p>
       </div>
       {session ? (
         <>
           <p>You're signed in as {session.user.email}.</p>
           {error && <p className="alert detail" role="alert">{error}</p>}
           <button type="button" className="btn wide" disabled={busy} onClick={() => void run(accept)}>Join with this account</button>
-          <button type="button" className="btn quiet wide" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Use another account</button>
+          <SignOut words="Use another account" onLeft={() => { setError(''); setKnown(false); }} />
         </>
       ) : (
         <>

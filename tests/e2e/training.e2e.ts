@@ -42,7 +42,7 @@ test('a coach writes several exercises in one section, then copies the week', as
   const state = await serve(page, 'coach');
   await signIn(page, '/plan');
   await shot(page, 'plan-empty');
-  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await page.getByRole('link', { name: 'Write Wednesday' }).click();
   await shot(page, 'day-empty');
   await page.getByRole('button', { name: 'Strength' }).click();
   const strength = section(page, 'Strength');
@@ -69,16 +69,18 @@ test('a coach writes several exercises in one section, then copies the week', as
   await expect(squat.getByRole('textbox', { name: 'Reps' })).toHaveValue('5');
   await expect(squat.getByRole('textbox', { name: /^Weight/ })).toHaveValue('80');
   await expect(squat.getByRole('button', { name: 'Delete Back Squat' })).toBeVisible();
-  await squat.getByRole('button', { name: 'kilograms' }).click();
+  await squat.getByRole('button', { name: 'Weight of Back Squat in' }).click();
+  await squat.getByRole('option', { name: 'Kilograms' }).click();
   await squat.getByRole('textbox', { name: /^Weight/ }).fill('60');
-  await squat.getByRole('button', { name: '% of best' }).click();
+  await squat.getByRole('button', { name: 'Weight of Back Squat in' }).click();
+  await squat.getByRole('option', { name: '% of best' }).click();
   await squat.getByRole('textbox', { name: /^Weight/ }).fill('75');
   await squat.getByLabel('Rest, s').fill('120');
   await expect(strength.getByRole('listitem')).toHaveCount(2);
   await shot(page, 'day-row');
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   await expect(card(page, 'Strength')).toContainText('5 × 5 at 75%');
   expect(state.workout_parts).toHaveLength(1);
   expect(state.workout_parts[0]).toMatchObject({ name: 'Strength', day: DAY, user_id: null, team_id: null, items: [{ exercise_id: 'e1', sets: 5, reps: '5', pct: 75, rest: 120 }, { sets: 3, reps: '40 m' }] });
@@ -109,7 +111,7 @@ test('a coach moves, deletes and orders exercises, and can undo', async ({ page 
   // Nothing is saved before Done.
   expect(state.workout_parts[1]!.items).toMatchObject([{ id: 'a' }, { id: 'c' }]);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   expect(state.workout_parts[1]).toMatchObject({ name: 'Strength', items: [{ id: 'c' }, { id: 'a' }] });
 });
 
@@ -129,7 +131,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await expect(sheet).toHaveCount(0);
   const balls = section(page, 'Engine').getByRole('listitem').filter({ hasText: 'Wall Ball' });
   await expect(balls.getByRole('textbox', { name: 'Reps' })).toHaveValue('50');
-  await expect(balls.getByRole('button', { name: '% of best' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(balls.getByRole('button', { name: 'Weight of Wall Ball in: % of best' })).toBeVisible();
   const unit = balls.getByRole('button', { name: /^Count Wall Ball in/ });
   const menu = balls.getByRole('listbox');
   await unit.click();
@@ -149,13 +151,14 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await balls.getByRole('textbox', { name: 'Minutes' }).fill('2');
   await more('Engine');
   await sheet.getByLabel('Name').fill('Race pace');
-  await sheet.getByRole('button', { name: 'Move up' }).click();
+  // For a keyboard: it shows once the focus is on it. A finger drags the section.
+  await sheet.getByRole('button', { name: 'Move up' }).press('Enter');
   await expect(page.locator('.sections > section h2')).toHaveText(['A Warm-up', 'B Race pace', 'C Strength']);
   await section(page, 'Strength').getByRole('button', { name: 'Delete Back Squat' }).click();
   await expect(sheet).toHaveCount(0);
   await shot(page, 'day-away');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
   expect(of('p4')).toMatchObject({ day: '2027-01-01', name: 'Core' });
   expect(of('p3')).toMatchObject({ name: 'Race pace', position: 2, items: [{ name: 'Wall Ball', reps: '2 min' }] });
@@ -191,14 +194,14 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await page.getByLabel('Name').fill('Morning group');
   await page.getByRole('switch', { name: 'Mihai' }).check();
   await page.getByRole('button', { name: 'Save the team' }).click();
-  await expect(page.getByRole('button', { name: /Morning group.*Mihai/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change Morning group' })).toBeVisible();
   expect(state.team_members).toEqual([expect.objectContaining({ user_id: 'user-2' })]);
   await shot(page, 'teams');
-  await page.getByRole('button', { name: /Morning group/ }).click();
+  await page.getByRole('button', { name: 'Change Morning group' }).click();
   await shot(page, 'team');
   await page.getByRole('link', { name: 'Write their week' }).click();
   await expect(page.getByRole('button', { name: 'Morning group' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('link', { name: phone() ? 'Write the day' : 'Write Wednesday' }).click();
+  await page.getByRole('link', { name: 'Write Wednesday' }).click();
   await expect(page.getByRole('heading', { name: 'Wednesday, Morning group' })).toBeVisible();
   await page.getByRole('button', { name: 'Engine' }).click();
   const add = await find(page, 'Engine');
@@ -210,7 +213,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   // Mihai is in the team, so it is in their plan too. Everyone else's plan doesn't have it.
   await page.getByRole('button', { name: 'Mihai' }).click();
   await expect(card(page, /Wall Ball.*For Morning group/)).toBeVisible();
-  await page.getByRole('button', { name: 'Everyone' }).click();
+  await page.getByRole('button', { name: 'All clients' }).click();
   await expect(card(page, 'Wall Ball')).toHaveCount(0);
 });
 
@@ -244,14 +247,14 @@ test('a coach picks how a section runs and adds a ready-made workout', async ({ 
   await section(page, 'Engine').getByRole('textbox', { name: 'Minutes' }).fill('15');
   await shot(page, 'format');
   await noSideScroll(page);
-  await page.getByRole('button', { name: 'HYROX and CrossFit workouts' }).click();
+  await page.getByRole('button', { name: 'From your library' }).click();
   await shot(page, 'ready');
   await page.getByRole('dialog').getByRole('button', { name: /Karen/ }).click();
   const karen = section(page, 'Karen');
   await expect(karen.getByRole('textbox', { name: 'Reps' })).toHaveValue('150');
   await shot(page, 'ready-added');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
   expect(of('p2')).toMatchObject({ score: 'done', minutes: 16, format: { type: 'emom', every: 2, minutes: 16 }, items: [{ sets: null, rest: null, pct: 80 }] });
   expect(of('p3')).toMatchObject({ score: 'rounds', minutes: 15, format: { type: 'amrap', minutes: 15 } });
@@ -320,7 +323,7 @@ test('a coach writes tests, one by one and as one workout', async ({ page }) => 
   await page.getByRole('dialog').getByRole('button', { name: /^HYROX fitness test/ }).click();
   await expect(page.getByRole('heading', { name: 'B HYROX fitness test' })).toBeVisible();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByText(/is saved for everyone/)).toBeVisible();
+  await expect(page.getByText(/is saved for all clients/)).toBeVisible();
   const [one, whole] = state.workout_parts.toSorted((a, b) => Number(a.position) - Number(b.position));
   expect(one).toMatchObject({ kind: 'test', format: null, items: [{ name: 'Back Squat', test: 'weight', reps: '3' }] });
   expect(whole).toMatchObject({ kind: 'test', score: 'time', format: { type: 'for_time' }, items: [{ name: 'Wall Ball', reps: '100', kg: 6 }] });
@@ -334,6 +337,7 @@ test('a client saves test results and sees what changed', async ({ page }) => {
   const old = { workspace_id: 'ws-1', user_id: 'user-1', part_id: 't0', day: '2026-11-02', set_no: 1, planned_kg: null, done_at: '2026-11-02T10:00:00Z' };
   state.set_logs.push({ ...old, item_id: 'a', exercise_id: 'e1', kg: 100, reps: 1, test: 'weight|1||', value: 100 }, { ...old, item_id: 'b', exercise_id: 'e4', kg: null, reps: null, test: 'hold|||', value: 60 });
   state.best_lifts.push({ workspace_id: 'ws-1', user_id: 'user-1', exercise_id: 'e1', kg: 100, updated_at: '2026-11-02T10:00:00Z' });
+  state.records.push({ id: 'r0', workspace_id: 'ws-1', user_id: 'user-1', part_id: 't0', item_id: 'b', set_no: 1, exercise_id: 'e4', key: 'hold|||', value: 60, day: '2026-11-02', set_best: false, created_at: '2026-11-02T10:00:00Z' });
   await signIn(page, `/today?day=${DAY}`);
   await expect(page.getByText('1 rep max, last time 100 kg')).toBeVisible();
   await page.getByRole('button', { name: 'Save your results' }).click();
@@ -353,9 +357,9 @@ test('a client saves test results and sees what changed', async ({ page }) => {
   await expect(page.getByText('2 results')).toBeVisible();
   await expect.poll(() => state.set_logs.filter((s) => s.part_id === 't1').map((s) => [s.test, s.value, s.kg])).toEqual([['weight|1||', 102.5, 102.5], ['hold|||', 75, null]]);
   await page.goto('/progress');
-  const tests = page.getByRole('region', { name: 'Tests' });
-  await expect(tests.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
-  await expect(tests.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('0:15 longer');
+  const records = page.getByRole('region', { name: 'Records' });
+  await expect(records.getByRole('listitem').filter({ hasText: 'Back Squat' })).toContainText('2.5 kg up');
+  await expect(records.getByRole('listitem').filter({ hasText: 'Plank' })).toContainText('15 s longer');
   await shot(page, 'progress-tests');
 });
 
@@ -368,8 +372,8 @@ test('a client logs the rounds of an AMRAP', async ({ page }) => {
   await page.getByRole('button', { name: 'Save your rounds' }).click();
   const session = page.getByRole('dialog', { name: 'Engine' });
   await expect(session.getByText('15 reps at 9 kg')).toBeVisible();
-  await session.getByRole('spinbutton', { name: 'full rounds' }).fill('7');
-  await session.getByRole('spinbutton', { name: 'extra reps' }).fill('12');
+  await session.getByRole('textbox', { name: 'full rounds' }).fill('7');
+  await session.getByRole('textbox', { name: 'extra reps' }).fill('12');
   await shot(page, 'rounds');
   await session.getByRole('button', { name: 'Save 7 rounds + 12' }).click();
   await expect(page.getByRole('button', { name: /Engine.*7 rounds \+ 12/ })).toBeVisible();
@@ -432,6 +436,21 @@ test('a client logs a whole workout', async ({ page }) => {
   await noSideScroll(page);
 });
 
+test('a workout that opens low on a phone stands above the tabs, which have their names', async ({ page }) => {
+  const state = await serve(page, 'client');
+  plan(state);
+  state.workout_parts.push(part('p5', { position: 5, name: 'Press', items: [item('e', 'e1', 'Back Squat', { sets: 3, reps: '5' }), item('f', 'e3', 'Wall Ball', { reps: '20' })] }));
+  await signIn(page);
+  for (const name of ['Today', 'Group', 'Progress']) await expect(page.getByRole('link', { name }).getByText(name)).toBeInViewport();
+  await page.getByRole('button', { name: /^E Press/ }).click();
+  const button = page.locator('.fold[data-open=true]').getByRole('button', { name: 'Log sets' });
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  const free = async () => { const [b, tabs] = [(await button.boundingBox())!, (await bar.boundingBox())!]; return phone() ? tabs.y - (b.y + b.height) : page.viewportSize()!.height - (b.y + b.height); };
+  await expect.poll(free).toBeGreaterThanOrEqual(0);
+  await expect(page.getByRole('button', { name: 'E1 Back Squat' })).toBeInViewport();
+  await shot(page, 'low-card');
+});
+
 test('sets logged without a connection are kept and sent later', async ({ page }) => {
   const state = await serve(page, 'client');
   plan(state);
@@ -455,6 +474,8 @@ test('sets logged without a connection are kept and sent later', async ({ page }
 test('a coach sees what a client did and how it felt', async ({ page }) => {
   const state = await serve(page, 'coach');
   plan(state);
+  // Without a next week the coach would have to write one.
+  state.workout_parts.push(part('next', { day: '2027-01-04' }));
   const own = { workspace_id: 'ws-1', user_id: 'user-2', day: DAY };
   state.part_logs.push({ ...own, part_id: 'p2', seconds: null }, { ...own, part_id: 'p3', seconds: 978 });
   for (const n of [1, 2, 3]) state.set_logs.push({ ...own, part_id: 'p2', item_id: 'a', exercise_id: 'e1', set_no: n, kg: 60, reps: 5 });
@@ -472,17 +493,21 @@ test('a coach sees what a client did and how it felt', async ({ page }) => {
     await expect.poll(() => state.messages[0]).toMatchObject({ body: 'Skip it this week', client_id: 'user-2', sender_id: 'user-1' });
   }
   await page.getByRole('link', { name: phone() ? /Mihai/ : 'Open page' }).click();
-  await expect(page.getByText('60 × 5, 60 × 5, 60 × 5')).toBeVisible();
+  const did = page.getByRole('button', { name: /Planned .*60 kg/ });
+  await did.click();
+  await expect(page.getByRole('dialog').getByRole('cell', { name: '5 × 60 kg' })).toHaveCount(3);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('16:18')).toBeVisible();
   await expect(page.getByText('Left knee from the third set')).toBeVisible();
   await shot(page, 'client');
   await noSideScroll(page);
-  await page.getByRole('button', { name: 'Add a lift' }).click();
+  await page.getByRole('button', { name: 'Add their first record' }).click();
   await page.getByRole('combobox').fill('front squat');
   await page.getByRole('option', { name: /Front Squat/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'More kilograms' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('button', { name: /Front Squat 62.5 kg/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save 62.5 kg' }).click();
+  await expect(page.getByRole('button', { name: /Front Squat.*62.5 kg/ })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByLabel(/Your notes/).fill('Old knee injury');
   await page.getByLabel(/Your notes/).blur();
@@ -628,8 +653,13 @@ test('an open talk stays when someone else moves to the top', async ({ page }) =
 test('a client sees the group, cheers and hides', async ({ page }) => {
   const state = await serve(page, 'client');
   plan(state);
-  const row = (user_id: string, name: string, seconds: number, better_by: number | null, cheers = 0) => ({ user_id, name, level: 2, seconds, better_by, cheers, cheered: false });
-  state.group.push(row('a', 'Andrei', 952, 4, 2), row('user-1', 'Mihai', 978, 47, 4), row('e', 'Elena', 1004, -12), row('d', 'Dan', 1031, null));
+  const names = ['Mihai', 'Andrei', 'Elena', 'Dan'];
+  state.people = names.map((name, i) => ({ user_id: `user-${i + 1}`, name, role: 'client', level: 2, joined_at: '2026-01-01T00:00:00Z' }));
+  state.workout_parts.push(part('before', { kind: 'engine', name: 'Engine', score: 'time', day: '2026-12-16' }));
+  const did = (part_id: string, day: string, who: number, seconds: number) => state.part_logs.push({ workspace_id: 'ws-1', part_id, day, user_id: `user-${who}`, seconds, rounds: null, reps: null });
+  for (const [who, seconds] of [[1, 1025], [2, 956], [3, 992]] as const) did('before', '2026-12-16', who, seconds);
+  for (const [who, seconds] of [[1, 978], [2, 952], [3, 1004], [4, 1031]] as const) did('p3', DAY, who, seconds);
+  state.cheers.push(...['user-3', 'user-4'].map((from_id) => ({ part_id: 'p3', user_id: 'user-2', from_id })));
   await signIn(page, '/group');
   await expect(page.getByRole('heading', { name: 'Engine' })).toBeVisible();
   await expect(page.locator('.places li').first()).toContainText('Andrei');

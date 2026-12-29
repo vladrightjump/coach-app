@@ -1,0 +1,23 @@
+/* Every record in groups: the name and its day, the value and its change. */
+.records { margin-bottom: var(--space-6) } .records h3 { margin-top: var(--space-4); font-size: 15px } .records > .search-field { width: auto; margin: var(--space-3) 0 var(--space-2) } .records .head .tools { gap: var(--space-2) } .records > .between .sub { margin: 0 }
+.records li > button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 66px; padding: 8px 0 } .records li > button > span { display: grid; min-width: 0 } .records li > button > span:first-child { flex: 1 } .records li > button > span:nth-child(2) { flex: none; justify-items: end }
+.records li b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere } .records li svg { flex: none; color: var(--text-muted) }
+
+/* One record. The button stays at the bottom, on the color of the sheet. */
+.benchmark-body { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)) }
+dialog.record { padding-bottom: 0; scroll-padding: 80px 0 120px } .record > .page { background: inherit } .record-body { display: grid; gap: var(--space-5) } .record .kg.huge { margin-bottom: var(--space-2) } .record h3 { margin-bottom: var(--space-2) }
+.record-foot { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) 0 calc(var(--space-5) + env(safe-area-inset-bottom)); background: inherit } .record > .stack, .record > .picker, .record > .page > .stack { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)) }
+.record .bars { height: 120px } .record input[type='date'] { color-scheme: light } .record .time { gap: var(--space-3) }
+
+.parts b { font-weight: 600 } .parts > label { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: var(--size-tap); padding: 0 14px; border-radius: var(--radius-thumb); cursor: pointer; transition: background 0.2s } .parts > label:has(:checked) { background: var(--card-paper); font-weight: 600 } .parts > label:has(:focus-visible) { outline: 2px solid var(--on-card); outline-offset: -2px } .parts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+table.parts { table-layout: fixed; font-size: inherit } table.parts :is(th, td) { height: var(--size-tap); padding: 0 14px; font-size: inherit; text-align: left; color: inherit } table.parts thead th { height: 32px; font-size: 13px; line-height: 1.2; color: var(--on-card-muted) } table.parts tbody tr { cursor: auto } table.parts tbody tr:hover td { background: none }
+.bar-pick { flex-wrap: wrap; margin-top: var(--space-5) } .record .bar-pick h3 { flex: 1 1 180px; margin: 0 } .record .segment { background: rgba(255, 255, 255, 0.45) } .record .segment::before { background: var(--card-paper) }
+.barbell { display: flex; align-items: center; gap: 3px; height: 132px; margin-top: var(--space-3); overflow: hidden } .barbell b { flex: 0 1 34px; min-width: 0; display: grid; place-items: center; overflow: hidden; border-radius: 7px; background: var(--on-card); color: var(--card-paper); font-size: 13px } .barbell i { flex: none; width: 24px; height: 12px; border-radius: 3px; background: var(--on-card-muted) } .barbell b + i { width: 9px; height: 30px } .barbell i:last-child { flex: 1; width: auto; min-width: 20px; height: 9px; background: rgba(12, 12, 13, 0.2) }
+.every li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); min-height: 56px } .every li + li { box-shadow: 0 -1px 0 rgba(12, 12, 13, 0.1) } .every li > span:first-child { display: grid; min-width: 0 } .every b { font-weight: 600 } .every .question { padding-block: var(--space-2) } .every .tools { gap: var(--space-2) } .every .btn { min-height: var(--size-tap); padding: 0 14px }
+/* The top of the sheet stays, and brings its own space. */
+@media (min-width: 901px) { .record > header { margin-bottom: var(--space-3) } }
+@media (max-width: 900px) { dialog.record { padding-top: 0 } }
+/* What a record someone types makes of the plan. */
+.ask-today { min-height: 56px; margin: 0; padding: 0 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.72) } .ask-today b { font-weight: 600 }
+/* On the narrowest phones the title keeps its word in one piece. */
+@media (max-width: 380px) { .records > .head .chip { padding: 0 var(--space-3) } .records > .head .tools { gap: var(--space-1) } }

@@ -1,0 +1,40 @@
+/* The list of programs. */
+.program-chips { margin: 0 0 var(--space-3) }
+.programs { margin-inline: -12px } .programs .row { color: inherit; text-decoration: none } .programs .row > span { min-width: 0; overflow-wrap: anywhere } .programs .row > span:first-child { flex: 0 1 360px } .programs .for { flex: 0 1 200px !important } .programs .who-on { flex: 1 } .programs svg { flex: none; color: var(--text-muted) }
+
+/* One program. */
+.program-head .title { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); min-width: 0; flex: 1 1 200px } .program-head .title h1 { min-width: 0; overflow-wrap: anywhere } .program-head .title .back { flex: none; margin-left: -12px } .program-head .tag { flex: none; background: var(--surface); color: var(--text) }
+.program-week { align-items: center; justify-content: center } .program-week b { min-width: 104px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums } .program-week .ic[disabled] { opacity: 0.3; cursor: default }
+.program-note { display: flex; align-items: center; justify-content: space-between; gap: 0 var(--space-4); min-height: 48px; margin-bottom: var(--space-4); padding: 2px var(--space-4); border-radius: var(--radius-control); background: var(--surface) } .program-note p { display: flex; align-items: flex-start; gap: var(--space-2); padding: 6px 0; text-wrap: pretty } .program-note svg { flex: none; margin-top: 1px } .program-note .see { flex: none; min-height: var(--size-tap); font-size: 15px }
+.program-head ~ .load-line { margin-bottom: var(--space-3) }
+.between .effort { display: block }
+
+/* Giving it to people. */
+.give-labels { margin: 0; max-height: 96px; overflow: auto } .give-labels .chip { max-width: 100% } .give-labels .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+@media (max-width: 900px) {
+  .program-chips, .give-labels { padding-inline: 0 } .give-labels { flex-wrap: wrap; margin: 0 } .program-chips { margin-inline: 0 }
+  .programs .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-3); padding-block: 12px } .programs .row > span { grid-column: 1; font-size: 15px; line-height: 1.4 } .programs .row > span:empty { display: none } .programs .row b { font-size: 17px } .programs .row svg { grid-column: 2; grid-row: 1 / span 3 }
+  .program-head + .program-week { display: flex; justify-content: space-between; margin-bottom: var(--space-2) } .program-head.plan-head .tools { gap: var(--space-2) }
+  .program-note { flex-wrap: wrap; padding-block: 6px }
+}
+
+/* What a client sees of one. */
+.program-card { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); border-radius: var(--radius-panel); animation: rise 0.45s var(--ease) } .program-card h2 { font-size: 34px; letter-spacing: -0.035em; overflow-wrap: anywhere } .program-card > p { overflow-wrap: anywhere; text-wrap: pretty } .program-card > p + h2 { margin-top: calc(var(--space-1) * -1) }
+.first-day { display: grid; gap: var(--space-2); max-width: 420px } .first-day > b { font-size: 15px; font-weight: 600 } .first-day > .btn { margin-top: var(--space-2) }
+.first-day > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2) } .first-day > div > button { display: grid; place-content: center; justify-items: center; min-height: 60px; border-radius: var(--radius-choice); background: var(--card-paper); color: var(--on-card); transition: background 0.2s, color 0.2s } .first-day > div > button[aria-pressed='true'] { background: var(--on-card); color: var(--card-paper) } .first-day small { font-size: 13px; line-height: 1.4 } .first-day div b { font-size: 17px; font-weight: 600; line-height: 1.2 }
+.alert-on-card { padding: var(--space-2) var(--space-3); border-radius: var(--radius-thumb); background: var(--card-paper); color: var(--on-card); font-weight: 600 }
+.program-lines { display: grid; gap: 2px; margin-top: var(--space-4) } .program-lines li { overflow-wrap: anywhere }
+
+/* The programs of one person, for the coach. */
+.has-programs { display: grid; gap: var(--space-2); margin-top: var(--space-5) } .has-program { display: grid; gap: var(--space-2); padding: var(--space-4) 18px 6px; border-radius: var(--radius-card); background: var(--surface) } .has-program .between { align-items: baseline } .has-program .between > a { min-width: 0; font-weight: 600; text-decoration: none; overflow-wrap: anywhere } .has-program .between > span { flex: none; font-variant-numeric: tabular-nums } @media (hover: hover) { .has-program .between > a:hover { text-decoration: underline; text-underline-offset: 3px } }
+.how-far { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden } .how-far i { display: block; height: 100%; border-radius: 3px; background: var(--action) } .has-program .see { min-height: var(--size-tap); font-size: 15px }
+
+/* The first screen of a client whose plan was waiting. The color goes behind the whole phone. */
+.plan-ready .muted { color: var(--on-card-muted) } .plan-ready > section { color: var(--on-card); display: grid; gap: var(--space-3); max-width: 520px; padding: var(--space-6); border-radius: var(--radius-panel); background: var(--card-warm-up); animation: rise 0.28s var(--ease) } .plan-ready h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.045em; overflow-wrap: anywhere } .plan-ready section > p { overflow-wrap: anywhere; text-wrap: pretty } .plan-ready .btn { background: var(--on-card); color: var(--card-paper) } .plan-ready .first-day { margin-top: var(--space-2) } .plan-ready section :focus-visible { outline-color: var(--on-card) }
+@media (max-width: 900px) {
+  .plan-ready { color: var(--on-card) } .plan-ready::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--card-warm-up) } .plan-ready > section { margin-top: 9vh; padding: 0; border-radius: 0; background: none }
+}
+
+/* The plan an invite carries. */
+.invite-plans { margin-inline: -12px } .invite-plans .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere } .invite-plans svg { flex: none }

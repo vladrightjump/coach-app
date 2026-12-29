@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, isDay, monday, weekName, weekOf } from '../src/lib/days.ts';
 import { apply, type Op, type Result } from '../src/lib/outbox.ts';
-import { amountOf, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, target, titleOf, type Item, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { allSame, amountOf, effortHint, history, isLogged, itemFrom, loadsOf, parseLine, isEmpty, prescription, sameOf, setsOf, setTarget, target, titleOf, typedSets, withoutOldPlan, withPlan, withSame, type Item, type PlanSet, type PartDraft, type SetLog, unitsOf, usualUnit, withUnit } from '../src/lib/workout.ts';
+import { stateOf, type Week } from '../src/lib/needs.ts';
 import type { Exercise } from '../src/lib/types.ts';
+
+const set = (reps: string, by: PlanSet['by'], load: number | null, warm?: boolean): PlanSet => ({ reps, by, load, ...(warm ? { warm } : {}) });
 
 describe('days', () => {
   it('starts weeks on Monday and crosses years', () => {
@@ -29,6 +32,10 @@ describe('reading a typed line', () => {
     ['thruster 21-15-9 43kg', { query: 'thruster', sets: null, reps: '21-15-9', pct: null, kg: 43 }],
     ['wall ball', { query: 'wall ball', sets: null, reps: null, pct: null, kg: null }],
     ['90 90 hamstring', { query: '90 90 hamstring', sets: null, reps: null, pct: null, kg: null }],
+    ['back squat 5@60% 3@75% 1@rpe8', { query: 'back squat', sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8)] }],
+    ['bench 2x5@80kg, 3 rir 2', { query: 'bench', sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'kg', 80), set('5', 'kg', 80), set('3', 'rir', 2)] }],
+    ['squat 5x5@80%', { query: 'squat', sets: 5, reps: '5', pct: 80, kg: null }],
+    ['squat 5@60% 3@200%', { query: 'squat 5 3@200%', sets: null, reps: null, pct: 60, kg: null }],
     ['squat 200%', { query: 'squat 200%', sets: null, reps: null, pct: null, kg: null }],
   ])('%s', (text, line) => expect(parseLine(text)).toEqual(line));
 });
@@ -90,6 +97,73 @@ describe('loads', () => {
       { day: '2026-12-21', kg: 75, reps: 5, planned: null },
       { day: '2026-12-28', kg: 82.5, reps: 3, planned: null },
     ]);
+  });
+});
+
+describe('a plan for each set', () => {
+  const squat: Item = { id: 'i', exercise_id: 'e', name: 'Back Squat', sets: 5, reps: '5', pct: 80, kg: null, rest: 120 };
+  const wave = withPlan(squat, [set('5', 'pct', 40, true), set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8), set('1', 'rpe', 8)]);
+  it('is told in one line, with the weights once the best is known', () => {
+    expect(prescription(wave)).toBe('Warm-up 5 at 40%, then 5 at 60%, 3 at 75%, 2 × 1 at RPE 8');
+    expect(prescription(wave, 100)).toBe('Warm-up 5 at 40 kg, then 5 at 60 kg, 3 at 75 kg, 2 × 1 at RPE 8');
+    expect(target(wave, 100)).toBeNull();
+    expect(prescription(withPlan(squat, [set('5', 'body', 50), set('', null, null), set('8', null, null)]), undefined, 'kg', 81)).toBe('5 at 40 kg, 1 set, 8 reps');
+  });
+  it('gives each set its own weight, and none where only the feeling counts', () => {
+    expect(wave.plan!.map((s) => setTarget(s, 100))).toEqual([40, 60, 75, null, null]);
+    expect(setTarget(set('5', 'body', 50), 100)).toBeNull();
+    expect([effortHint(set('1', 'rpe', 8)), effortHint(set('1', 'rir', 0)), effortHint(set('5', 'pct', 80))]).toEqual(['Stop when you could do 2 more', 'Nothing left at the end', '']);
+  });
+  it('is summed up for older copies of the app', () => {
+    expect(wave).toMatchObject({ sets: 5, reps: '5-5-3-1-1', pct: null, kg: null, rest: 120 });
+    expect(isLogged(wave, { measure: 'weight_reps' } as Exercise)).toBe(true);
+    expect(isLogged(withPlan(squat, [set('30 s', null, null)]), { measure: 'reps' } as Exercise)).toBe(false);
+  });
+  it('comes from equal sets and goes back to them', () => {
+    expect(setsOf(squat)).toEqual(Array.from({ length: 5 }, () => set('5', 'pct', 80)));
+    expect(allSame(withPlan(squat, setsOf(squat)))).toEqual(squat);
+    expect(allSame(wave)).toEqual({ ...squat, sets: 4, pct: 60 });
+    // How hard it feels only fits sets one by one.
+    expect(allSame(withPlan(squat, [set('5', 'rpe', 8), set('3', 'pct', 80)])).plan).toEqual([set('5', 'rpe', 8), set('5', 'rpe', 8)]);
+  });
+  it('fits on one line when the sets are the same, also when only the feeling counts', () => {
+    expect(sameOf(squat)).toEqual({ sets: 5, reps: '5', by: 'pct', load: 80 });
+    expect(sameOf(wave)).toBeNull();
+    const hard = withSame(squat, { sets: 3, reps: '5', by: 'rpe', load: 8 });
+    expect(hard).toMatchObject({ sets: 3, reps: '5', pct: null, kg: null, plan: [set('5', 'rpe', 8), set('5', 'rpe', 8), set('5', 'rpe', 8)] });
+    expect(prescription(hard)).toBe('3 × 5 at RPE 8');
+    expect(sameOf(withSame(hard, { ...sameOf(hard)!, sets: null }))).toEqual({ sets: null, reps: '5', by: 'rpe', load: 8 });
+    expect(withSame(hard, { sets: 5, reps: '5', by: 'pct', load: 80 })).toEqual(squat);
+  });
+  it('can be typed right into the exercise', () => {
+    expect(typedSets(squat, '5@60% 3@75% 1@RPE8')).toEqual(withPlan(squat, [set('5', 'pct', 60), set('3', 'pct', 75), set('1', 'rpe', 8)]));
+    expect(typedSets({ ...squat, reps: '5@60%' }, '5@60%')).toEqual({ ...squat, pct: 60 });
+    expect(typedSets(squat, '3x8 60 kg')).toEqual({ ...squat, sets: 3, reps: '8', pct: null, kg: 60 });
+    // One amount without a number of sets is for all of them.
+    expect(typedSets({ ...squat, sets: 4 }, '5@RPE8')).toEqual(withPlan(squat, Array.from({ length: 4 }, () => set('5', 'rpe', 8))));
+    expect(typedSets({ ...squat, sets: 20 }, '5 rir 2')!.plan).toHaveLength(12);
+    expect(typedSets({ ...squat, sets: 4 }, '1x5@RPE8')!.plan).toHaveLength(1);
+    expect(['5', '8-10', '500 m', 'max', 'slow 5@60%'].map((t) => typedSets(squat, t))).toEqual([null, null, null, null, null]);
+  });
+  it('keeps counting in meters', () => {
+    const row: Item = { ...squat, sets: 5, reps: '500 m', pct: null };
+    expect(typedSets(row, '4x500', 'm')).toMatchObject({ sets: 4, reps: '500 m' });
+    expect(typedSets(row, '500@RPE8 250@RPE9', 'm')!.plan!.map((s) => s.reps)).toEqual(['500 m', '250 m']);
+    const found = itemFrom({ id: 'e', name: 'Row', measure: 'distance_time' }, parseLine('row 4x1000@RPE8'));
+    expect(found).toMatchObject({ sets: 4, reps: '1000 m', plan: Array.from({ length: 4 }, () => set('1000 m', 'rpe', 8)) });
+  });
+  it('gives way when an older copy of the app changed the sum of it', () => {
+    const { plan: _, ...sum } = wave;
+    for (const change of [{ sets: 4 }, { reps: '5' }, { pct: 80 }, { kg: 60 }]) expect(withoutOldPlan({ ...wave, ...change })).toEqual({ ...sum, ...change });
+    expect(withoutOldPlan({ ...wave, rest: 60 })).toEqual({ ...wave, rest: 60 });
+    // The box for the sets was left empty, with a plan for one.
+    const empty = withSame(squat, { sets: null, reps: '5', by: 'rpe', load: 8 });
+    expect(withoutOldPlan(empty)).toBe(empty);
+    expect(withoutOldPlan(squat)).toBe(squat);
+  });
+  it('does not count warm-up sets as off the plan', () => {
+    const week = (set_no: number) => stateOf({ userId: 'm', joined: '2026-01-01T00:00:00Z', parts: [{ id: 'p', day: '2026-12-28', items: [wave] }], logs: [], sets: [{ part_id: 'p', item_id: 'i', set_no, day: '2026-12-28', kg: 80, planned_kg: 60, done_at: '2026-12-28T10:00:00Z' }], feedback: [], messages: [], reach: { last: '2027-01-10', due: null, plannedTo: null }, unit: 'kg' } as unknown as Week, '2026-12-28').text;
+    expect([week(1), week(2)]).toEqual(['On plan', '20 kg over the plan']);
   });
 });
 
@@ -171,6 +245,30 @@ describe('results waiting to be sent', async () => {
     expect(rows.getCurrentResult().data).toEqual([80]);
     leave();
     stop();
+    vi.unstubAllGlobals();
+  });
+  it('sends a comment again with the same id when the answer got lost, so there is one', async () => {
+    const { outboxFor } = await import('../src/lib/outbox.ts');
+    const [saved, told] = [[] as Record<string, unknown>[], [] as unknown[]];
+    let lost = true;
+    vi.stubGlobal('localStorage', store()).stubGlobal('fetch', async (url: string | URL, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      if (String(url).includes('/functions/')) return told.push(body), Response.json({});
+      if (saved.some((m) => m.id === body.id)) return Response.json({ code: '23505', message: 'duplicate key' }, { status: 409 });
+      saved.push(body);
+      // It arrived, but the phone never hears it.
+      if (lost) throw new TypeError('Failed to fetch');
+      return new Response(null, { status: 201 });
+    });
+    const box = outboxFor('commenter');
+    box.add({ table: 'messages', kind: 'save', row: { id: 'm1', workspace_id: 'w', client_id: 'c', sender_id: 'commenter', body: 'Hard', part_id: 'p', created_at: '2026-12-28T10:00:00Z' } });
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await settle();
+    expect(box.waiting()).toHaveLength(1);
+    lost = false;
+    await vi.waitFor(async () => { await box.flush(); expect(box.waiting()).toEqual([]); });
+    expect(saved).toEqual([{ id: 'm1', workspace_id: 'w', client_id: 'c', sender_id: 'commenter', body: 'Hard', part_id: 'p' }]);
+    await vi.waitFor(() => expect(told).toEqual([{ kind: 'message', id: 'm1' }]));
     vi.unstubAllGlobals();
   });
   it('drops what the server refuses and says so', async () => {

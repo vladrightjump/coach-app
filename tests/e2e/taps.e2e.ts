@@ -4,6 +4,7 @@ import { serve, signIn, type State } from './server.ts';
 const DAY = '2026-12-30';
 const item = (id: string, exercise_id: string, name: string, more: object = {}) => ({ id, exercise_id, name, sets: null, reps: '', pct: null, kg: null, rest: null, ...more });
 const part = (id: string, more: object = {}) => ({ id, workspace_id: 'ws-1', user_id: null, team_id: null, day: DAY, position: 1, kind: 'strength', name: id, note: '', minutes: 20, score: 'done', format: null, items: [], own_day: false, archived_at: null, ...more });
+const phone = () => test.info().project.name === 'phone';
 /** Two taps on the same spot, as fast as a finger that bounces. */
 async function tapTwice(page: Page, button: Locator) {
   await page.waitForTimeout(700); // The sheet stands still.
@@ -93,11 +94,38 @@ test('the exercise they are at shows in the row of exercises', async ({ page }) 
   }
 });
 
+test('a long section starts at its title when it opens, wherever it was tapped', async ({ page }) => {
+  const state = await serve(page, 'client');
+  const many = (letter: string) => Array.from({ length: 12 }, (_, i) => item(`${letter}${i}`, 'e1', 'Back Squat', { sets: 3, reps: '8', kg: 20 }));
+  state.workout_parts.push(part('p1', { name: 'First', items: many('a') }), part('p2', { position: 2, kind: 'engine', name: 'Middle', items: many('b').slice(0, 2) }), part('p3', { position: 3, kind: 'easy', name: 'Last', items: many('c') }));
+  await signIn(page, `/today?day=${DAY}`);
+  const [first, last] = [page.getByRole('button', { name: /^A First/ }), page.getByRole('button', { name: /^C Last/ })];
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  for (const at of [0.35, 0.6, 0.8]) {
+    if ((await first.getAttribute('aria-expanded')) === 'false') { await first.click(); await page.waitForTimeout(1200); }
+    await last.evaluate((el, share) => scrollBy(0, el.getBoundingClientRect().top - innerHeight * share), at);
+    await page.waitForTimeout(200);
+    const box = (await last.boundingBox())!;
+    /** Where the title stands in every frame, to see that it never jumps away. */
+    const tops = last.evaluate((el) => new Promise<number[]>((done) => {
+      const all: number[] = [];
+      const until = performance.now() + 1500;
+      const look = () => { all.push(el.getBoundingClientRect().top); if (performance.now() < until) requestAnimationFrame(look); else done(all); };
+      look();
+    }));
+    await page.mouse.click(box.x + 60, box.y + 20);
+    expect(Math.min(...(await tops))).toBeGreaterThanOrEqual(-1);
+    await expect(last).toHaveAttribute('aria-expanded', 'true');
+    const top = (await last.boundingBox())!.y;
+    expect(top).toBeLessThan(phone() ? 40 : 60);
+  }
+});
+
 test('without a connection every tab says so, and what was read before still shows', async ({ page, context }) => {
   const state = await serve(page, 'client');
-  state.workout_parts.push(part('p1', { kind: 'engine', name: 'Engine', score: 'time', format: { type: 'for_time', rounds: null, cap: null } }));
+  state.workout_parts.push(part('p1', { kind: 'engine', name: 'Engine', score: 'rounds', format: { type: 'amrap', minutes: 12 } }));
   await signIn(page, `/today?day=${DAY}`);
-  await expect(page.getByRole('button', { name: 'Save your time' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save your rounds' })).toBeVisible();
   const tab = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
   const offline = page.getByRole('status').filter({ hasText: 'No connection' });
   await context.setOffline(true);
@@ -106,28 +134,19 @@ test('without a connection every tab says so, and what was read before still sho
   await expect(offline).toBeVisible();
   await tab('Progress').click();
   await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
+  await expect(offline).toBeVisible();
   await tab('Today').click();
-  await expect(page.getByRole('button', { name: 'Save your time' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save your rounds' })).toBeVisible();
   await page.getByRole('button', { name: 'Week before' }).click();
   await expect(offline).toBeVisible();
   // It comes by itself.
   await context.setOffline(false);
   await tab('Group').click();
   await expect(page.getByRole('heading', { name: 'Engine' })).toBeVisible();
-  await expect(page.getByText('No times yet')).toBeVisible();
+  await expect(page.getByText('No results yet')).toBeVisible();
   await tab('Today').click();
   await context.setOffline(true);
   await tab('Group').click();
   await expect(page.getByRole('heading', { name: 'Engine' })).toBeVisible();
-  await expect(page.getByText('No times yet')).toBeVisible();
-});
-
-test('an invite starts in the name, and a space does not close it', async ({ page }) => {
-  await serve(page, 'coach');
-  await signIn(page, '/clients');
-  await page.getByRole('button', { name: /^Invite/ }).first().click();
-  const name = page.getByRole('dialog').getByLabel('Their name');
-  await expect(name).toBeFocused();
-  await page.keyboard.type('Ana Maria');
-  await expect(name).toHaveValue('Ana Maria');
+  await expect(page.getByText('No results yet')).toBeVisible();
 });

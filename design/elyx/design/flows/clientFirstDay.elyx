@@ -1,0 +1,273 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientJoin.elyx" as clientJoin
+import "design/screens/clientSignIn.elyx" as clientSignIn
+import "design/screens/clientToday.elyx" as clientToday
+import "design/screens/clientWaiting.elyx" as clientWaiting
+import "design/screens/clientQuestions.elyx" as clientQuestions
+import "design/screens/clientLinkEnded.elyx" as clientLinkEnded
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px,
+
+  title {
+    contents: "Client: first day"
+  }
+
+  about {
+    contents: "From the coach’s link to the first workout."
+  }
+}
+
+inviteStep = frame {
+  left: 0px,
+  top: 710px,
+  width: 300px,
+  layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.card,
+  padding: 20px,
+  connections: [
+    {target: clientJoinStep, label: "Opens the link"},
+    {
+      target: clientLinkEndedStep,
+      label: "Used or too old",
+      route: [{y: -100px}]
+    }
+  ],
+  children: [who, words, after],
+
+  who = text {
+    fill: colors.theme.text,
+    contents: "Ana",
+    font-size: typography.fontSize.body-strong,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+
+  words = text {
+    width: 100%,
+    fill: colors.theme.text,
+    contents: "Hi Mihai, this is your link: coach.example/join/7Kq2",
+    font-size: typography.fontSize.body,
+    font-family: "Onest",
+    line-height: typography.lineHeight.body
+  }
+
+  after = text {
+    fill: colors.theme.text-muted,
+    contents: "The link arrives in any chat app",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+clientJoinStepNote = frame : note.step {
+  left: 540px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "1. Join"
+    }
+  }
+
+  what {
+    contents: "Google in one tap, or an email and a password. The name is already there."
+  }
+
+  motion {
+    contents: "Motion: the page fades in as one piece. Nothing slides, so typing can start at once."
+  }
+}
+
+clientJoinStep = frame : clientJoin.clientJoin {
+  left: 540px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  page {
+    haveAccount {
+      connections[0].target: clientSignInStep,
+      connections[0].label: "Has an account"
+    }
+
+    joinButton {
+      connections[0].target: clientQuestionsStep,
+      connections[0].label: "Join"
+    }
+  }
+}
+
+clientQuestionsStepNote = frame : note.step {
+  left: 1130px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "2. Four questions"
+    }
+  }
+
+  what {
+    contents: "One card open at a time. The button counts what is left."
+  }
+
+  motion {
+    contents: "Motion: the answered card folds in 340 ms while the next unfolds in 500 ms, both at once."
+  }
+}
+
+clientQuestionsStep = frame : clientQuestions.clientQuestions {
+  left: 1130px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  actions {
+    sendButton {
+      connections[0].target: clientWaitingStep,
+      connections[0].label: "Send to Ana"
+    }
+  }
+}
+
+clientWaitingStepNote = frame : note.step {
+  left: 1720px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "3. The coach writes"
+    }
+  }
+
+  what {
+    contents: "Says what happens next and when. Messages open from here."
+  }
+
+  motion {
+    contents: "Motion: the four cards drop onto the stack 40, 70 and 90 ms apart, then rest."
+  }
+}
+
+clientWaitingStep = frame : clientWaiting.clientWaiting {
+  left: 1720px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+  connections[0].label: "First week is here",
+  connections[0].target: clientTodayStep
+}
+
+clientTodayStepNote = frame : note.step {
+  left: 2310px,
+  top: 208px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "4. The first workout"
+    }
+  }
+
+  what {
+    contents: "The day as a stack. The next card to do is already open."
+  }
+
+  motion {
+    contents: "Motion: cards rise together in 300 ms. The open card carries its own content."
+  }
+}
+
+clientTodayStep = frame : clientToday.clientToday {
+  left: 2310px,
+  top: 380px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line
+}
+
+clientLinkEndedStepNote = frame : note.step {
+  left: 540px,
+  top: 2458px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "The link has ended"
+    }
+  }
+
+  what {
+    contents: "Says why and what to do."
+  }
+
+  motion {
+    contents: "Motion: a fade only. A dead end should not perform."
+  }
+}
+
+clientLinkEndedStep = frame : clientLinkEnded.clientLinkEnded {
+  left: 540px,
+  top: 1590px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  actions {
+    signInButton {
+      connections[0].target: clientSignInStep,
+      connections[0].label: "Has an account"
+    }
+  }
+}
+
+clientSignInStepNote = frame : note.step {
+  left: 1130px,
+  top: 2458px,
+  width: 390px,
+
+  heading {
+    title {
+      contents: "Coming back"
+    }
+  }
+
+  what {
+    contents: "For a client or a coach who has an account."
+  }
+
+  motion {
+    contents: "Motion: a wrong password moves nothing. The message appears under the field."
+  }
+}
+
+clientSignInStep = frame : clientSignIn.clientSignIn {
+  left: 1130px,
+  top: 1590px,
+  corner-radius: 36px,
+  border[0].color: colors.theme.line,
+
+  page {
+    signInButton {
+      connections[0].target: clientTodayStep,
+      connections[0].label: "Signs in",
+      connections[0].route: [{x: 590px}]
+    }
+  }
+}

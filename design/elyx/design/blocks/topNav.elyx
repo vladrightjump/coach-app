@@ -1,0 +1,82 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// The coach pages. The black thumb slides to the chosen one.
+export topNav = frame {
+  left: 0px,
+  top: 0px,
+  width: 424px,
+  height: 48px,
+  layout: {stack: {}},
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  padding: 4px,
+  children: [plan, clients, exercises, inbox],
+
+  plan = frame {
+    width: 104px,
+    height: 40px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.thumb,
+    children: label,
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Plan",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  clients = frame {
+    width: 104px,
+    height: 40px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.thumb,
+    children: label,
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Clients",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  exercises = frame {
+    width: 104px,
+    height: 40px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.thumb,
+    children: label,
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Exercises",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  inbox = frame {
+    width: 104px,
+    height: 40px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.thumb,
+    children: label,
+
+    label = text {
+      fill: colors.theme.text,
+      contents: "Inbox 3",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

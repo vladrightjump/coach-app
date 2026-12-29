@@ -1,4 +1,4 @@
-import type { Item, Part, PartDraft, Score } from './workout.ts';
+import { allSame, type Item, type Part, type PartDraft, type Score } from './workout.ts';
 
 export const FORMATS = ['for_time', 'amrap', 'emom', 'tabata'] as const;
 export type FormatType = (typeof FORMATS)[number];
@@ -32,6 +32,9 @@ const START: Record<FormatType, Format> = {
 };
 const SCORES: Record<FormatType, Score> = { for_time: 'time', amrap: 'rounds', emom: 'done', tabata: 'done' };
 
+/** What people log when it runs like this. */
+export const usualOf = (format: Format | null): Score => (format ? SCORES[format.type] : 'done');
+
 /** Timed parts from before formats run for time. */
 export const formatOf = (p: Pick<Part, 'format' | 'score'>): Format | null => p.format ?? (p.score === 'time' ? { type: 'for_time' } : null);
 
@@ -46,25 +49,37 @@ export function minutesOf(f: Format): number | null {
 export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   ...p,
   format,
-  score: format ? SCORES[format.type] : 'done',
+  score: usualOf(format),
+  // Less or more belongs to the score it was chosen for.
+  ...(p.better && p.score !== usualOf(format) ? { better: null } : {}),
+  // It can't be asked twice.
+  ...(p.also ? { also: p.also.filter((k) => k !== usualOf(format)) } : {}),
   minutes: (format && minutesOf(format)) ?? p.minutes,
 });
 
-export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps' | 'test'>>>;
+export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps' | 'test' | 'plan' | 'pct' | 'kg'>>>;
 /** Remembers what the next way to run it may take away. */
 export function keep(p: PartDraft, kept: Kept) {
   const type = formatOf(p)?.type;
-  for (const { id, sets, rest, reps, test } of p.items) {
+  for (const { id, sets, rest, reps, test, plan, pct, kg } of p.items) {
     // What a test asks for isn't what a round has.
     if (test) kept.set(id, { sets, rest, reps, test });
-    else if (!kept.get(id)?.test) kept.set(id, { ...kept.get(id), ...(type ? {} : { sets, rest }), ...(type === 'tabata' ? {} : { reps }) });
+    else if (kept.get(id)?.test) continue;
+    // Sets that differ come back as they were, with their weights.
+    else if (!type) kept.set(id, { sets, rest, reps, ...(plan ? { plan, pct, kg } : {}) });
+    else if (type !== 'tabata' && !kept.get(id)?.plan) kept.set(id, { ...kept.get(id), reps });
   }
+}
+/** A round has one amount and one weight, not a list of sets. */
+export function oneAmount(item: Item): Item {
+  const { plan, ...same } = allSame(item);
+  return plan ? { ...same, reps: plan[0]!.reps } : same;
 }
 /** Another way to run it. Only sets have sets and rest, and in a Tabata the clock says how much, so what was kept comes back later. */
 export function runAs(p: PartDraft, way: Way, kept: Kept): PartDraft {
   if (way === 'sets') return { ...withFormat(p, null), items: p.items.map((i) => ({ ...i, ...kept.get(i.id) })) };
-  const back = (i: Item) => (formatOf(p)?.type === 'tabata' ? (kept.get(i.id)?.reps ?? i.reps) : i.reps);
-  return withFormat({ ...p, items: p.items.map((i) => ({ ...i, sets: null, rest: null, test: undefined, reps: way === 'tabata' ? '' : back(i) })) }, START[way]);
+  const back = (i: Item) => (formatOf(p)?.type === 'tabata' ? (oneAmount({ ...i, ...kept.get(i.id) }).reps ?? i.reps) : i.reps);
+  return withFormat({ ...p, items: p.items.map(oneAmount).map((i) => ({ ...i, sets: null, rest: null, test: undefined, reps: way === 'tabata' ? '' : back(i) })) }, START[way]);
 }
 
 type Run = Pick<Part, 'format' | 'score' | 'items'>;

@@ -1,0 +1,333 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/tick.elyx" as tick
+import "icons/plus.svg" as plusIcon
+
+// Coach: the first minutes with an empty app.
+export coachFirstSteps = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, steps, note]
+
+  nav = frame {
+    left: 32px,
+    top: 24px,
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: 4px,
+    children: [place0, place1, place2, place3, place4]
+
+    place0 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Plan",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place1 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Clients",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place2 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Library",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place3 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Inbox",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    place4 = frame {
+      width: 108px,
+      height: 40px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: radius.radius.thumb,
+      children: label
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "You",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [leftSide, rightSide]
+
+    leftSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: words
+
+      words = frame {
+        layout: {stack: {direction: .column, item-gap: 4px}},
+        children: titleText
+
+        titleText = text {
+          fill: colors.theme.text,
+          contents: "Nobody here yet",
+          font-size: typography.fontSize.title-screen,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-screen
+        }
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: inviteButton
+
+      inviteButton = frame {
+        height: 52px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        padding: [0px, 20px],
+        children: [glyph, label]
+
+        glyph = asset {
+          width: 20px,
+          height: 20px,
+          fill: colors.theme.on-action,
+          contents: plusIcon
+        }
+
+        label = text {
+          fill: colors.theme.on-action,
+          contents: "Invite",
+          font-size: 16,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+  }
+
+  steps = frame {
+    left: 32px,
+    top: 172px,
+    width: 620px,
+    layout: {stack: {direction: .column, item-gap: 6px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 26px,
+    children: [stepsTitle, step1, step2, step3, step4]
+
+    stepsTitle = text {
+      fill: colors.theme.text,
+      contents: "Four first steps",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    step1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 16px}},
+      padding: [12px, 0px],
+      children: [box, words]
+
+      box = frame : tick.ticked {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text-muted,
+          contents: "Write a day",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "You wrote Wednesday, with 3 sections",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    step2 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 16px}},
+      padding: [12px, 0px],
+      children: [box, words, goButton]
+
+      box = frame : tick.empty {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Save it as a template",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "So the next one takes a minute",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      goButton = frame {
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.action,
+        corner-radius: radius.radius.control,
+        padding: [0px, 20px],
+        children: label
+
+        label = text {
+          fill: colors.theme.on-action,
+          contents: "Open the day",
+          font-size: 16,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    step3 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 16px}},
+      padding: [12px, 0px],
+      children: [box, words]
+
+      box = frame : tick.empty {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Invite somebody",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "They open a link and see their day",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+
+    step4 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 16px}},
+      padding: [12px, 0px],
+      children: [box, words]
+
+      box = frame : tick.empty {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 1px}},
+        children: [name, sub]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Look at what they see",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        sub = text {
+          fill: colors.theme.text-muted,
+          contents: "The plan as a client gets it",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+    }
+  }
+
+  note = text {
+    left: 58px,
+    top: 556px,
+    fill: colors.theme.text-muted,
+    contents: "The list goes away when all four are done.",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}

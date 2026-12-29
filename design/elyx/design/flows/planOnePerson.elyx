@@ -1,0 +1,196 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachBeside.elyx" as coachBeside
+import "design/screens/coachDayEach.elyx" as coachDayEach
+import "design/screens/coachNames.elyx" as coachNames
+import "design/screens/coachSettings.elyx" as coachSettings
+import "design/screens/coachWeek.elyx" as coachWeek
+import "design/screens/coachWeekMenus.elyx" as coachWeekMenus
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Write next week for one person"
+  }
+
+  about {
+    contents: "Their last results stay beside the plan while you write."
+  }
+}
+
+coachNamesStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Open the plan"
+    }
+  }
+
+  what {
+    contents: "Only the names, when Exercises, Results and Load are off."
+  }
+
+  motion {
+    contents: "Motion: the lines fold up inside the cards, 180 ms."
+  }
+}
+
+coachNamesStep = frame : coachNames.coachNames {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachWeekStep,
+  connections[0].label: "Tap Mihai"
+}
+
+coachWeekStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. Their week, with their results"
+    }
+  }
+
+  what {
+    contents: "Planned and lifted are on the same card. The bars show the load of each day."
+  }
+
+  motion {
+    contents: "Motion: the panel comes in from the right, 260 ms. The days get narrower at the same time."
+  }
+}
+
+coachWeekStep = frame : coachWeek.coachWeek {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachBesideStep,
+  connections[0].label: "Profile, Notes"
+}
+
+coachBesideStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "3. The other pages of the panel"
+    }
+  }
+
+  what {
+    contents: "What hurts and what they have at home, next to the plan. For a team, who has done what."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 160 ms."
+  }
+}
+
+coachBesideStep = frame : coachBeside.coachBeside {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  connections[0].target: coachWeekMenusStep,
+  connections[0].label: "More"
+}
+
+coachWeekMenusStepNote = frame : note.later {
+  left: 4084px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "4. Show and More"
+    }
+  }
+
+  what {
+    contents: "What you see is in Show. What you do is in More. It remembers both on this computer."
+  }
+
+  motion {
+    contents: "Motion: the menu grows from its button, 160 ms."
+  }
+}
+
+coachWeekMenusStep = frame : coachWeekMenus.coachWeekMenus {
+  left: 4084px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachDayEachStep,
+  connections[0].label: "Open Wednesday"
+}
+
+coachDayEachStepNote = frame : note.later {
+  left: 5544px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "5. Each set by itself"
+    }
+  }
+
+  what {
+    contents: "Type 5@70% 3@80% or change the boxes. The right side shows what Mihai gets."
+  }
+
+  motion {
+    contents: "Motion: a new set opens its own row, 180 ms."
+  }
+}
+
+coachDayEachStep = frame : coachDayEach.coachDayEach {
+  left: 5544px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachSettingsStep,
+  connections[0].label: "More, Settings"
+}
+
+coachSettingsStepNote = frame : note.later {
+  left: 7004px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "6. Settings of a section"
+    }
+  }
+
+  what {
+    contents: "One line for each thing. The line says what is set, and opens a page in the same sheet."
+  }
+
+  motion {
+    contents: "Motion: the pages slide sideways inside the sheet, 240 ms."
+  }
+}
+
+coachSettingsStep = frame : coachSettings.coachSettings {
+  left: 7004px,
+  top: 330px,
+  corner-radius: 20px
+}

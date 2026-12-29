@@ -50,6 +50,21 @@ describe('how a section runs', () => {
     expect(withFormat(before, { type: 'for_time', cap: 15 }).minutes).toBe(15);
     expect(minutesOf({ type: 'tabata', rounds: 8, work: 20, rest: 10 })).toBe(4);
   });
+  it('brings back a plan for each set, and forgets it once the sets are the same again', () => {
+    const plan = [{ reps: '5', by: 'pct' as const, load: 40, warm: true }, { reps: '3', by: 'pct' as const, load: 80 }];
+    const item = { id: 'a', exercise_id: 'e', name: 'Squat', sets: 2, reps: '5-3', pct: null, kg: null, rest: 90, plan };
+    const day = { user_id: null, team_id: null, day: '2026-12-30', position: 1, kind: 'strength' as const, name: '', note: '', minutes: 20, score: 'done' as const, format: null, items: [item], own_day: false };
+    const kept: Kept = new Map();
+    keep(day, kept);
+    const amrap = runAs(day, 'amrap', kept);
+    expect(amrap.items).toEqual([{ id: 'a', exercise_id: 'e', name: 'Squat', sets: null, reps: '3', pct: 80, kg: null, rest: null, test: undefined }]);
+    keep(amrap, kept);
+    expect(runAs(amrap, 'sets', kept).items[0]).toMatchObject(item);
+    const { plan: _, ...same } = item;
+    const equal = { ...day, items: [{ ...same, reps: '5' }] };
+    keep(equal, kept);
+    expect(runAs(runAs(equal, 'amrap', kept), 'sets', kept).items[0]).not.toHaveProperty('plan');
+  });
 });
 
 it('says a result in a few words', () => {

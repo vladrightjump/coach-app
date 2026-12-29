@@ -1,66 +1,124 @@
 import { Link, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
-import { usePeople } from '../lib/data.ts';
+import { useState, type ReactNode } from 'react';
+import { coachName, usePeople } from '../lib/data.ts';
+import { iso, today } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
-import { unread, useMessages, useReads } from '../lib/social.ts';
+import { unread, useMessages, useReads, type Message } from '../lib/social.ts';
+import type { Me } from '../lib/types.ts';
+import { useTeamSizes, useTeamTalks, type TeamTalk as Chat } from '../lib/teamChat.ts';
 import { inWords } from '../lib/needs.ts';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
-import { Talk } from './Talk.tsx';
+import { clockTime, dayName, Talk } from './Talk.tsx';
+import { ChatReaders, readersText, TeamTalk } from './TeamTalk.tsx';
 
-/** A client's talk with their coach. */
-export function Messages() {
-  const me = useMember();
+/** What stands in a list for a chat: who wrote last, and what. */
+const lastIn = ({ team, last }: Chat, me: string) => (last ? `${last.sender_id === me ? 'You' : last.sender_name}: ${last.body}` : team.chat ? 'Nothing written yet' : 'Off');
+/** The last words of a talk, with who wrote them when it isn't who the row is about. */
+const wordsOf = ({ sender_id, body }: Message, me: Me, about: string | undefined) => `${sender_id === me.userId ? 'You: ' : sender_id === about ? '' : `${coachName(me, sender_id)}: `}${body}`;
+const New = () => <span className="news" role="img" aria-label="New" />;
+
+/** One talk over the whole page of a phone. */
+function TalkPage({ back, name, about, action, children }: { back: ReactNode; name: string; about?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="narrow page-talk">
       <div className="head">
-        <span className="tools title">
-          <Link to="/today" className="ic back" aria-label="Back to today"><Icon name="left" size={26} /></Link>
-          <Face name={me.coach} />
-          <h1 className="small">{me.coach}</h1>
-        </span>
+        <span className="tools title">{back}<Face name={name} /><span className="talk-name"><h1 className="small">{name}</h1>{about}</span></span>
+        {action}
       </div>
-      <Talk clientId={me.userId} to={me.coach} />
+      {children}
     </div>
   );
 }
 
-/** Every client's talk, the ones that wait for an answer first. */
+/** A client's talk with their coach. With a team chat there is a list first, the coach on top. */
+export function Messages() {
+  const me = useMember();
+  const { team, open } = useSearch({ from: '/app/messages' });
+  const chats = useTeamTalks(me, true);
+  // Once the talk opened by itself it stays, so a chat that is turned on meanwhile doesn't take away what someone is writing.
+  const [alone, setAlone] = useState<boolean | null>(null);
+  if (alone === null && !chats.isPending) setAlone(!chats.talks.length);
+  const toList = <Link to="/messages" className="ic back" aria-label="Back to messages"><Icon name="left" size={26} /></Link>;
+  const toToday = <Link to="/today" className="ic back" aria-label="Back to today"><Icon name="left" size={26} /></Link>;
+  if (team) {
+    const chat = chats.talks.find((t) => t.team.id === team);
+    if (chat) return <TalkPage back={toList} name={chat.team.name} about={<ChatReaders team={chat.team} />}><TeamTalk key={team} team={chat.team} /></TalkPage>;
+    if (chats.isPending) return <Loading />;
+    if (chats.isError) return <Failed retry={chats.refetch} />;
+    return <div className="empty"><h3>You can't open this chat</h3><p className="muted">It is off, or you aren't in this team now.</p><Link to="/messages" className="btn">Your messages</Link></div>;
+  }
+  if (alone === null) return <Loading />;
+  if (alone || open) return <TalkPage back={alone ? toToday : toList} name={me.coach}><Talk clientId={me.userId} to={me.coach} /></TalkPage>;
+  return (
+    <div className="narrow">
+      <div className="head"><span className="tools title">{toToday}<h1>Messages</h1></span></div>
+      <Talks chats={chats.talks} />
+    </div>
+  );
+}
+
+function Talks({ chats }: { chats: Chat[] }) {
+  const me = useMember();
+  const messages = useMessages(me, true);
+  const { reads } = useReads(me);
+  const sizes = useTeamSizes(me.workspaceId).data;
+  const last = messages.data?.at(-1);
+  const when = (at: string | undefined) => at && <time className="muted detail" dateTime={at}>{iso(new Date(at)) === today() ? clockTime.format(new Date(at)) : dayName(iso(new Date(at)))}</time>;
+  return (
+    <ul className="rows talks">
+      <li>
+        <Link to="/messages" search={{ open: 'coach' }} className="row">
+          <Face name={me.coach} />
+          <span><b>{me.coach}</b><span className="muted detail cut">{last ? wordsOf(last, me, me.coaches[0]?.id) : messages.data && 'Nothing written yet'}</span></span>
+          {when(last?.created_at)}
+          {unread(messages.data, reads, me).size > 0 && <New />}
+        </Link>
+      </li>
+      {chats.map((c) => (
+        <li key={c.team.id}>
+          <Link to="/messages" search={{ team: c.team.id }} className="row">
+            <Face name={c.team.name} />
+            <span><b>{c.team.name}{sizes?.has(c.team.id) && `, ${readersText(me, sizes.get(c.team.id)!)}`}</b><span className="muted detail cut">{lastIn(c, me.userId)}</span></span>
+            {when(c.last?.created_at)}
+            {c.isNew && <New />}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Every client's talk and the chats of teams, the ones that wait for an answer first. */
 export function Inbox() {
   const me = useMember();
   const phone = usePhone();
-  const { who } = useSearch({ from: '/app/inbox' });
+  const { who, team } = useSearch({ from: '/app/inbox' });
   const people = usePeople(me.workspaceId);
   const messages = useMessages(me, true);
   const { reads } = useReads(me);
+  const chats = useTeamTalks(me, true);
   const [first, setFirst] = useState<string | null>(null);
-  if (people.isError || (messages.isError && !messages.data)) return <Failed retry={() => { void people.refetch(); void messages.refetch(); }} />;
-  if (people.isPending || messages.isPending) return <Loading />;
+  if (people.isError || (messages.isError && !messages.data) || chats.isError) return <Failed retry={() => { void people.refetch(); void messages.refetch(); chats.refetch(); }} />;
+  if (people.isPending || messages.isPending || chats.isPending) return <Loading />;
   const news = unread(messages.data, reads, me);
-  const talks = people.data.clients
-    .map((p) => ({ ...p, last: messages.data!.filter((m) => m.client_id === p.user_id).at(-1) }))
-    .map((p) => ({ ...p, waits: p.last?.sender_id === p.user_id }))
-    .sort((a, b) => Number(b.waits) - Number(a.waits) || (b.last?.created_at ?? '').localeCompare(a.last?.created_at ?? '') || a.name.localeCompare(b.name));
+  const withPeople = people.data.clients.map((p) => {
+    const last = messages.data!.filter((m) => m.client_id === p.user_id).at(-1);
+    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? wordsOf(last, me, p.user_id) : messages.full ? 'Nothing lately' : 'Nothing written yet' };
+  });
+  // Nobody waits for an answer in a chat. It has its place by when something was written.
+  const withTeams = chats.talks.map((c) => ({ id: c.team.id, name: c.team.name, team: c.team, at: c.last?.created_at ?? '', waits: false, isNew: c.isNew, says: lastIn(c, me.userId) }));
+  const talks = [...withPeople, ...withTeams].sort((a, b) => Number(b.waits) - Number(a.waits) || b.at.localeCompare(a.at) || a.name.localeCompare(b.name));
   const waiting = talks.filter((t) => t.waits).length;
   // Stays on the same person when the order changes, so nothing typed moves to someone else.
-  if (!first && talks[0]) setFirst(talks[0].user_id);
-  const open = talks.find((t) => t.user_id === (who ?? (phone ? undefined : first)));
-  if (phone && open) {
-    return (
-      <div className="page-talk">
-        <div className="head">
-          <span className="tools title">
-            <Link to="/inbox" className="ic back" aria-label="Back to the inbox"><Icon name="left" size={26} /></Link>
-            <h1 className="small">{open.name}</h1>
-          </span>
-          <Link to="/clients/$id" params={{ id: open.user_id }} className="btn quiet">Open page</Link>
-        </div>
-        <Talk key={open.user_id} clientId={open.user_id} to={open.name} />
-      </div>
-    );
-  }
+  if (!first && talks[0]) setFirst(talks[0].id);
+  const open = talks.find((t) => t.id === (team ?? who ?? (phone ? undefined : first)));
+  const inside = open && (open.team ? <TeamTalk key={open.id} team={open.team} /> : <Talk key={open.id} clientId={open.id} to={open.name} />);
+  const about = open?.team && <ChatReaders team={open.team} />;
+  const page = open && !open.team && <Link to="/clients/$id" params={{ id: open.id }} className="btn quiet">Open page</Link>;
+  if (phone && open) return <TalkPage back={<Link to="/inbox" className="ic back" aria-label="Back to the inbox"><Icon name="left" size={26} /></Link>} name={open.name} about={about} action={page}>{inside}</TalkPage>;
   return (
     <>
       <div className="head"><h1>{waiting ? `${inWords(waiting).replace(/^./, (c) => c.toUpperCase())} to answer` : talks.length ? 'Everyone has an answer' : 'Inbox'}</h1></div>
@@ -70,19 +128,19 @@ export function Inbox() {
         <div className="inbox">
           <ul className="rows">
             {talks.map((t) => (
-              <li key={t.user_id}>
-                <Link to="/inbox" search={{ who: t.user_id }} className="row" aria-current={open?.user_id === t.user_id ? 'true' : undefined}>
+              <li key={t.id}>
+                <Link to="/inbox" search={t.team ? { team: t.id } : { who: t.id }} className="row" aria-current={open?.id === t.id ? 'true' : undefined}>
                   <Face name={t.name} />
-                  <span><b>{t.name}</b><span className="muted detail cut">{t.last ? `${t.last.sender_id === me.userId ? 'You: ' : ''}${t.last.body}` : 'Nothing written yet'}</span></span>
-                  {news.has(t.user_id) && <span className="news" role="img" aria-label="New" />}
+                  <span><b>{t.name}{t.team && <small className="muted"> Team</small>}</b><span className="muted detail cut">{t.says}</span></span>
+                  {t.isNew && <New />}
                 </Link>
               </li>
             ))}
           </ul>
           {open && (
             <section className="talk-box" aria-label={open.name}>
-              <div className="between"><h2>{open.name}</h2><Link to="/clients/$id" params={{ id: open.user_id }} className="btn quiet">Open page</Link></div>
-              <Talk key={open.user_id} clientId={open.user_id} to={open.name} />
+              <div className="between"><div className="talk-name"><h2>{open.name}</h2>{about}</div>{page}</div>
+              {inside}
             </section>
           )}
         </div>

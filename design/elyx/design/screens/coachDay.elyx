@@ -1,0 +1,590 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "icons/plus.svg" as plusIcon
+import "design/controls/stepper.elyx" as stepper
+import "design/blocks/workoutCard.elyx" as cards
+import "design/blocks/topNav.elyx" as topNav
+import "icons/left.svg" as leftIcon
+
+// Coach: one day opened. The right side is the client’s phone, for the person you pick.
+export coachDay = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [nav, heading, stack, addKinds, preview],
+
+  nav = frame : topNav.topNav {
+    left: 32px,
+    top: 24px,
+
+    plan {
+      fill[0].color: colors.theme.action,
+
+      label {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+
+  heading = frame {
+    left: 32px,
+    top: 92px,
+    width: 1216px,
+    height: 52px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [left, rightSide],
+
+    left = frame {
+      layout: {stack: {align-items: .center}},
+      children: [backButton, title],
+
+      backButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {align-items: .center}},
+        children: glyph,
+
+        glyph = asset {
+          width: 24px,
+          height: 24px,
+          fill: colors.theme.text,
+          contents: leftIcon
+        }
+      }
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-screen,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-screen
+      }
+    }
+
+    rightSide = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-3}},
+      children: [length, sendButton],
+
+      length = text {
+        fill: colors.theme.text-muted,
+        contents: "60 min",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+
+      sendButton = frame : button.main {
+        width: 190px,
+
+        label {
+          contents: "Save for everyone"
+        }
+      }
+    }
+  }
+
+  stack = frame {
+    left: 32px,
+    top: 168px,
+    width: 848px,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    children: [warmUp, openCard, engine, core],
+
+    warmUp = frame : cards.folded {
+      width: 100%,
+      fill[0].color: colors.theme.card-warm-up,
+
+      heading {
+        title {
+          contents: "Warm-up"
+        }
+
+        summary {
+          detail {
+            contents: "10 min"
+          }
+        }
+      }
+    }
+
+    openCard = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      fill: colors.theme.card-strength,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card,
+      padding: [0px, 20px, 34px],
+      children: [heading, body],
+
+      heading = frame {
+        width: 100%,
+        height: 62px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, detail],
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "Back squat",
+          font-size: typography.fontSize.title-card,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-card
+        }
+
+        detail = text {
+          fill: colors.theme.on-card-muted,
+          contents: "80%, 20 min",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [words, load],
+
+        words = frame {
+          width: 460px,
+          layout: {
+            stack: {direction: .column, item-gap: spacing.spacing.space-2}
+          },
+          children: [nameEntry, textEntry],
+
+          nameEntry = frame {
+            width: 100%,
+            height: 52px,
+            layout: {stack: {align-items: .center}},
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.control,
+            padding: [0px, 16px],
+            children: value,
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "Back squat",
+              font-size: typography.fontSize.body,
+              font-family: "Onest"
+            }
+          }
+
+          textEntry = frame {
+            width: 100%,
+            height: 112px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.control,
+            children: value,
+
+            value = text {
+              left: 16px,
+              top: 14px,
+              fill: colors.theme.on-card,
+              contents: "5 × 5 at",
+              font-size: typography.fontSize.body,
+              font-family: "Onest"
+            }
+          }
+        }
+
+        load = frame {
+          width: 306px,
+          layout: {
+            stack: {direction: .column, item-gap: spacing.spacing.space-3}
+          },
+          children: [share, track, minutes],
+
+          share = frame {
+            width: 100%,
+            layout: {
+              stack: {justify-content: .space-between, align-items: .center}
+            },
+            children: [caption, value],
+
+            caption = text {
+              fill: colors.theme.on-card,
+              contents: "Of their best",
+              font-size: typography.fontSize.body,
+              font-family: "Onest"
+            }
+
+            value = text {
+              fill: colors.theme.on-card,
+              contents: "80%",
+              font-size: typography.fontSize.title-tab,
+              font-family: "Onest",
+              font-style: "SemiBold",
+              letter-spacing: typography.tracking.title-tab
+            }
+          }
+
+          track = frame {
+            width: 100%,
+            height: 52px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.control,
+            overflow: .clip,
+            children: amount,
+
+            amount = frame {
+              left: 0px,
+              top: 0px,
+              width: 245px,
+              height: 52px,
+              fill: colors.theme.on-card,
+              corner-radius: radius.radius.control
+            }
+          }
+
+          minutes = frame {
+            width: 100%,
+            layout: {
+              stack: {justify-content: .space-between, align-items: .center}
+            },
+            children: [caption, minuteStepper],
+
+            caption = text {
+              fill: colors.theme.on-card,
+              contents: "Minutes",
+              font-size: typography.fontSize.body,
+              font-family: "Onest"
+            }
+
+            minuteStepper = frame : stepper.onCard {}
+          }
+        }
+      }
+    }
+
+    engine = frame : cards.folded {
+      width: 100%,
+      fill[0].color: colors.theme.card-engine,
+
+      heading {
+        title {
+          contents: "Engine"
+        }
+
+        summary {
+          detail {
+            contents: "20 min"
+          }
+        }
+      }
+    }
+
+    core = frame : cards.folded {
+      width: 100%,
+      fill[0].color: colors.theme.card-easy,
+
+      heading {
+        title {
+          contents: "Core"
+        }
+
+        summary {
+          detail {
+            contents: "10 min"
+          }
+        }
+      }
+    }
+  }
+
+  addKinds = frame {
+    left: 32px,
+    top: 636px,
+    layout: {stack: {item-gap: spacing.spacing.space-2}},
+    children: [warmUpAdd, strengthAdd, engineAdd, easyAdd],
+
+    warmUpAdd = frame {
+      height: 44px,
+      layout: {
+        stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+      },
+      fill: colors.theme.card-warm-up,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 14px],
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-card,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Warm-up",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    strengthAdd = frame {
+      height: 44px,
+      layout: {
+        stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+      },
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 14px],
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-card,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Strength",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    engineAdd = frame {
+      height: 44px,
+      layout: {
+        stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+      },
+      fill: colors.theme.card-engine,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 14px],
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-card,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Engine",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+
+    easyAdd = frame {
+      height: 44px,
+      layout: {
+        stack: {justify-content: .center, align-items: .center, item-gap: 6px}
+      },
+      fill: colors.theme.card-easy,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 14px],
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.on-card,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.on-card,
+        contents: "Easy and core",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  preview = frame {
+    left: 904px,
+    top: 168px,
+    width: 344px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 20px,
+    children: [caption, people, phoneCards],
+
+    caption = text {
+      fill: colors.theme.text,
+      contents: "What they see",
+      font-size: typography.fontSize.body-strong,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    people = frame {
+      layout: {stack: {item-gap: spacing.spacing.space-1}},
+      children: [whole, maria, ion],
+
+      whole = frame {
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface-raised,
+        corner-radius: radius.radius.thumb,
+        padding: [0px, 12px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Everyone",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      maria = frame {
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        padding: [0px, 12px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.text-muted,
+          contents: "Maria",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      ion = frame {
+        height: 40px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        padding: [0px, 12px],
+        children: label,
+
+        label = text {
+          fill: colors.theme.text-muted,
+          contents: "Ion",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    phoneCards = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [warmUp, squat, engine, core],
+
+      warmUp = frame : cards.folded {
+        width: 100%,
+        fill[0].color: colors.theme.card-warm-up,
+
+        heading {
+          title {
+            contents: "Warm-up"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+
+      squat = frame : cards.open {
+        width: 100%,
+        fill[0].color: colors.theme.card-strength,
+
+        heading {
+          title {
+            contents: "Back squat"
+          }
+
+          summary {
+            detail {
+              contents: "20 min"
+            }
+          }
+        }
+
+        body {
+          task {
+            plan {
+              sets {
+                contents: "5 sets of 5"
+              }
+
+              before {
+                contents: "Last week 75%"
+              }
+            }
+
+            target {
+              amount {
+                contents: "80"
+              }
+
+              unit {
+                contents: "%"
+              }
+            }
+          }
+        }
+      }
+
+      engine = frame : cards.folded {
+        width: 100%,
+        fill[0].color: colors.theme.card-engine,
+
+        heading {
+          title {
+            contents: "Engine"
+          }
+
+          summary {
+            detail {
+              contents: "20 min"
+            }
+          }
+        }
+      }
+
+      core = frame : cards.folded {
+        width: 100%,
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "Core"
+          }
+
+          summary {
+            detail {
+              contents: "10 min"
+            }
+          }
+        }
+      }
+    }
+  }
+}

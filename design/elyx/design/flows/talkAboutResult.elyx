@@ -1,0 +1,78 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientTodayDone.elyx" as clientTodayDone
+import "design/screens/coachResult.elyx" as coachResult
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Talk about a result"
+  }
+
+  about {
+    contents: "The words stay with the result they are about."
+  }
+}
+
+coachResultStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Open a result"
+    }
+  }
+
+  what {
+    contents: "Planned beside lifted, for each set. Writing here also lands in the talk."
+  }
+
+  motion {
+    contents: "Motion: the sheet rises 24 px and fades in, 240 ms. It leaves faster, 160 ms."
+  }
+}
+
+coachResultStep = frame : coachResult.coachResult {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientTodayDoneStep,
+  connections[0].label: "Send"
+}
+
+clientTodayDoneStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. They see it under the result"
+    }
+  }
+
+  what {
+    contents: "Say something answers in the same place."
+  }
+
+  motion {
+    contents: "Motion: the new words fade in under the card title, 200 ms."
+  }
+}
+
+clientTodayDoneStep = frame : clientTodayDone.clientTodayDone {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

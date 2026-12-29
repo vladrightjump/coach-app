@@ -1,0 +1,5 @@
+.first-steps { max-width: 620px; margin-bottom: var(--space-6); padding: var(--space-5) 26px; border-radius: var(--radius-panel) } .first-steps ul { display: grid; gap: var(--space-2) }
+.first-steps li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 60px } .first-steps li > span:nth-child(2) { flex: 1 1 180px; min-width: 0 } .first-steps li b { display: block; font-weight: 600; line-height: 1.35 } .first-steps [data-done='true'] b { color: var(--text-muted) }
+.first-steps .btn { min-height: var(--size-tap); padding: 0 var(--space-5); border-radius: var(--radius-choice); font-size: 15px } .first-steps .btn.quiet { background: var(--surface-raised) }
+.step-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; box-shadow: inset 0 0 0 2px var(--text) } [data-done='true'] > .step-mark { background: var(--action); color: var(--on-action); box-shadow: none }
+@media (max-width: 900px) { .first-steps { padding: var(--space-5) } .first-steps li > .btn { flex: 1 1 100%; margin-bottom: var(--space-2) } }

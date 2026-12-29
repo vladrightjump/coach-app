@@ -1,0 +1,248 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/blocks/workoutCard.elyx" as cards
+import "design/blocks/tabBar.elyx" as tabBar
+
+// Client: progress. The open card holds one lift; the black bar is this week.
+export clientProgress = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+    padding: [0px, 16px],
+    children: [heading, lifts],
+
+    heading = frame {
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      padding: [0px, 6px],
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Progress",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+    }
+
+    lifts = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [squat, sled, run, press],
+
+      squat = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: spacing.spacing.space-2}},
+        fill: colors.theme.card-strength,
+        corner-radius: radius.radius.card,
+        padding: [0px, 20px, 34px],
+        children: [heading, amount, moment, weeks],
+
+        heading = frame {
+          width: 100%,
+          height: 62px,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [title, change],
+
+          title = text {
+            fill: colors.theme.on-card,
+            contents: "Back squat",
+            font-size: typography.fontSize.title-card,
+            font-family: "Onest",
+            font-style: "SemiBold",
+            letter-spacing: typography.tracking.title-card
+          }
+
+          change = text {
+            fill: colors.theme.on-card-muted,
+            contents: "15 kg up",
+            font-size: typography.fontSize.detail,
+            font-family: "Onest"
+          }
+        }
+
+        amount = frame {
+          layout: {stack: {align-items: .end, item-gap: 6px}},
+          children: [value, unit],
+
+          value = text {
+            fill: colors.theme.on-card,
+            contents: "100",
+            font-size: typography.fontSize.number-hero,
+            font-family: "Onest",
+            font-style: "SemiBold",
+            line-height: typography.lineHeight.number-hero,
+            letter-spacing: typography.tracking.number-hero
+          }
+
+          unit = text {
+            fill: colors.theme.on-card,
+            contents: "kg",
+            font-size: typography.fontSize.number-unit,
+            font-family: "Onest",
+            font-style: "SemiBold",
+            line-height: 1.9
+          }
+        }
+
+        moment = text {
+          fill: colors.theme.on-card-muted,
+          contents: "This week",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+
+        weeks = frame {
+          width: 100%,
+          height: 190px,
+          layout: {stack: {justify-content: .space-between, align-items: .end}},
+          children: [week1, week2, week3, week4, week5, week6, week7, week8],
+
+          week1 = frame {
+            width: 34px,
+            height: 43px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week2 = frame {
+            width: 34px,
+            height: 64px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week3 = frame {
+            width: 34px,
+            height: 85px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week4 = frame {
+            width: 34px,
+            height: 85px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week5 = frame {
+            width: 34px,
+            height: 106px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week6 = frame {
+            width: 34px,
+            height: 127px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week7 = frame {
+            width: 34px,
+            height: 148px,
+            fill: opacity(colors.theme.card-paper, 78%),
+            corner-radius: radius.radius.thumb
+          }
+
+          week8 = frame {
+            width: 34px,
+            height: 168px,
+            fill: colors.theme.on-card,
+            corner-radius: radius.radius.thumb
+          }
+        }
+      }
+
+      sled = frame : cards.folded {
+        fill[0].color: colors.theme.card-engine,
+
+        heading {
+          title {
+            contents: "Sled push"
+          }
+
+          summary {
+            detail {
+              contents: "30 kg up"
+            }
+          }
+        }
+      }
+
+      run = frame : cards.folded {
+        fill[0].color: colors.theme.card-easy,
+
+        heading {
+          title {
+            contents: "1 km run"
+          }
+
+          summary {
+            detail {
+              contents: "30 s faster"
+            }
+          }
+        }
+      }
+
+      press = frame : cards.folded {
+        fill[0].color: colors.theme.card-strength,
+
+        heading {
+          title {
+            contents: "Shoulder press"
+          }
+
+          summary {
+            detail {
+              contents: "2.5 kg up"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px,
+
+    progress {
+      fill[0].color: colors.theme.on-action,
+
+      glyph {
+        fill[0].color: colors.theme.action
+      }
+    }
+
+    today {
+      fill[0].color: colors.theme.action,
+
+      glyph {
+        fill[0].color: colors.theme.on-action
+      }
+    }
+  }
+}

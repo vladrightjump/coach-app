@@ -1,0 +1,296 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "design/controls/chip.elyx" as chip
+import "design/controls/tick.elyx" as tick
+import "design/screens/coachSelect.elyx" as coachSelect
+import "icons/today.svg" as todayIcon
+import "icons/x.svg" as xIcon
+
+// Coach: a label picks everyone who has it now. The same gaps between days are kept.
+export coachSend = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, shade, dialog]
+
+  page = frame : coachSelect.coachSelect {
+    left: 0px,
+    top: 0px
+  }
+
+  shade = frame {
+    left: 0px,
+    top: 0px,
+    width: 1280px,
+    height: 800px,
+    fill: colors.theme.scrim
+  }
+
+  dialog = frame {
+    left: 410px,
+    top: 110px,
+    width: 460px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    fill: colors.theme.ground,
+    border: colors.theme.line,
+    shadow: {drop-shadow: {color: #0c0c0d1a, offset: point(0px, 12px), blur-radius: 28px, spread: 0px}},
+    corner-radius: radius.radius.panel,
+    padding: 24px,
+    children: [sheetHead, labels, list, firstDay, sendButton]
+
+    sheetHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [leftSide, closeButton]
+
+      leftSide = frame {
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        children: sheetTitle
+
+        sheetTitle = text {
+          fill: colors.theme.text,
+          contents: "Send 5 sections",
+          font-size: typography.fontSize.title-tab,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          letter-spacing: typography.tracking.title-tab
+        }
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    labels = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [choice0, choice1, choice2]
+
+      choice0 = frame : chip.choice {
+        label {
+          contents: "Weight loss"
+        }
+      }
+
+      choice1 = frame : chip.chosen {
+        label {
+          contents: "HYROX"
+        }
+      }
+
+      choice2 = frame : chip.choice {
+        label {
+          contents: "Beginners"
+        }
+      }
+    }
+
+    list = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [team, mihai, elena, dan]
+
+      team = frame {
+        width: 100%,
+        height: 54px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [box, picture, words]
+
+        box = frame : tick.empty {}
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "M"
+          }
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column}},
+          children: [name, sub]
+
+          name = text {
+            fill: colors.theme.text,
+            contents: "Morning",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          sub = text {
+            fill: colors.theme.text-muted,
+            contents: "Team, 6 people",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      mihai = frame {
+        width: 100%,
+        height: 54px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [box, picture, words]
+
+        box = frame : tick.ticked {}
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "M"
+          }
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column}},
+          children: name
+
+          name = text {
+            fill: colors.theme.text,
+            contents: "Mihai",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+
+      elena = frame {
+        width: 100%,
+        height: 54px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [box, picture, words]
+
+        box = frame : tick.ticked {}
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "E"
+          }
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column}},
+          children: [name, sub]
+
+          name = text {
+            fill: colors.theme.text,
+            contents: "Elena",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+
+          sub = text {
+            fill: colors.theme.text-muted,
+            contents: "HYROX",
+            font-size: typography.fontSize.small,
+            font-family: "Onest"
+          }
+        }
+      }
+
+      dan = frame {
+        width: 100%,
+        height: 54px,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        children: [box, picture, words]
+
+        box = frame : tick.empty {}
+
+        picture = frame : avatar.calm {
+          initial {
+            contents: "D"
+          }
+        }
+
+        words = frame {
+          layout: {stack: {direction: .column}},
+          children: name
+
+          name = text {
+            fill: colors.theme.text,
+            contents: "Dan",
+            font-size: typography.fontSize.body,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+    }
+
+    firstDay = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [label, dayButton]
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "First day",
+        font-size: typography.fontSize.body,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dayButton = frame {
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        padding: [0px, 16px],
+        children: [glyph, label]
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.theme.text,
+          contents: todayIcon
+        }
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Monday, 4 January",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    sendButton = frame {
+      width: 100%,
+      height: 52px,
+      layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.control,
+      padding: [0px, 20px],
+      children: label
+
+      label = text {
+        fill: colors.theme.on-action,
+        contents: "Send to 2 people",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+}

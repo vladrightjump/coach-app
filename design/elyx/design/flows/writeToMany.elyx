@@ -1,0 +1,108 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientTalks.elyx" as clientTalks
+import "design/screens/clientTeamChat.elyx" as clientTeamChat
+import "design/screens/coachClientsTick.elyx" as coachClientsTick
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Write to many"
+  }
+
+  about {
+    contents: "One message each, or the chat of the team."
+  }
+}
+
+coachClientsTickStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. Tick people"
+    }
+  }
+
+  what {
+    contents: "The bar says how many."
+  }
+
+  motion {
+    contents: "Motion: the bar rises from the bottom, 240 ms."
+  }
+}
+
+coachClientsTickStep = frame : coachClientsTick.coachClientsTick {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientTalksStep,
+  connections[0].label: "Morning"
+}
+
+clientTalksStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. Two talks"
+    }
+  }
+
+  what {
+    contents: "Only when the team has a chat."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+clientTalksStep = frame : clientTalks.clientTalks {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientTeamChatStep,
+  connections[0].label: "Morning"
+}
+
+clientTeamChatStepNote = frame : note.later {
+  left: 2030px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "3. The team"
+    }
+  }
+
+  what {
+    contents: "The coach is always in it."
+  }
+
+  motion {
+    contents: "Motion: a new bubble rises 8 px, 180 ms."
+  }
+}
+
+clientTeamChatStep = frame : clientTeamChat.clientTeamChat {
+  left: 2030px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

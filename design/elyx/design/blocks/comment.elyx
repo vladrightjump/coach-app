@@ -1,0 +1,65 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+
+// Words under a result. The same message is also in the talk.
+export theirs = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  children: [about, bubble]
+
+  about = text {
+    fill: colors.theme.text-muted,
+    contents: "Ana, 18:20",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  bubble = frame {
+    layout: {stack: {}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.control,
+    padding: [10px, 14px],
+    children: words
+
+    words = text {
+      fill: colors.theme.text,
+      contents: "Strong. Keep 82.5 next week.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+}
+
+export own = frame {
+  left: 300px,
+  top: 0px,
+  layout: {stack: {direction: .column, align-items: .end, item-gap: 4px}},
+  children: [about, bubble]
+
+  about = text {
+    fill: colors.theme.text-muted,
+    contents: "You, 18:31",
+    font-size: typography.fontSize.small,
+    font-family: "Onest"
+  }
+
+  bubble = frame {
+    layout: {stack: {}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.control,
+    padding: [10px, 14px],
+    children: words
+
+    words = text {
+      fill: colors.theme.on-action,
+      contents: "The last set was hard",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+}

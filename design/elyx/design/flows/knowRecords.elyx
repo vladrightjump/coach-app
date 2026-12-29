@@ -1,0 +1,108 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/clientRecord.elyx" as clientRecord
+import "design/screens/clientRecordRow.elyx" as clientRecordRow
+import "design/screens/clientRecords.elyx" as clientRecords
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "Know what you can do"
+  }
+
+  about {
+    contents: "Records, percentages, plates."
+  }
+}
+
+clientRecordsStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "1. Progress"
+    }
+  }
+
+  what {
+    contents: "Four groups. Search appears when there are more than ten."
+  }
+
+  motion {
+    contents: "Motion: the rows fade in together, 200 ms."
+  }
+}
+
+clientRecordsStep = frame : clientRecords.clientRecords {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientRecordStep,
+  connections[0].label: "Back squat"
+}
+
+clientRecordStepNote = frame : note.later {
+  left: 570px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "2. A lift"
+    }
+  }
+
+  what {
+    contents: "Tap a percent and the bar loads itself."
+  }
+
+  motion {
+    contents: "Motion: the plates slide on from the end of the bar, 40 ms apart."
+  }
+}
+
+clientRecordStep = frame : clientRecord.clientRecord {
+  left: 570px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: clientRecordRowStep,
+  connections[0].label: "A distance"
+}
+
+clientRecordRowStepNote = frame : note.later {
+  left: 1140px,
+  top: 170px,
+  width: 390px
+
+  heading {
+    title {
+      contents: "3. A distance"
+    }
+  }
+
+  what {
+    contents: "Time and pace. No line until there are two results."
+  }
+
+  motion {
+    contents: "Motion: the row that is chosen fills with white, 160 ms."
+  }
+}
+
+clientRecordRowStep = frame : clientRecordRow.clientRecordRow {
+  left: 1140px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

@@ -1,0 +1,100 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "icons/minus.svg" as minusIcon
+import "icons/plus.svg" as plusIcon
+
+// Minus, a number, plus. On ground.
+@variants(onCard)
+export stepper = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {align-items: .center}},
+  children: [less, middle, more],
+
+  less = frame {
+    width: 44px,
+    height: 44px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    children: glyph,
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: minusIcon
+    }
+  }
+
+  middle = frame {
+    width: 60px,
+    layout: {stack: {justify-content: .center}},
+    children: value,
+
+    value = text {
+      fill: colors.theme.text,
+      contents: "20",
+      font-size: 19,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  more = frame {
+    width: 44px,
+    height: 44px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    children: glyph,
+
+    glyph = asset {
+      width: 20px,
+      height: 20px,
+      fill: colors.theme.text,
+      contents: plusIcon
+    }
+  }
+}
+
+// The same on a card.
+export onCard = frame : stepper {
+  left: 0px,
+  top: 60px,
+
+  less {
+    glyph {
+      fill[0].color: colors.theme.on-card
+    }
+  }
+
+  middle {
+    value {
+      fill[0].color: colors.theme.on-card
+    }
+  }
+
+  more {
+    glyph {
+      fill[0].color: colors.theme.on-card
+    }
+  }
+}
+
+// One big square button beside the number being logged.
+export square = frame {
+  left: 180px,
+  top: 0px,
+  width: 60px,
+  height: 60px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: opacity(colors.theme.card-paper, 78%),
+  corner-radius: radius.radius.large,
+  children: glyph,
+
+  glyph = asset {
+    width: 24px,
+    height: 24px,
+    fill: colors.theme.on-card,
+    contents: minusIcon
+  }
+}

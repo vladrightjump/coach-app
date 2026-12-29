@@ -1,0 +1,280 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "icons/google.svg" as googleIcon
+import "icons/plus.svg" as plusIcon
+
+// The one main button of a view or an open card. On a card it uses on-card, so it stays black in the dark theme.
+export onCard = frame {
+  left: 0px,
+  top: 0px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.on-card,
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.card-paper,
+    contents: "Log sets",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// The main button on the page itself. Swaps to white in the dark theme.
+export main = frame {
+  left: 0px,
+  top: 92px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.action,
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-action,
+    contents: "Join",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// The same, tall: the last step of a phone screen.
+export tall = frame {
+  left: 0px,
+  top: 184px,
+  width: 350px,
+  height: spacing.size.tall,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.action,
+  corner-radius: radius.radius.large,
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-action,
+    contents: "Send to Ana",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// A second choice on the page.
+export quiet = frame {
+  left: 0px,
+  top: 276px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.text,
+    contents: "I already have an account",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// A second choice on a card.
+export onCardQuiet = frame {
+  left: 0px,
+  top: 368px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: opacity(colors.theme.card-paper, 78%),
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-card,
+    contents: "Watch the video",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Ends something. Always with words.
+export danger = frame {
+  left: 0px,
+  top: 460px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  children: label,
+
+  label = text {
+    fill: colors.theme.alert,
+    contents: "Stop training with Ana",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Not ready yet. Says what is missing.
+export waiting = frame {
+  left: 0px,
+  top: 552px,
+  width: 350px,
+  height: spacing.size.tall,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.line,
+  corner-radius: radius.radius.large,
+  children: label,
+
+  label = text {
+    fill: colors.theme.text-muted,
+    contents: "3 answers left",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Signs in with a Google account.
+export google = frame {
+  left: 0px,
+  top: 644px,
+  width: 318px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.surface,
+  corner-radius: radius.radius.control,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: 20px,
+    height: 20px,
+    contents: googleIcon
+  }
+
+  label = text {
+    fill: colors.theme.text,
+    contents: "Continue with Google",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Main button with a plus: adds a person, a part or an exercise.
+export add = frame {
+  left: 0px,
+  top: 736px,
+  width: 116px,
+  height: spacing.size.control,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.action,
+  corner-radius: radius.radius.control,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: 20px,
+    height: 20px,
+    fill: colors.theme.on-action,
+    contents: plusIcon
+  }
+
+  label = text {
+    fill: colors.theme.on-action,
+    contents: "Invite",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}
+
+// Small button on a card or a panel.
+export small = frame {
+  left: 0px,
+  top: 828px,
+  width: 110px,
+  height: spacing.size.tap,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.spacing.space-2
+    }
+  },
+  fill: colors.theme.card-paper,
+  corner-radius: radius.radius.choice,
+  children: label,
+
+  label = text {
+    fill: colors.theme.on-card,
+    contents: "Open page",
+    font-size: 16,
+    font-family: "Onest",
+    font-style: "SemiBold"
+  }
+}

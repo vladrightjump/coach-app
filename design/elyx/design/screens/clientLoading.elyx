@@ -1,0 +1,137 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/blocks/tabBar.elyx" as tabBar
+
+// Client: the first second. The empty cards stand where the real ones land, so nothing jumps.
+export clientLoading = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [page, tabs],
+
+  page = frame {
+    left: 0px,
+    top: 52px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-5}},
+    padding: [0px, 16px],
+    children: [topBar, week, workout],
+
+    topBar = frame {
+      width: 100%,
+      height: 44px,
+      layout: {stack: {align-items: .center}},
+      padding: [0px, 6px],
+      children: title,
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Thursday",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+    }
+
+    week = frame {
+      width: 100%,
+      height: 64px,
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.control
+    }
+
+    workout = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: -14px}},
+      children: [one, two, three, four, five],
+
+      one = frame {
+        width: 100%,
+        height: 76px,
+        fill: colors.theme.surface,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d0f,
+            offset: point(0px, -6px),
+            blur-radius: 16px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.card
+      }
+
+      two = frame {
+        width: 100%,
+        height: 203px,
+        fill: colors.theme.surface,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d0f,
+            offset: point(0px, -6px),
+            blur-radius: 16px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.card
+      }
+
+      three = frame {
+        width: 100%,
+        height: 76px,
+        fill: colors.theme.surface,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d0f,
+            offset: point(0px, -6px),
+            blur-radius: 16px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.card
+      }
+
+      four = frame {
+        width: 100%,
+        height: 76px,
+        fill: colors.theme.surface,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d0f,
+            offset: point(0px, -6px),
+            blur-radius: 16px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.card
+      }
+
+      five = frame {
+        width: 100%,
+        height: 76px,
+        fill: colors.theme.surface,
+        shadow: {
+          drop-shadow: {
+            color: #0c0c0d0f,
+            offset: point(0px, -6px),
+            blur-radius: 16px,
+            spread: 0px
+          }
+        },
+        corner-radius: radius.radius.card
+      }
+    }
+  }
+
+  tabs = frame : tabBar.tabBar {
+    left: 87px,
+    top: 756px
+  }
+}

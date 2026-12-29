@@ -1,0 +1,142 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/typography.elyx" as typography
+import "design/controls/avatar.elyx" as avatar
+import "icons/left.svg" as leftIcon
+
+// Client: with a team chat there are two talks. Without one, the talk with the coach opens at once.
+export clientTalks = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, list]
+
+  topBar = frame {
+    left: 22px,
+    top: 52px,
+    height: 44px,
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [backGlyph, titleText]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.text,
+      contents: leftIcon
+    }
+
+    titleText = text {
+      fill: colors.theme.text,
+      contents: "Messages",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+  }
+
+  list = frame {
+    left: 22px,
+    top: 112px,
+    layout: {stack: {direction: .column, item-gap: 4px}},
+    children: [talk0, talk1]
+
+    talk0 = frame {
+      width: 346px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, time, newDot]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-engine
+
+        initial {
+          contents: "A"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, last]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Ana",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        last = text {
+          fill: colors.theme.text,
+          contents: "Great depth on the last one",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      time = text {
+        fill: colors.theme.text-muted,
+        contents: "18:40",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+
+      newDot = frame {
+        width: 10px,
+        height: 10px,
+        fill: colors.theme.text,
+        corner-radius: 5px
+      }
+    }
+
+    talk1 = frame {
+      width: 346px,
+      height: 72px,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [pic, words, time]
+
+      pic = frame : avatar.avatar {
+        fill[0].color: colors.theme.card-strength
+
+        initial {
+          contents: "M"
+        }
+      }
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        children: [name, last]
+
+        name = text {
+          fill: colors.theme.text,
+          contents: "Morning, 7 people",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        last = text {
+          fill: colors.theme.text-muted,
+          contents: "Dan: see you at 7",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest"
+        }
+      }
+
+      time = text {
+        fill: colors.theme.text-muted,
+        contents: "17:05",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+  }
+}

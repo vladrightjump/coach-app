@@ -14,6 +14,8 @@ type Props = {
   library: Exercise[];
   label: string;
   hint?: string;
+  /** What to type, inside the empty field. */
+  example?: string;
   onPick: (exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, line: Line) => void;
   unit?: Unit;
   /** Lets a coach add an exercise that isn't in the library yet. */
@@ -36,7 +38,7 @@ function indexOf(library: Exercise[]) {
 }
 
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', create, make = itemFrom, compact = false, autoFocus = false, browse = false }: Props) {
+export function ExerciseSearch({ library, label, hint, example = 'Back squat 5x5 80%', onPick, unit = 'kg', create, make = itemFrom, compact = false, autoFocus = false, browse = false }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -64,7 +66,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
     if (exercise) return pick(exercise);
     if (!create || !canCreate || save.isPending) return;
     const name = line.query.charAt(0).toUpperCase() + line.query.slice(1);
-    const measure = line.pct !== null || line.kg !== null ? 'weight_reps' : MEASURE[create.kind];
+    const measure = line.pct !== null || line.kg !== null || line.plan ? 'weight_reps' : MEASURE[create.kind];
     save.mutate({ id: null, draft: { name, kind: create.kind, measure, synonyms: [], equipment: '', muscles: [], instructions: '' } }, { onSuccess: (newId) => pick({ id: newId, name, measure }) });
   }
   function keys(e: KeyboardEvent) {
@@ -84,7 +86,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
     <div className="picker">
       <label className={compact ? 'hide' : 'field'} htmlFor={id}>{label}</label>
       <input id={id} ref={(el) => { if (autoFocus) el?.setAttribute('autofocus', ''); /* A dialog looks for this when it opens. */ }} className="in" type="text" role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-activedescendant={count ? `${id}-${at}` : undefined} aria-autocomplete="list"
-        value={text} placeholder={compact && !here ? label : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
+        value={text} placeholder={compact && !here ? `${label}, such as back squat 5@70% 3@80%` : example} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
         onChange={(e) => { setText(e.target.value); setAt(0); save.reset(); }} onKeyDown={keys} />
       {hint && !count && <small className="muted">{hint}</small>}
       <ul ref={list} id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>

@@ -1,0 +1,198 @@
+import "tokens/colors.elyx" as colors
+import "design/blocks/stepNote.elyx" as note
+import "design/screens/coachBenchmarks.elyx" as coachBenchmarks
+import "design/screens/coachFirstSteps.elyx" as coachFirstSteps
+import "design/screens/coachMedia.elyx" as coachMedia
+import "design/screens/coachPrint.elyx" as coachPrint
+import "design/screens/coachTemplates.elyx" as coachTemplates
+import "design/screens/coachYou.elyx" as coachYou
+
+file {
+  draw-connections: .true
+}
+
+flowName = frame : note.flowTitle {
+  left: 0px,
+  top: 0px,
+  width: 1100px
+
+  title {
+    contents: "The library and the first minutes"
+  }
+
+  about {
+    contents: "Everything that is used again, in one place."
+  }
+}
+
+coachFirstStepsStepNote = frame : note.later {
+  left: 0px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "1. A new coach"
+    }
+  }
+
+  what {
+    contents: "Four steps. They go away when done."
+  }
+
+  motion {
+    contents: "Motion: a done step gets its check and turns gray, 240 ms."
+  }
+}
+
+coachFirstStepsStep = frame : coachFirstSteps.coachFirstSteps {
+  left: 0px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachTemplatesStep,
+  connections[0].label: "Templates"
+}
+
+coachTemplatesStepNote = frame : note.later {
+  left: 1460px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "2. Templates"
+    }
+  }
+
+  what {
+    contents: "The right side is what a client would get."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachTemplatesStep = frame : coachTemplates.coachTemplates {
+  left: 1460px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachBenchmarksStep,
+  connections[0].label: "Benchmarks"
+}
+
+coachBenchmarksStepNote = frame : note.later {
+  left: 2920px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "3. Benchmarks"
+    }
+  }
+
+  what {
+    contents: "Everyone’s best and last."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachBenchmarksStep = frame : coachBenchmarks.coachBenchmarks {
+  left: 2920px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachMediaStep,
+  connections[0].label: "Media"
+}
+
+coachMediaStepNote = frame : note.later {
+  left: 4380px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "4. Media"
+    }
+  }
+
+  what {
+    contents: "Pictures, videos and links."
+  }
+
+  motion {
+    contents: "Motion: the progress line grows, nothing else moves."
+  }
+}
+
+coachMediaStep = frame : coachMedia.coachMedia {
+  left: 4380px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachYouStep,
+  connections[0].label: "You"
+}
+
+coachYouStepNote = frame : note.later {
+  left: 5840px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "5. The usual choices"
+    }
+  }
+
+  what {
+    contents: "Set once, used in every new section."
+  }
+
+  motion {
+    contents: "Motion: the page changes in place, 200 ms, no slide."
+  }
+}
+
+coachYouStep = frame : coachYou.coachYou {
+  left: 5840px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px},
+  connections[0].target: coachPrintStep,
+  connections[0].label: "Print"
+}
+
+coachPrintStepNote = frame : note.later {
+  left: 7300px,
+  top: 170px,
+  width: 620px
+
+  heading {
+    title {
+      contents: "6. On paper"
+    }
+  }
+
+  what {
+    contents: "Thin edges in place of colored cards."
+  }
+
+  motion {
+    contents: "Motion: none."
+  }
+}
+
+coachPrintStep = frame : coachPrint.coachPrint {
+  left: 7300px,
+  top: 330px,
+  corner-radius: 20px,
+  border: {color: colors.theme.line, width: 1px}
+}

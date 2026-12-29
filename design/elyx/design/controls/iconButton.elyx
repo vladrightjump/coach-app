@@ -1,0 +1,73 @@
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "icons/note.svg" as noteIcon
+
+// Opens the messages. The red dot means something new from the coach.
+export messages = frame {
+  left: 0px,
+  top: 0px,
+  width: spacing.size.tap,
+  height: spacing.size.tap,
+  corner-radius: radius.radius.choice,
+  children: [glyph, unread],
+
+  glyph = asset {
+    left: 10px,
+    top: 10px,
+    width: 24px,
+    height: 24px,
+    fill: colors.theme.text,
+    contents: noteIcon
+  }
+
+  unread = frame {
+    left: 23px,
+    top: 7px,
+    width: 14px,
+    height: 14px,
+    fill: colors.theme.ground,
+    corner-radius: 7px,
+    children: dot,
+
+    dot = shape {
+      left: 2px,
+      top: 2px,
+      width: 10px,
+      height: 10px,
+      fill: colors.theme.alert,
+      type: .rect,
+      corner-radius: 5px
+    }
+  }
+}
+
+// The person's own picture, or the first letter of the name. Opens You.
+export person = frame {
+  left: 84px,
+  top: 0px,
+  width: spacing.size.tap,
+  height: spacing.size.tap,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  children: picture,
+
+  picture = frame {
+    width: 36px,
+    height: 36px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.surface,
+    corner-radius: 13px,
+    children: initial,
+
+    initial = text {
+      fill: colors.theme.text,
+      contents: "Y",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

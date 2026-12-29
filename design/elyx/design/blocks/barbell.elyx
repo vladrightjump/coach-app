@@ -1,0 +1,85 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/typography.elyx" as typography
+
+// One side of the bar. The heaviest plate is next to the hands.
+export barbell = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: 3px}},
+  children: [sleeve, p3, p2, p1, collar, shaft]
+
+  sleeve = frame {
+    width: 26px,
+    height: 12px,
+    fill: colors.theme.text-muted,
+    corner-radius: 4px
+  }
+
+  p3 = frame {
+    width: 32px,
+    height: 64px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: colors.theme.action,
+    corner-radius: 8px,
+    children: kg
+
+    kg = text {
+      fill: colors.theme.on-action,
+      contents: "1.25",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  p2 = frame {
+    width: 28px,
+    height: 96px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: colors.theme.action,
+    corner-radius: 8px,
+    children: kg
+
+    kg = text {
+      fill: colors.theme.on-action,
+      contents: "5",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  p1 = frame {
+    width: 32px,
+    height: 150px,
+    layout: {stack: {direction: .column, justify-content: .center, align-items: .center}},
+    fill: colors.theme.action,
+    corner-radius: 8px,
+    children: kg
+
+    kg = text {
+      fill: colors.theme.on-action,
+      contents: "25",
+      font-size: typography.fontSize.small,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+
+  collar = frame {
+    width: 10px,
+    height: 30px,
+    fill: colors.theme.text-muted,
+    corner-radius: 3px
+  }
+
+  shaft = frame {
+    width: 150px,
+    height: 10px,
+    fill: colors.theme.line,
+    corner-radius: 3px
+  }
+}

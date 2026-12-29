@@ -1,0 +1,732 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/runway.elyx" as runway
+import "design/controls/switch.elyx" as switch
+import "design/controls/tick.elyx" as tick
+import "design/blocks/actionBar.elyx" as actionBar
+import "design/blocks/barbell.elyx" as barbell
+import "design/blocks/comment.elyx" as comment
+import "design/blocks/mediaTile.elyx" as mediaTile
+import "design/blocks/percentRow.elyx" as percentRow
+import "design/blocks/sectionCard.elyx" as sectionCard
+import "design/blocks/settingRow.elyx" as settingRow
+import "design/blocks/states.elyx" as states
+import "design/blocks/stepNote.elyx" as stepNote
+import "icons/chart.svg" as chartIcon
+import "icons/check.svg" as checkIcon
+import "icons/clock.svg" as clockIcon
+import "icons/image.svg" as imageIcon
+import "icons/score.svg" as scoreIcon
+import "icons/tip.svg" as tipIcon
+
+// Everything added to the design system for the training features.
+export newParts = frame {
+  width: 1800px,
+  layout: {stack: {direction: .column, item-gap: 72px}},
+  fill: colors.theme.ground,
+  padding: 64px,
+  children: [pageName, rowOne, rowTwo, rowThree, rowFour]
+
+  pageName = frame : stepNote.flowTitle {
+    width: 1200px
+
+    title {
+      contents: "New parts"
+    }
+
+    about {
+      contents: "What the design system was missing for these features. Same type, same colors, same corners."
+    }
+  }
+
+  rowOne = frame {
+    layout: {stack: {item-gap: 72px}},
+    children: [marks, kinds, reach]
+
+    marks = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, m1, m2, m3]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Marks on a card",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Only when there is something: a score, tips, media.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      m1 = frame : sectionCard.twoMarks {
+        width: 300px,
+        fill[0].color: colors.theme.card-engine
+
+        top {
+          title {
+            contents: "C Engine"
+          }
+
+          marks {
+            mark1 {
+              contents: scoreIcon
+            }
+
+            mark2 {
+              contents: imageIcon
+            }
+          }
+        }
+
+        detail {
+          contents: "4 rounds for time"
+        }
+      }
+
+      m2 = frame : sectionCard.oneMarkResult {
+        width: 300px,
+        fill[0].color: colors.theme.card-strength
+
+        top {
+          title {
+            contents: "B Strength"
+          }
+
+          marks {
+            mark1 {
+              contents: tipIcon
+            }
+          }
+        }
+
+        detail {
+          contents: "Back squat 4 × 5 at 80%"
+        }
+
+        result {
+          words {
+            contents: "82.5 kg"
+          }
+        }
+      }
+
+      m3 = frame : sectionCard.folded {
+        width: 300px,
+        fill[0].color: colors.theme.card-warm-up
+
+        top {
+          title {
+            contents: "A Warm-up"
+          }
+        }
+      }
+    }
+
+    kinds = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, kindRow, kindRow2]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Kinds of training",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Two new ones: cooldown and test.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      kindRow = frame {
+        layout: {stack: {item-gap: 10px}},
+        children: [kw, ks, ke]
+
+        kw = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-warm-up,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Warm-up",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        ks = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-strength,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Strength",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        ke = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-engine,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Engine",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+
+      kindRow2 = frame {
+        layout: {stack: {item-gap: 10px}},
+        children: [kc, kd, kt]
+
+        kc = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-easy,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Easy, core",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        kd = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-cooldown,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Cooldown",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+
+        kt = frame {
+          width: 132px,
+          height: 56px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          fill: colors.theme.card-test,
+          corner-radius: radius.radius.large,
+          children: label
+
+          label = text {
+            fill: colors.theme.on-card,
+            contents: "Test",
+            font-size: typography.fontSize.label,
+            font-family: "Onest",
+            font-style: "SemiBold"
+          }
+        }
+      }
+    }
+
+    reach = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, r1, r2, r3, r4]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "How far the plan goes",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Words first, the color helps.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      r1 = frame : runway.good {
+        words {
+          contents: "Until 17 January"
+        }
+      }
+
+      r2 = frame : runway.soon {
+        words {
+          contents: "Until Friday"
+        }
+      }
+
+      r3 = frame : runway.out {
+        words {
+          contents: "Nothing after today"
+        }
+      }
+
+      r4 = frame : runway.none {
+        words {
+          contents: "No plan yet"
+        }
+      }
+    }
+  }
+
+  rowTwo = frame {
+    layout: {stack: {item-gap: 72px}},
+    children: [ticks, settingBlock, menuBlock]
+
+    ticks = frame {
+      width: 640px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, tickRow, barOne, barTwo]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Tick and act",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 640px,
+        fill: colors.theme.text-muted,
+        contents: "The bar stays in place while you tick.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      tickRow = frame {
+        layout: {stack: {item-gap: 12px}},
+        children: [t1, t2]
+
+        t1 = frame : tick.empty {}
+
+        t2 = frame : tick.ticked {}
+      }
+
+      barOne = frame : actionBar.selected {}
+
+      barTwo = frame : actionBar.copied {}
+    }
+
+    settingBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, s1, s2]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "A setting is one line",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "It says what is set and opens a page.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      s1 = frame : settingRow.settingRow {
+        width: 100%
+
+        name {
+          contents: "Score"
+        }
+
+        rightSide {
+          value {
+            contents: "Time, and calories"
+          }
+        }
+      }
+
+      s2 = frame : settingRow.settingRow {
+        width: 100%
+
+        name {
+          contents: "When they see it"
+        }
+
+        rightSide {
+          value {
+            contents: "Sunday, 18:00"
+          }
+        }
+      }
+    }
+
+    menuBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, menuPart]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "A menu",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Grows from its button.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      menuPart = frame {
+        width: 280px,
+        layout: {stack: {direction: .column, item-gap: 2px}},
+        fill: colors.theme.surface-raised,
+        border: colors.theme.line,
+        shadow: {drop-shadow: {color: #0c0c0d1a, offset: point(0px, 12px), blur-radius: 28px, spread: 0px}},
+        corner-radius: radius.radius.large,
+        padding: 8px,
+        children: [a, b, c]
+
+        a = frame {
+          width: 100%,
+          height: 46px,
+          layout: {stack: {align-items: .center, item-gap: 12px}},
+          corner-radius: radius.radius.choice,
+          padding: [0px, 12px],
+          children: [glyph, words]
+
+          glyph = asset {
+            width: 20px,
+            height: 20px,
+            fill: colors.theme.text,
+            contents: checkIcon
+          }
+
+          words = frame {
+            width: 100%,
+            layout: {stack: {direction: .column, item-gap: 1px}},
+            children: title
+
+            title = text {
+              fill: colors.theme.text,
+              contents: "Select",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+        }
+
+        b = frame {
+          width: 100%,
+          height: 52px,
+          layout: {stack: {align-items: .center, item-gap: 12px}},
+          corner-radius: radius.radius.choice,
+          padding: [0px, 12px],
+          children: [glyph, words]
+
+          glyph = asset {
+            width: 20px,
+            height: 20px,
+            fill: colors.theme.text,
+            contents: clockIcon
+          }
+
+          words = frame {
+            width: 100%,
+            layout: {stack: {direction: .column, item-gap: 1px}},
+            children: [title, sub]
+
+            title = text {
+              fill: colors.theme.text,
+              contents: "When they see it",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+
+            sub = text {
+              fill: colors.theme.text-muted,
+              contents: "Sunday, 18:00",
+              font-size: typography.fontSize.small,
+              font-family: "Onest"
+            }
+          }
+        }
+
+        c = frame {
+          width: 100%,
+          height: 52px,
+          layout: {stack: {align-items: .center, item-gap: 12px}},
+          corner-radius: radius.radius.choice,
+          padding: [0px, 12px],
+          children: [glyph, words, toggle]
+
+          glyph = asset {
+            width: 20px,
+            height: 20px,
+            fill: colors.theme.text,
+            contents: chartIcon
+          }
+
+          words = frame {
+            width: 100%,
+            layout: {stack: {direction: .column, item-gap: 1px}},
+            children: title
+
+            title = text {
+              fill: colors.theme.text,
+              contents: "Load",
+              font-size: typography.fontSize.label,
+              font-family: "Onest",
+              font-style: "SemiBold"
+            }
+          }
+
+          toggle = frame : switch.switchOn {}
+        }
+      }
+    }
+  }
+
+  rowThree = frame {
+    layout: {stack: {item-gap: 72px}},
+    children: [emptyBlock, failBlock, toastBlock]
+
+    emptyBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, emptyPart]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Nothing here yet",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Says what comes here and offers the first step.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      emptyPart = frame : states.empty {}
+    }
+
+    failBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, failPart, offPart, hidPart]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Didn’t load, no signal, hidden",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "What was there stays.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      failPart = frame : states.failed {}
+
+      offPart = frame : states.offline {}
+
+      hidPart = frame : states.hidden {}
+    }
+
+    toastBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, toastPart]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Done, with Undo",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Stays 8 seconds.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      toastPart = frame : states.toast {}
+    }
+  }
+
+  rowFour = frame {
+    layout: {stack: {item-gap: 72px}},
+    children: [mediaBlock, wordsBlock, plateBlock]
+
+    mediaBlock = frame {
+      width: 480px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, mediaRow]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Pictures, videos, links",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 480px,
+        fill: colors.theme.text-muted,
+        contents: "A gray place until the real one loads.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      mediaRow = frame {
+        layout: {stack: {item-gap: 12px}},
+        children: [mv, mp]
+
+        mv = frame : mediaTile.video {}
+
+        mp = frame : mediaTile.picture {}
+      }
+    }
+
+    wordsBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, w1, w2]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Words under a result",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "The same message is in the talk.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      w1 = frame : comment.theirs {}
+
+      w2 = frame : comment.own {}
+    }
+
+    plateBlock = frame {
+      width: 420px,
+      layout: {stack: {direction: .column, item-gap: 14px}},
+      children: [blockTitle, blockAbout, pr1, pr2, barPart]
+
+      blockTitle = text {
+        fill: colors.theme.text,
+        contents: "Percent and plates",
+        font-size: typography.fontSize.title-card,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-card
+      }
+
+      blockAbout = text {
+        width: 420px,
+        fill: colors.theme.text-muted,
+        contents: "Tap a percent, the bar loads itself.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+
+      pr1 = frame : percentRow.row {}
+
+      pr2 = frame : percentRow.chosenRow {}
+
+      barPart = frame : barbell.barbell {}
+    }
+  }
+}

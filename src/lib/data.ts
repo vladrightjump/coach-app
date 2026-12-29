@@ -9,13 +9,15 @@ export function must<T>(res: { data: T; error: Failure }): NonNullable<T> {
   if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code });
   return res.data as NonNullable<T>;
 }
+/** An error that a function of the database raised by name, such as `phase_overlaps`, with that name as its code. */
+export const said = (error: NonNullable<Failure>) => Object.assign(new Error(error.message), { code: error.code === 'P0001' ? error.message : error.code });
 
-const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false, time_zone: '' };
+const SETTINGS: Settings = { unit: 'kg', hidden: false, remind: false, cheer_notes: false, message_notes: false, team_notes: false, time_zone: '', usual_team: null, usual_person: null };
 type MeRow = {
   workspace_id: string;
   role: Role;
   name: string;
-  workspaces: { name: string; members: { user_id: string; name: string; role: Role; joined_at: string }[] };
+  workspaces: { name: string; first_coach: string | null; members: { user_id: string; name: string; role: Role; joined_at: string }[] };
   settings: Settings | null;
   intake: { sent_at: string } | null;
 };
@@ -25,11 +27,13 @@ export function useMe(userId: string | undefined) {
     queryKey: ['me', userId],
     enabled: Boolean(userId),
     staleTime: 5 * 60_000,
+    // Someone can be removed from the group while the app is open.
+    refetchInterval: 3 * 60_000,
     queryFn: async (): Promise<Me | null> => {
       const rows = must(
         await supabase
           .from('members')
-          .select('workspace_id, role, name, workspaces(name, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, time_zone), intake(sent_at)')
+          .select('workspace_id, role, name, workspaces(name, first_coach, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, team_notes, time_zone, usual_team, usual_person), intake(sent_at)')
           .eq('user_id', userId!)
           .order('joined_at')
           .limit(1),
@@ -44,12 +48,17 @@ export function useMe(userId: string | undefined) {
         role: row.role,
         name: row.name,
         coach: row.role === 'coach' ? row.name : (coaches[0]?.name ?? 'your coach'),
+        coaches: coaches.map((c) => ({ id: c.user_id, name: c.name })),
+        firstCoach: row.workspaces.first_coach,
         settings: { ...SETTINGS, ...row.settings },
         asked: row.role === 'coach' || row.intake !== null,
       };
     },
   });
 }
+
+/** A coach by their id. One who was removed has no name any more. */
+export const coachName = (me: Pick<Me, 'coaches'>, id: string) => me.coaches.find((c) => c.id === id)?.name ?? 'Another coach';
 
 /** The server sends at most 1,000 rows at a time, so longer lists are read in pages. */
 export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Failure }>): Promise<T[]> {
@@ -64,8 +73,9 @@ export async function everyRow<T>(page: (from: number, to: number) => PromiseLik
 const VIDEO = 'id, exercise_id, youtube_id, title, start_seconds, position, checked_at, unavailable';
 const libraryKey = (ws: string) => ['library', ws];
 
-export function useLibrary(ws: string) {
+export function useLibrary(ws: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: libraryKey(ws),
     staleTime: 60_000,
     queryFn: async (): Promise<Exercise[]> => {
@@ -199,7 +209,7 @@ export async function recheckVideos(library: Exercise[]): Promise<boolean> {
 }
 
 export type Person = { user_id: string; name: string; role: Role; joined_at: string; level: number };
-export type Invite = { id: string; name: string; expires_at: string };
+export type Invite = { id: string; name: string; role: Role; expires_at: string; /** The plan that waits for them. */ program_id: string | null; /** The team they come into. None is 1:1. */ team_id: string | null };
 
 export function usePeople(ws: string) {
   return useQuery({
@@ -209,23 +219,43 @@ export function usePeople(ws: string) {
         supabase.from('members').select('user_id, name, role, joined_at, level').eq('workspace_id', ws).order('name'),
         supabase
           .from('invites')
-          .select('id, name, expires_at')
+          .select('id, name, role, expires_at, program_id, team_id')
           .eq('workspace_id', ws)
           .is('used_at', null)
-          .gt('expires_at', new Date().toISOString())
           .order('created_at'),
       ]);
       const members = must(people) as Person[];
-      return { members, clients: members.filter((p) => p.role === 'client'), invites: must(invites) as Invite[] };
+      const links = must(invites) as Invite[];
+      return { members, clients: members.filter((p) => p.role === 'client'), coaches: members.filter((p) => p.role === 'coach').sort((a, b) => a.joined_at.localeCompare(b.joined_at)), invites: links.filter((i) => i.role === 'client'), coachInvites: links.filter((i) => i.role === 'coach') };
     },
   });
 }
 
 export function usePeopleActions(ws: string) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: ['people', ws] });
+  /** Someone who leaves is also gone from teams, labels and programs, and a plan only for an invite goes away with it. */
+  const refresh = () => {
+    for (const key of ['teams', 'team-sizes', 'labels', 'starts', 'reach', 'templates']) void client.invalidateQueries({ queryKey: [key, ws] });
+    return client.invalidateQueries({ queryKey: ['people', ws] });
+  };
+  /** Makes a link for a client, or for another coach, who sees and does everything here. */
   const invite = useMutation({
-    mutationFn: async (person: string) => must(await supabase.rpc('create_invite', { ws, person })) as string,
+    mutationFn: async ({ person, program = null, role = 'client', team = null }: { person: string; /** A program that waits for them. Not for a coach. */ program?: string | null; role?: Role; /** The team they come into. Not for a coach. */ team?: string | null }) => must(await supabase.rpc('create_invite', { ws, person, program, role, team })) as string,
+    onSuccess: refresh,
+  });
+  /** A new link for the same invite, with its plan. The old link stops working. */
+  const renew = useMutation({
+    mutationFn: async (invite: string) => must(await supabase.rpc('renew_invite', { invite })) as string,
+    onSuccess: refresh,
+  });
+  /** Puts them into another team when they join, or none with null. */
+  const setInviteTeam = useMutation({
+    mutationFn: async ({ invite, team }: { invite: string; team: string | null }) => void must(await supabase.from('invites').update({ team_id: team }).eq('id', invite).select('id').single()),
+    onSettled: () => client.invalidateQueries({ queryKey: ['people', ws] }),
+  });
+  /** Puts a program on an invite that wasn't used yet, or takes it off with null. One written only for them is archived when its last invite lets go of it. */
+  const setPlan = useMutation({
+    mutationFn: async ({ invite, program }: { invite: string; program: string | null }) => void must(await supabase.from('invites').update({ program_id: program }).eq('id', invite).select('id').single()),
     onSuccess: refresh,
   });
   const cancel = useMutation({
@@ -234,6 +264,7 @@ export function usePeopleActions(ws: string) {
     },
     onSuccess: refresh,
   });
+  /** Also another coach, but never the first one. */
   const remove = useMutation({
     mutationFn: async (userId: string) => {
       must(await supabase.from('members').delete().eq('workspace_id', ws).eq('user_id', userId).select('user_id').single());
@@ -249,10 +280,10 @@ export function usePeopleActions(ws: string) {
   const newPassword = useMutation({
     mutationFn: async (person: string) => must(await supabase.rpc('create_password_reset', { ws, person })) as string,
   });
-  return { invite, cancel, remove, setLevel, newPassword };
+  return { invite, renew, setPlan, setInviteTeam, cancel, remove, setLevel, newPassword };
 }
 
-export type Team = { id: string; name: string; people: string[] };
+export type Team = { id: string; name: string; /** Its group chat is on. */ chat: boolean; people: string[] };
 
 /** Teams with who is in them. Clients get only their own teams, and only themselves in them. */
 export function useTeams(ws: string) {
@@ -261,18 +292,20 @@ export function useTeams(ws: string) {
     staleTime: 60_000,
     queryFn: async (): Promise<Team[]> => {
       const [teams, places] = await Promise.all([
-        supabase.from('teams').select('id, name').eq('workspace_id', ws).is('archived_at', null).order('name'),
+        supabase.from('teams').select('id, name, chat').eq('workspace_id', ws).is('archived_at', null).order('name'),
         supabase.from('team_members').select('team_id, user_id').eq('workspace_id', ws),
       ]);
       const all = must(places) as { team_id: string; user_id: string }[];
-      return (must(teams) as { id: string; name: string }[]).map((t) => ({ ...t, people: all.filter((p) => p.team_id === t.id).map((p) => p.user_id) }));
+      return (must(teams) as Omit<Team, 'people'>[]).map((t) => ({ ...t, people: all.filter((p) => p.team_id === t.id).map((p) => p.user_id) }));
     },
   });
 }
 
+/** Who comes into a team, and who leaves it. */
+export type Move = { team: string; into: string[]; out: string[] };
 export function useTeamActions(ws: string) {
   const client = useQueryClient();
-  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['teams', ws] }), client.invalidateQueries({ queryKey: ['parts', ws] })]);
+  const refresh = () => Promise.all(['teams', 'parts', 'reach'].map((key) => client.invalidateQueries({ queryKey: [key, ws] })));
   const save = useMutation({
     mutationFn: async ({ team, name, people }: { team: Team | null; name: string; people: string[] }) => {
       const id = team?.id ?? crypto.randomUUID();
@@ -282,6 +315,17 @@ export function useTeamActions(ws: string) {
       const gone = team?.people.filter((p) => !people.includes(p)) ?? [];
       if (added.length) must(await supabase.from('team_members').insert(added.map((user_id) => ({ workspace_id: ws, team_id: id, user_id }))).select('user_id'));
       if (gone.length) must(await supabase.from('team_members').delete().eq('team_id', id).in('user_id', gone).select('user_id'));
+      return id;
+    },
+    onSettled: refresh,
+  });
+  /** Puts people into teams and takes them out. Someone in no team trains 1:1. */
+  const move = useMutation({
+    mutationFn: async (moves: Move[]) => {
+      const rows = moves.flatMap(({ team, into }) => into.map((user_id) => ({ workspace_id: ws, team_id: team, user_id })));
+      // In first, so nobody is left without a team when the second half doesn't arrive.
+      if (rows.length) must(await supabase.from('team_members').insert(rows).select('user_id'));
+      for (const { team, out } of moves) if (out.length) must(await supabase.from('team_members').delete().eq('team_id', team).in('user_id', out).select('user_id'));
     },
     onSettled: refresh,
   });
@@ -291,5 +335,11 @@ export function useTeamActions(ws: string) {
     },
     onSettled: refresh,
   });
-  return { save, archive };
+  /** Off, nobody can write in it, and what was said stays to read. */
+  const setChat = useMutation({
+    networkMode: 'always',
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => void must(await supabase.from('teams').update({ chat: on }).eq('id', id).select('id').single()),
+    onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['team-sizes', ws] })]),
+  });
+  return { save, move, archive, setChat };
 }

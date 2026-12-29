@@ -1,0 +1,660 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "icons/plus.svg" as plusIcon
+import "icons/x.svg" as xIcon
+
+// Coach: the other pages of the panel beside the plan. Profile and Notes for one person, Results for a team.
+export coachBeside = frame {
+  width: 984px,
+  height: 596px,
+  children: [profile, notesPage, team]
+
+  profile = frame {
+    left: 0px,
+    top: 0px,
+    width: 304px,
+    height: 596px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 18px,
+    children: [sideHead, sideTabs, goal, days, hurts, home, gym, records]
+
+    sideHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, closeButton]
+
+      name = text {
+        fill: colors.theme.text,
+        contents: "Mihai",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    sideTabs = frame {
+      layout: {stack: {}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: 4px,
+      children: [option0, option1, option2]
+
+      option0 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Results",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      option1 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface-raised,
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Profile",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      option2 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Notes",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    goal = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "Goal",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        corner-radius: radius.radius.thumb,
+        padding: 0px,
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.text,
+          contents: "HYROX Bucharest, in 9 weeks",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+
+    days = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "Trains on",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        corner-radius: radius.radius.thumb,
+        padding: 0px,
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.text,
+          contents: "Mon, Wed, Fri in the morning, Sat",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+
+    hurts = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "What hurts",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        fill: colors.theme.card-engine,
+        corner-radius: radius.radius.thumb,
+        padding: [6px, 10px],
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.on-card,
+          contents: "Left knee, when running down",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+
+    home = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "At home",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        corner-radius: radius.radius.thumb,
+        padding: 0px,
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.text,
+          contents: "Dumbbells to 24 kg, bench",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+
+    gym = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "At the gym",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        corner-radius: radius.radius.thumb,
+        padding: 0px,
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.text,
+          contents: "Everything",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+
+    records = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [caption, v]
+
+      caption = text {
+        fill: colors.theme.text-muted,
+        contents: "Used in this week",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      v = frame {
+        width: 100%,
+        layout: {stack: {}},
+        corner-radius: radius.radius.thumb,
+        padding: 0px,
+        children: value
+
+        value = text {
+          width: 100%,
+          fill: colors.theme.text,
+          contents: "Back squat 100 kg, 2000 m row 7:00",
+          font-size: typography.fontSize.body,
+          font-family: "Onest",
+          font-style: "SemiBold",
+          line-height: typography.lineHeight.body
+        }
+      }
+    }
+  }
+
+  notesPage = frame {
+    left: 340px,
+    top: 0px,
+    width: 304px,
+    height: 596px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 18px,
+    children: [sideHead, sideTabs, about, firstNote, kneeNote, addNote]
+
+    sideHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, closeButton]
+
+      name = text {
+        fill: colors.theme.text,
+        contents: "Mihai",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    sideTabs = frame {
+      layout: {stack: {}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: 4px,
+      children: [option0, option1, option2]
+
+      option0 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Results",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      option1 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Profile",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      option2 = frame {
+        width: 86px,
+        height: 36px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface-raised,
+        corner-radius: radius.radius.thumb,
+        children: label
+
+        label = text {
+          fill: colors.theme.text,
+          contents: "Notes",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    about = text {
+      fill: colors.theme.text-muted,
+      contents: "Only coaches see these.",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    firstNote = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      fill: colors.theme.ground,
+      corner-radius: radius.radius.control,
+      padding: 14px,
+      children: [title, words]
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Notes",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      words = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Likes short sessions. Moves in January.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+    }
+
+    kneeNote = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      fill: colors.theme.ground,
+      corner-radius: radius.radius.control,
+      padding: 14px,
+      children: [title, words]
+
+      title = text {
+        fill: colors.theme.text,
+        contents: "Knee",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      words = text {
+        width: 100%,
+        fill: colors.theme.text,
+        contents: "Ask again after the second week of running.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest",
+        line-height: typography.lineHeight.detail
+      }
+    }
+
+    addNote = frame {
+      height: 44px,
+      layout: {stack: {justify-content: .center, align-items: .center, item-gap: 8px}},
+      fill: colors.theme.surface,
+      corner-radius: radius.radius.choice,
+      padding: [0px, 16px],
+      children: [glyph, label]
+
+      glyph = asset {
+        width: 18px,
+        height: 18px,
+        fill: colors.theme.text,
+        contents: plusIcon
+      }
+
+      label = text {
+        fill: colors.theme.text,
+        contents: "Add a note",
+        font-size: typography.fontSize.label,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+    }
+  }
+
+  team = frame {
+    left: 680px,
+    top: 0px,
+    width: 304px,
+    height: 596px,
+    layout: {stack: {direction: .column, item-gap: 12px}},
+    fill: colors.theme.surface,
+    corner-radius: radius.radius.panel,
+    padding: 18px,
+    children: [sideHead, dayName, r0, r1, r2, average]
+
+    sideHead = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [name, closeButton]
+
+      name = text {
+        fill: colors.theme.text,
+        contents: "Morning",
+        font-size: typography.fontSize.title-tab,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.title-tab
+      }
+
+      closeButton = frame {
+        width: 44px,
+        height: 44px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.theme.surface,
+        corner-radius: radius.radius.choice,
+        children: glyph
+
+        glyph = asset {
+          width: 22px,
+          height: 22px,
+          fill: colors.theme.text,
+          contents: xIcon
+        }
+      }
+    }
+
+    dayName = text {
+      fill: colors.theme.text,
+      contents: "Today, Wednesday",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    r0 = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 3px}},
+      fill: colors.theme.card-warm-up,
+      corner-radius: radius.radius.control,
+      padding: [12px, 14px],
+      children: [line, who]
+
+      line = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [title, value]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "A Warm-up",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "5 of 6",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      who = text {
+        width: 100%,
+        fill: colors.theme.on-card-muted,
+        contents: "Not yet: Dan",
+        font-size: 14,
+        font-family: "Onest"
+      }
+    }
+
+    r1 = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 3px}},
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.control,
+      padding: [12px, 14px],
+      children: [line, who]
+
+      line = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [title, value]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "B Bench",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "3 of 6",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      who = text {
+        width: 100%,
+        fill: colors.theme.on-card-muted,
+        contents: "Best 85 kg, Elena",
+        font-size: 14,
+        font-family: "Onest"
+      }
+    }
+
+    r2 = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 3px}},
+      fill: colors.theme.card-engine,
+      corner-radius: radius.radius.control,
+      padding: [12px, 14px],
+      children: [line, who]
+
+      line = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between}},
+        children: [title, value]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "C Engine",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        value = text {
+          fill: colors.theme.on-card,
+          contents: "3 of 6",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+
+      who = text {
+        width: 100%,
+        fill: colors.theme.on-card-muted,
+        contents: "28:40 to 34:10",
+        font-size: 14,
+        font-family: "Onest"
+      }
+    }
+
+    average = text {
+      fill: colors.theme.text-muted,
+      contents: "Felt 3.8, energy 3.2 on average",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+}

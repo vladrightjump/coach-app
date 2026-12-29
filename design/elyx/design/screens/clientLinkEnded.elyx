@@ -1,0 +1,104 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+
+// Client: the invite was used already, or it is older than 14 days.
+export clientLinkEnded = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [stack, words, actions],
+
+  stack = frame {
+    left: 0px,
+    top: 210px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    padding: [0px, 20px],
+    children: [sheetOne, sheetTwo],
+
+    sheetOne = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.surface,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+
+    sheetTwo = frame {
+      width: 100%,
+      height: 62px,
+      fill: colors.theme.surface,
+      shadow: {
+        drop-shadow: {
+          color: #0c0c0d0f,
+          offset: point(0px, -6px),
+          blur-radius: 16px,
+          spread: 0px
+        }
+      },
+      corner-radius: radius.radius.card
+    }
+  }
+
+  words = frame {
+    left: 0px,
+    top: 372px,
+    width: 390px,
+    layout: {stack: {direction: .column, item-gap: spacing.spacing.space-3}},
+    padding: [0px, 20px],
+    children: [title, about],
+
+    title = text {
+      width: 100%,
+      fill: colors.theme.text,
+      contents: "This link has ended",
+      font-size: typography.fontSize.title-screen,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: typography.lineHeight.title-screen,
+      letter-spacing: typography.tracking.title-screen
+    }
+
+    about = text {
+      width: 100%,
+      fill: colors.theme.text-muted,
+      contents: "Each link works once, for 14 days. Ask your coach for a new one.",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+  }
+
+  actions = frame {
+    left: 0px,
+    top: 756px,
+    width: 390px,
+    layout: {stack: {direction: .column}},
+    padding: [0px, 20px],
+    children: signInButton,
+
+    signInButton = frame : button.tall {
+      width: 100%,
+
+      label {
+        contents: "I already have an account"
+      }
+    }
+  }
+}

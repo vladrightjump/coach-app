@@ -1,0 +1,209 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/spacing.elyx" as spacing
+import "tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as button
+import "icons/check.svg" as checkIcon
+
+// One part of a workout, folded. The color says the kind of training. Cards lap by 14 px and the shadow falls up, onto the card behind.
+@variants(done, open, openTimed)
+export folded = frame {
+  left: 40px,
+  top: 40px,
+  width: 358px,
+  layout: {stack: {direction: .column}},
+  fill: colors.theme.card-warm-up,
+  shadow: {
+    drop-shadow: {
+      color: #0c0c0d0f,
+      offset: point(0px, -6px),
+      blur-radius: 16px,
+      spread: 0px
+    }
+  },
+  corner-radius: radius.radius.card,
+  padding: [0px, spacing.spacing.space-5, 14px],
+  children: heading,
+
+  heading = frame {
+    width: 100%,
+    height: 62px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [title, summary]
+  }
+
+  title = text {
+    fill: colors.theme.on-card,
+    contents: "Warm-up",
+    font-size: typography.fontSize.title-card,
+    font-family: "Onest",
+    font-style: "SemiBold",
+    letter-spacing: typography.tracking.title-card
+  }
+
+  summary = frame {
+    layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-2}},
+    children: detail
+  }
+
+  detail = text {
+    fill: colors.theme.on-card-muted,
+    contents: "10 min",
+    font-size: typography.fontSize.detail,
+    font-family: "Onest"
+  }
+}
+
+// Logged: the check draws itself and the result takes the place of the minutes.
+export done = frame : folded {
+  left: 40px,
+  top: 176px,
+
+  heading {
+    summary {
+      overrides: [insert(check, after = folded.detail)]
+    }
+  }
+
+  check = frame {
+    width: 24px,
+    height: 24px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.theme.on-card,
+    corner-radius: radius.radius.check,
+    children: tick,
+
+    tick = asset {
+      width: 16px,
+      height: 16px,
+      fill: colors.theme.card-paper,
+      contents: checkIcon
+    }
+  }
+}
+
+// Open strength card: what to do, last week, the target, and one button.
+export open = frame : folded {
+  left: 40px,
+  top: 312px,
+  fill[0].color: colors.theme.card-strength,
+  overrides: [insert(body, after = folded.heading)],
+
+  heading {
+    title {
+      contents: "Back squat"
+    }
+
+    summary {
+      detail {
+        contents: "20 min"
+      }
+    }
+  }
+
+  body = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 18px}},
+    padding: [2px, 0px, 8px],
+    children: [task, action],
+
+    task = frame {
+      width: 100%,
+      layout: {stack: {justify-content: .space-between, align-items: .end}},
+      children: [plan, target]
+    }
+
+    plan = frame {
+      layout: {stack: {direction: .column, item-gap: spacing.spacing.space-1}},
+      children: [sets, before]
+    }
+
+    sets = text {
+      fill: colors.theme.on-card,
+      contents: "5 sets of 5 at 80%",
+      font-size: typography.fontSize.body,
+      font-family: "Onest"
+    }
+
+    before = text {
+      fill: colors.theme.on-card-muted,
+      contents: "Last week 77.5 kg",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    target = frame {
+      layout: {stack: {align-items: .end, item-gap: spacing.spacing.space-1}},
+      children: [amount, unit]
+    }
+
+    amount = text {
+      fill: colors.theme.on-card,
+      contents: "80",
+      font-size: typography.fontSize.number-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      line-height: 0.9,
+      letter-spacing: typography.tracking.number-card
+    }
+
+    unit = text {
+      fill: colors.theme.on-card,
+      contents: "kg",
+      font-size: typography.fontSize.number-unit,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    action = frame : button.onCard {
+      width: 100%
+    }
+  }
+}
+
+// Open card against the clock or without weights: the work as a list, and one button.
+export openTimed = frame : folded {
+  left: 40px,
+  top: 560px,
+  fill[0].color: colors.theme.card-engine,
+  overrides: [insert(body, after = folded.heading)],
+
+  heading {
+    title {
+      contents: "Engine"
+    }
+
+    summary {
+      detail {
+        contents: "20 min"
+      }
+    }
+  }
+
+  body = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 18px}},
+    padding: [2px, 0px, 8px],
+    children: [work, action],
+
+    work = text {
+      width: 100%,
+      fill: colors.theme.on-card,
+      contents: "1 km run\n50 wall balls\n1 km run\n40 burpees",
+      font-size: typography.fontSize.body,
+      font-family: "Onest",
+      line-height: typography.lineHeight.body
+    }
+
+    action = frame : button.onCard {
+      width: 100%,
+
+      label {
+        contents: "Save your time"
+      }
+    }
+  }
+}

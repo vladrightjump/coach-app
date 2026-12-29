@@ -1,0 +1,294 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/blocks/barbell.elyx" as barbell
+import "design/blocks/percentRow.elyx" as percentRow
+import "icons/down.svg" as downIcon
+
+// Client: one record. Tap a percent and the bar shows its plates.
+export clientRecord = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.card-strength,
+  overflow: .clip,
+  children: [sessionTop, page, mainButton]
+
+  sessionTop = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [backGlyph, words, spacer]
+
+    backGlyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: colors.theme.on-card,
+      contents: downIcon
+    }
+
+    words = text {
+      fill: colors.theme.on-card-muted,
+      contents: "",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    spacer = frame {
+      width: 22px,
+      height: 22px
+    }
+  }
+
+  page = frame {
+    left: 20px,
+    top: 104px,
+    width: 350px,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    children: [title, value, change, line, percents, plates, bar]
+
+    title = text {
+      fill: colors.theme.on-card,
+      contents: "Back squat",
+      font-size: typography.fontSize.title-card,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-card
+    }
+
+    value = frame {
+      layout: {stack: {align-items: .end, item-gap: 6px}},
+      children: [number, unitBox]
+
+      number = text {
+        fill: colors.theme.on-card,
+        contents: "100",
+        font-size: typography.fontSize.number-hero,
+        font-family: "Onest",
+        font-style: "SemiBold",
+        letter-spacing: typography.tracking.number-hero
+      }
+
+      unitBox = frame {
+        layout: {stack: {}},
+        padding: [0px, 0px, 9px, 0px],
+        children: unit
+
+        unit = text {
+          fill: colors.theme.on-card,
+          contents: "kg",
+          font-size: typography.fontSize.number-unit,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    change = text {
+      fill: colors.theme.on-card-muted,
+      contents: "2.5 kg more than on 14 December",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+
+    line = frame {
+      layout: {stack: {align-items: .end, item-gap: 8px}},
+      children: [s0, s1, s2, s3, s4, s5, s6, s7]
+
+      s0 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 16px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s1 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 19px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s2 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 32px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s3 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 35px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s4 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 48px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s5 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 54px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s6 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 67px,
+          fill: opacity(colors.theme.card-paper, 78%),
+          corner-radius: 8px
+        }
+      }
+
+      s7 = frame {
+        height: 82px,
+        layout: {stack: {align-items: .end}},
+        children: fillBar
+
+        fillBar = frame {
+          width: 36px,
+          height: 80px,
+          fill: #0c0c0d,
+          corner-radius: 8px
+        }
+      }
+    }
+
+    percents = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [p90, p85, p80]
+
+      p90 = frame : percentRow.row {
+        percent {
+          contents: "90%"
+        }
+
+        value {
+          contents: "90 kg"
+        }
+
+        pace {
+          contents: ""
+        }
+      }
+
+      p85 = frame : percentRow.chosenRow {
+        fill[0].color: colors.theme.card-paper
+
+        percent {
+          contents: "85%"
+        }
+
+        value {
+          contents: "85 kg"
+        }
+
+        pace {
+          contents: ""
+        }
+      }
+
+      p80 = frame : percentRow.row {
+        percent {
+          contents: "80%"
+        }
+
+        value {
+          contents: "80 kg"
+        }
+
+        pace {
+          contents: ""
+        }
+      }
+    }
+
+    plates = text {
+      fill: colors.theme.on-card,
+      contents: "Plates on each side for 85 kg",
+      font-size: typography.fontSize.label,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    bar = frame : barbell.barbell {
+      p3 {
+        kg {
+          contents: "2.5"
+        }
+      }
+    }
+  }
+
+  mainButton = frame {
+    left: 20px,
+    top: 756px,
+    width: 350px,
+    height: 60px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: #0c0c0d,
+    corner-radius: radius.radius.large,
+    children: label
+
+    label = text {
+      fill: #ffffff,
+      contents: "Add a result",
+      font-size: 16,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+/* A week on paper: black text and thin colored edges, so it takes little ink. Off the screen it keeps its size, so it can be measured. */
+.print-week { --warm: #b07d00; --strength: #4a78dd; --engine: #dd5f3c; --easy: #2f9654; --cooldown: #7b62c6; --test: #c0417f; position: absolute; top: 0; left: -400mm; visibility: hidden; width: 277mm; font-size: 9pt; line-height: 1.3; color: #000000 }
+.print-week table { width: 100%; font-size: inherit; table-layout: fixed; border-collapse: collapse } .print-week :is(th, td) { height: auto; padding: 0 3mm 0 0; border: 0; border-radius: 0; background: none; color: inherit; font-size: 1em; font-weight: 400; text-align: left; vertical-align: top } .print-week tr { cursor: auto }
+.print-week th > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6mm; margin-bottom: 5mm } .print-week h1 { font-size: 16pt; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em } .print-week th span { flex: none; font-size: 10pt } .print-week tr + tr > th { padding-bottom: 2mm; font-size: 1.1em; font-weight: 600 } .print-week tr:first-child > th[colspan] { padding-right: 0 }
+.print-week section { margin-bottom: 2.5mm; padding-left: 2mm; border-left: 1mm solid var(--edge); break-inside: avoid; overflow-wrap: anywhere; hyphens: none } .print-week :is(h2, h3) { font-size: 1em; line-height: inherit; font-weight: 600; letter-spacing: 0; break-after: avoid } .print-week :is(h2, h3, p) { text-wrap: wrap } .print-week section b { font-weight: 600 } .print-week .lines { white-space: pre-line }
+.edge-warm_up { --edge: var(--warm) } .edge-strength { --edge: var(--strength) } .edge-engine { --edge: var(--engine) } .edge-easy { --edge: var(--easy) } .edge-cooldown { --edge: var(--cooldown) } .edge-test { --edge: var(--test) }
+
+@page week { size: A4 landscape; margin: 10mm }
+@media print {
+  html:has(> body > .print-week) { color-scheme: light; overflow: visible } body:has(> .print-week) { background: none } body:has(> .print-week) > :not(.print-week) { display: none }
+  .print-week { page: week; position: static; visibility: visible; width: auto }
+}

@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-`npm run practice` starts it with made-up data and without sign-in, for trying changes. It never talks to the real app. Phones on the same Wi-Fi can open the Network address it prints, and a restart brings the first data back.
+`npm run practice` starts it with made-up data and without sign-in, for trying changes. It never talks to the real app. Phones on the same Wi-Fi can open the Network address it prints, and a restart brings the first data back. Open `/who` to choose who you are: the coach, a client in a team or a 1:1 client. They share the data, each on a port of their own (5180, 5181 and 5182).
 
 `.env` holds the address and the publishable key of the Supabase project. Both are public by design: row level security in the database decides who can see what. Never put a secret key in this repository.
 
@@ -30,7 +30,7 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - `supabase/seed/starter_exercises.sql`: the starter list, run once per database, before the first workspace
 - `supabase/functions/join`: creates an account for someone with a valid invite link
 - `supabase/functions/reset-password`: sets a new password for someone with a valid new password link
-- `supabase/functions/notify`: sends notices about messages, cheers and training days to phones
+- `supabase/functions/notify`: sends notices about messages, team chats, cheers and training days to phones, and removes the files of deleted pictures and videos every hour
 - `supabase/functions/video-info`: asks YouTube for titles and checks that videos still play
 - `src/lib`: data, search and YouTube links. `workout.ts` reads lines like "back squat 5x5 80%", `outbox.ts` keeps results until there is a connection
 - `src/pages`: the screens

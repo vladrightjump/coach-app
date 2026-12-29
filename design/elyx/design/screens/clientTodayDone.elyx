@@ -1,0 +1,691 @@
+use "fonts/Onest_400Regular.ttf"
+use "fonts/Onest_600SemiBold.ttf"
+
+import "tokens/colors.elyx" as colors
+import "tokens/radius.elyx" as radius
+import "tokens/typography.elyx" as typography
+import "design/controls/iconButton.elyx" as iconButton
+import "icons/chart.svg" as chartIcon
+import "icons/check.svg" as checkIcon
+import "icons/group.svg" as groupIcon
+import "icons/today.svg" as todayIcon
+
+// Client: a finished day shows results, and the coach's words under them.
+export clientTodayDone = frame {
+  left: 0px,
+  top: 0px,
+  width: 390px,
+  height: 844px,
+  fill: colors.theme.ground,
+  overflow: .clip,
+  children: [topBar, week, phaseWords, workout, tabs]
+
+  topBar = frame {
+    left: 22px,
+    top: 52px,
+    width: 346px,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    children: [dayTitle, tools]
+
+    dayTitle = text {
+      fill: colors.theme.text,
+      contents: "Wednesday",
+      font-size: typography.fontSize.title-tab,
+      font-family: "Onest",
+      font-style: "SemiBold",
+      letter-spacing: typography.tracking.title-tab
+    }
+
+    tools = frame {
+      layout: {stack: {align-items: .center, item-gap: 4px}},
+      children: [minutes, messages, person]
+
+      minutes = text {
+        width: 60px,
+        fill: colors.theme.text-muted,
+        contents: "70 min",
+        font-size: 14,
+        font-family: "Onest"
+      }
+
+      messages = frame : iconButton.messages {}
+
+      person = frame : iconButton.person {}
+    }
+  }
+
+  week = frame {
+    left: 16px,
+    top: 114px,
+    layout: {stack: {item-gap: 6px}},
+    children: [dayBox0, dayBox1, dayBox2, dayBox3, dayBox4, dayBox5, dayBox6]
+
+    dayBox0 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Mon",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "28",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px,
+        layout: {stack: {item-gap: 3px}},
+        children: [dot0, dot1, dot2]
+
+        dot0 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-warm-up,
+          corner-radius: 3px
+        }
+
+        dot1 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-strength,
+          corner-radius: 3px
+        }
+
+        dot2 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-engine,
+          corner-radius: 3px
+        }
+      }
+    }
+
+    dayBox1 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Tue",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "29",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px,
+        layout: {stack: {item-gap: 3px}},
+        children: dot0
+
+        dot0 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-easy,
+          corner-radius: 3px
+        }
+      }
+    }
+
+    dayBox2 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      fill: colors.theme.action,
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.on-action,
+        contents: "Wed",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.on-action,
+        contents: "30",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px,
+        layout: {stack: {item-gap: 3px}},
+        children: [dot0, dot1, dot2]
+
+        dot0 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.card-warm-up,
+          corner-radius: 3px
+        }
+
+        dot1 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.card-strength,
+          corner-radius: 3px
+        }
+
+        dot2 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.card-engine,
+          corner-radius: 3px
+        }
+      }
+    }
+
+    dayBox3 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Thu",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "31",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px
+      }
+    }
+
+    dayBox4 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Fri",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "1",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px,
+        layout: {stack: {item-gap: 3px}},
+        children: [dot0, dot1]
+
+        dot0 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-easy,
+          corner-radius: 3px
+        }
+
+        dot1 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-engine,
+          corner-radius: 3px
+        }
+      }
+    }
+
+    dayBox5 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Sat",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "2",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px,
+        layout: {stack: {item-gap: 3px}},
+        children: dot0
+
+        dot0 = frame {
+          width: 5px,
+          height: 5px,
+          fill: colors.theme.mark-test,
+          corner-radius: 3px
+        }
+      }
+    }
+
+    dayBox6 = frame {
+      width: 46px,
+      height: 64px,
+      layout: {stack: {direction: .column, justify-content: .center, align-items: .center, item-gap: 4px}},
+      corner-radius: 16px,
+      children: [wd, n, dots]
+
+      wd = text {
+        fill: colors.theme.text,
+        contents: "Sun",
+        font-size: typography.fontSize.small,
+        font-family: "Onest"
+      }
+
+      n = text {
+        fill: colors.theme.text,
+        contents: "3",
+        font-size: 16,
+        font-family: "Onest",
+        font-style: "SemiBold"
+      }
+
+      dots = frame {
+        height: 6px
+      }
+    }
+  }
+
+  phaseWords = frame {
+    left: 22px,
+    top: 194px,
+    width: 346px,
+    height: 20px,
+    layout: {stack: {item-gap: 8px}},
+    children: [phaseName, phaseRest]
+
+    phaseName = text {
+      fill: colors.theme.text,
+      contents: "Build, week 2 of 4",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest",
+      font-style: "SemiBold"
+    }
+
+    phaseRest = text {
+      fill: colors.theme.text-muted,
+      contents: "All done",
+      font-size: typography.fontSize.detail,
+      font-family: "Onest"
+    }
+  }
+
+  workout = frame {
+    left: 16px,
+    top: 230px,
+    width: 358px,
+    layout: {stack: {direction: .column, item-gap: -14px}},
+    children: [warm, squat, engine, core, feedback]
+
+    warm = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-warm-up,
+      corner-radius: radius.radius.card,
+      padding: [18px, 20px, 34px, 20px],
+      children: heading
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, summary]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "Warm-up",
+          font-size: 17,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        summary = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [detail, check]
+
+          detail = text {
+            fill: colors.theme.on-card-muted,
+            contents: "10 min",
+            font-size: 14,
+            font-family: "Onest"
+          }
+
+          check = frame {
+            width: 24px,
+            height: 24px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #0c0c0d,
+            corner-radius: 8px,
+            children: glyph
+
+            glyph = asset {
+              width: 16px,
+              height: 16px,
+              fill: #ffffff,
+              contents: checkIcon
+            }
+          }
+        }
+      }
+    }
+
+    squat = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-strength,
+      corner-radius: radius.radius.card,
+      padding: [18px, 20px, 34px, 20px],
+      children: [heading, talk]
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, summary]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "Back squat",
+          font-size: 17,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        summary = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [detail, check]
+
+          detail = text {
+            fill: colors.theme.on-card-muted,
+            contents: "82.5 kg",
+            font-size: 14,
+            font-family: "Onest"
+          }
+
+          check = frame {
+            width: 24px,
+            height: 24px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #0c0c0d,
+            corner-radius: 8px,
+            children: glyph
+
+            glyph = asset {
+              width: 16px,
+              height: 16px,
+              fill: #ffffff,
+              contents: checkIcon
+            }
+          }
+        }
+      }
+
+      talk = frame {
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [said, answer]
+
+        said = text {
+          width: 318px,
+          fill: colors.theme.on-card,
+          contents: "Ana: Great depth on the last one. Add 2.5 next week.",
+          font-size: typography.fontSize.detail,
+          font-family: "Onest",
+          line-height: typography.lineHeight.detail
+        }
+
+        answer = text {
+          fill: colors.theme.on-card,
+          contents: "Say something",
+          font-size: typography.fontSize.label,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+      }
+    }
+
+    engine = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-engine,
+      corner-radius: radius.radius.card,
+      padding: [18px, 20px, 34px, 20px],
+      children: [heading, rank]
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, summary]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "Engine",
+          font-size: 17,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        summary = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [detail, check]
+
+          detail = text {
+            fill: colors.theme.on-card-muted,
+            contents: "16:18",
+            font-size: 14,
+            font-family: "Onest"
+          }
+
+          check = frame {
+            width: 24px,
+            height: 24px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #0c0c0d,
+            corner-radius: 8px,
+            children: glyph
+
+            glyph = asset {
+              width: 16px,
+              height: 16px,
+              fill: #ffffff,
+              contents: checkIcon
+            }
+          }
+        }
+      }
+
+      rank = text {
+        fill: colors.theme.on-card,
+        contents: "Second of 6. 26 s faster than last time.",
+        font-size: typography.fontSize.detail,
+        font-family: "Onest"
+      }
+    }
+
+    core = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.card-easy,
+      corner-radius: radius.radius.card,
+      padding: [18px, 20px, 34px, 20px],
+      children: heading
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, summary]
+
+        title = text {
+          fill: colors.theme.on-card,
+          contents: "Core",
+          font-size: 17,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        summary = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [detail, check]
+
+          detail = text {
+            fill: colors.theme.on-card-muted,
+            contents: "Done",
+            font-size: 14,
+            font-family: "Onest"
+          }
+
+          check = frame {
+            width: 24px,
+            height: 24px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: #0c0c0d,
+            corner-radius: 8px,
+            children: glyph
+
+            glyph = asset {
+              width: 16px,
+              height: 16px,
+              fill: #ffffff,
+              contents: checkIcon
+            }
+          }
+        }
+      }
+    }
+
+    feedback = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: colors.theme.action,
+      corner-radius: radius.radius.card,
+      padding: [18px, 20px, 20px, 20px],
+      children: heading
+
+      heading = frame {
+        width: 100%,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        children: [title, summary]
+
+        title = text {
+          fill: colors.theme.on-action,
+          contents: "How did it go?",
+          font-size: 17,
+          font-family: "Onest",
+          font-style: "SemiBold"
+        }
+
+        summary = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: detail
+
+          detail = text {
+            fill: opacity(colors.theme.on-action, 78%),
+            contents: "Good",
+            font-size: 14,
+            font-family: "Onest"
+          }
+        }
+      }
+    }
+  }
+
+  tabs = frame {
+    left: 87px,
+    top: 756px,
+    height: 64px,
+    layout: {stack: {}},
+    fill: colors.theme.action,
+    corner-radius: radius.radius.card,
+    padding: 8px,
+    children: [tab0, tab1, tab2]
+
+    tab0 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.theme.on-action,
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.action,
+        contents: todayIcon
+      }
+    }
+
+    tab1 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: groupIcon
+      }
+    }
+
+    tab2 = frame {
+      width: 66px,
+      height: 48px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      corner-radius: 18px,
+      children: glyph
+
+      glyph = asset {
+        width: 22px,
+        height: 22px,
+        fill: colors.theme.on-action,
+        contents: chartIcon
+      }
+    }
+  }
+}
