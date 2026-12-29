@@ -60,7 +60,7 @@ form { display: grid; gap: var(--space-4) }
 .head h1 { overflow-wrap: anywhere; min-width: 0 }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 440px)); gap: var(--space-4); align-items: start }
-.notes.you { gap: var(--space-7) } .own { display: grid; gap: var(--space-6) }
+.notes.you { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--space-7) } .own { display: grid; gap: var(--space-6) }
 .note { display: grid; gap: var(--space-3); justify-items: start }
 .note ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px }
 .only-phone { display: none }
