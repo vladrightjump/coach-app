@@ -248,3 +248,40 @@ describe('more coaches', () => {
     expect(await first()).toBeNull();
   });
 });
+
+describe('an invite into a team', () => {
+  const ION = [41, 42, 43].map(id) as [string, string, string];
+  const into = async (team: string | null, role = 'client') => String((await as(COACH, 'select create_invite(ws => $1, person => $2, role => $3, team => $4) t', [ws, 'Ion', role, team]))[0]!.t);
+  const teamsOf = async (user: string) => (await all('select team_id from team_members where user_id = $1', [user])).map((r) => r.team_id);
+  beforeAll(() => db.query('insert into auth.users (id) select unnest($1::uuid[])', [ION]));
+
+  it('puts the client in it when they join', async () => {
+    const token = await into(EVENING);
+    expect(await teamsOf(ION[0])).toEqual([]);
+    await as(ION[0], 'select accept_invite($1)', [token]);
+    expect(await teamsOf(ION[0])).toEqual([EVENING]);
+  });
+  it('can change while they wait, also to no team', async () => {
+    const token = await into(MORNING);
+    const change = (user: string, team: string | null) => as(user, `update invites set team_id = $1 where used_at is null and team_id is not distinct from $2 and name = 'Ion' returning id`, [team, team ? null : MORNING]);
+    for (const who of [DAN, OTHER_COACH]) expect(await change(who, null)).toEqual([]);
+    expect(await change(COACH, null)).toHaveLength(1);
+    await as(ION[1], 'select accept_invite($1)', [token]);
+    expect(await teamsOf(ION[1])).toEqual([]);
+  });
+  it('still works when the team was deleted meanwhile', async () => {
+    const token = await into(EVENING);
+    await as(COACH, 'update teams set archived_at = now() where id = $1', [EVENING]);
+    await as(ION[2], 'select accept_invite($1)', [token]);
+    expect(await teamsOf(ION[2])).toEqual([]);
+    await expect(into(EVENING)).rejects.toThrow(/not_allowed/);
+  });
+  it('is not for a coach, and not for a team of another group', async () => {
+    await expect(into(MORNING, 'coach')).rejects.toThrow(/check/);
+    const theirs = id(29);
+    await as(OTHER_COACH, `insert into teams (id, workspace_id, name) values ($1, $2, 'Theirs')`, [theirs, other]);
+    await expect(into(theirs)).rejects.toThrow(/not_allowed/);
+    await into(null);
+    await expect(as(COACH, `update invites set team_id = $1 where used_at is null and name = 'Ion'`, [theirs])).rejects.toThrow(/foreign key/);
+  });
+});

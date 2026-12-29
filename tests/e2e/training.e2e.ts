@@ -80,7 +80,7 @@ test('a coach writes several exercises in one section, then copies the week', as
   await shot(page, 'day-row');
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   await expect(card(page, 'Strength')).toContainText('5 × 5 at 75%');
   expect(state.workout_parts).toHaveLength(1);
   expect(state.workout_parts[0]).toMatchObject({ name: 'Strength', day: DAY, user_id: null, team_id: null, items: [{ exercise_id: 'e1', sets: 5, reps: '5', pct: 75, rest: 120 }, { sets: 3, reps: '40 m' }] });
@@ -111,7 +111,7 @@ test('a coach moves, deletes and orders exercises, and can undo', async ({ page 
   // Nothing is saved before Done.
   expect(state.workout_parts[1]!.items).toMatchObject([{ id: 'a' }, { id: 'c' }]);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   expect(state.workout_parts[1]).toMatchObject({ name: 'Strength', items: [{ id: 'c' }, { id: 'a' }] });
 });
 
@@ -158,7 +158,7 @@ test('a coach changes, moves, copies and empties sections', async ({ page }) => 
   await expect(sheet).toHaveCount(0);
   await shot(page, 'day-away');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
   expect(of('p4')).toMatchObject({ day: '2027-01-01', name: 'Core' });
   expect(of('p3')).toMatchObject({ name: 'Race pace', position: 2, items: [{ name: 'Wall Ball', reps: '2 min' }] });
@@ -213,7 +213,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   // Mihai is in the team, so it is in their plan too. Everyone else's plan doesn't have it.
   await page.getByRole('button', { name: 'Mihai' }).click();
   await expect(card(page, /Wall Ball.*For Morning group/)).toBeVisible();
-  await page.getByRole('button', { name: 'Everyone' }).click();
+  await page.getByRole('button', { name: 'All clients' }).click();
   await expect(card(page, 'Wall Ball')).toHaveCount(0);
 });
 
@@ -254,7 +254,7 @@ test('a coach picks how a section runs and adds a ready-made workout', async ({ 
   await expect(karen.getByRole('textbox', { name: 'Reps' })).toHaveValue('150');
   await shot(page, 'ready-added');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByText('Wednesday is saved for everyone')).toBeVisible();
+  await expect(page.getByText('Wednesday is saved for all clients')).toBeVisible();
   const of = (id: string) => state.workout_parts.find((p) => p.id === id)!;
   expect(of('p2')).toMatchObject({ score: 'done', minutes: 16, format: { type: 'emom', every: 2, minutes: 16 }, items: [{ sets: null, rest: null, pct: 80 }] });
   expect(of('p3')).toMatchObject({ score: 'rounds', minutes: 15, format: { type: 'amrap', minutes: 15 } });
@@ -323,7 +323,7 @@ test('a coach writes tests, one by one and as one workout', async ({ page }) => 
   await page.getByRole('dialog').getByRole('button', { name: /^HYROX fitness test/ }).click();
   await expect(page.getByRole('heading', { name: 'B HYROX fitness test' })).toBeVisible();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByText(/is saved for everyone/)).toBeVisible();
+  await expect(page.getByText(/is saved for all clients/)).toBeVisible();
   const [one, whole] = state.workout_parts.toSorted((a, b) => Number(a.position) - Number(b.position));
   expect(one).toMatchObject({ kind: 'test', format: null, items: [{ name: 'Back Squat', test: 'weight', reps: '3' }] });
   expect(whole).toMatchObject({ kind: 'test', score: 'time', format: { type: 'for_time' }, items: [{ name: 'Wall Ball', reps: '100', kg: 6 }] });

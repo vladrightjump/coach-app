@@ -37,7 +37,7 @@ test('a coach shows a week at a time, and hidden days say when', async ({ page }
   await signIn(page, '/plan');
   await open(page);
   await expect(sheet(page).getByRole('button', { name: /^At once/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(sheet(page)).toContainText('For everyone. A team or a person can have their own.');
+  await expect(sheet(page)).toContainText('For all clients. A team or a person can have their own.');
   await expect(sheet(page).getByRole('button', { name: 'Use the usual' })).toHaveCount(0);
   await sheet(page).getByRole('button', { name: /^A week at a time/ }).click();
   await expect(sheet(page)).toContainText('Next week shows up on Sunday at 18:00.');
@@ -74,7 +74,7 @@ test('one person gets their own rule, and later the usual one again', async ({ p
   await open(page);
   // Nothing of their own yet, so it starts with what counts now.
   await expect(sheet(page)).toContainText('Now the usual one counts: the whole week on Sunday, 18:00.');
-  await expect(sheet(page)).toContainText('Only for sections you write for Mihai. Shared sections follow the rule of their team or of everyone.');
+  await expect(sheet(page)).toContainText('Only for sections you write for Mihai. Shared sections follow the rule of their team or of all clients.');
   await expect(sheet(page).getByRole('button', { name: /^A week at a time/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet(page).getByRole('button', { name: 'Use the usual' })).toHaveCount(0);
   await sheet(page).getByRole('button', { name: /^Some days ahead/ }).click();

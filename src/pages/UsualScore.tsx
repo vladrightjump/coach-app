@@ -39,7 +39,7 @@ export function UsualScore({ me, onClose }: { me: Me; onClose: () => void }) {
       <SheetHead title="Usual score" />
       <div className="stack">
         <p className="muted detail">What a new section asks for. For time always asks for a time, and an AMRAP for rounds and reps.</p>
-        {kinds('For teams and everyone', 'usual_team')}
+        {kinds('For teams and all clients', 'usual_team')}
         {kinds('For one person', 'usual_person')}
         <p className="muted detail">Sections you already wrote stay as they are.</p>
         <Done />

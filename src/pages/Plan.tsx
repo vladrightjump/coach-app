@@ -190,7 +190,7 @@ export function Plan() {
   const name = person?.user_id === me.userId ? 'you do' : `${(person ?? team)?.name} does`;
   const empty = (
     <div className="empty">
-      <p className="muted">{person || team ? `Write what ${name} this week.` : 'Write what everyone does this week, or pick a team or one person above.'}</p>
+      <p className="muted">{person || team ? `Write what ${name} this week.` : 'Write what all clients do this week, or pick a team or one person above.'}</p>
       <div className="wrap">
         {onCopyLast && <button type="button" className="btn" aria-disabled={placing} onClick={onCopyLast}><Icon name="copy" size={20} />Copy last week here</button>}
         <button type="button" className="btn quiet" onClick={onAdd}><Icon name="plus" size={20} />Add a template</button>
@@ -220,7 +220,7 @@ export function Plan() {
         </div>
         {search.beside && <Beside day={day} month={month} person={person} team={team} tab={search.beside} onTab={(beside) => go({ beside })} onClose={() => go({ beside: undefined })} />}
       </div>
-      {!month && printed === page && <Print ref={paper} name={(person ?? team)?.name ?? 'Everyone'} days={days} parts={parts} tell={tell} best={best} body={body} unit={unit} />}
+      {!month && printed === page && <Print ref={paper} name={(person ?? team)?.name ?? 'All clients'} days={days} parts={parts} tell={tell} best={best} body={body} unit={unit} />}
       {ticking && <SelectionBar chosen={chosen} month={month} to={target} choices={choices} onStop={ticks.stop} />}
       {copied && !ticking && <WordsBar words={`${many(copied.sections.length, 'section')} copied. Paste ${copied.sections.length > 1 ? 'them' : 'it'} on any day`} action="Clear" onAct={() => setCopied(null)} />}
       {open === 'templates' && <TemplatesSheet kinds={['week', 'day', 'section']} onPick={(t) => { setAdding(t); setOpen(null); }} onClose={() => setOpen(null)} />}

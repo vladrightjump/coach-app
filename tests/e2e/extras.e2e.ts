@@ -63,7 +63,7 @@ test('a full week prints on two pages, with nothing cut off', async ({ page }) =
   }
   await signIn(page, '/plan');
   await choose(page, 'Print this week');
-  await expect(paper(page).locator('h1')).toHaveText('Everyone');
+  await expect(paper(page).locator('h1')).toHaveText('All clients');
   await expect(paper(page).locator('section')).toHaveCount(42);
   await page.emulateMedia({ media: 'print' });
   expect(await cut(page)).toEqual([]);

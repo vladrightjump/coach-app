@@ -22,7 +22,7 @@ export function Beside({ day, month, person, team, tab: picked, onTab, onClose }
   const other = month || monday(week) !== monday(day);
   const about = person && { me: me.userId, ws: me.workspaceId, person: person.user_id };
   return (
-    <SidePanel title={person ? (person.user_id === me.userId ? 'Me' : person.name) : (team?.name ?? 'Everyone')} tabs={tabs ? { options: TABS, value: tab, onChange: onTab } : undefined}
+    <SidePanel title={person ? (person.user_id === me.userId ? 'Me' : person.name) : (team?.name ?? 'All clients')} tabs={tabs ? { options: TABS, value: tab, onChange: onTab } : undefined}
       // Back from a day it opened by itself, so nothing else knows which button had the focus.
       onClose={() => { onClose(); focusSoon('.see-beside'); }}>
       {tab === 'results' && (

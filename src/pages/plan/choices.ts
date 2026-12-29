@@ -7,7 +7,7 @@ export type Choice = { target: Target; name: string; /** How many are in a team.
 
 export const keyOf = (t: Target) => t.user_id ?? t.team_id ?? 'all';
 export const choicesOf = (me: string, members: Person[], teams: Team[] = []): Choice[] => [
-  { target: { user_id: null, team_id: null }, name: 'Everyone' },
+  { target: { user_id: null, team_id: null }, name: 'All clients' },
   ...teams.map((t) => ({ target: { user_id: null, team_id: t.id }, name: t.name, people: t.people.length })),
   ...members.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.user_id === me ? 'Me' : m.name, ...(m.role === 'coach' && m.user_id !== me && { coach: true }) })),
 ];

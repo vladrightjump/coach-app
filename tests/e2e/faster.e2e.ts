@@ -102,7 +102,7 @@ test('a coach saves a week as a template, gives it to someone and takes it back'
   await shot(page, 'templates');
   await page.getByRole('button', { name: /^Base week/ }).click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('checkbox', { name: 'Everyone' }).click();
+  await sheet.getByRole('checkbox', { name: 'All clients' }).click();
   await sheet.getByRole('checkbox', { name: 'Mihai' }).click();
   await sheet.getByRole('button', { name: 'Week after' }).click();
   await shot(page, 'send');

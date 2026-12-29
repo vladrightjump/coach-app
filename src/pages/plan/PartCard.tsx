@@ -69,7 +69,7 @@ export function PartCard({ part: p, n, someLater, view }: { part: Part; n: numbe
             {hasVersions(p) && <span className="detail">{versionsOf(p).length} versions: {versionsOf(p).map((v) => v.name).join(', ')}</span>}
             {p.note && <Note flat className="detail muted" text={p.note} />}
             {isTarget(p) && also && <span className="detail muted">{also}</span>}
-            {!isTarget(p) && (p.team_id || mixed) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For everyone'}</span>}
+            {!isTarget(p) && (p.team_id || mixed) && <span className="detail muted">{p.team_id ? `For ${inWords(teamsOf(p, teams).map((t) => t.name)) || 'a team'}` : 'For all clients'}</span>}
           </>
         )}
         {p.start_id && programDay?.(p) && <span className="detail muted">{programDay(p)}</span>}

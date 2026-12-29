@@ -87,7 +87,7 @@ test('one item has its name, and says where it is used before it is deleted', as
   await signIn(page, '/media');
   await library(page).getByRole('button', { name: /Squat depth/ }).click();
   await expect(sheet(page).locator('video')).toHaveAttribute('src', /sign\/media\/ws-1\/m1/);
-  await expect(sheet(page)).toContainText('Squats on Wednesday 30 December, for everyone');
+  await expect(sheet(page)).toContainText('Squats on Wednesday 30 December, for all clients');
   await sheet(page).getByLabel('Name').fill('Deep squat');
   await sheet(page).getByRole('button', { name: 'Save' }).click();
   await expect(sheet(page).getByRole('heading', { name: 'Deep squat' })).toBeVisible();

@@ -145,7 +145,7 @@ export function Clients() {
       {open?.at === 'team' && <TeamSheet ws={me.workspaceId} team={open.team} members={people.data?.members ?? []} me={me.userId} onClose={shut} />}
       {open?.at === 'label' && <LabelSheet title={`Labels for ${count}`} people={chosen} onClose={shut} />}
       {open?.at === 'write' && <WriteToMany people={rows.filter((r) => chosen.includes(r.user_id))} onSent={stop} onClose={shut} />}
-      {open?.at === 'new' && <NewInvite onClose={shut} />}
+      {open?.at === 'new' && <NewInvite team={team?.id} onClose={shut} />}
       {invited && <Waiting key={invited.id} invite={invited} onClose={shut} />}
     </>
   );

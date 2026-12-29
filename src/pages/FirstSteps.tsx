@@ -18,7 +18,7 @@ export function FirstSteps({ day = today() }: { /** The day to write. */ day?: s
     <section className="first-steps plain-card" aria-labelledby="first-steps">
       <h2 id="first-steps" className="sub">Three first steps</h2>
       <ul>
-        <Step done={written} name="Write a day" about="For everyone, a team or one person"><Link to="/day" search={{ day }} className="btn">Write a day</Link></Step>
+        <Step done={written} name="Write a day" about="For all clients, a team or one person"><Link to="/day" search={{ day }} className="btn">Write a day</Link></Step>
         <Step done={invited} name="Invite someone" about="You get a link to send them"><button type="button" className={written ? 'btn' : 'btn quiet'} onClick={() => setInviting(true)}>Invite someone</button></Step>
         <Step done={joined} name="They join" about="They open the link and see their plan" />
       </ul>

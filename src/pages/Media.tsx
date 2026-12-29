@@ -50,7 +50,7 @@ function useWords() {
   const { data: teams } = useTeams(workspaceId);
   return (u: Use) => {
     if (u.kind !== 'plan') return `${u.name}, ${WHAT[u.kind]}`;
-    const who = u.user_id ? people?.members.find((m) => m.user_id === u.user_id)?.name : u.team_id ? teams?.find((t) => t.id === u.team_id)?.name : 'everyone';
+    const who = u.user_id ? people?.members.find((m) => m.user_id === u.user_id)?.name : u.team_id ? teams?.find((t) => t.id === u.team_id)?.name : 'all clients';
     return `${u.name} on ${weekday(u.day!)} ${dayMonth(u.day!)}${who ? `, for ${who}` : ''}`;
   };
 }

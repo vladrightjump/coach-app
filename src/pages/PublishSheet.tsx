@@ -65,9 +65,9 @@ function Form({ to, name, rules, teams }: Props & { rules: Rule[]; teams: Team[]
   return (
     <div className="stack when-form">
       <p className="muted detail">
-        {!name ? 'For everyone. A team or a person can have their own.'
+        {!name ? 'For all clients. A team or a person can have their own.'
           : to.team_id ? `For the sections of ${name}, and for what you write for one person in it.`
-          : `Only for sections you write for ${name}. Shared sections follow the rule of their team or of everyone.`}
+          : `Only for sections you write for ${name}. Shared sections follow the rule of their team or of all clients.`}
         {name && !own && ` Now the usual one counts: ${ruleWords(usual).replace(/^./, (c) => c.toLowerCase())}.`}
       </p>
       <div className="modes" role="group" aria-label="When they see it">

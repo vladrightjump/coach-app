@@ -153,7 +153,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const here = cards.filter(isHere);
   const away = cards.filter((c) => !isHere(c));
   const mine = here.filter((c) => canEdit(c.draft));
-  const audience = person ? (who === me.userId ? 'you' : person.name) : (team?.name ?? 'everyone');
+  const audience = person ? (who === me.userId ? 'you' : person.name) : (team?.name ?? 'all clients');
   const minutes = here.reduce((n, c) => n + (c.draft.minutes ?? 0), 0);
   const change = (key: string, by: (old: PartDraft) => PartDraft) => setCards((old) => old.map((c) => (c.key === key ? { ...c, draft: by(c.draft) } : c)));
   function add(kind: SectionKind, as = (draft: PartDraft) => draft) {
@@ -299,7 +299,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
         {!program && <DayFocus day={day} to={{ user_id: who, team_id: teamId }} teams={teams} />}
         {program ? `${program.name}, ${weekLine(numberOf(day), program.length).toLowerCase()}. ${started ? 'Changes are for people who start later.' : ''}` : `${dayMonth(day)}${isOwn || person ? '. ' : ' '}`}{isOwn ? `This day is different for ${audience}. ` : person ? `Changes here are only for ${audience}. The shared day stays as it is. ` : ''}
         {isOwn && <button type="button" className="see small" disabled={saving} onClick={shareAgain}>Back to the shared day</button>}
-        {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for everyone</Link>}
+        {hasShared && <Link to="/day" search={{ day }} className="see small">Change it for all clients</Link>}
       </p>
       {later && (
         <div className="later-bar">
@@ -316,7 +316,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
                     handle={mine.length > 1 && <button type="button" className="ic handle" aria-label={`Move ${titleOf(c.draft)}. Drag it, or use the arrow keys`} {...handle(c.key)}><Icon name="grip" /></button>} />
                 : (
                   <>
-                    <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><Marks has={extrasOf(c.draft)} /><span className="muted detail">For everyone</span></div>
+                    <div className="section-top"><h2><Mark>{letterOf(n)}</Mark>{titleOf(c.draft)}</h2><Marks has={extrasOf(c.draft)} /><span className="muted detail">For all clients</span></div>
                     {formatLine(c.draft) && <p className="line"><b>{formatLine(c.draft)}</b></p>}
                     {c.draft.items.map((i, at) => <p key={i.id} className="line"><span><Mark>{markOf(c.draft, letterOf(n), at)}</Mark>{i.name}</span><span>{prescription(i, undefined, unit)}</span></p>)}
                     {c.draft.note && <Note className="detail muted" text={c.draft.note} />}
@@ -381,7 +381,7 @@ function Preview({ names, titled, later, day, shown, all, person, team, members,
   const bests = useRows('best_lifts', me.userId, me.workspaceId, { user: null });
   // Someone with a changed day doesn't get this one.
   const readers = members.filter((m) => (team ? team.people.includes(m.user_id) : m.role === 'client') && !ownDays.has(ownDay(m.user_id, day)));
-  const together = { target: { user_id: null, team_id: team?.id ?? null }, name: team?.name ?? 'Everyone' };
+  const together = { target: { user_id: null, team_id: team?.id ?? null }, name: team?.name ?? 'All clients' };
   const [picked, setPicked] = useState<string | null>(null);
   const reader = person ?? readers.find((m) => m.user_id === picked) ?? null;
   const best = useMemo(() => (reader ? bestOf(bests.data, reader.user_id) : new Map<string, number>()), [bests.data, reader]);

@@ -129,7 +129,7 @@ test('a coach finds a benchmark, sees everyone in it, and adds it to a plan', as
   await noSideScroll(page);
   await open.getByRole('button', { name: 'Add to the plan' }).click();
   const send = page.getByRole('dialog', { name: 'Add Friday chipper' });
-  await send.getByRole('checkbox', { name: 'Everyone' }).click();
+  await send.getByRole('checkbox', { name: 'All clients' }).click();
   await send.getByRole('button', { name: 'Add to the plan' }).click();
   await expect.poll(() => state.workout_parts.at(-1)).toMatchObject({ name: 'Friday chipper', benchmark: CHIPPER, day: DAY });
 });

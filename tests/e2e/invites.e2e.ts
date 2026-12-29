@@ -107,6 +107,36 @@ test('an invite carries a program', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Radu.*Plan ready/ })).toBeVisible();
 });
 
+test('a coach invites a client into a team, and changes that while they wait', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null }, { id: 'team-2', ...ws, name: 'Evening', archived_at: null });
+  await signIn(page, '/clients');
+  await page.getByRole('button', { name: 'Invite' }).click();
+  await page.getByLabel('Their name').fill('Radu');
+  await page.getByRole('button', { name: /^Trains 1:1/ }).click();
+  await shot(page, 'invite-place');
+  await sheet(page, 'Invite someone').getByRole('button', { name: /^Morning/ }).click();
+  await expect(page.getByLabel('Their name')).toHaveValue('Radu');
+  await expect(page.getByRole('button', { name: /^Trains Morning/ })).toBeVisible();
+  await noSideScroll(page);
+  await page.getByRole('button', { name: 'Make a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Send this to Radu' })).toBeVisible();
+  expect(state.invites).toMatchObject([{ name: 'Radu', team_id: 'team-1' }]);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: /Radu Morning. Has a link/ }).click();
+  const radus = sheet(page, 'Radu');
+  await radus.getByRole('button', { name: /^Trains Morning/ }).click();
+  await radus.getByRole('button', { name: /^1:1/ }).click();
+  await expect(radus.getByRole('button', { name: /^Trains 1:1/ })).toBeVisible();
+  expect(state.invites[0]!.team_id).toBeNull();
+  await radus.getByRole('button', { name: 'Close' }).click();
+  // From the page of one team, the invite is for that team.
+  await page.getByRole('group', { name: 'Which clients' }).getByRole('button', { name: /^Teams/ }).click();
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Evening' }).click();
+  await page.getByRole('button', { name: 'Invite' }).click();
+  await expect(page.getByRole('button', { name: /^Trains Evening/ })).toBeVisible();
+});
+
 test('a coach writes a plan only for the person they invite', async ({ page }) => {
   const state = await serve(page, 'coach');
   await signIn(page, '/clients');

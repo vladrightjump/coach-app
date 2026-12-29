@@ -634,7 +634,7 @@ Not opened this time: storefront, coupons, payouts, subscription and invoices, b
 
 ### State of stage 1
 
-All five stages are built and reviewed on this branch (28 December 2026). All 522 unit and database tests and all 443 browser tests passed at 9ee3bab. Nothing is live: the five migrations from `20261228190000_faster_plans.sql` to `20261228230000_team_and_media.sql` aren't applied to the live database, and `main` (dae9042, live since 29 December with cooldown, formats and tests) doesn't have this work. This branch already contains that `main`. Both wait until Vlad has tried it locally and said yes. Not tried yet: real phones, uploads and access rules on the real Supabase project, and printing in Safari.
+All five stages are built and reviewed on this branch (28 December 2026). All 522 unit and database tests and all 443 browser tests passed at 9ee3bab. Nothing is live: the six migrations from `20261228190000_faster_plans.sql` to `20261229090000_invite_team.sql` aren't applied to the live database, and `main` (dae9042, live since 29 December with cooldown, formats and tests) doesn't have this work. This branch already contains that `main`. Both wait until Vlad has tried it locally and said yes. Not tried yet: real phones, uploads and access rules on the real Supabase project, and printing in Safari.
 
 ---
 

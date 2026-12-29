@@ -267,6 +267,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       // Tests that wait for a plan put the token of the link on the invite.
       const used = state.invites.find((i) => i.token === body.token);
       state.invites = state.invites.filter((i) => i !== used);
+      if (used?.team_id) state.team_members.push({ workspace_id: 'ws-1', team_id: used.team_id, user_id: 'user-1' });
       if (used?.program_id) hand('user-1', used.program_id);
       return json(route, 'ws-1');
     }
@@ -336,7 +337,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     }
     if (path === '/rest/v1/rpc/team_sizes') return json(route, state.teams.filter((t) => t.chat && !t.archived_at && inTeam(t.id)).map((t) => ({ team_id: t.id, people: state.team_members.filter((m) => m.team_id === t.id && !(m.user_id === 'user-1' ? role === 'coach' : state.people.some((p) => p.user_id === m.user_id && p.role === 'coach'))).length })));
     if (path === '/rest/v1/rpc/create_invite') {
-      state.invites.push({ id: `i${state.invites.length + 1}`, name: body.person, role: body.role ?? 'client', expires_at: inTwoWeeks(), program_id: body.program ?? null, token: 'a'.repeat(64) });
+      state.invites.push({ id: `i${state.invites.length + 1}`, name: body.person, role: body.role ?? 'client', expires_at: inTwoWeeks(), program_id: body.program ?? null, team_id: body.team ?? null, token: 'a'.repeat(64) });
       return json(route, 'a'.repeat(64));
     }
     if (path === '/rest/v1/rpc/renew_invite') {
@@ -382,7 +383,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') {
-      if (method === 'GET') return give(state.invites.map((i) => ({ role: 'client', ...i })));
+      if (method === 'GET') return give(state.invites.map((i) => ({ role: 'client', team_id: null, ...i })));
       const hit = state.invites.filter((i) => i.id === id);
       const old = hit[0]?.program_id;
       if (method === 'DELETE') state.invites = state.invites.filter((i) => !hit.includes(i));

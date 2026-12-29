@@ -58,7 +58,7 @@ function Form({ verb, sections, first: start, to, choices, move, onSent }: Props
         if (made.current?.key !== key) made.current = { key, save: await placeFor(me.workspaceId, sections, targets, first) };
         await saveDay.mutateAsync(made.current.save);
         const names = choices.filter((c) => on(c.target)).map((c) => c.name);
-        onSent(`${verb === 'Send' ? 'Sent to' : 'Added for'} ${names.length > 3 ? `${names.length} plans` : names.map((n) => (n === 'Everyone' ? 'everyone' : n === 'Me' ? 'you' : n)).join(', ')}`, { hide: made.current.save.parts!.map((p) => p.id) });
+        onSent(`${verb === 'Send' ? 'Sent to' : 'Added for'} ${names.length > 3 ? `${names.length} plans` : names.map((n) => (n === 'All clients' ? 'all clients' : n === 'Me' ? 'you' : n)).join(', ')}`, { hide: made.current.save.parts!.map((p) => p.id) });
       }
       close();
     } catch (e) {

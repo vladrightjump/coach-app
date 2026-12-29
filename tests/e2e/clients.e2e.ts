@@ -262,18 +262,18 @@ test('the plan lists 1:1 clients and teams apart, with the people of a team unde
   await signIn(page, '/plan');
   const which = page.getByRole('group', { name: 'Which plans' });
   const who = page.getByRole('group', { name: 'Show the plan for' }).getByRole('button');
-  await expect(who).toHaveText(['Everyone', 'Morning']);
+  await expect(who).toHaveText(['All clients', 'Morning']);
   await who.filter({ hasText: 'Morning' }).click();
-  await expect(who).toHaveText(['Everyone', 'Morning', 'Mihai', 'Elena']);
+  await expect(who).toHaveText(['All clients', 'Morning', 'Mihai', 'Elena']);
   await who.filter({ hasText: 'Elena' }).click();
   await expect(page).toHaveURL(/who=user-3/);
-  await expect(who).toHaveText(['Everyone', 'Morning', 'Mihai', 'Elena']);
+  await expect(who).toHaveText(['All clients', 'Morning', 'Mihai', 'Elena']);
   // The plan on the screen is always of someone in the row.
   await which.getByRole('button', { name: '1:1' }).click();
   await expect(page).toHaveURL(/who=user-4/);
   await expect(who).toHaveText(['Me', 'Dan']);
   await which.getByRole('button', { name: 'All' }).click();
   await expect(page).toHaveURL(/who=user-4/);
-  await expect(who).toHaveText(['Everyone', 'Morning', 'Me', 'Mihai', 'Elena', 'Dan']);
+  await expect(who).toHaveText(['All clients', 'Morning', 'Me', 'Mihai', 'Elena', 'Dan']);
   await noSideScroll(page);
 });

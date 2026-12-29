@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { usePeopleActions, type Invite } from '../../lib/data.ts';
+import { usePeopleActions, useTeams, type Invite } from '../../lib/data.ts';
 import { explain } from '../../lib/errors.ts';
 import { useProgramActions, usePrograms, useWaitingPlans } from '../../lib/programHooks.ts';
 import { aboutProgram, type FullProgram, type NewProgram } from '../../lib/programs.ts';
@@ -30,9 +30,10 @@ const ownPlan = (id: string, person: string): NewProgram => ({ ...NEW, id, name:
 export function InviteList({ invites, onOpen }: { invites: Invite[]; onOpen: (invite: Invite) => void }) {
   const me = useMember();
   const plans = useWaitingPlans(me.workspaceId, invites).data;
+  const teams = useTeams(me.workspaceId).data;
   const about = (i: Invite) => {
     const plan = plans?.find((p) => p.id === i.program_id);
-    return [ended(i) ? 'Their link has ended' : `Has a link until ${day.format(new Date(i.expires_at))}`, plan && (plan.parts.length ? 'Plan ready' : 'Plan not written yet')].filter(Boolean).join('. ');
+    return [teams?.find((t) => t.id === i.team_id)?.name, ended(i) ? 'Their link has ended' : `Has a link until ${day.format(new Date(i.expires_at))}`, plan && (plan.parts.length ? 'Plan ready' : 'Plan not written yet')].filter(Boolean).join('. ');
   };
   return (
     <ul className="rows">
@@ -66,13 +67,28 @@ function Plans({ chosen, busy = false, onPick }: { chosen: string | null; busy?:
   );
 }
 
-export function NewInvite({ onClose }: { onClose: () => void }) {
+/** Where someone trains: alone with the coach, or in a team. A tap chooses one. */
+function Places({ chosen, busy = false, onPick }: { chosen: string | null; busy?: boolean; onPick: (team: string | null) => void }) {
+  const teams = useTeams(useMember().workspaceId).data ?? [];
+  const rows = [{ id: null, name: '1:1', about: 'They train on their own, not in a team.' }, ...teams.map((t) => ({ id: t.id, name: t.name, about: `Team, ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}` }))];
+  return (
+    <ul className="rows invite-plans">
+      {rows.map((r) => (
+        <li key={r.id}><button type="button" className="row" aria-pressed={r.id === chosen} disabled={busy} onClick={() => onPick(r.id)}><span><b>{r.name}</b><span className="muted detail">{r.about}</span></span>{r.id === chosen && <Icon name="check" size={20} />}</button></li>
+      ))}
+    </ul>
+  );
+}
+
+export function NewInvite({ team = null, onClose }: { /** The team that is on the screen. */ team?: string | null; onClose: () => void }) {
   const me = useMember();
   const { invite } = usePeopleActions(me.workspaceId);
   const { make } = useProgramActions(me.workspaceId);
   const programs = usePrograms(me.workspaceId);
   const [person, setPerson] = useState('');
   const [plan, setPlan] = useState<string | null>(null);
+  const teams = useTeams(me.workspaceId).data ?? [];
+  const [place, setPlace] = useState(team);
   const [own] = useState(newId);
   const error = make.error ?? invite.error;
   const busy = make.isPending || invite.isPending;
@@ -81,14 +97,14 @@ export function NewInvite({ onClose }: { onClose: () => void }) {
     const name = person.trim();
     try {
       if (plan === OWN) await make.mutateAsync(ownPlan(own, name));
-      await invite.mutateAsync({ person: name, program: plan === OWN ? own : plan });
+      await invite.mutateAsync({ person: name, program: plan === OWN ? own : plan, team: place });
     } catch {
       // Said below.
     }
   }
   const sent = invite.data && invite.variables;
   return (
-    <PagedSheet title={sent ? `Send this to ${sent.person}` : 'Invite someone'} label="Invite someone" onClose={onClose} pages={{ plan: { title: 'Their plan', content: <PickPlan chosen={plan} onPick={setPlan} /> } }}>
+    <PagedSheet title={sent ? `Send this to ${sent.person}` : 'Invite someone'} label="Invite someone" onClose={onClose} pages={{ place: { title: 'Where they train', content: <PickPlace chosen={place} onPick={setPlace} /> }, plan: { title: 'Their plan', content: <PickPlan chosen={plan} onPick={setPlan} /> } }}>
       {sent ? (
         <SendLink path={`/join/${invite.data}`} text={`Hi ${sent.person}, join ${me.workspace} here:`}>
           {plan === OWN && <Link to="/programs/$id" params={{ id: own }} className="btn quiet wide"><Icon name="edit" size={20} />Write their plan</Link>}
@@ -96,6 +112,7 @@ export function NewInvite({ onClose }: { onClose: () => void }) {
       ) : (
         <form onSubmit={(e) => void submit(e)}>
           <label className="field">Their name<input className="in" value={person} onChange={(e) => setPerson(e.target.value)} required maxLength={80} pattern=".*\S.*" autoFocus autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
+          {teams.length > 0 && <SettingRow name="Trains" value={teams.find((t) => t.id === place)?.name ?? '1:1'} page="place" />}
           <SettingRow name="Plan" value={plan === OWN ? 'One only for them' : (programs.data?.find((p) => p.id === plan)?.name ?? NONE.name)} page="plan" />
           {error && <p className="alert detail" role="alert">{explain(error)}</p>}
           <button className="btn wide tall" disabled={busy}>{busy ? 'Making the link' : 'Make a link'}</button>
@@ -103,6 +120,10 @@ export function NewInvite({ onClose }: { onClose: () => void }) {
       )}
     </PagedSheet>
   );
+}
+function PickPlace({ chosen, onPick }: { chosen: string | null; onPick: (team: string | null) => void }) {
+  const { back } = usePages();
+  return <Places chosen={chosen} onPick={(t) => { onPick(t); back(); }} />;
 }
 function PickPlan({ chosen, onPick }: { chosen: string | null; onPick: (plan: string | null) => void }) {
   const { back } = usePages();
@@ -146,7 +167,7 @@ export function Waiting({ invite, onClose }: { invite: Invite; onClose: () => vo
   const props = { invite, plan, loses };
   return (
     <PagedSheet title={renew.data ? `Send this to ${invite.name}` : invite.name} label={invite.name} onClose={onClose}
-      pages={{ plan: { title: 'Their plan', content: <ChangePlan {...props} /> }, cancel: { title: 'Cancel the invite?', content: <CancelInvite {...props} /> } }}>
+      pages={{ place: { title: 'Where they train', content: <ChangePlace invite={invite} /> }, plan: { title: 'Their plan', content: <ChangePlan {...props} /> }, cancel: { title: 'Cancel the invite?', content: <CancelInvite {...props} /> } }}>
       {renew.data
         ? <SendLink path={`/join/${renew.data}`} text={`Hi ${invite.name}, join ${me.workspace} here:`} />
         : waiting.isLoading ? <Loading /> : <About {...props} busy={renew.isPending} onRenew={renew.mutate} />}
@@ -159,10 +180,12 @@ function About({ invite, plan, loses, busy, onRenew }: Theirs & { busy: boolean;
   const { open } = usePages();
   const toast = useToast();
   const { cancel, act } = useCancel(invite);
+  const teams = useTeams(useMember().workspaceId).data ?? [];
   const off = busy || cancel.isPending;
   return (
     <div className="stack">
       <p className="muted">They haven't joined yet. {ended(invite) ? 'Their link has ended, so make a new one and send it to them.' : `Their link works until ${day.format(new Date(invite.expires_at))}. If it got lost, make a new one and the old one stops working.`}{invite.program_id && ' Their plan goes with the new link.'}</p>
+      {teams.length > 0 && <SettingRow name="Trains" value={teams.find((t) => t.id === invite.team_id)?.name ?? '1:1'} page="place" />}
       <SettingRow name="Plan" value={plan?.personal ? 'One only for them' : (plan?.name ?? (invite.program_id ? '' : NONE.name))} page="plan" />
       {plan && <Link to="/programs/$id" params={{ id: plan.id }} className="btn quiet wide"><Icon name="edit" size={20} />{plan.parts.length ? 'Open their plan' : 'Write their plan'}</Link>}
       <button type="button" className="btn wide tall" disabled={off} onClick={() => onRenew(invite.id, { onError: (e) => toast({ text: explain(e) }) })}>Make a new link</button>
@@ -191,6 +214,13 @@ function Lose({ name, more = '', button, busy, onYes, onNo }: { name: string; mo
       <button type="button" className="btn quiet wide" onClick={onNo}>Keep it</button>
     </div>
   );
+}
+
+function ChangePlace({ invite }: { invite: Invite }) {
+  const toast = useToast();
+  const { back } = usePages();
+  const { setInviteTeam } = usePeopleActions(useMember().workspaceId);
+  return <Places chosen={invite.team_id} busy={setInviteTeam.isPending} onPick={(team) => { if (team === invite.team_id) back(); else setInviteTeam.mutate({ invite: invite.id, team }, { onSuccess: back, onError: (e) => toast({ text: explain(e) }) }); }} />;
 }
 
 /** Puts another plan on the invite. */

@@ -65,7 +65,7 @@ test('a coach sets the usual score, and new sections start with it', async ({ pa
   await signIn(page, '/you');
   await page.getByRole('button', { name: /^Usual score for one person Time or rounds/ }).click();
   await chip(page, 'For one person', 'Weight').click();
-  await chip(page, 'For teams and everyone', 'Calories').click();
+  await chip(page, 'For teams and all clients', 'Calories').click();
   await shot(page, 'usual-score');
   await sheet(page).getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: /^Usual score for one person Weight/ })).toBeVisible();

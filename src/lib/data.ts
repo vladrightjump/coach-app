@@ -209,7 +209,7 @@ export async function recheckVideos(library: Exercise[]): Promise<boolean> {
 }
 
 export type Person = { user_id: string; name: string; role: Role; joined_at: string; level: number };
-export type Invite = { id: string; name: string; role: Role; expires_at: string; /** The plan that waits for them. */ program_id: string | null };
+export type Invite = { id: string; name: string; role: Role; expires_at: string; /** The plan that waits for them. */ program_id: string | null; /** The team they come into. None is 1:1. */ team_id: string | null };
 
 export function usePeople(ws: string) {
   return useQuery({
@@ -219,7 +219,7 @@ export function usePeople(ws: string) {
         supabase.from('members').select('user_id, name, role, joined_at, level').eq('workspace_id', ws).order('name'),
         supabase
           .from('invites')
-          .select('id, name, role, expires_at, program_id')
+          .select('id, name, role, expires_at, program_id, team_id')
           .eq('workspace_id', ws)
           .is('used_at', null)
           .order('created_at'),
@@ -240,13 +240,18 @@ export function usePeopleActions(ws: string) {
   };
   /** Makes a link for a client, or for another coach, who sees and does everything here. */
   const invite = useMutation({
-    mutationFn: async ({ person, program = null, role = 'client' }: { person: string; /** A program that waits for them. Not for a coach. */ program?: string | null; role?: Role }) => must(await supabase.rpc('create_invite', { ws, person, program, role })) as string,
+    mutationFn: async ({ person, program = null, role = 'client', team = null }: { person: string; /** A program that waits for them. Not for a coach. */ program?: string | null; role?: Role; /** The team they come into. Not for a coach. */ team?: string | null }) => must(await supabase.rpc('create_invite', { ws, person, program, role, team })) as string,
     onSuccess: refresh,
   });
   /** A new link for the same invite, with its plan. The old link stops working. */
   const renew = useMutation({
     mutationFn: async (invite: string) => must(await supabase.rpc('renew_invite', { invite })) as string,
     onSuccess: refresh,
+  });
+  /** Puts them into another team when they join, or none with null. */
+  const setInviteTeam = useMutation({
+    mutationFn: async ({ invite, team }: { invite: string; team: string | null }) => void must(await supabase.from('invites').update({ team_id: team }).eq('id', invite).select('id').single()),
+    onSettled: () => client.invalidateQueries({ queryKey: ['people', ws] }),
   });
   /** Puts a program on an invite that wasn't used yet, or takes it off with null. One written only for them is archived when its last invite lets go of it. */
   const setPlan = useMutation({
@@ -275,7 +280,7 @@ export function usePeopleActions(ws: string) {
   const newPassword = useMutation({
     mutationFn: async (person: string) => must(await supabase.rpc('create_password_reset', { ws, person })) as string,
   });
-  return { invite, renew, setPlan, cancel, remove, setLevel, newPassword };
+  return { invite, renew, setPlan, setInviteTeam, cancel, remove, setLevel, newPassword };
 }
 
 export type Team = { id: string; name: string; /** Its group chat is on. */ chat: boolean; people: string[] };
