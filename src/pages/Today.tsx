@@ -147,6 +147,8 @@ export function Today() {
   const said = feedback.data?.find((f) => f.day === day);
   const running = mine.find((p) => p.id === session);
 
+  /** Something to say how it went about, also when they train a day early. */
+  const begun = Boolean(said) || toDo.length < parts.length;
   const finish = (p: Part) => {
     log({ table: 'part_logs', kind: 'save', row: { workspace_id: p.workspace_id, part_id: p.id, user_id: me.userId, day: p.day, ...NOTHING, ...versionIn(p, versionOf(p)), done_at: new Date().toISOString() } });
     setPicked(null);
@@ -297,10 +299,10 @@ export function Today() {
               </section>
             );
           })}
-          <button type="button" className="card ink" onClick={() => setAsking(true)}>
-            <b>{said && me.role === 'client' ? `${me.coach} has your note` : 'How did it go?'}</b>
+          {(day <= now || begun) && <button type="button" className={`card asks ${begun ? 'ink' : 'plain-card'}`} onClick={() => setAsking(true)}>
+            <b>{said && me.role === 'client' ? `${me.coach} has your note` : toDo.length ? 'How did it go?' : 'All done. How did it go?'}</b>
             <span className="detail">{said ? `${FEEL[said.feel - 1]}, energy ${ENERGY[said.energy - 1]!.toLowerCase()}` : me.role === 'coach' ? 'For you' : `For ${me.coach}`}</span>
-          </button>
+          </button>}
           {!toDo.length && (tomorrow.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{tomorrow.length ? `Tomorrow: ${tomorrow.join(', ')}` : later}</p>}
         </div>
       )}
