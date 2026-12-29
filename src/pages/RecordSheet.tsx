@@ -4,7 +4,7 @@ import type { useRecords } from '../lib/history.ts';
 import { BARS, dayText, paceOver, percentTable, platesFor, recordKey, recordText, sinceLast, type Rec, type RecordLine } from '../lib/records.ts';
 import { goalOf, testFrom } from '../lib/test.ts';
 import type { Exercise } from '../lib/types.ts';
-import { toKg, toUnit, weight, type Unit } from '../lib/units.ts';
+import { toKg, toPlates, toUnit, weight, type Unit } from '../lib/units.ts';
 import { amountOf, clock, type Item } from '../lib/workout.ts';
 import { Bars } from '../ui/Bars.tsx';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
@@ -94,7 +94,7 @@ function Loads({ recordKey: key, best, unit }: PartProps) {
         ))}
       </div>
       <div className="between bar-pick">
-        <h3>Plates on each side for {weight(kg, unit)}</h3>
+        <h3>Plates on each side for {weight(toPlates(kg, unit), unit)}</h3>
         <Segment label="The bar" options={BARS[unit].map((b) => ({ value: b, name: `${b} ${unit}` }))} value={bar} onChange={setBar} />
       </div>
       {!plates ? <p>The bar alone is heavier.</p> : !plates.length ? <p>Only the bar.</p> : (

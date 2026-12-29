@@ -154,11 +154,11 @@ test('a client sees the phase and what the day is for, and never the load to aim
   state.intake.push({ ...ws, user_id: 'user-1', goal: 'HYROX Bucharest', goal_day: '2027-03-03', days: [], slots: [], hurts: '', equipment: [] });
   await signIn(page, '/today');
   const line = page.locator('.own-phase');
-  await expect(line).toHaveText('Build, week 2 of 4 Focus: run, core');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: run, core 9 weeks to HYROX Bucharest');
   await expect(page.locator('body')).not.toContainText('1500');
   await shot(page, 'phase-today');
   await page.getByRole('button', { name: /^Monday/ }).click();
-  await expect(line).toHaveText('Build, week 2 of 4 Focus: strength');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: strength 9 weeks to HYROX Bucharest');
   if (phone()) return;
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(line).toHaveText(/Build, week 2 of 4\s+9 weeks to HYROX Bucharest/);

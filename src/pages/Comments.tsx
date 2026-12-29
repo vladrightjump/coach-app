@@ -9,7 +9,7 @@ import { useMember } from './Shell.tsx';
 import { clockTime, dayName, Older, WriteTo } from './Talk.tsx';
 import './comments.css';
 
-type Props = { me: string; ws: string; /** Whose result it is. */ clientId: string; partId: string };
+type Props = { me: string; ws: string; /** Whose result it is. */ clientId: string; partId: string; /** Whether they wrote something that isn't sent. */ onTyped?: (is: boolean) => void };
 
 /** The name of who wrote. A client knows only themselves and the coaches. */
 function useNames(ws: string) {
@@ -19,7 +19,7 @@ function useNames(ws: string) {
 }
 
 /** What was said about one person's result, with a box to write in. The same words are in their talk. */
-export function Comments({ me, ws, clientId, partId }: Props) {
+export function Comments({ me, ws, clientId, partId, onTyped }: Props) {
   const member = useMember();
   const { latest: messages, data: said, older } = useMessagesOf(member, clientId, { partId, often: true });
   const { reads } = useReads(member);
@@ -35,7 +35,7 @@ export function Comments({ me, ws, clientId, partId }: Props) {
     return day === today() ? clockTime.format(new Date(m.created_at)) : dayName(day);
   };
   return (
-    <section className="comments" aria-label="Comments">
+    <section className="comments" aria-label="Comments" onInput={(e) => onTyped?.((e.target as HTMLTextAreaElement).value !== '')}>
       {messages.isError && !messages.data ? <Failed retry={() => void messages.refetch()} /> : messages.isPending ? <Loading /> : (
         <>
           <Older {...older} />
@@ -50,7 +50,7 @@ export function Comments({ me, ws, clientId, partId }: Props) {
               ))}
             </ol>
           )}
-          <WriteTo key={`${clientId}|${partId}`} clientId={clientId} partId={partId} pictures to={member.role === 'client' ? member.coach : nameOf(clientId)} />
+          <WriteTo key={`${clientId}|${partId}`} clientId={clientId} partId={partId} pictures to={member.role === 'client' ? member.coach : nameOf(clientId)} onSent={() => onTyped?.(false)} />
         </>
       )}
     </section>
@@ -58,11 +58,11 @@ export function Comments({ me, ws, clientId, partId }: Props) {
 }
 
 /** For the session: comments show once it is done, or when the coach already said something. */
-export function SessionComments({ part, done }: { part: Part; done: boolean }) {
+export function SessionComments({ part, done, onTyped }: { part: Part; done: boolean; /** Whether they wrote something that isn't sent. */ onTyped: (is: boolean) => void }) {
   const me = useMember();
   const { data: said } = useMessagesOf(me, me.userId, { partId: part.id, enabled: me.role === 'client' });
   if (me.role !== 'client' || (!done && !said.length)) return null;
-  return <Comments me={me.userId} ws={me.workspaceId} clientId={me.userId} partId={part.id} />;
+  return <Comments me={me.userId} ws={me.workspaceId} clientId={me.userId} partId={part.id} onTyped={onTyped} />;
 }
 
 /** The last comment on a card of today. `asks` offers to write the first one. */

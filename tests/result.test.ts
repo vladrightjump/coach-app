@@ -1,9 +1,9 @@
 // What a section says once someone did something in it, and when the next plan shows up.
 import { describe, expect, it } from 'vitest';
 import { showsUp } from '../src/lib/publish.ts';
-import { liftLines, onlyOnce, resultOf, setRows, wentOf } from '../src/lib/result.ts';
+import { asDone, liftLines, onlyOnce, resultOf, setRows, wentOf } from '../src/lib/result.ts';
 import type { Exercise } from '../src/lib/types.ts';
-import type { Item, Part, PartLog, Result, SetLog } from '../src/lib/workout.ts';
+import { prescribed, type Item, type Part, type PartLog, type Result, type SetLog } from '../src/lib/workout.ts';
 
 const DAY = '2026-12-30';
 const item = (id: string, more: Partial<Item> = {}): Item => ({ id, exercise_id: id, name: id, sets: 5, reps: '5', pct: null, kg: null, rest: null, ...more });
@@ -99,6 +99,21 @@ describe('planned against lifted', () => {
   });
   it('keeps the plan as it was when they lifted, also after a new best', () => {
     expect(setRows({ ...at80, sets: 1 }, planned(lifts('squat', 70), 72.5), about)[0]!.planned).toBe('5 × 72.5 kg');
+  });
+  it('shows the person and the coach the same plan after a new best', () => {
+    const after = { ...about, best: new Map([['squat', 120]]) };
+    const seen = (p: Part, sets: SetLog[]) => asDone(p, 'a', { logs: done(), sets }, exercises);
+    const read = (p: Part, sets: SetLog[]) => prescribed(seen(p, sets).items[0]!, 120, 'kg');
+    const p = part({ items: [at80] });
+    expect(read(p, planned(lifts('squat', 82.5, 80), 80))).toBe('3 × 5 at 80 kg, 80% of your best');
+    expect(read(p, [])).toBe('3 × 5 at 95 kg, 80% of your best');
+    // Only the lifted ones keep it. The rest follows the new best.
+    const ramp = part({ items: [item('squat', { sets: 3, reps: '5-3-1', plan: [{ reps: '5', by: 'pct', load: 60 }, { reps: '3', by: 'pct', load: 75 }, { reps: '1', by: 'rpe', load: 8 }] })] });
+    const sets = planned(lifts('squat', 60), 60);
+    expect(read(ramp, sets)).toBe('5 at 60 kg, 3 at 90 kg, 1 at RPE 8');
+    // The second set was logged by an older copy of the app, without a planned weight.
+    const some = [...planned(lifts('squat', 82.5), 80), lifts('squat', 0, 90)[1]!];
+    expect(liftLines(seen(p, some), 'a', { logs: [], sets: some }, after)).toEqual(['Planned 3 × 5 at 80 kg, lifted 82.5, 90 kg']);
   });
   it('sums up an exercise in one line, and doesn\'t repeat the result', () => {
     const p = part({ items: [at80] });

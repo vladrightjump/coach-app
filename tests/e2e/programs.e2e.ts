@@ -252,10 +252,13 @@ test('a client starts a program they were given, and sees two at once', async ({
   await expect(given).toContainText('4 weeks, 2 days a week, 60 min. For: Can run 3 km.');
   await shot(page, 'program-ready');
   await noSideScroll(page);
+  // The same first day as on the welcome screen.
+  await expect(given.getByRole('button', { name: 'Start on Monday' })).toBeVisible();
   // Another day is in a sheet, and a day that is over can't be picked.
   await given.getByRole('button', { name: 'Another day' }).click();
   const sheet = page.getByRole('dialog', { name: 'Your first day' });
-  await sheet.getByRole('button', { name: 'Monday 28 December' }).click();
+  await sheet.getByRole('button', { name: 'Week before' }).click();
+  await expect(sheet.getByRole('button', { name: 'Monday 28 December' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.getByRole('button', { name: 'Choose this day' })).toBeDisabled();
   await sheet.getByRole('button', { name: 'Saturday 2 January' }).click();
   await sheet.getByRole('button', { name: 'Choose this day' }).click();

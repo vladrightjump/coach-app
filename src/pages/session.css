@@ -6,3 +6,11 @@
 @media (max-height: 700px) { .set-rows { gap: 4px } .set-rows > li > *, .set-rows > li[data-state='now'] > * { min-height: 46px } }
 /* Before the first set there is nothing to skip from. A sheet in the middle of a laptop would grow when it comes, so its place is kept there. */
 .skip[data-off='true'] { display: none } @media (min-width: 901px) { .skip[data-off='true'] { display: flex; visibility: hidden } }
+/* The main button is always in sight and in its place. What doesn't fit goes under it. */
+.session > .foot { position: sticky; bottom: 0; z-index: 2; background: inherit } .session > .foot::after { content: ''; position: absolute; inset: 100% 0 auto; height: calc(var(--space-5) + env(safe-area-inset-bottom)); background: inherit }
+.not-done { align-self: center } .card-body > .see { justify-self: start; margin-top: calc(var(--space-2) * -1) }
+/* A short phone, or one with the bars of its browser: everything a set needs still fits. */
+@media (max-width: 900px) and (max-height: 700px) {
+  .session { gap: var(--space-2) } .session > header { padding-top: 10px; padding-bottom: 0 } .session > .foot { gap: var(--space-2); padding-top: var(--space-1) }
+  .session .set-rows { min-height: 50px } .session .tiles { min-height: 76px } .session .tile { min-height: 52px; padding: 6px 0 } .session .skip { min-height: var(--size-tap) } .session .step.big .count { font-size: 52px } .session .step.big .ic { height: 52px }
+}
