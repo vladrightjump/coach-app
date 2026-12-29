@@ -215,7 +215,7 @@ export function Plan() {
           <GroupedPeople all={choices} who={who} team={teamId} me={me.userId} teams={teams.data ?? []} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
           {phone && (parts.length > 0 || members.some((m) => m.role === 'client')) && <div className="about-week"><div>{phaseLine}{loadLine}</div>{see}</div>}
           {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
-          {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
+          {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{inWords(different.map(weekday))} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}
           {!month && week.isSuccess && !parts.length && <FirstSteps day={day} />}
           {week.isError || people.isError || teams.isError || own.isError ? <Failed retry={() => { void week.refetch(); void people.refetch(); void teams.refetch(); void own.refetch(); }} />
             : month ? (week.isPending ? <Loading /> : <Month day={day} parts={parts} view={view} phaseOf={phaseOf} onPaste={onPaste} pasting={placing} />)

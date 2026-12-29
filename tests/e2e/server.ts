@@ -18,7 +18,7 @@ const drawing = (name: string) => Buffer.from(`<svg xmlns="http://www.w3.org/200
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null; /** What was uploaded, by its path. Bytes are null when the browser hid them from the test. */ files: Map<string, { type: string; size: number; got: number; bytes: Buffer | null }> } & Record<Results, Row[]>;
+export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null; /** When a message is sent, for a stand-in that runs on real time. */ stamp?: () => string; /** What was uploaded, by its path. Bytes are null when the browser hid them from the test. */ files: Map<string, { type: string; size: number; got: number; bytes: Buffer | null }> } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers', 'program_starts', 'phases', 'media', 'team_messages', 'team_reads'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -291,8 +291,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       const hidden = (p: Row, on: boolean) => (p.archived_at = on ? now : null);
       if (body.own === 'on') state.own_days.push({ workspace_id: 'ws-1', user_id: body.person, day: body.on_day });
       if (body.own === 'off') {
-        state.own_days.splice(0);
-        state.workout_parts.filter((p) => p.own_day).forEach((p) => hidden(p, true));
+        state.own_days = state.own_days.filter((o) => o.user_id !== body.person || o.day !== body.on_day);
+        state.workout_parts.filter((p) => p.own_day && p.user_id === body.person && p.day === body.on_day).forEach((p) => hidden(p, true));
       }
       state.workout_parts.filter((p) => (body.hide as string[]).includes(String(p.id))).forEach((p) => hidden(p, true));
       state.workout_parts.filter((p) => (body.show as string[]).includes(String(p.id))).forEach((p) => hidden(p, false));
@@ -379,7 +379,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const at = state.people.findIndex((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', '') && p.user_id !== 'user-1');
         return give(at < 0 ? [] : state.people.splice(at, 1));
       }
-      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: role === 'coach' ? 'Ana' : 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: '2026-01-01T00:00:00Z' }, ...state.people.filter((p) => p.user_id !== 'user-1' && p.role === 'coach')] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: state.people.find((p) => p.user_id === 'user-1' && p.role === role)?.name ?? 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: '2026-01-01T00:00:00Z' }, ...state.people.filter((p) => p.user_id !== 'user-1' && p.role === 'coach')] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') {
@@ -413,7 +413,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         // The ids of these come from the page, so a second try finds the first one.
         if ((name === 'media' || name === 'team_messages') && sent.some((b) => rows.some((r) => r.id === b.id))) return json(route, { code: '23505', message: 'duplicate key' }, 409);
         if (name === 'team_messages' && sent.some((b) => !state.teams.some((t) => t.id === b.team_id && t.chat && !t.archived_at) || !inTeam(b.team_id))) return json(route, { code: '42501', message: 'new row violates row-level security policy' }, 403);
-        const made: Row[] = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...(name === 'team_messages' ? { created_at: (state.now ?? new Date()).toISOString(), sender_name: role === 'coach' ? 'Ana' : 'Mihai' } : {}), ...(name === 'media' ? { message_id: null, url: null, type: null, size: null, seconds: null, arrived: false, created_at: new Date().toISOString(), path: b.kind === 'link' ? null : `${String(b.workspace_id)}/${String(b.id)}` } : {}), ...(name === 'templates' ? { level: '', days_a_week: null, minutes: null, personal: false, tags: [] } : {}), ...b }));
+        const made: Row[] = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: state.stamp?.() ?? '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...(name === 'team_messages' ? { created_at: (state.now ?? new Date()).toISOString(), sender_name: role === 'coach' ? 'Ana' : 'Mihai' } : {}), ...(name === 'media' ? { message_id: null, url: null, type: null, size: null, seconds: null, arrived: false, created_at: new Date().toISOString(), path: b.kind === 'link' ? null : `${String(b.workspace_id)}/${String(b.id)}` } : {}), ...(name === 'templates' ? { level: '', days_a_week: null, minutes: null, personal: false, tags: [] } : {}), ...b }));
         for (const [i, m] of (made as Row[]).entries()) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
           if (old >= 0) Object.assign(rows[old]!, sent[i]);

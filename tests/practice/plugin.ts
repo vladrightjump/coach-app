@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Page, Route } from '@playwright/test';
 import type { Plugin } from 'vite';
 import { addDays, today, weekOf } from '../../src/lib/days.ts';
@@ -24,19 +24,62 @@ const start = () => `
   localStorage.setItem('sb-' + location.hostname.split('.')[0] + '-auth-token', ${JSON.stringify(JSON.stringify(session))});
 `;
 const token = `e30.${Buffer.from(JSON.stringify({ sub: 'user-1', exp: 4102444800 })).toString('base64url')}.sig`;
-const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: process.env.PRACTICE_AS === 'client' ? 'mihai@example.com' : 'coach@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
+const session = { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 360000, expires_at: 4102444800, user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'practice@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' } };
 
-/** `npm run practice:client` opens the app as Mihai, a client, in place of the coach. */
-const AS_CLIENT = process.env.PRACTICE_AS === 'client';
+/** Who can open the app here. The coach has the port of the server, the others the ones after it. All of them share one set of data. */
+const WHO = [
+  { id: 'user-1', name: 'Ana', about: 'The coach, with seven clients and two teams' },
+  { id: 'user-2', name: 'Mihai', about: 'A client in the team Morning' },
+  { id: 'user-5', name: 'Irina', about: 'A 1:1 client with a plan of her own' },
+];
 
 type Handler = (route: Route) => Promise<unknown>;
 /** The stand-in server of the browser tests, without a browser. */
-async function standIn(): Promise<{ state: State; answer: Handler }> {
+async function standIn(role: 'coach' | 'client'): Promise<{ state: State; answer: Handler }> {
   let answer: Handler | undefined;
   const page = { on: () => page, route: async (where: string, handler: Handler) => { if (where.includes('supabase')) answer = handler; } };
-  const state = await serve(page as unknown as Page, AS_CLIENT ? 'client' : 'coach');
+  const state = await serve(page as unknown as Page, role);
+  state.stamp = () => new Date().toISOString();
   return { state, answer: answer! };
 }
+
+/** One set of data for everyone, and who asks decides what the answer is. */
+export async function shared(): Promise<{ state: State; answer: (who: string, route: Route) => Promise<void> }> {
+  const { state, answer } = await standIn('coach');
+  const client = await standIn('client');
+  state.exercises = starters();
+  state.videos = [];
+  fill(state);
+  client.state.files = state.files;
+  // One question at a time, because a client's answer is made from a copy.
+  let last: Promise<unknown> = Promise.resolve();
+  const ask = async (who: string, route: Route) => {
+    if (who === 'user-1') return void (await answer(route));
+    // The stand-in takes whoever is signed in for user-1, so the two change places on the way in and back.
+    Object.assign(client.state, swapped(state, who));
+    try {
+      await client.answer(theirs(client.state, route));
+    } finally {
+      Object.assign(state, swapped(client.state, who));
+    }
+  };
+  return { state, answer: (who, route) => { const mine = last.then(() => ask(who, route)); last = mine.catch(() => undefined); return mine; } };
+}
+/** The rules of the database for what only its own person may read, which the browser tests don't need. */
+const theirs = (state: State, route: Route): Route => {
+  const name = new URL(route.request().url()).pathname.split('/').at(-1)!;
+  const mine = new Set(state.team_members.filter((m) => m.user_id === 'user-1').map((m) => m.team_id));
+  const rules: Record<string, (r: Record<string, unknown>) => boolean> = {
+    messages: (r) => r.client_id === 'user-1', teams: (r) => mine.has(r.id), team_members: (r) => r.user_id === 'user-1', coach_notes: () => false, titled_notes: () => false, labels: () => false, label_people: () => false,
+  };
+  const sees = route.request().method() === 'GET' ? rules[name] : undefined;
+  if (!sees) return route;
+  return { request: () => route.request(), abort: () => route.abort(), fulfill: (with_: { json?: unknown }) => route.fulfill({ ...with_, json: Array.isArray(with_.json) ? with_.json.filter(sees) : with_.json }) } as unknown as Route;
+};
+const swapped = (state: State, who: string) => {
+  const lists = Object.fromEntries(Object.entries(state).filter(([k, v]) => Array.isArray(v) && k !== 'sent'));
+  return JSON.parse(JSON.stringify(lists).replace(/\buser-\d+\b/g, (id) => (id === 'user-1' ? who : id === who ? 'user-1' : id))) as Partial<State>;
+};
 
 /** The real starter list, as the SQL in supabase/seed makes it, without the instructions. */
 const starters = () => (JSON.parse(readFileSync(new URL('./exercises.json', import.meta.url), 'utf8')) as Record<string, unknown>[]).map((e, i) => ({ ...e, id: `s${i}`, instructions: '', archived_at: null }));
@@ -102,6 +145,7 @@ function fill(state: State) {
   results(state, monday);
   programs(state, monday, part, item);
   team(state, monday);
+  more(state, monday, part, item);
 }
 
 type MakePart = (day: string, position: number, kind: string, minutes: number, items: object[], more?: object) => void;
@@ -283,7 +327,6 @@ function team(state: State, monday: string) {
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   // Trains alone, so the coach finds her with the 1:1 clients.
   state.people.push({ user_id: 'user-5', name: 'Irina', role: 'client', level: 1, joined_at: '2026-10-01T00:00:00Z' });
-  all.push({ ...all.find((p) => p.id === 'dan-core')!, id: 'irina-core', user_id: 'user-5', day: today(), name: 'Core for Irina' });
   state.people.push({ user_id: 'user-9', name: 'Leo', role: 'coach', level: 1, joined_at: '2026-03-01T00:00:00Z' });
   state.invites.push({ id: 'i-coach', name: 'Sofia', role: 'coach', expires_at: `${addDays(today(), 10)}T10:00:00Z`, program_id: null });
 
@@ -317,17 +360,84 @@ function team(state: State, monday: string) {
   state.team_reads.push({ ...ws, team_id: 'team-1', user_id: 'user-1', read_at: ago(1430) });
 }
 
+/** Irina has a plan of her own and eight weeks of getting stronger. The others make the list look like a real one. */
+function more(state: State, monday: string, part: MakePart, item: MakeItem) {
+  const [MIHAI, IRINA, VICTOR, NADIA, PAVEL] = ['user-2', 'user-5', 'user-6', 'user-7', 'user-8'];
+  const ws = { workspace_id: 'ws-1' };
+  const now = today();
+  const all = state.workout_parts as unknown as Part[];
+  const idOf = (name: string) => state.exercises.find((e) => e.name === name)!.id;
+  const at = (day: string) => `${day}T17:30:00Z`;
+  const done = (p: Part, user_id: string, result: object = {}) => state.part_logs.push({ ...ws, part_id: p.id, user_id, day: p.day, done_at: at(p.day), seconds: null, rounds: null, reps: null, ...result });
+  const lift = (p: Part, user_id: string, extra = 0) => p.items.forEach((i) => setsOf(i).forEach((set, n) => {
+    const planned = setTarget(set, state.best_lifts.find((b) => b.user_id === user_id && b.exercise_id === i.exercise_id)?.kg as number | undefined);
+    state.set_logs.push({ ...ws, part_id: p.id, user_id, day: p.day, done_at: at(p.day), item_id: i.id, set_no: n + 1, exercise_id: i.exercise_id, reps: Number(set.reps) || 8, kg: planned && planned + extra, planned_kg: planned });
+  }));
+  state.people.push(...([[VICTOR, 'Victor'], [NADIA, 'Nadia'], [PAVEL, 'Pavel']] as const).map(([user_id, name]) => ({ user_id, name, role: 'client', level: 1, joined_at: '2026-06-01T00:00:00Z' })));
+  state.team_members.push({ ...ws, team_id: 'team-2', user_id: VICTOR }, { ...ws, team_id: 'team-1', user_id: PAVEL });
+
+  // What Victor and Pavel did of the plan for all.
+  for (const p of all.filter((x) => !x.user_id && !x.team_id && x.day >= addDays(monday, -7) && x.day < now)) {
+    for (const [i, who] of [VICTOR, PAVEL].entries()) {
+      if (p.kind === 'strength') lift(p, who);
+      done(p, who, p.score === 'time' ? { seconds: 1990 + 75 * i } : p.score === 'rounds' ? { rounds: 5, reps: 4 + 6 * i } : {});
+    }
+  }
+
+  // Irina never gets the days for all, only hers.
+  for (const day of new Set(all.filter((p) => !p.user_id && !p.team_id).map((p) => p.day))) state.own_days.push({ ...ws, user_id: IRINA, day });
+  const hers = (day: string, position: number, kind: string, minutes: number, items: object[], about: object = {}) => { part(day, position, kind, minutes, items, { user_id: IRINA, ...about }); return all.at(-1)!; };
+  for (let w = -8; w <= 1; w++) {
+    const day = (d: number) => addDays(monday, 7 * w + d);
+    const step = w + 8;
+    const week = [
+      hers(day(0), 1, 'warm_up', 8, [item('RowErg', null, '500 m'), item('Single Leg Glute Bridge', 2, '12')]),
+      hers(day(0), 2, 'strength', 35, [item('Back Squat', 4, '6', { kg: 40 + 2.5 * step }), item('Romanian Deadlift', 3, '8', { kg: 35 + 2.5 * step })], { name: 'Legs' }),
+      hers(day(1), 1, 'engine', 25, [item('Run', null, '1000 m'), item('Wall Ball', null, '20', { kg: 4 })], { name: 'Run and wall balls', score: 'time', format: { type: 'for_time', rounds: 3, cap: null } }),
+      hers(day(3), 1, 'strength', 30, [item('Bench Press', 4, '6', { kg: 25 + 1.25 * step }), item('Push Press', 3, '8', { kg: 20 + 1.25 * step })], { name: 'Upper body' }),
+      hers(day(3), 2, 'easy', 8, [item('Plank', 3, '45 s')]),
+      hers(day(5), 1, 'engine', 40, [item('Run', null, '40 min')], { name: 'Long easy run' }),
+    ];
+    for (const p of week.filter((x) => x.day < now)) {
+      if (w === -3 && p.name === 'Long easy run') continue; // One she missed.
+      if (p.kind === 'strength') lift(p, IRINA, step === 5 ? -2.5 : 0);
+      done(p, IRINA, p.score === 'time' ? { seconds: 1500 - 18 * step } : {});
+    }
+  }
+  const best = (user_id: string, name: string, kg: number) => state.best_lifts.push({ ...ws, user_id, exercise_id: idOf(name), kg, updated_at: at(addDays(monday, -7)) });
+  best(IRINA, 'Back Squat', 70);
+  best(IRINA, 'Bench Press', 42.5);
+  best(VICTOR, 'Back Squat', 120);
+  best(PAVEL, 'Back Squat', 90);
+  for (const [name, key, list] of [['Run', 'time|5000 m||', [[16, 1830], [9, 1765], [2, 1702]]], ['Back Squat', 'weight|3||', [[8, 50], [4, 57.5]]], ['Plank', 'hold|||', [[7, 80], [1, 125]]]] as [string, string, [number, number][]][])
+    for (const [weeks, value] of list) state.records.push({ id: `r${state.records.length}`, ...ws, user_id: IRINA, exercise_id: idOf(name), key, value, day: addDays(monday, -7 * weeks), part_id: null, item_id: null, set_no: null, set_best: false, created_at: at(addDays(monday, -7 * weeks)) });
+
+  for (let d = 28; d > 0; d--) {
+    const day = addDays(now, -d);
+    if ([0, 1, 3, 5].includes(weekOf(day).indexOf(day))) state.feedback.push({ ...ws, user_id: IRINA, day, feel: 2 + (d % 3), energy: 3 + (d % 3 ? 1 : 0), pain: '', note: d < 4 ? 'Felt strong today.' : '', sent_at: `${day}T18:00:00Z` });
+    if (d > 9 && weekOf(day).indexOf(day) === 2) state.feedback.push({ ...ws, user_id: NADIA, day, feel: 4, energy: 2, pain: '', note: '', sent_at: `${day}T18:00:00Z` });
+  }
+  state.intake.push({ ...ws, user_id: IRINA, goal: 'First half marathon', goal_day: addDays(now, 110), days: [1, 2, 4, 6], slots: ['1pm', '2pm', '4pm', '6am'], hurts: 'Nothing', equipment: [{ place: 'At the gym', things: 'Everything' }], body_kg: null });
+  state.coach_notes.push({ ...ws, user_id: IRINA, note: 'Adds weight every week. Runs with her sister on Saturdays.', due_on: null, planned_to: null });
+  const say = (sender_id: string, body: string, minutes: number) => state.messages.push({ id: `m${state.messages.length}`, ...ws, client_id: IRINA, sender_id, body, part_id: null, created_at: new Date(Date.now() - minutes * 60_000).toISOString() });
+  say(IRINA, 'Can we move the long run to Sunday next week?', 2900);
+  say('user-1', 'Yes, no problem.', 2800);
+  state.labels.push({ id: 'label-3', ...ws, name: 'Running' });
+  for (const user_id of [IRINA, MIHAI]) state.label_people.push({ ...ws, label_id: 'label-3', user_id });
+}
+
 const read = async (req: IncomingMessage) => {
   const all: Buffer[] = [];
   for await (const piece of req) all.push(piece as Buffer);
   return Buffer.concat(all);
 };
 
-/** The one who is signed in is always user-1, so the coach and Mihai change places everywhere. */
-function swap(state: State) {
-  const lists = Object.fromEntries(Object.entries(state).filter(([, v]) => Array.isArray(v)));
-  Object.assign(state, JSON.parse(JSON.stringify(lists).replace(/user-[12]\b/g, (id) => (id === 'user-1' ? 'user-2' : 'user-1'))));
-}
+/** A page to choose who to be. Each one keeps an own tab, so they can be open side by side. */
+const whoPage = (port: number) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Who are you?</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.4 system-ui,sans-serif;max-width:480px;margin:10vh auto;padding:0 20px}h1{font-size:32px;margin:0 0 8px}p{margin:0 0 24px;opacity:.7}a{display:block;margin:0 0 12px;padding:18px 20px;border-radius:20px;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;text-decoration:none}b,small{display:block}small{font-size:15px;opacity:.7}</style>
+<h1>Who are you?</h1><p>Made-up people, with no passwords. What one of them does shows up for the others. A restart brings the first data back.</p>
+${WHO.map((w, i) => `<a data-port="${port + i}" target="practice-${w.id}"><b>${w.name}</b><small>${w.about}</small></a>`).join('')}
+<script>document.querySelectorAll('a').forEach((a) => { a.href = 'http://' + location.hostname + ':' + a.dataset.port + '/'; });</script></html>`;
 
 /** The app with made-up data, for trying changes. A restart brings the first data back. */
 export function practice(): Plugin {
@@ -337,11 +447,16 @@ export function practice(): Plugin {
     transform: (code, id) => (id.endsWith('/src/lib/supabase.ts') ? code.replace('import.meta.env.VITE_SUPABASE_URL', `location.origin + '${HERE}'`) : undefined),
     transformIndexHtml: () => [{ tag: 'script', children: start(), injectTo: 'head-prepend' }],
     async configureServer(server) {
-      const { state, answer } = await standIn();
-      state.exercises = starters();
-      state.videos = [];
-      fill(state);
-      if (AS_CLIENT) swap(state);
+      const { answer } = await shared();
+      const port = server.config.server.port ?? 5180;
+      for (const [i, w] of WHO.entries()) {
+        if (!i) continue;
+        const own = createServer(server.middlewares);
+        own.on('error', (e) => server.config.logger.error(`${w.name} can't open: ${e.message}`));
+        own.listen(port + i, () => server.config.logger.info(`  ${w.name}: http://localhost:${port + i}/`));
+        server.httpServer?.on('close', () => own.close());
+      }
+      server.middlewares.use('/who', (_req, res) => void res.writeHead(200, { 'content-type': 'text/html' }).end(whoPage(port)));
       server.middlewares.use(HERE, async (req: IncomingMessage, res: ServerResponse) => {
         const body = await read(req);
         const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body.toString() || null, postDataBuffer: () => body, postDataJSON: () => JSON.parse(body.toString()) as unknown };
@@ -350,7 +465,7 @@ export function practice(): Plugin {
           res.writeHead(status, { 'content-type': contentType ?? 'application/json', ...headers }).end(plain ? JSON.stringify(json ?? null) : file);
         };
         try {
-          await answer({ request: () => request, fulfill, abort: async () => void res.destroy() } as unknown as Route);
+          await answer(WHO[(req.socket.localPort ?? port) - port]?.id ?? 'user-1', { request: () => request, fulfill, abort: async () => void res.destroy() } as unknown as Route);
         } catch (e) {
           server.config.logger.error(String(e));
           res.writeHead(500, { 'content-type': 'application/json' }).end('{"message":"practice failed"}');
