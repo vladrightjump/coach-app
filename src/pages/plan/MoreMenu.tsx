@@ -15,7 +15,7 @@ export function MoreMenu({ actions: { onToday, onSelect, onAdd, onKeep, onProgra
     // On a phone the title row has no room for it.
     phone && onToday && { name: month ? 'Go to this month' : 'Go to this week', icon: 'today', onPick: onToday },
     onSelect && { name: 'Select', icon: 'check', onPick: onSelect },
-    { name: 'Add a template', icon: 'plus', onPick: onAdd },
+    { name: 'From your library', icon: 'plus', onPick: onAdd },
     onKeep && { name: 'Save this week as a template', icon: 'library', onPick: onKeep },
     onProgram && { name: 'Make a program from this week', icon: 'library', onPick: onProgram },
     onCopyLast && { name: 'Copy last week here', icon: 'copy', onPick: onCopyLast },

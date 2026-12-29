@@ -10,11 +10,14 @@ import { useToast } from '../ui/Toast.tsx';
 
 type Props = { exercise: Exercise; coach: boolean; ws: string; onClose: () => void; onEdit: () => void };
 
+/** As tall as what is in it, unless there is a video or the coach can change it. */
+const tall = (exercise: Exercise, coach = false) => (coach || exercise.hasVideo ? 'full ' : '');
+
 /** A sheet over the list on phones, a panel beside it on desktop. */
 export function ExercisePanel(props: Props) {
   const phone = usePhone();
   const { exercise, onClose } = props;
-  if (phone) return <Sheet label={exercise.name} className={`card full ${exercise.kind}`} onClose={onClose}><Content {...props} /></Sheet>;
+  if (phone) return <Sheet label={exercise.name} className={`card ${tall(exercise, props.coach)}${exercise.kind}`} onClose={onClose}><Content {...props} /></Sheet>;
   return (
     <aside className={`card panel ${exercise.kind}`} aria-label={exercise.name}>
       <CloseWith value={onClose}><Content {...props} /></CloseWith>
@@ -24,7 +27,7 @@ export function ExercisePanel(props: Props) {
 
 /** The same exercise over any other page, only to look at. */
 export function ExerciseSheet({ exercise, ws, onClose }: Pick<Props, 'exercise' | 'ws' | 'onClose'>) {
-  return <Sheet label={exercise.name} className={`card full ${exercise.kind}`} onClose={onClose}><Content exercise={exercise} ws={ws} coach={false} onClose={onClose} onEdit={() => {}} /></Sheet>;
+  return <Sheet label={exercise.name} className={`card ${tall(exercise)}${exercise.kind}`} onClose={onClose}><Content exercise={exercise} ws={ws} coach={false} onClose={onClose} onEdit={() => {}} /></Sheet>;
 }
 
 function Content({ exercise, coach, ws, onEdit }: Props) {
@@ -117,6 +120,7 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
       {instructions.data && (
         <section><h3>How to do it</h3><p className="steps" style={{ marginTop: 6 }}>{instructions.data}</p></section>
       )}
+      {!coach && !main && instructions.isSuccess && !instructions.data && <section><p>There is no video and no note for this exercise yet.</p></section>}
       {instructions.isError && <section><p className="detail">The notes didn't load. <button type="button" style={{ textDecoration: 'underline' }} onClick={() => void instructions.refetch()}>Try again</button></p></section>}
       {coach && exercise.synonyms.length > 0 && (
         <section><h3>Also found as</h3><p className="muted detail" style={{ marginTop: 6 }}>{exercise.synonyms.join(', ')}</p></section>

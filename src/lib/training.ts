@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { everyRow, must, useLibrary } from './data.ts';
-import { apply, outboxFor, type Op, type Row } from './outbox.ts';
+import { apply, isSameRow, outboxFor, type Op, type Row, type Table } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import { spread, type Loose, type Target } from './spread.ts';
-import { inOrder, ownDay, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
+import { inOrder, ownDay, sameWork, workName, type Best, type Feedback, type Part, type PartDraft, type PartLog, type SetLog, withoutOldPlan } from './workout.ts';
 import { addDays, today } from './days.ts';
 import { hasVersions, type DoneVersion } from './versions.ts';
 
@@ -80,7 +80,7 @@ export function usePartActions(ws: string) {
       const { error } = await supabase.rpc('save_day', {
         ws, hide, show, parts: parts.map(({ id, draft }) => ({ ...draft, id })), person: own?.person ?? null, on_day: own?.day ?? null, own: own?.to ?? null,
       });
-      if (error) throw Object.assign(new Error(error.message), { code: error.message === 'already_logged' ? 'already_logged' : error.code });
+      if (error) throw Object.assign(new Error(error.message), { code: error.message === 'already_logged' ? (error.details === 'moved' ? 'logged_moves' : 'already_logged') : error.code });
     },
     onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['own-days', ws] })]),
   });
@@ -96,10 +96,10 @@ export async function nextPlaces(ws: string, from: string, to: string): Promise<
   return (d) => (top.get(d) ?? 0) + 1;
 }
 /** What has to be saved to give sections to people. The same answer can be sent twice without a second copy. */
-export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string): Promise<DaySave> {
+export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string, shares?: (person: string) => boolean): Promise<DaySave> {
   const last = addDays(first, Math.max(...sections.map((s) => s.offset)));
   const [next, own] = await Promise.all([nextPlaces(ws, first, last), readOwnDays(ws, first, last)]);
-  return { parts: spread(sections, targets, first, { next, own: (person, d) => own.has(ownDay(person, d)) }) };
+  return { parts: spread(sections, targets, first, { next, own: (person, d) => own.has(ownDay(person, d)), shares }) };
 }
 /** Which of these sections someone already logged something in. */
 export async function loggedOf(ids: string[]): Promise<Set<string>> {
@@ -169,12 +169,24 @@ export function useWent(me: string, ws: string, range: Range, { enabled = true, 
   return { rows, exercises, isError: asked.some((q) => q.isError && !q.data), refetch: () => asked.forEach((q) => void q.refetch()) };
 }
 
+/** When something was logged. The database keeps the latest. */
+const TIME: Partial<Record<Table, string>> = { part_logs: 'done_at', set_logs: 'done_at', feedback: 'sent_at', best_lifts: 'updated_at' };
+/** A change is later than what it changes, also on a phone with a slow clock. `seen` is what this phone shows now. */
+export function laterThan(op: Op, seen: Row[]): Op {
+  const at = TIME[op.table];
+  if (!at || op.kind !== 'save') return op;
+  const before = seen.filter((r) => isSameRow(op.table, r, op.row)).map((r) => Date.parse(String(r[at])) || 0);
+  return { ...op, row: { ...op.row, [at]: new Date(Math.max(Date.parse(String(op.row[at])), ...before.map((t) => t + 1))).toISOString() } };
+}
+
 export function useLog(me: string) {
   const client = useQueryClient();
-  return (op: Op) => {
+  return (sent: Op) => {
+    const lists = client.getQueriesData<Row[]>({ queryKey: ['rows', sent.table] });
+    const op = laterThan(sent, lists.flatMap(([, rows]) => (Array.isArray(rows) ? rows : [])));
     // Lists that are open keep the change after it is sent and until they are read again.
     void client.cancelQueries({ queryKey: ['rows', op.table] });
-    for (const [key, old] of client.getQueriesData<Row[]>({ queryKey: ['rows', op.table] })) {
+    for (const [key, old] of lists) {
       const [, , ws, user, from, to] = key as [string, string, string, string | null, string | null, string | null];
       if (old) client.setQueryData(key, apply(op.table, old, [op], fits(ws, { user, from: from ?? undefined, to: to ?? undefined })));
     }
@@ -182,21 +194,33 @@ export function useLog(me: string) {
   };
 }
 
-/** The version someone did the last time before a section with the same name, for `versionFor`. `parts` and `logs` are those from a day on, so what this phone hasn't sent yet counts too. */
+/** What makes a workout the same one as before. */
+type Again = Pick<Part, 'workspace_id' | 'kind' | 'name' | 'items' | 'score' | 'benchmark'>;
+type Earlier = PartLog & { workout_parts: Pick<Part, 'kind' | 'name' | 'score' | 'benchmark'> };
+/** The latest result from before a day in the same workout: by its benchmark first, and else by the name the coach gave. Null when there is none. */
+export async function doneBefore(me: string, part: Again, day: string, fits: (log: PartLog) => boolean = () => true): Promise<PartLog | null> {
+  const find = async (column: 'name' | 'benchmark', value: string) => {
+    const all = supabase.from('part_logs').select('*, workout_parts!inner(kind, name, score, benchmark)').eq('workspace_id', part.workspace_id).eq('user_id', me).lt('day', day);
+    const of = `workout_parts.${column}`;
+    const found = must(await (column === 'benchmark' ? all.eq(of, value) : all.ilike(of, value.replace(/[\\%_]/g, '\\$&'))).order('day', { ascending: false }).limit(20)) as unknown as Earlier[];
+    return found.find((l) => sameWork(part, { ...l.workout_parts, items: [] }) && fits(l)) ?? null;
+  };
+  const name = workName(part);
+  return (part.benchmark && (await find('benchmark', part.benchmark))) || (name ? find('name', name) : null);
+}
+/** The version someone did the last time in the same workout, for `versionFor`. `parts` and `logs` are those from a day on, so what this phone hasn't sent yet counts too. */
 export function useLastVersions(me: string, ws: string, from: string, parts: Part[], logs: PartLog[] = []): (part: Part) => DoneVersion | null {
-  const names = [...new Set(parts.filter(hasVersions).map((p) => p.name))].sort();
+  const keyOf = (p: Part) => (p.benchmark || workName(p) ? JSON.stringify([p.benchmark ?? null, workName(p)]) : '');
+  const works = new Map(parts.filter((p) => hasVersions(p) && keyOf(p)).map((p) => [keyOf(p), p]));
+  const keys = [...works.keys()].sort();
   const { data } = useQuery({
-    queryKey: ['last-versions', me, ws, from, names],
-    enabled: names.length > 0,
-    queryFn: async () =>
-      new Map(await Promise.all(names.map(async (name) => {
-        const found = must(await supabase.from('part_logs').select('version, version_name, day, workout_parts!inner(name)').eq('workspace_id', ws).eq('user_id', me).lt('day', from).eq('workout_parts.name', name).order('day', { ascending: false }).limit(1)) as unknown as DoneVersion[];
-        return [name, found[0] ?? null] as const;
-      }))),
+    queryKey: ['last-versions', me, ws, from, keys],
+    enabled: keys.length > 0,
+    queryFn: async () => new Map(await Promise.all(keys.map(async (key) => [key, await doneBefore(me, works.get(key)!, from)] as const))),
   });
-  return ({ name, day }) => {
-    const near = logs.filter((l) => l.user_id === me && l.day < day && parts.some((p) => p.id === l.part_id && p.name === name)).toSorted((a, b) => b.day.localeCompare(a.day))[0];
-    return near ?? data?.get(name) ?? null;
+  return (part) => {
+    const near = logs.filter((l) => l.user_id === me && l.day < part.day && parts.some((p) => p.id === l.part_id && sameWork(p, part))).toSorted((a, b) => b.day.localeCompare(a.day))[0];
+    return near ?? data?.get(keyOf(part)) ?? null;
   };
 }
 
@@ -206,6 +230,16 @@ export function useWaiting(me: string) {
 }
 
 export const bestOf = (bests: Best[] | undefined, user: string) => new Map((bests ?? []).filter((b) => b.user_id === user).map((b) => [b.exercise_id, b.kg]));
+
+/** The exercises with a best, or in the days of the plan that are loaded. */
+export function useUsed(me: string, ws: string): Set<string> {
+  const client = useQueryClient();
+  const bests = useRows('best_lifts', me, ws, { user: null }).data;
+  return useMemo(() => {
+    const days = client.getQueriesData<Part[]>({ queryKey: ['parts', ws], predicate: (q) => Array.isArray(q.state.data) }).flatMap(([, parts]) => parts ?? []);
+    return new Set([...(bests ?? []).map((b) => b.exercise_id), ...days.flatMap((p) => p.items.map((i) => i.exercise_id))]);
+  }, [client, bests, ws]);
+}
 
 /** False while nothing was ever planned for this person, or for anyone when it is null. */
 export function useHasPlan(ws: string, person: string | null, enabled: boolean) {

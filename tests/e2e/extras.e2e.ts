@@ -117,7 +117,7 @@ test('a coach removes another one after a question, and never the first', async 
   const state = await serve(page, 'coach');
   more(state);
   await signIn(page, '/you');
-  await expect(coaches(page).getByRole('listitem').first()).toHaveText(/Ana, you.*First coach/);
+  await expect(coaches(page).getByRole('listitem').first()).toHaveText(/Ana \(you\).*First coach/);
   await expect(coaches(page).getByRole('button', { name: /Ana/ })).toHaveCount(0);
   await coaches(page).scrollIntoViewIfNeeded();
   await shot(page, 'coaches');

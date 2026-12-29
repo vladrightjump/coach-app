@@ -78,7 +78,7 @@ test('a coach ticks people and gives them a label', async ({ page }) => {
   const sheet = page.getByRole('dialog', { name: 'Labels for 2 people' });
   const race = sheet.getByRole('checkbox', { name: /Race/ });
   await expect(race).toHaveAttribute('aria-checked', 'mixed');
-  await expect(race).toContainText('1 of these 2 have it');
+  await expect(race).toContainText('1 of these 2 has it');
   await race.click();
   await expect(race).toBeChecked();
   await expect.poll(() => state.label_people.map((l) => l.user_id)).toEqual(['user-3', 'user-4']);
@@ -111,7 +111,7 @@ test('a coach renames a label, deletes it and takes that back', async ({ page })
   await sheet.getByRole('button', { name: 'Change Race' }).click();
   await sheet.getByLabel('Name').fill('HYROX race');
   await shot(page, 'client-label');
-  await sheet.getByRole('button', { name: 'Save the name' }).click();
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await sheet.getByRole('button', { name: 'Change HYROX race' }).click();
   await expect(sheet.getByText('1 person has it.')).toBeVisible();
   await sheet.getByRole('button', { name: 'Delete the label' }).click();
@@ -148,10 +148,10 @@ test('a coach sets the day the next plan is due', async ({ page }) => {
   // The sheet starts on the last planned day. A day in the past can't be due.
   for (let i = 0; i < 3; i++) await sheet.getByRole('button', { name: 'Week before' }).click();
   await sheet.getByRole('button', { name: 'Monday 28 December' }).click();
-  await expect(sheet.getByRole('button', { name: 'Save the due day' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await sheet.getByRole('button', { name: 'Thursday 31 December' }).click();
   await shot(page, 'client-due');
-  await sheet.getByRole('button', { name: 'Save the due day' }).click();
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Due tomorrow')).toBeVisible();
   await expect(page.getByText('Plan: until 20 January')).toBeVisible();
   expect(state.coach_notes).toEqual([expect.objectContaining({ user_id: 'user-4', due_on: '2026-12-31', planned_to: '2027-01-20' })]);
@@ -211,7 +211,7 @@ test('thirty clients can be searched, and an empty filter says so', async ({ pag
   await expect(row(page, 'Client 28')).toHaveCount(0);
   await shot(page, 'clients-long');
   await page.getByRole('searchbox').fill('nobody');
-  await expect(page.getByText('Nobody here has that name.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No client fits' })).toBeVisible();
   await filter(page, 'Race').click();
   await expect(page.getByText('No clients in Race yet.')).toBeVisible();
   await filter(page, 'Runs out').click();
@@ -242,7 +242,7 @@ test('people in a team are listed under it, and not with the 1:1 clients', async
   await shot(page, 'clients-teams');
   await page.getByRole('button', { name: 'Add people to Evening' }).click();
   await page.getByRole('dialog').getByRole('switch', { name: 'Dan' }).check();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save the team' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(row(page, 'Dan')).toBeVisible();
   await which.getByRole('button', { name: '1:1' }).click();
   await expect(page.getByText('Everyone is in a team.')).toBeVisible();

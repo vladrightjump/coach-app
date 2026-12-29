@@ -1,16 +1,15 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useTeams } from '../lib/data.ts';
+import { useTeams, withYou } from '../lib/data.ts';
 import { addDays, dayMonth, today, weekday } from '../lib/days.ts';
 import { calm } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
-import { formatOf } from '../lib/format.ts';
 import { useRanking, type RankedVersion } from '../lib/ranking.ts';
-import { betterOf, byImproved, canRank, headOf, loggedText, sinceText, wasStopped, type Kind } from '../lib/scores.ts';
+import { betterOf, byImproved, canRank, headOf, loggedText, sinceText, stoppedText, wasStopped, type Kind } from '../lib/scores.ts';
 import { useOwnDays, usePart, useParts } from '../lib/training.ts';
 import type { Unit } from '../lib/units.ts';
 import { MAIN, versionsOf } from '../lib/versions.ts';
-import { clock, isFor, type Part } from '../lib/workout.ts';
+import { isFor, type Part } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -24,8 +23,7 @@ const BACK = 28;
 /** Under a name: how it changed since the last time, or when the limit stopped them. */
 const aboutOf = (part: Part, r: RankedVersion, unit: Unit) => {
   if (!wasStopped(r)) return r.before ? sinceText(r.score as Kind, r, r.before, unit) : '';
-  const cap = formatOf(part)?.cap;
-  return cap ? `Stopped at ${clock(cap * 60)}` : 'Stopped by the limit';
+  return stoppedText(part, r);
 };
 
 /** The results of everyone who did the same section, for any score that can be ranked. */
@@ -112,8 +110,8 @@ export function Group() {
             return (
               <li key={r.user_id} data-id={r.user_id} className={self ? 'engine' : ''}>
                 <span className="muted detail">{r.place}</span>
-                <Face name={r.name} className={self ? 'paper' : undefined} />
-                <span className="who"><b>{self ? 'You' : r.name}</b>{about && <span className="muted detail">{about}</span>}</span>
+                <Face name={r.name} />
+                <span className="who"><b>{self ? withYou(r.name) : r.name}</b>{about && <span className="muted detail">{about}</span>}</span>
                 <b>{loggedText(r, unit)}</b>
                 <button type="button" className="cheer" aria-pressed={r.cheered} disabled={self} aria-label={self ? `${r.cheers} cheers for you` : `Cheer for ${r.name}, ${r.cheers} so far`}
                   onClick={() => ranking.cheer.mutate({ person: r.user_id, on: !r.cheered }, { onError: (e) => toast({ text: explain(e) }) })}>

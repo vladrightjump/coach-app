@@ -33,13 +33,15 @@ const log = async (user: string, part: string, result: Row, day = '2026-12-28') 
   const columns: Row = { workspace_id: ws, part_id: part, user_id: user, day, ...result };
   await insert(user, 'part_logs', columns, `on conflict (part_id, user_id) do update set ${['day', ...Object.keys(result)].map((k) => `${k} = excluded.${k}`).join()} returning part_id`);
 };
+/** A best counts from the day it was said, which is today here. */
+const TODAY = new Date().toISOString().slice(0, 10);
 /** What every version of the app sends for a test. */
-const tested = (user: string, part: string, value: number, { test = MAX, exercise = squat, day = '2026-12-28', item = 'a' } = {}) =>
+const tested = (user: string, part: string, value: number, { test = MAX, exercise = squat, day = TODAY, item = 'a' } = {}) =>
   as(user, `insert into set_logs (workspace_id, part_id, user_id, item_id, set_no, exercise_id, day, test, value) values ($1, $2, $3, $4, 1, $5, $6, $7, $8)
     on conflict (part_id, user_id, item_id, set_no) do update set test = excluded.test, value = excluded.value, done_at = now()`, [ws, part, user, item, exercise, day, test, value]);
 const setBest = (user: string, person: string, kg: number, exercise = squat) =>
   as(user, `insert into best_lifts (workspace_id, user_id, exercise_id, kg) values ($1, $2, $3, $4) on conflict (workspace_id, user_id, exercise_id) do update set kg = excluded.kg`, [ws, person, exercise, kg]);
-const add = (user: string, person: string, value: number, more: Row = {}) => insert(user, 'records', { workspace_id: ws, user_id: person, exercise_id: squat, key: MAX, value, day: '2026-12-28', ...more });
+const add = (user: string, person: string, value: number, more: Row = {}) => insert(user, 'records', { workspace_id: ws, user_id: person, exercise_id: squat, key: MAX, value, day: TODAY, ...more });
 const best = async (person: string, exercise = squat) => (await all('select kg::float kg from best_lifts where user_id = $1 and exercise_id = $2', [person, exercise]))[0]?.kg ?? null;
 const history = async (person: string, key = MAX) => (await all('select value::float v from records where user_id = $1 and key = $2 order by created_at', [person, key])).map((r) => r.v);
 /** The same rule as in the app, which shows a best before the server has answered. */

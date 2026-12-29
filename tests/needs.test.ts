@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Label } from '../src/lib/labels.ts';
 import { answersOf, feltOn, feltWords, inFilter, runwayOf, shortReach, stateOf, type Reach } from '../src/lib/needs.ts';
+import type { Message } from '../src/lib/social.ts';
 import type { Feedback } from '../src/lib/workout.ts';
 
 const NOW = '2026-12-30'; // A Wednesday.
@@ -49,4 +50,14 @@ it('asks for a first week from the coach, unless a program waits for its first d
   const week = { userId: 'm', joined: `${NOW}T08:00:00Z`, parts: [], reach: until(null), logs: [], sets: [], feedback: [], messages: [], unit: 'kg' as const };
   expect(stateOf({ ...week, given: false }, NOW)).toMatchObject({ text: 'Just joined. Write the first week', needs: true });
   expect(stateOf({ ...week, given: true }, NOW)).toMatchObject({ text: 'Just joined. Has a plan to start', needs: false });
+});
+
+it('still waits for an answer after the coach wrote the same words to several people', () => {
+  const at = (hour: number) => `${NOW}T${String(hour).padStart(2, '0')}:00:00Z`;
+  const wrote = (sender_id: string, hour: number, more = {}): Message => ({ id: `${hour}`, workspace_id: 'ws', client_id: 'm', sender_id, body: 'Hi', created_at: at(hour), part_id: null, ...more });
+  const week = { userId: 'm', joined: '2026-01-01T08:00:00Z', parts: [], reach: until('2027-01-20'), logs: [], sets: [], feedback: [], messages: [], unit: 'kg' as const };
+  const why = (messages: Message[], feedback: Feedback[] = []) => { const s = stateOf({ ...week, messages, feedback }, NOW); return s.needs && s.why; };
+  const pain = said('m', NOW, 3, { pain: 'Knee', sent_at: at(9) });
+  expect([why([wrote('m', 9)]), why([wrote('m', 9), wrote('coach', 10, { to_many: true })]), why([wrote('m', 9), wrote('coach', 10)])]).toEqual(['message', 'message', false]);
+  expect([why([wrote('coach', 10, { to_many: true })], [pain]), why([wrote('coach', 10)], [pain])]).toEqual(['pain', false]);
 });

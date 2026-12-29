@@ -49,7 +49,7 @@ export function VersionsPage({ value, version, onVersion, onChange }: Props) {
       ) : <p className="muted">Everyone does the same exercises. Add a version when some people need easier or harder ones. Each person picks theirs before they start.</p>}
       <div className="wrap">
         {all.length < MOST_VERSIONS && <button type="button" className="btn quiet" onClick={add}><Icon name="plus" size={18} />Add a version</button>}
-        {now.id !== MAIN && <button type="button" className="btn quiet" onClick={remove}><Icon name="trash" size={18} />Delete this one</button>}
+        {now.id !== MAIN && <button type="button" className="btn quiet alert" onClick={remove}><Icon name="trash" size={18} />Delete this one</button>}
       </div>
       <PageDone />
     </div>

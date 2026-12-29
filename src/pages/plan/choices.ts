@@ -3,13 +3,13 @@ import { inTeam, type Group } from '../../lib/groups.ts';
 import type { Target } from '../../lib/spread.ts';
 
 /** Someone a plan can be for: everyone, a team or one person. */
-export type Choice = { target: Target; name: string; /** How many are in a team. */ people?: number; /** Listed under the team that is open. */ inside?: boolean; /** Another coach. They can have a plan, but aren't a client. */ coach?: boolean };
+export type Choice = { target: Target; name: string; /** The name behind "Me". */ person?: string; /** How many are in a team. */ people?: number; /** Listed under the team that is open. */ inside?: boolean; /** Another coach. They can have a plan, but aren't a client. */ coach?: boolean };
 
 export const keyOf = (t: Target) => t.user_id ?? t.team_id ?? 'all';
 export const choicesOf = (me: string, members: Person[], teams: Team[] = []): Choice[] => [
   { target: { user_id: null, team_id: null }, name: 'All clients' },
   ...teams.map((t) => ({ target: { user_id: null, team_id: t.id }, name: t.name, people: t.people.length })),
-  ...members.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.user_id === me ? 'Me' : m.name, ...(m.role === 'coach' && m.user_id !== me && { coach: true }) })),
+  ...members.map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.user_id === me ? 'Me' : m.name, ...(m.user_id === me && { person: m.name }), ...(m.role === 'coach' && m.user_id !== me && { coach: true }) })),
 ];
 
 /** Which group shows who is chosen. The coach's own plan is always with the 1:1 ones. */

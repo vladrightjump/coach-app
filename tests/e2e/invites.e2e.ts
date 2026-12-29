@@ -20,7 +20,7 @@ function radu(state: State, more = {}) {
 async function join(page: Page) {
   const state = await serve(page, 'client', false);
   state.asked = false;
-  state.templates.push(program('base', 'Base for HYROX'));
+  state.templates.push(program('base', 'Base for HYROX', { level: 'Can run 3 km' }));
   state.invites.push({ id: 'i1', name: 'Mihai', expires_at: '2027-01-11T10:00:00Z', program_id: 'base', token: TOKEN });
   const heard: string[] = [];
   page.on('response', (r) => { if (r.url().includes('/rest/')) heard.push(r.url()); });
@@ -54,7 +54,7 @@ test('someone who joins with a link finds their plan and picks the first day', a
   await answer(page);
   await expect(ready(page)).toBeVisible();
   await expect(page.getByText('Welcome, Mihai')).toBeVisible();
-  await expect(page.getByText('Base for HYROX. 4 weeks, 4 days a week, 60 min.')).toBeVisible();
+  await expect(page.getByText('Base for HYROX. 4 weeks, 4 days a week, 60 min. For: Can run 3 km.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Monday 4 January' })).toHaveAttribute('aria-pressed', 'true');
   await shot(page, 'plan-ready');
   await noSideScroll(page);

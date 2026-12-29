@@ -9,10 +9,10 @@ import { Icon } from '../ui/Icon.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { ValueForm } from './ValueForm.tsx';
 
-type Props = { part: Part; item: Item; best: number | undefined; all: SetLog[]; userId: string; unit: Unit; isLast: boolean; onNext: () => void };
+type Props = { part: Part; item: Item; best: number | undefined; all: SetLog[]; userId: string; unit: Unit; isLast: boolean; onNext: () => void; /** After the result was taken back. */ onRemoved: () => void };
 
 /** One result for one exercise, starting from the last one. */
-export function TestResult({ part, item, best, all, userId, unit, isLast, onNext }: Props) {
+export function TestResult({ part, item, best, all, userId, unit, isLast, onNext, onRemoved }: Props) {
   const log = useLog(userId);
   const { tested } = useRecords(userId, part.workspace_id, userId);
   const toast = useToast();
@@ -39,7 +39,7 @@ export function TestResult({ part, item, best, all, userId, unit, isLast, onNext
     <>
       <div className="between">
         <p className="muted">{prescription(item, best, unit)}</p>
-        <button type="button" className="ic" aria-label="Remove this result" disabled={!own} onClick={() => { if (own) send({ table: 'set_logs', kind: 'remove', row: { ...own } }); }}><Icon name="again" /></button>
+        <button type="button" className="ic" aria-label="Remove this result" disabled={!own} onClick={() => { if (!own) return; send({ table: 'set_logs', kind: 'remove', row: { ...own } }); onRemoved(); }}><Icon name="again" /></button>
       </div>
       <ValueForm goal={goal} unit={unit} start={own?.value ?? last ?? (goal === 'weight' ? best : undefined) ?? null} last={last} onSave={save} />
       <button type="button" className="btn quiet wide" onClick={onNext}>{isLast ? (own ? 'Finish' : 'Finish without this one') : own ? 'Next test' : 'Skip this one'}</button>

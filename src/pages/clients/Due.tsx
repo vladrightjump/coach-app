@@ -48,7 +48,7 @@ function Form({ userId, name, reach }: Props) {
       <WeekStrip day={day} kinds={() => []} onPick={setDay} />
       <p className="muted detail" aria-live="polite">{weekday(day)} {dayMonth(day)}{past ? ' is in the past. Pick today or later.' : ''}</p>
       {setDue.isError && <p className="alert detail" role="alert">{explain(setDue.error)}</p>}
-      <button type="button" className="btn wide tall" disabled={past || setDue.isPending} onClick={() => save(day)}>{setDue.isPending ? 'Saving' : 'Save the due day'}</button>
+      <button type="button" className="btn wide tall" disabled={past || setDue.isPending} onClick={() => save(day)}>{setDue.isPending ? 'Saving' : 'Save'}</button>
       {due && <button type="button" className="btn quiet wide" disabled={setDue.isPending} onClick={() => save(null)}>Take the due day away</button>}
     </div>
   );

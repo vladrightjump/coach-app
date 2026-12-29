@@ -6,7 +6,7 @@ import { usePhone } from '../lib/device.ts';
 import { unread, useMessages, useReads, type Message } from '../lib/social.ts';
 import type { Me } from '../lib/types.ts';
 import { useTeamSizes, useTeamTalks, type TeamTalk as Chat } from '../lib/teamChat.ts';
-import { inWords } from '../lib/needs.ts';
+import { inWords, isPersonal } from '../lib/needs.ts';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
@@ -101,12 +101,14 @@ export function Inbox() {
   const { reads } = useReads(me);
   const chats = useTeamTalks(me, true);
   const [first, setFirst] = useState<string | null>(null);
-  if (people.isError || (messages.isError && !messages.data) || chats.isError) return <Failed retry={() => { void people.refetch(); void messages.refetch(); chats.refetch(); }} />;
-  if (people.isPending || messages.isPending || chats.isPending) return <Loading />;
+  const titled = (inside: ReactNode) => <><div className="head"><h1>Inbox</h1></div>{inside}</>;
+  if (people.isError || (messages.isError && !messages.data) || chats.isError) return titled(<Failed retry={() => { void people.refetch(); void messages.refetch(); chats.refetch(); }} />);
+  if (people.isPending || messages.isPending || chats.isPending) return titled(<Loading />);
   const news = unread(messages.data, reads, me);
   const withPeople = people.data.clients.map((p) => {
-    const last = messages.data!.filter((m) => m.client_id === p.user_id).at(-1);
-    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: last?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? wordsOf(last, me, p.user_id) : messages.full ? 'Nothing lately' : 'Nothing written yet' };
+    const talk = messages.data!.filter((m) => m.client_id === p.user_id);
+    const last = talk.at(-1);
+    return { id: p.user_id, name: p.name, team: null, at: last?.created_at ?? '', waits: talk.findLast(isPersonal)?.sender_id === p.user_id, isNew: news.has(p.user_id), says: last ? wordsOf(last, me, p.user_id) : messages.full ? 'Nothing lately' : 'Nothing written yet' };
   });
   // Nobody waits for an answer in a chat. It has its place by when something was written.
   const withTeams = chats.talks.map((c) => ({ id: c.team.id, name: c.team.name, team: c.team, at: c.last?.created_at ?? '', waits: false, isNew: c.isNew, says: lastIn(c, me.userId) }));
@@ -121,9 +123,9 @@ export function Inbox() {
   if (phone && open) return <TalkPage back={<Link to="/inbox" className="ic back" aria-label="Back to the inbox"><Icon name="left" size={26} /></Link>} name={open.name} about={about} action={page}>{inside}</TalkPage>;
   return (
     <>
-      <div className="head"><h1>{waiting ? `${inWords(waiting).replace(/^./, (c) => c.toUpperCase())} to answer` : talks.length ? 'Everyone has an answer' : 'Inbox'}</h1></div>
+      <div className="head"><h1>{waiting ? `${inWords(waiting).replace(/^./, (c) => c.toUpperCase())} to answer` : talks.some((t) => t.isNew) ? 'New messages' : talks.length ? 'Everyone has an answer' : 'Inbox'}</h1></div>
       {!talks.length ? (
-        <div className="empty"><h3>No clients yet</h3><p className="muted">Messages with your clients show up here.</p><Link to="/clients" className="btn">Invite someone</Link></div>
+        <div className="empty"><h2>No clients yet</h2><p className="muted">Messages with your clients show up here.</p><Link to="/clients" className="btn">Invite someone</Link></div>
       ) : (
         <div className="inbox">
           <ul className="rows">

@@ -4,7 +4,7 @@ import { useTold } from '../../lib/history.ts';
 import { today, weekday, weekOf } from '../../lib/days.ts';
 import { countedIn, countOf, didOf, groupWent } from '../../lib/done.ts';
 import { asDone, liftLines, onlyOnce, wentOf } from '../../lib/result.ts';
-import { bestLogged, canRank, loggedText, mainOf, moreText } from '../../lib/scores.ts';
+import { bestLogged, canRank, loggedText, mainOf, moreText, stoppedText, wasStopped } from '../../lib/scores.ts';
 import { useBody } from '../../lib/social.ts';
 import { didVersion, versionName } from '../../lib/versions.ts';
 import { bestOf, useOwnDays, useParts, useRows, useWent } from '../../lib/training.ts';
@@ -118,7 +118,7 @@ export function GroupResults({ team, day }: { team: Team | null; day: string }) 
     const open = all.filter((x) => x.did === 'open' || x.did === 'missed').map((x) => nameOf(x.id));
     const left = started.length + open.length;
     return [
-      ...versions.map(({ name, best }) => `Best ${loggedText(best, unit)}, ${nameOf(best.user_id)}${name && `, ${name}`}`),
+      ...versions.map(({ name, best }) => `Best ${loggedText(best, unit)}, ${nameOf(best.user_id)}${name && `, ${name}`}${wasStopped(best) ? `. ${stoppedText(p, best)}` : ''}`),
       (done > 0 || started.length > 0) && left > 0 && left <= NAMES && [started.length && `Started: ${started.join(', ')}`, open.length && `${p.day < today() ? 'Not done' : 'Not yet'}: ${open.join(', ')}`].filter(Boolean).join('. '),
     ].filter((l) => typeof l === 'string');
   }

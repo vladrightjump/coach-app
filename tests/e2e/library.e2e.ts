@@ -173,7 +173,7 @@ test('saving a template asks for tags, and the sheet of the plan has the same fi
   await expect(page.getByText('Peak is saved in your templates')).toBeVisible();
   expect(state.templates.at(-1)).toMatchObject({ name: 'Peak', tags: ['HYROX', 'Peak'] });
 
-  await more('Add a template');
+  await more('From your library');
   const sheet = page.getByRole('dialog', { name: 'From your library' });
   await sheet.getByRole('button', { name: 'Weeks', exact: true }).click();
   await sheet.getByRole('button', { name: 'HYROX', exact: true }).click();

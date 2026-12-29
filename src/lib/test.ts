@@ -34,7 +34,8 @@ export function testFrom(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>, li
   const test: Goal = cardio ? (limited ? 'distance' : 'time') : exercise.measure === 'time' ? 'hold' : limited || exercise.measure === 'reps' ? 'reps' : 'weight';
   const reps = limited ? typed : cardio ? withUnit(typed || '1000', 'm') : START[test];
   // A test is one line, so sets typed one by one have no place in it.
-  return { ...itemFrom(exercise, { ...line, plan: undefined }), sets: null, rest: null, pct: null, kg: test === 'reps' ? line.kg : null, test, reps };
+  const { plan: _, ...item } = itemFrom(exercise, line);
+  return { ...item, sets: null, rest: null, pct: null, kg: test === 'reps' ? line.kg : null, test, reps };
 }
 /** Another goal for the same exercise. */
 export const withGoal = (test: Goal, cardio: boolean): Partial<Item> => ({ test, reps: test === 'time' && cardio ? '1000 m' : START[test], ...(hasLoad(test) ? {} : { pct: null, kg: null }) });

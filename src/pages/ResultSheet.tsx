@@ -1,9 +1,9 @@
 import { useTold } from '../lib/history.ts';
-import { usePeople, useTeams, type Person } from '../lib/data.ts';
+import { usePeople, useTeams, withYou, type Person } from '../lib/data.ts';
 import { dayMonth, today, weekday } from '../lib/days.ts';
 import { countedIn, countOf, countText, DID_WORDS, type Did } from '../lib/done.ts';
 import { asDone, resultOf, setRows } from '../lib/result.ts';
-import { moreText, wasStopped } from '../lib/scores.ts';
+import { moreText } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { didVersion } from '../lib/versions.ts';
 import { bestOf, useOwnDays, useRows, useWent } from '../lib/training.ts';
@@ -36,7 +36,7 @@ export function ResultSheet({ part, letter, person, among, onClose }: Props) {
   const { workspaceId: ws } = me;
   const members = usePeople(ws).data?.members ?? [];
   const title = `${letter} ${titleOf(part)}`;
-  const nameOf = (m: Person) => (m.user_id === me.userId ? 'You' : m.name);
+  const nameOf = (m: Person) => (m.user_id === me.userId ? withYou(m.name) : m.name);
   return (
     <PagedSheet title={title} start={person} onClose={onClose}
       pages={Object.fromEntries(members.map((m) => [m.user_id, { title, content: <OneResult part={part} person={m} name={nameOf(m)} /> }]))}>
@@ -84,7 +84,7 @@ function Everyone({ part, among, nameOf }: { part: Part; among: string[] | undef
         ))}
       </div>
       {!count.of && <p className="muted">Nobody has this section.</p>}
-      {others.length > 0 && <p className="muted detail">{others.join(', ')} {others.length > 1 || others[0] === 'You' ? 'have' : 'has'} a different plan that day.</p>}
+      {others.length > 0 && <p className="muted detail">{others.join(', ')} {others.length > 1 ? 'have' : 'has'} a different plan that day.</p>}
     </>
   );
 }
@@ -115,7 +115,6 @@ function OneResult({ part: written, person, name }: { part: Part; person: Person
     return (
       <>
         <Went did={did} text={text || DID_WORDS[did]} />
-        {log && wasStopped(log) && <p className="muted detail">Stopped by the time limit.</p>}
         {more.length > 0 && <ul className="went-more">{more.map((m) => <li key={m}>{m}</li>)}</ul>}
         {version && <p className="muted detail">Version: {version}</p>}
         <FormatLine part={theirs} />

@@ -120,7 +120,7 @@ test('a coach turns the chat on, and it is in the inbox', async ({ page }) => {
   await expect(sheet).toContainText('Everyone in the team and all coaches can read it');
   await on.check();
   await shot(page, 'team-sheet-chat');
-  await sheet.getByRole('button', { name: 'Save the team' }).click();
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await expect.poll(() => state.teams[0]!.chat).toBe(true);
   await page.getByRole('link', { name: 'Inbox' }).click();
@@ -135,7 +135,7 @@ test('a new team can start with a chat', async ({ page }) => {
   await page.getByRole('button', { name: 'New team' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Evening');
   await page.getByRole('switch', { name: /Team chat/ }).check();
-  await page.getByRole('button', { name: 'Save the team' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => state.teams).toMatchObject([{ name: 'Evening', chat: true }]);
 });
 
@@ -172,6 +172,7 @@ test('a coach sees what is new in a chat, who left, and deletes any message', as
 test('a coach writes to several people, each in their own talk', async ({ page }) => {
   const state = await serve(page, 'coach');
   state.people.push(person('user-3', 'Elena'), person('user-4', 'Dan'));
+  state.messages.push({ id: 'q1', workspace_id: 'ws-1', client_id: 'user-2', sender_id: 'user-2', body: 'My knee hurts. Squats today?', part_id: null, created_at: '2026-12-30T07:00:00Z' });
   await signIn(page, '/clients');
   if (phone()) await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole(phone() ? 'menuitem' : 'button', { name: 'Select' }).click();
@@ -188,7 +189,10 @@ test('a coach writes to several people, each in their own talk', async ({ page }
   await sheet.getByRole('button', { name: 'Send to 2 people' }).click();
   await expect(page.getByText('Sent to 2 people')).toBeVisible();
   await expect(bar).toHaveCount(0);
-  await expect.poll(() => state.messages.map((m) => [m.client_id, m.body]).sort()).toEqual([['user-2', 'The gym is closed on Friday'], ['user-4', 'The gym is closed on Friday']]);
+  await expect.poll(() => state.messages.filter((m) => m.to_many).map((m) => [m.client_id, m.body]).sort()).toEqual([['user-2', 'The gym is closed on Friday'], ['user-4', 'The gym is closed on Friday']]);
+  // The question of Mihai still waits for its own answer.
+  await page.goto('/inbox');
+  await expect(page.getByRole('heading', { name: 'One to answer' })).toBeVisible();
 });
 
 test('notices for team chats have their own switch, off at first', async ({ page }) => {
@@ -198,4 +202,24 @@ test('notices for team chats have their own switch, off at first', async ({ page
   const own = page.getByRole('switch', { name: 'Tell me when someone writes in a team chat' });
   await expect(own).not.toBeChecked();
   await shot(page, 'you-team-notes');
+});
+
+test('the inbox says when only a chat has something new, and keeps its title when it fails to load', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  morning(state, 'user-2', []);
+  state.team_messages.push(wrote('t1', 'user-2', 'Mihai', 'Who comes at 7?', at(30, '09:00')));
+  // Beside the list a laptop opens a talk, and Mihai has the first place.
+  state.messages.push(wroteTo('user-2', 'user-1', 'See you', at(30, '10:00')));
+  await signIn(page, '/inbox');
+  await expect(page.getByRole('heading', { name: 'New messages' })).toBeVisible();
+  await page.getByRole('link', { name: /^Morning Team/ }).click();
+  await expect(chat(page)).toContainText('Who comes at 7?');
+  await expect(page.getByLabel('1 new')).toHaveCount(0);
+  await page.goto('/inbox');
+  await expect(page.getByRole('heading', { name: 'Everyone has an answer' })).toBeVisible();
+  await page.route(/rest\/v1\/teams\b/, (route) => route.fulfill({ status: 403, json: { code: '42501', message: 'no' }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.goto('/inbox');
+  await page.clock.runFor(60_000);
+  await expect(page.getByRole('heading', { name: "This didn't load" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
 });

@@ -45,11 +45,11 @@ test('a coach names the weeks of a team, and takes it back', async ({ page }) =>
   await sheet(page).getByLabel('Monday').fill('strength');
   await sheet(page).getByLabel('Wednesday').fill('a, b, c, d');
   await expect(sheet(page).getByRole('alert')).toContainText('Wednesday can have up to 3 words');
-  await expect(sheet(page).getByRole('button', { name: 'Save the phase' })).toBeDisabled();
+  await expect(sheet(page).getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await sheet(page).getByLabel('Wednesday').fill('run, core');
   await noSideScroll(page);
   await shot(page, 'phase-form');
-  await sheet(page).getByRole('button', { name: 'Save the phase' }).click();
+  await sheet(page).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet(page).getByRole('button', { name: /^Build/ })).toContainText('28 Dec to 17 Jan, now in week 1 of 3');
   await expect(sheet(page).getByRole('button', { name: 'Add a phase' })).toBeFocused();
   expect(state.phases).toMatchObject([{ user_id: null, team_id: 'team-1', name: 'Build', first_day: '2026-12-28', last_day: '2027-01-17', weekly_load: 1500, focus: { 1: ['strength'], 3: ['run', 'core'] } }]);
@@ -59,7 +59,7 @@ test('a coach names the weeks of a team, and takes it back', async ({ page }) =>
   await sheet(page).getByRole('button', { name: /^Build/ }).click();
   await expect(sheet(page).getByLabel('Wednesday')).toHaveValue('run, core');
   await sheet(page).getByLabel('Name', { exact: true }).fill('Race build');
-  await sheet(page).getByRole('button', { name: 'Save the phase' }).click();
+  await sheet(page).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet(page).getByRole('button', { name: /^Race build/ })).toBeFocused();
   expect(state.phases).toHaveLength(1);
 
@@ -87,12 +87,12 @@ test('two phases on the same days are refused with the reason', async ({ page })
   await sheet(page).getByLabel('Name', { exact: true }).fill('Taper');
   await sheet(page).getByLabel('First day').fill('2027-01-11');
   await expect(sheet(page).getByRole('alert')).toHaveText('Build is on from 21 December to 17 January, so these days are taken. Pick other days, or change Build first.');
-  await expect(sheet(page).getByRole('button', { name: 'Save the phase' })).toBeDisabled();
+  await expect(sheet(page).getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await shot(page, 'phase-taken');
   await sheet(page).getByLabel('First day').fill('2027-01-18');
   // Another coach was faster.
   state.phases.push(phase('phase-2', { name: 'Peak', first_day: '2027-01-18', last_day: '2027-01-24' }));
-  await sheet(page).getByRole('button', { name: 'Save the phase' }).click();
+  await sheet(page).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet(page).getByRole('alert')).toContainText('Peak is on from 18 January');
   await expect(sheet(page).getByLabel('Name', { exact: true })).toHaveValue('Taper');
   expect(state.phases).toHaveLength(2);
@@ -154,11 +154,11 @@ test('a client sees the phase and what the day is for, and never the load to aim
   state.intake.push({ ...ws, user_id: 'user-1', goal: 'HYROX Bucharest', goal_day: '2027-03-03', days: [], slots: [], hurts: '', equipment: [] });
   await signIn(page, '/today');
   const line = page.locator('.own-phase');
-  await expect(line).toHaveText('Build, week 2 of 4 Focus: run, core');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: run, core 9 weeks to HYROX Bucharest');
   await expect(page.locator('body')).not.toContainText('1500');
   await shot(page, 'phase-today');
   await page.getByRole('button', { name: /^Monday/ }).click();
-  await expect(line).toHaveText('Build, week 2 of 4 Focus: strength');
+  await expect(line).toHaveText('Build, week 2 of 4 Focus: strength 9 weeks to HYROX Bucharest');
   if (phone()) return;
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(line).toHaveText(/Build, week 2 of 4\s+9 weeks to HYROX Bucharest/);

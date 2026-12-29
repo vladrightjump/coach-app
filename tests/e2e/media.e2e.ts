@@ -23,7 +23,7 @@ test('a coach fills the library with files and links, and hears why a file is re
   await signIn(page, '/media');
   await expect(page.getByRole('heading', { name: 'No pictures or videos yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Media', exact: true })).toBeInViewport();
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'New picture or video' }).click();
   await picker(page).setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
   await expect(sheet(page).getByRole('alert')).toContainText('notes.pdfPick a picture, or a video in MP4, MOV or WebM.');
   const large = test.info().outputPath('long.mp4');
@@ -38,7 +38,7 @@ test('a coach fills the library with files and links, and hears why a file is re
   await expect(library(page).getByRole('button', { name: /Sled lanes/ })).toBeVisible();
   expect(state.media[0]).toMatchObject({ name: 'Sled lanes', kind: 'picture', type: 'image/jpeg', arrived: true });
 
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'New picture or video' }).click();
   await sheet(page).getByLabel('Or paste a link').fill('javascript:alert(1)');
   await sheet(page).getByRole('button', { name: 'Add the link' }).click();
   await expect(sheet(page).getByRole('alert')).toContainText('start with https');
@@ -51,7 +51,7 @@ test('a coach fills the library with files and links, and hears why a file is re
   await page.getByRole('button', { name: 'Links', exact: true }).click();
   await expect(library(page).getByRole('listitem')).toHaveCount(1);
   await page.getByLabel('Find a picture or video').fill('sled');
-  await page.getByRole('button', { name: 'Show everything' }).click();
+  await page.getByRole('button', { name: 'Show all pictures and videos' }).click();
   await expect(library(page).getByRole('listitem')).toHaveCount(2);
 });
 
@@ -60,7 +60,7 @@ test('an upload that stops says so, and goes on or goes away', async ({ page }) 
   const cut = /upload\/resumable\/./;
   await signIn(page, '/media');
   await page.route(cut, (route) => route.abort());
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'New picture or video' }).click();
   await picker(page).setInputFiles({ name: 'Lunge.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2_000_000) });
   const upload = page.getByRole('group', { name: 'Upload of Lunge' });
   await expect(upload).toContainText('Stopped. It goes on when there is a connection.');
@@ -71,7 +71,7 @@ test('an upload that stops says so, and goes on or goes away', async ({ page }) 
   expect(state.media[0]).toMatchObject({ arrived: true });
 
   await page.route(cut, (route) => route.fulfill({ status: 413, headers: { 'access-control-allow-origin': '*' } }));
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'New picture or video' }).click();
   await picker(page).setInputFiles({ name: 'Odd.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(1000) });
   const odd = page.getByRole('group', { name: 'Upload of Odd' });
   await expect(odd).toContainText('up to 50 MB');

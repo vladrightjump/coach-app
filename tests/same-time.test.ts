@@ -14,7 +14,7 @@ const { touches } = await import('../src/lib/outbox.ts');
 const { waitFor } = await import('../src/lib/publish.ts');
 const { together, within } = await import('../src/lib/social.ts');
 const { findBenchmarks } = await import('../src/lib/benchmarks.ts');
-const { placeFor } = await import('../src/lib/training.ts');
+const { laterThan, placeFor } = await import('../src/lib/training.ts');
 afterEach(() => vi.unstubAllGlobals());
 
 describe('something that arrived', () => {
@@ -113,5 +113,20 @@ describe('the count of changes to a program', () => {
     await as(COACH, 'update templates set archived_at = now() where id = $1', [id]);
     expect(await as(COACH, 'select name, edits from templates')).toEqual([{ name: 'Mia', edits: 2 }]);
     await expect(as(COACH, 'update templates set edits = 0 where id = $1', [id])).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('a result that is changed', () => {
+  const seen = { workspace_id: 'w', part_id: 'p', user_id: 'me', seconds: 600, done_at: '2026-12-30T10:00:00.123456+00:00' };
+  const save = (done_at: string, more = {}): Op => ({ table: 'part_logs', kind: 'save', row: { ...seen, seconds: 610, done_at, ...more } });
+  const at = (op: Op, rows: Op['row'][] = [seen]) => Date.parse(String(laterThan(op, rows).row.done_at));
+  it('is later than what it changes, also when the clock of the phone is slow', () => {
+    expect(at(save('2026-12-30T09:00:00Z'))).toBe(Date.parse('2026-12-30T10:00:00.124Z'));
+    expect(at(save('2026-12-30T11:00:00Z'))).toBe(Date.parse('2026-12-30T11:00:00Z'));
+  });
+  it('keeps its time when this phone shows nothing else for it', () => {
+    expect(at(save('2026-12-30T09:00:00Z', { part_id: 'q' }))).toBe(Date.parse('2026-12-30T09:00:00Z'));
+    const gone: Op = { ...save('2026-12-30T09:00:00Z'), kind: 'remove' };
+    expect(laterThan(gone, [seen])).toBe(gone);
   });
 });

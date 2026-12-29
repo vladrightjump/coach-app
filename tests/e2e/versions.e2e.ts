@@ -124,7 +124,7 @@ test('changing the version takes the sets away after a yes', async ({ page }) =>
 test('a section marked as done from today keeps the version they did the last time', async ({ page }) => {
   const state = await serve(page, 'client');
   const easy = (reps: string) => [VERSIONS[0], { ...VERSIONS[1], items: [item(`b${reps}`, 'Plank', { sets: null, kg: null, reps })] }];
-  const plank = { kind: 'easy', name: 'Core', items: [item('a', 'Plank', { sets: null, kg: null, reps: '60 s' })] };
+  const plank = { kind: 'easy', name: 'Planks', items: [item('a', 'Plank', { sets: null, kg: null, reps: '60 s' })] };
   state.workout_parts.push(part('old', { ...plank, day: LAST, versions: easy('20 s') }), part('p1', { ...plank, versions: easy('30 s') }), part('p2', { ...plank, name: 'Other', position: 2, versions: easy('10 s') }));
   state.part_logs.push(log('old', { day: LAST, version: 'v1', version_name: 'Easier' }));
   await signIn(page, '/today');

@@ -7,6 +7,8 @@ import { Icon } from '../../ui/Icon.tsx';
 import { SearchField } from '../../ui/SearchField.tsx';
 import { Segment } from '../../ui/Segment.tsx';
 import { Sheet, SheetHead, useClose } from '../../ui/Sheet.tsx';
+import type { Label } from '../../lib/labels.ts';
+import { NoneFits } from '../../ui/State.tsx';
 import { choicesIn, FEW, findChoices, groupOf, keyOf, shownOf, type Choice } from './choices.ts';
 
 type Props = { /** What a screen reader calls the row. */ label?: string; all: Choice[]; /** The key of who is chosen. */ chosen: string; onPick: (choice: Choice) => void; /** Whose names go in the list of a search, when the row has only some of them. */ whole?: Choice[] };
@@ -71,16 +73,26 @@ function FindList({ all, chosen, onPick }: Pick<Props, 'all' | 'chosen' | 'onPic
       <FindField text={text} onText={setText} autoFocus />
       <div className="rows">
         {found.map((c) => (
-          <button key={keyOf(c.target)} type="button" className="row" aria-current={keyOf(c.target) === chosen} onClick={() => { onPick(c); close(); }}><Face name={c.name} className="plain-face" /><ChoiceName {...c} /></button>
+          <button key={keyOf(c.target)} type="button" className="row" aria-current={keyOf(c.target) === chosen} onClick={() => { onPick(c); close(); }}><ChoiceFace {...c} /><ChoiceName {...c} /></button>
         ))}
       </div>
-      {!found.length && <NoneFound />}
+      {!found.length && <NoneFits what="plan" onAll={() => setText('')} />}
     </div>
   );
 }
 
 export const ChoiceName = ({ name, people }: Choice) => <span><b>{name}</b>{people !== undefined && <span className="muted detail">Team, {people} {people === 1 ? 'person' : 'people'}</span>}</span>;
-export const NoneFound = () => <p className="muted" role="status">Nobody here has that name.</p>;
+/** Ticks everyone with a label at once, or nobody of them when all are ticked. */
+export function LabelChips({ labels, all, on, onFlip }: { labels: Label[]; all: Choice[]; on: (person: string) => boolean; onFlip: (people: string[]) => void }) {
+  const groups = labels.map((l) => ({ ...l, people: l.people.filter((p) => all.some((c) => c.target.user_id === p)) })).filter((l) => l.people.length);
+  return groups.length > 0 && (
+    <div className="chips give-labels" role="group" aria-label="Labels">
+      {groups.map((l) => <button key={l.id} type="button" className="chip" aria-pressed={l.people.every(on)} onClick={() => onFlip(l.people)}><span>{l.name}, {l.people.length}</span></button>)}
+    </div>
+  );
+}
+/** The letter and color someone has everywhere. "Me" and "All clients" aren't names. */
+export const ChoiceFace = ({ name, person = name, target }: Choice) => <Face name={person} className={target.user_id || target.team_id ? undefined : 'plain-face'} />;
 export const FindField = ({ text, onText, autoFocus = false }: { text: string; onText: (text: string) => void; autoFocus?: boolean }) => (
   <SearchField label="Find a person or a team" hint="Name" value={text} onChange={onText} autoFocus={autoFocus} />
 );

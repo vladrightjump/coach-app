@@ -3,13 +3,13 @@ import { calm } from '../lib/device.ts';
 import { markOf } from '../lib/format.ts';
 import { useSaveScore } from '../lib/ranking.ts';
 import { askFor } from '../lib/records.ts';
-import { asksOf, yourScore, answersOf } from '../lib/scores.ts';
+import { asksOf, yourScore, answersOf, hasAnswer } from '../lib/scores.ts';
 import { isTest } from '../lib/test.ts';
 import { useLog } from '../lib/training.ts';
 import type { Exercise } from '../lib/types.ts';
 import { MOST, STEP, toKg, toUnit, UNIT_NAMES, weight, type Unit } from '../lib/units.ts';
 import { hasVersions, inVersion, isGone, MAIN, versionName, versionsOf } from '../lib/versions.ts';
-import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, many, prescription, setsOf, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
+import { amountOfSet, clock, effortHint, firstNumber, isLogged, loadText, many, prescribed, setsOf, setTarget, shareOfSet, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from '../lib/workout.ts';
 import { Extras } from '../ui/Extras.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -18,7 +18,9 @@ import { extrasOf } from '../ui/Marks.tsx';
 import { Note } from '../ui/Note.tsx';
 import { Stepper } from '../ui/Roll.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { useToast } from '../ui/Toast.tsx';
 import { SessionComments } from './Comments.tsx';
+import { NotDone } from './NotDone.tsx';
 import { ScoreForm } from './ScoreForm.tsx';
 import { VersionTabs } from './section/Versions.tsx';
 import { TestResult } from './TestResult.tsx';
@@ -69,6 +71,9 @@ export function Session(props: Props) {
   /** The first step, only when there is something in it. */
   const [starting, setStarting] = useState((several || more) && !result && !own.length);
   const log = useLog(props.userId);
+  /** A score or a comment that isn't saved yet, so a stray swipe doesn't close the sheet. */
+  const [score, setScore] = useState(false);
+  const [words, setWords] = useState(false);
   function pick(id: string) {
     if (id !== version && own.length) {
       own.forEach((s) => log({ table: 'set_logs', kind: 'remove', row: { ...s } }));
@@ -79,11 +84,11 @@ export function Session(props: Props) {
     setStarting(false);
   }
   return (
-    <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
+    <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} guard={score || words} onClose={props.onClose}>
       {starting ? <Start {...props} version={version} own={own.length} onPick={pick} />
         // The exercises of a version that is gone can't be logged any more.
-        : <Steps key={version} {...props} version={version} part={gone && !picked ? { ...part, items: [] } : inVersion(part, version)} onChoose={several || more ? () => setStarting(true) : undefined} />}
-      <SessionComments part={props.part} done={props.result !== null} />
+        : <Steps key={version} {...props} version={version} part={gone && !picked ? { ...part, items: [] } : inVersion(part, version)} onTyped={setScore} onChoose={several || more ? () => setStarting(true) : undefined} />}
+      <SessionComments part={props.part} done={props.result !== null} onTyped={setWords} />
     </Sheet>
   );
 }
@@ -174,13 +179,13 @@ function AskChange({ words, keep, onKeep, onChange }: { words: string; keep: str
   return (
     <div className="stack">
       <p>{words}</p>
-      <button type="button" className="btn wide tall" onClick={() => { onKeep(); close(); }}>{keep}</button>
-      <button type="button" className="btn quiet wide" onClick={() => { onChange(); close(); }}>Change</button>
+      <button type="button" className="btn wide tall danger" onClick={() => { onChange(); close(); }}>Change</button>
+      <button type="button" className="btn quiet wide" onClick={() => { onKeep(); close(); }}>{keep}</button>
     </div>
   );
 }
 
-function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAsk, sets, result, userId, unit, onDone, onUndo, onChoose }: Props & { /** Goes back to the first step. Nothing when there is none. */ onChoose: (() => void) | undefined }) {
+function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAsk, sets, result, userId, unit, onDone, onUndo, onTyped, onChoose }: Props & { /** Whether something typed isn't saved yet. */ onTyped: (is: boolean) => void; /** Goes back to the first step. Nothing when there is none. */ onChoose: (() => void) | undefined }) {
   const testing = isTest(part);
   const items = toLog(part, byId);
   /** Something to log for the whole part, after its sets. */
@@ -207,6 +212,7 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
   const saved = result !== null && (result.version ?? MAIN) === version;
   const mine = onChoose && <button type="button" className="see small its-version" onClick={onChoose}><span>{hasVersions(part) ? `${versionName(part, { version, version_name: result?.version_name })}. Change version` : `See the ${extrasOf(part).map((m) => (m === 'tips' ? 'tips' : 'pictures and videos')).join(', ')}`}</span></button>;
   const close = useClose();
+  const toast = useToast();
   const saveScore = useSaveScore(userId);
   const over = () => {
     onDone();
@@ -217,6 +223,14 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
     if (!saved) saveScore(part, answersOf(part, result), false, version);
     over();
   };
+  const own = sets.filter((s) => s.part_id === part.id);
+  /** A section without its last set isn't done any more, unless it has a result of its own. */
+  const removed = () => {
+    if (!result || own.length > 1 || hasAnswer(result)) return;
+    onUndo();
+    toast({ text: `Nothing is logged now, so ${titleOf(part)} isn't done any more.` });
+  };
+  const notDone = result && <NotDone part={part} log={result} unit={unit} sets={own.length > 0} className={count ? 'see small not-done' : 'btn quiet wide tall'} onUndo={() => { onUndo(); close(); }} />;
   const next = () => (at + 1 < count ? setAt(at + 1) : finish());
   const item = items[at];
   if (!count) return (
@@ -226,7 +240,7 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
       <Work letter={letter} part={part} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
       <Extras part={part} />
       <div className="foot">
-        {saved ? <button type="button" className="btn quiet wide tall" onClick={() => { onUndo(); close(); }}>Not done yet</button> : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
+        {saved ? notDone : <button type="button" className="btn wide tall" onClick={finish}>Mark as done</button>}
       </div>
     </>
   );
@@ -240,15 +254,16 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>Your {yourScore(part.score)}</button>}
         </div>
       )}
-      {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} />}
+      {item && testing && <TestResult key={item.id} part={part} item={item} best={best.get(item.exercise_id)} all={sets} userId={userId} unit={unit} isLast={at + 1 >= count} onNext={next} onRemoved={removed} />}
       {testing ? null : item
-        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} goal={(n) => (item.plan ? setTarget(item.plan[n - 1]!, best.get(item.exercise_id), unit, body) : target(item, best.get(item.exercise_id), unit))} body={body} onWeigh={onWeigh} ask={missing(item) ? <Ask item={item} unit={unit} onAsk={onAsk} /> : null} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} />
+        ? <Sets key={item.id} part={part} item={item} exercise={byId.get(item.exercise_id)} unit={unit} best={best.get(item.exercise_id)} goal={(n) => (item.plan ? setTarget(item.plan[n - 1]!, best.get(item.exercise_id), unit, body) : target(item, best.get(item.exercise_id), unit))} body={body} onWeigh={onWeigh} ask={missing(item) ? <Ask item={item} unit={unit} onAsk={onAsk} /> : null} all={sets} done={logged(item)} userId={userId} isLast={at + 1 >= count} onNext={next} onRemoved={removed} />
         : (
           <>
             <Work letter={letter} part={part} best={best} body={body} unit={unit} missing={missing} onAsk={onAsk} />
-            <ScoreForm part={part} result={result} me={userId} unit={unit} version={version} onSaved={over} />
+            <ScoreForm part={part} result={result} me={userId} unit={unit} version={version} onSaved={over} onTyped={onTyped} />
           </>
         )}
+      {notDone}
     </>
   );
 }
@@ -258,7 +273,7 @@ function Work({ letter, part, best, body, unit, missing, onAsk }: Pick<Props, 'l
   return (
     <div className="work">
       <FormatLine part={part} />
-      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescription(i, best.get(i.exercise_id), unit, body)}</span>{missing(i) && <Ask item={i} unit={unit} onAsk={onAsk} />}</li>)}</ul>}
+      {part.items.length > 0 && <ul>{part.items.map((i, n) => <li key={i.id}><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span>{prescribed(i, best.get(i.exercise_id), unit, body)}</span>{missing(i) && <Ask item={i} unit={unit} onAsk={onAsk} />}</li>)}</ul>}
       {part.note && <Note text={part.note} />}
     </div>
   );
@@ -266,9 +281,9 @@ function Work({ letter, part, best, body, unit, missing, onAsk }: Pick<Props, 'l
 
 const Ask = ({ item, unit, onAsk }: { item: Item; unit: Unit } & Pick<Props, 'onAsk'>) => <button type="button" className="see small" onClick={() => onAsk(item)}>{askFor(item.from!, unit)}</button>;
 
-type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; /** The planned weight of a set. */ goal: (set: number) => number | null; body: Props['body']; onWeigh: () => void; /** The button that asks for a missing record. */ ask: ReactNode; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void };
+type SetsProps = { part: Part; item: Item; exercise: Exercise | undefined; unit: Unit; best: number | undefined; /** The planned weight of a set. */ goal: (set: number) => number | null; body: Props['body']; onWeigh: () => void; /** The button that asks for a missing record. */ ask: ReactNode; all: SetLog[]; done: SetLog[]; userId: string; isLast: boolean; onNext: () => void; /** After a set was taken back. */ onRemoved: () => void };
 
-function Sets({ part, item, exercise, unit, goal, body, onWeigh, ask, all, done, userId, isLast, onNext }: SetsProps) {
+function Sets({ part, item, exercise, unit, best, goal, body, onWeigh, ask, all, done, userId, isLast, onNext, onRemoved }: SetsProps) {
   const { plan } = item;
   const total = setsOf(item).length;
   const lifts = item.kg !== null || item.pct !== null || Boolean(plan?.some((s) => s.by && !['rpe', 'rir', 'record'].includes(s.by))) || exercise?.measure !== 'reps';
@@ -319,6 +334,7 @@ function Sets({ part, item, exercise, unit, goal, body, onWeigh, ask, all, done,
     if (!latest) return;
     rest.stop();
     log({ table: 'set_logs', kind: 'remove', row: { ...latest } });
+    onRemoved();
     leave();
   }
   const text = current === null ? (isLast ? 'Finish' : 'Next exercise') : again !== null ? `Change set ${again}` : rest.left ? `Rest ${clock(rest.left)}, tap to skip` : `Log set ${current}`;
@@ -326,7 +342,7 @@ function Sets({ part, item, exercise, unit, goal, body, onWeigh, ask, all, done,
   return (
     <>
       <div className="between">
-        {plan ? <About set={plan[(current ?? total) - 1]!} over={current === null} body={body} onWeigh={onWeigh} ask={ask} /> : <p className="muted">{prescription(item, undefined, unit) || `${total} sets`}{goal(1) !== null && item.pct !== null ? `, so ${weight(goal(1)!, unit)}` : ''}</p>}
+        {plan ? <About set={plan[(current ?? total) - 1]!} over={current === null} body={body} onWeigh={onWeigh} ask={ask} /> : <p className="muted">{prescribed(item, best, unit) || `${total} sets`}</p>}
         <button type="button" className="ic" aria-label="Undo the last set" disabled={!done.length} onClick={undo}><Icon name="again" /></button>
       </div>
       {plan ? <SetRows {...list} plan={plan} goal={goal} /> : <Tiles {...list} load={load} reps={reps} />}
@@ -406,8 +422,7 @@ function About({ set, over, body, onWeigh, ask }: { set: PlanSet; over: boolean;
   if (over) return <p className="muted">All sets are done</p>;
   if (set.by === 'record' && ask) return ask;
   if (set.by === 'body' && body === null) return <button type="button" className="see small" onClick={onWeigh}>Add your body weight to see the weight</button>;
-  const share = set.told ? set.told.share : set.load === null ? '' : set.by === 'pct' ? `${set.load}% of your best` : set.by === 'body' ? `${set.load}% of your body weight` : '';
-  return <p className="muted">{share || effortHint(set) || (set.load === null ? 'No weight is set' : 'The planned weight')}</p>;
+  return <p className="muted">{shareOfSet(set) || effortHint(set) || (set.load === null ? 'No weight is set' : 'The planned weight')}</p>;
 }
 
 /** Counts down from a point in time, so it stays right when the phone was locked. */

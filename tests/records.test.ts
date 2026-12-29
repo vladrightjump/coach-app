@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Op } from '../src/lib/outbox.ts';
 import { aimFrom, aimOf, aimText, askFor, bestFrom, bestValue, groupOf, isNew, liftChange, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, toldTo, withTests, type Rec } from '../src/lib/records.ts';
+import { toKg, toUnit } from '../src/lib/units.ts';
 import { prescription, withPlan, type Item, type SetLog } from '../src/lib/workout.ts';
 
 const ROW = 'time|2000 m||';
@@ -24,6 +25,11 @@ describe('the history', () => {
     expect(bestFrom([rec(ONE_REP, 110, '2026-10-01'), said(100, '2026-11-01')])).toBe(100);
     expect(bestFrom([rec(ONE_REP, 110, '2026-10-01'), said(100, '2026-11-01'), rec(ONE_REP, 95, '2026-11-02'), rec(ONE_REP, 102.5, '2026-11-03')])).toBe(102.5);
     expect(bestFrom([said(100, '2026-11-01'), said(200, '2026-11-02')].slice(0, 1))).toBe(100);
+  });
+  it('leaves out a 1 rep max from before the day someone said theirs, also when it is told later', () => {
+    const said = rec(ONE_REP, 100, '2026-11-01', { set_best: true, created_at: '2026-11-01T10:00:00Z' });
+    const later = (value: number, day: string) => rec(ONE_REP, value, day, { created_at: '2026-12-01T10:00:00Z' });
+    expect([bestFrom([said, later(140, '2020-05-01')]), bestFrom([said, later(140, '2026-11-01')]), bestFrom([later(140, '2020-05-01')])]).toEqual([100, 140, 140]);
   });
   it('marks a record of this week only when it beats all before it', () => {
     const line = (...all: Rec[]) => linesOf(all)[0]!;
@@ -120,6 +126,8 @@ describe('a part of a record', () => {
     expect(table.map((r) => r.pct)).toEqual([100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50]);
     expect(table.slice(0, 6).map((r) => r.value)).toEqual([492, 518, 547, 579, 615, 656]);
     expect(paceText(table[4]!.pace!, 500)).toBe('2:34 per 500 m');
+    // The record itself, also when no plates make it: 176.5 lb.
+    expect(percentTable(ONE_REP, toKg(176.5, 'lb'), 'lb').slice(0, 2).map((r) => toUnit(r.value, 'lb'))).toEqual([176.5, 170]);
     expect(percentTable(ONE_REP, 100, 'kg').slice(0, 4)).toEqual([100, 95, 90, 85].map((v) => ({ pct: v, value: v, pace: null })));
     expect(paceOf('reps|||', 20, 500)).toBeNull();
   });

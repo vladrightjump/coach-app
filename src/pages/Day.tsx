@@ -9,7 +9,7 @@ import { formatLine, markOf, withFormat, type Format } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
 import { kept } from '../lib/groups.ts';
 import { fill, TESTS, type Ready } from '../lib/ready.ts';
-import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
+import { bestOf, draftOf, loggedOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { loosen, spread, type Loose } from '../lib/spread.ts';
 import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
@@ -21,7 +21,7 @@ import { changeVersion, freshVersions, hasVersions, inVersion, MAIN, versionName
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { Extras } from '../ui/Extras.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -40,6 +40,7 @@ import './plan/plan.css';
 import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
 import { MOST_ITEMS, Section } from './Section.tsx';
+import { loggedWords } from './Selection.tsx';
 import { MINUTES, SectionSheet, type Change } from './section/Settings.tsx';
 import { SaveBenchmark } from './Benchmarks.tsx';
 import { useMember } from './Shell.tsx';
@@ -131,6 +132,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   /** The section that becomes a benchmark. */
   const [comparing, setComparing] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  /** It asks if someone logged what goes to another day. */
+  const [checking, setChecking] = useState(false);
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
   /** Gets the focus when the button that had it goes away. */
@@ -140,7 +143,11 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
 
   /** Saved with something in it, and nothing is left. It goes away, like a deleted one. */
   const emptied = (c: Card) => c.part !== null && isEmpty(c.draft) && !isEmpty(draftOf(c.part));
-  const kept = cards.filter((c) => (c.part ? !emptied(c) : !isEmpty(c.draft)));
+  /** New, and nothing was written or set in it. */
+  const untouched = ({ part: old, draft: d }: Card) => old === null && isEmpty(d) && !d.effort && !d.format && d.minutes === MINUTES[d.kind];
+  const kept = cards.filter((c) => !emptied(c) && !untouched(c));
+  const unsaved = cards.filter(untouched).map((c) => titleOf(c.draft));
+  const lost = unsaved.length > 0 && `${inWords(unsaved)} ${unsaved.length > 1 ? "were empty, so they weren't" : "was empty, so it wasn't"} saved`;
   const gone = start.filter((c) => !kept.some((x) => x.key === c.key));
   const edited = kept.filter((c) => !c.part || !same(c.draft, draftOf(c.part)));
   const dirty = gone.length > 0 || edited.length > 0;
@@ -243,7 +250,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const toWeek = () => void (program ? navigate({ to: '/programs/$id', params: { id: program.id }, search: { day: numberOf(day) } }) : navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } }));
   function leave(text: string, back: () => void) {
     left.current = true;
-    toast({ text, undo: back });
+    toast({ text: lost ? `${text}. ${lost}` : text, undo: back });
     toWeek();
   }
 
@@ -262,9 +269,31 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       },
     });
   }
-  function save() {
-    if (!dirty) return toWeek();
+  /** True when nothing that goes to another day was logged. Otherwise what was logged comes back to this day, and everything else stays as it is typed. */
+  async function canGo() {
+    const moved = edited.flatMap((c) => (c.part && c.part.day !== c.draft.day ? [c.part] : []));
+    if (!moved.length) return true;
+    setChecking(true);
+    try {
+      const logged = await loggedOf(moved.map((p) => p.id));
+      const stuck = moved.filter((p) => logged.has(p.id));
+      if (!stuck.length) return true;
+      setCards((old) => old.map((c) => (c.part && stuck.includes(c.part) ? { ...c, draft: { ...c.draft, day: c.part.day, position: c.part.position } } : c)).sort(byPosition));
+      toast({ text: `${loggedWords(stuck)} Copy ${stuck.length > 1 ? 'them' : 'it'} instead.` });
+    } catch (e) {
+      failed(e);
+    } finally {
+      setChecking(false);
+    }
+    return false;
+  }
+  async function save() {
+    if (!dirty) {
+      if (lost) toast({ text: lost });
+      return toWeek();
+    }
     if (seen) return saveProgram(seen);
+    if (!(await canGo())) return;
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
     const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));
@@ -290,8 +319,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const shown = kept.filter(isHere).map((c): Part => ({ ...inVersion(finished(c.draft), versionOf(c)), id: c.key, workspace_id: me.workspaceId }));
   const names = new Map(kept.filter((c) => hasVersions(c.draft)).map((c) => [c.key, versionName(c.draft, { version: versionOf(c) })]));
   const preview = <Preview names={names} titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
-  const saving = saveDay.isPending || changeProgram.isPending;
-  const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
+  const saving = checking || saveDay.isPending || changeProgram.isPending;
+  const done = <button type="button" className="btn" disabled={saving} onClick={() => void save()}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
   const compared = cards.find((c) => c.key === comparing);
   /** What a template of this day has in it. */
@@ -382,8 +411,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           <SheetHead title={saving ? 'Still saving' : 'Leave without saving?'} />
           <div className="stack">
             <p>{saving ? `${name(day)} is being saved. If you leave now, you can't undo it from here.` : `Your changes to ${name(day)} aren't saved yet.`}</p>
-            <button type="button" className="btn wide tall" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
-            <button type="button" className="btn quiet wide" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
+            <button type="button" className="btn wide tall danger" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
+            <button type="button" className="btn quiet wide" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
           </div>
         </Sheet>
       )}
@@ -443,7 +472,7 @@ function Seen({ letter, name, part, best, body, unit }: { letter: string; name: 
           );
           return (
             <div key={i.id} className="todo">
-              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, best.get(i.exercise_id), unit, body)}</span></div>
+              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{prescription(i, best.get(i.exercise_id), unit, body)}</span></div>
               {kg !== null ? <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p> : i.pct !== null && <p className="kg">{i.pct}<small>%</small></p>}
             </div>
           );
