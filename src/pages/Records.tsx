@@ -8,7 +8,8 @@ import { loggedText, sinceText } from '../lib/scores.ts';
 import type { Exercise } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed } from '../ui/State.tsx';
+import { Waiting } from '../ui/Waiting.tsx';
 import { BenchmarkSheet } from './BenchmarkSheet.tsx';
 import { AddRecord, RecordSheet } from './RecordSheet.tsx';
 import { useMember } from './Shell.tsx';
@@ -47,7 +48,7 @@ export function Records({ userId, head }: { userId: string; head: (add: ReactNod
     <>
       <section className="records" aria-label="Records">
         {head(rows.length > 0 && <button type="button" className="chip" onClick={() => setOpen('new')}><Icon name="plus" size={20} />Add<span className="hide"> a record</span></button>)}
-        {failed ? <Failed retry={() => { void records.refetch(); void library.refetch(); }} /> : !ready ? <Loading /> : !rows.length ? (
+        {failed ? <Failed retry={() => { void records.refetch(); void library.refetch(); }} /> : !ready ? <Waiting of={[records, library, results]} /> : !rows.length ? (
           <div className="empty">
             <p className="muted">{userId === me.userId ? 'Your best lifts, times and distances show up here, with how they change.' : 'No records yet.'}</p>
             <button type="button" className="btn" onClick={() => setOpen('new')}>{userId === me.userId ? 'Add your first record' : 'Add their first record'}</button>

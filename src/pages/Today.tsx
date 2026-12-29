@@ -32,6 +32,7 @@ import { extrasOf, Marks } from '../ui/Marks.tsx';
 import { Note } from '../ui/Note.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
+import { Waiting } from '../ui/Waiting.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { AskRecord, BestSheet, BodySheet } from './Best.tsx';
 import { ClientWeek } from './ClientWeek.tsx';
@@ -47,12 +48,25 @@ import './today.css';
 const VIEWS = [{ value: 'day', name: 'Day' }, { value: 'week', name: 'Week' }] satisfies { value: 'day' | 'week'; name: string }[];
 const NOTHING: Result = { seconds: null, rounds: null, reps: null };
 
-/** Once a card has opened, all of it stands above the bar with the tabs. One that is taller than the screen starts at its top. */
+/** The card that was tapped keeps its title where it is while the open one folds above it. Then all of it stands above the bar with the tabs, or starts at its top when it is taller than that. */
 function show(card: HTMLElement | undefined) {
-  requestAnimationFrame(() => {
-    const folds = card?.parentElement?.getAnimations({ subtree: true }) ?? [];
-    void Promise.allSettled(folds.map((a) => a.finished)).then(() => card?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
-  });
+  if (!card) return;
+  const at = card.getBoundingClientRect().top;
+  let free = true; // Until they scroll by themselves.
+  const leave = () => { free = false; };
+  addEventListener('wheel', leave, { once: true, passive: true });
+  addEventListener('touchmove', leave, { once: true, passive: true });
+  const hold = () => {
+    if (!free) return;
+    scrollBy({ top: card.getBoundingClientRect().top - at, behavior: 'instant' });
+    if (card.parentElement?.getAnimations({ subtree: true }).some((a) => a instanceof CSSTransition)) return void requestAnimationFrame(hold);
+    removeEventListener('wheel', leave);
+    removeEventListener('touchmove', leave);
+    const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(card);
+    const tall = card.offsetHeight > innerHeight - parseFloat(scrollMarginTop) - parseFloat(scrollMarginBottom);
+    card.scrollIntoView({ block: tall ? 'start' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  };
+  requestAnimationFrame(hold);
 }
 
 export function Today() {
@@ -160,13 +174,15 @@ export function Today() {
   const ahead = (weekly ? days[6]! : day) >= now;
   /** Nothing to show here before the plan shows up. */
   const isLater = ahead && later !== '' && (!mine.length || (!weekly && !parts.length && Boolean(next.data)));
-  const sum = !parts.length ? (isLater || given.length ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min${toDo.length < parts.length ? ' left' : ''}` : '';
+  const sum = !parts.length ? (isLater || given.length ? '' : 'Rest') : !toDo.length ? 'All done' : minutes(toDo) ? `${minutes(toDo)} min` : '';
+
+  const left = toDo.length > 0 && toDo.length < parts.length && minutes(toDo) > 0;
 
   // Someone new, so what waits for them comes before a day. It is read first, so the page doesn't change under them.
   if (me.role === 'client' && (first || planned.data === false)) {
-    if (!programs.data) return programs.isError ? <Failed retry={() => void programs.refetch()} /> : <Loading />;
+    if (!programs.data) return programs.isError ? <Failed retry={() => void programs.refetch()} /> : <Waiting of={[programs]} />;
     if (given[0]) return <PlanReady key={given[0].id} start={given[0]} onStarted={(d) => go(d)} />;
-    if (planned.data === false) return <Waiting />;
+    if (planned.data === false) return <BeforePlan />;
   }
   const phase = !loading && <OwnPhase day={day} days={weekly && days} phaseOf={phaseOf} goal={{ ws: me.workspaceId, person: me.userId }} />;
   return (
@@ -174,7 +190,7 @@ export function Today() {
       <div className="head">
         <h1>{weekly ? weekName(day) : weekday(day)}</h1>
         <span className="tools">
-          {weekly ? <WeekArrows day={day} onPick={pick} /> : <span className="muted detail sum">{!loading && sum}</span>}
+          {weekly ? <WeekArrows day={day} onPick={pick} /> : <span className="muted detail sum">{!loading && sum}{!loading && left && <span className="left"> left</span>}</span>}
           {!phone && <Segment label="Show" options={VIEWS} value={weekly ? 'week' : 'day'} onChange={(v) => go(day, v)} />}
           <Corner />
         </span>
@@ -205,7 +221,7 @@ export function Today() {
         </div>
       )}
       {given.map((s) => <ProgramCard key={s.id} start={s} onStarted={(first) => go(first)} />)}
-      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Loading /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
+      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading || (checking && (weekly || !parts.length)) ? <Waiting of={[week, partLogs, recent, earlier, library, teams, own, planned, next, after]} /> : isLater ? <Later title={later} onBack={() => pick(monday(addDays(now, -7)))} /> : weekly ? (
         <>
           {later && <p className="muted detail week-note">{later}</p>}
           <ClientWeek days={days} parts={mine.map(theirs)} versionOf={nameOf} programOf={(p) => programLine(starts, p)} phaseOf={phaseOf} best={best} body={body} unit={unit} hidden={Boolean(next.data)} resultOf={says} isDone={(p) => Boolean(logOf(p))} onOpen={setSession} />
@@ -322,7 +338,7 @@ function Later({ title, onBack }: { title: string; onBack: () => void }) {
 }
 
 /** After joining, until the coach has written something. */
-function Waiting() {
+function BeforePlan() {
   const me = useMember();
   const next = useNextPlan(me.workspaceId, today(), addDays(today(), 28), true);
   if (next.isLoading) return <Loading />;

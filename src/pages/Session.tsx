@@ -57,6 +57,7 @@ type Props = {
 
 export function Session(props: Props) {
   useAwake();
+  useNoBounce();
   const { part, sets, result } = props;
   const own = sets.filter((s) => s.part_id === part.id);
   const gone = isGone(part, result);
@@ -115,6 +116,31 @@ function useAwake() {
   }, []);
 }
 
+/** A finger that taps twice within this time and place means one tap. */
+const BOUNCE = { ms: 400, px: 24 };
+/** The second tap of a finger would save what the next step starts with, because its button stands in the same place. A key, or a tap after a change, is always meant. */
+function useNoBounce() {
+  useEffect(() => {
+    let last: { button: Element | null; sheet: Element | null; x: number; y: number; at: number } | null = null;
+    const click = (e: MouseEvent) => {
+      const target = e.target as Element;
+      // Kept from the moment of the tap, because the first button is gone by the second one.
+      const now = { button: target.closest('button'), sheet: target.closest('dialog'), x: e.clientX, y: e.clientY, at: performance.now() };
+      const bounced = e.detail > 0 && last && now.button !== last.button && now.sheet === last.sheet && now.at - last.at < BOUNCE.ms && Math.hypot(now.x - last.x, now.y - last.y) < BOUNCE.px;
+      if (!bounced) return void (last = e.detail > 0 ? now : null);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const changed = () => { last = null; };
+    document.addEventListener('click', click, true);
+    document.addEventListener('input', changed, true);
+    return () => {
+      document.removeEventListener('click', click, true);
+      document.removeEventListener('input', changed, true);
+    };
+  }, []);
+}
+
 type StartProps = Props & { /** How many sets they logged. */ own: number; onPick: (version: string) => void };
 /** What to know before the start: the versions to choose from, with the one they did the last time open, the tips, and what to look at. */
 function Start({ letter, part, version, best, body, unit, missing, onAsk, own, result, onPick }: StartProps) {
@@ -168,6 +194,15 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
     const next = items.findIndex((i) => !isDone(i));
     return next >= 0 ? next : whole ? items.length : 0;
   });
+  const chips = useRef<HTMLDivElement>(null);
+  const shown = useRef(false);
+  /** The one they are at is always in sight, also when there are more than fit. */
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+    if (row && chip) row.scrollBy({ left: chip.left + chip.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2, behavior: shown.current && !calm() ? 'smooth' : 'auto' });
+    shown.current = true;
+  }, [at]);
   /** Done, and in this version. */
   const saved = result !== null && (result.version ?? MAIN) === version;
   const mine = onChoose && <button type="button" className="see small its-version" onClick={onChoose}><span>{hasVersions(part) ? `${versionName(part, { version, version_name: result?.version_name })}. Change version` : `See the ${extrasOf(part).map((m) => (m === 'tips' ? 'tips' : 'pictures and videos')).join(', ')}`}</span></button>;
@@ -200,7 +235,7 @@ function Steps({ letter, part, version, byId, best, body, onWeigh, missing, onAs
       <SheetHead title={item?.name ?? titleOf(part)} />
       {mine}
       {count > 1 && (
-        <div className="chips steps-nav" role="group" aria-label="Exercise">
+        <div ref={chips} className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{isDone(i) && <Icon name="check" size={16} />}</button>)}
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>Your {yourScore(part.score)}</button>}
         </div>
@@ -302,11 +337,12 @@ function Sets({ part, item, exercise, unit, goal, body, onWeigh, ask, all, done,
             <Stepper big={!lifts} label="reps" unit={reps === 1 ? 'rep' : 'reps'} value={reps} onChange={(v) => setTyped((old) => ({ ...old, reps: Math.round(v) }))} step={1} min={0} max={1000} />
           </>
         )}
+        {/* Above the main button, which then stays in its place when this one comes. */}
+        {current !== null && <button type="button" className="btn quiet wide skip" data-off={!done.length} onClick={onNext}>{isLast ? 'Finish here' : 'Skip to the next exercise'}</button>}
         <button type="button" className="btn wide tall log" onClick={save}>
           <span className="rest" aria-hidden="true" style={{ transform: `scaleX(${rest.left && again === null ? rest.left / rest.of : 0})` }} />
           <span>{text}</span>
         </button>
-        {current !== null && done.length > 0 && <button type="button" className="btn quiet wide" onClick={onNext}>{isLast ? 'Finish here' : 'Skip to the next exercise'}</button>}
       </div>
     </>
   );

@@ -4,3 +4,5 @@
 .set-rows > li[data-state='now'] { background: var(--card-paper) } .set-rows > li[data-state='now'] > * { min-height: 64px } .set-rows > li[data-state='done'] { background: var(--on-card); color: var(--card-paper) }
 .set-rows button:focus-visible { outline-color: var(--card-paper); outline-offset: -5px }
 @media (max-height: 700px) { .set-rows { gap: 4px } .set-rows > li > *, .set-rows > li[data-state='now'] > * { min-height: 46px } }
+/* Before the first set there is nothing to skip from. A sheet in the middle of a laptop would grow when it comes, so its place is kept there. */
+.skip[data-off='true'] { display: none } @media (min-width: 901px) { .skip[data-off='true'] { display: flex; visibility: hidden } }

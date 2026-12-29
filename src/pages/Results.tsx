@@ -4,7 +4,7 @@ import { dayMonth } from '../lib/days.ts';
 import { liftChange } from '../lib/records.ts';
 import { bestOf, useRows } from '../lib/training.ts';
 import { toUnit, weight, type Unit } from '../lib/units.ts';
-import { history, type Top } from '../lib/workout.ts';
+import { history, many, type Top } from '../lib/workout.ts';
 import { Bars } from '../ui/Bars.tsx';
 import { Corner } from '../ui/Corner.tsx';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
@@ -30,15 +30,16 @@ export function useLifts(userId: string) {
       .filter((l) => l.exercise && l.days.length)
       .sort((a, b) => b.days.at(-1)!.day.localeCompare(a.days.at(-1)!.day) || b.days.length - a.days.length);
   }, [sets.data, library.data]);
-  return { lifts, isPending: sets.isPending || library.isPending, isError: (sets.isError && !sets.data) || (library.isError && !library.data), refetch: () => { void sets.refetch(); void library.refetch(); } };
+  return { lifts, isPending: sets.isPending || library.isPending, isPaused: [sets, library].some((q) => q.isPending && q.fetchStatus === 'paused'), isError: (sets.isError && !sets.data) || (library.isError && !library.data), refetch: () => { void sets.refetch(); void library.refetch(); } };
 }
 
 /** Lifts over time. With `plan`, a line shows the weight the plan asked for. */
 export function Lifts({ userId, plan = false }: { userId: string; plan?: boolean }) {
   const me = useMember();
-  const { lifts, isPending, isError, refetch } = useLifts(userId);
+  const { lifts, isPending, isPaused, isError, refetch } = useLifts(userId);
   const [open, setOpen] = useState<string | null>(null);
   if (isError) return <Failed retry={refetch} />;
+  if (isPaused) return <p className="muted">These show up when you're online again.</p>;
   if (isPending) return <Loading />;
   const openId = open ?? lifts[0]?.id;
   if (!lifts.length) return <p className="muted">{userId === me.userId ? 'Log your sets and your lifts will show up here.' : 'Nothing logged yet.'}</p>;
@@ -94,7 +95,7 @@ function Lift({ name, kind, days, plan, unit: kgOrLb, open, onOpen }: { name: st
         <div>
           <div className="card-body">
             <p className="kg huge"><Roll value={value(now)} /><small>{unit}</small></p>
-            <p className="muted detail">{dayMonth(now.day)}{weighted && `, ${now.reps} reps`}{goal(now) !== null && `, planned ${goal(now)} ${unit}`}</p>
+            <p className="muted detail">{dayMonth(now.day)}{weighted && `, ${many(now.reps, 'rep')}`}{goal(now) !== null && `, planned ${goal(now)} ${unit}`}</p>
             <Bars at={at} onPick={setPicked} bars={shown.map((d) => ({ id: d.day, value: value(d), text: String(value(d)), goal: goal(d), label: `${dayMonth(d.day)}, ${value(d)} ${unit}${goal(d) !== null ? `, planned ${goal(d)}` : ''}` }))} />
             {plan && shown.some((d) => goal(d) !== null) && <p className="muted detail">The line is the plan.</p>}
           </div>
