@@ -68,10 +68,10 @@ test('an exercise without a video says so and leads to the coach', async ({ page
   await signIn(page, '/today');
   await page.getByRole('button', { name: 'Back Squat', exact: false }).last().click();
   await expect(page.getByRole('dialog').getByRole('button', { name: /^Play/ })).toBeVisible();
-  await expect(page.getByText("There's no video for this one yet.")).toHaveCount(0);
+  await expect(page.getByText('There is no video')).toHaveCount(0);
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Front Squat', exact: false }).last().click();
-  await expect(page.getByText("There's no video for this one yet.")).toBeVisible();
+  await expect(page.getByText('There is no video')).toBeVisible();
   await page.getByRole('link', { name: 'Ask Ana how to do it' }).click();
   await expect(page.getByLabel('Write to Ana')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);

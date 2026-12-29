@@ -333,7 +333,7 @@ describe('the same rules in words', () => {
     expect(ruleFor([], { user_id: 'p', team_id: null }, '2027-01-05', teams)).toBeNull();
   });
   it('say it', () => {
-    expect([ruleWords(null), ruleWords(week), ruleWords(ahead), ruleWords({ ...ahead, days_ahead: 1 })]).toEqual(['At once', 'The whole week on Sunday, 18:00', '3 days ahead, 06:00', '1 day ahead, 06:00']);
+    expect([ruleWords(null), ruleWords(week), ruleWords(ahead), ruleWords({ ...ahead, days_ahead: 1 }), ruleWords({ ...ahead, days_ahead: 0 })]).toEqual(['At once', 'The whole week on Sunday, 18:00', '3 days ahead, 06:00', '1 day ahead, 06:00', 'On the day itself, 06:00']);
     expect(hourOf(6)).toBe('06:00');
     expect(local(nextShow(week, new Date(2026, 11, 30, 12)))).toEqual([2027, 1, 3, 18]);
     expect(local(nextShow(week, new Date(2027, 0, 3, 18)))).toEqual([2027, 1, 10, 18]);

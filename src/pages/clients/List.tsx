@@ -22,6 +22,8 @@ const Title = ({ title, rows, onOpen, still }: Section & { still: boolean }) => 
     {onOpen && !still && <button type="button" className="see small" onClick={onOpen}>{rows.length ? 'Change' : 'Add people'}<span className="hide"> {rows.length ? title : `to ${title}`}</span></button>}
   </span>
 );
+/** Why someone needs the coach, in words with a mark in front. */
+const How = ({ tint, text }: Row['state']) => <>{tint && <i className={`why ${tint}`} aria-hidden="true" />}{text}</>;
 const Box = () => <span className="check" aria-hidden="true"><Icon name="check" size={16} /></span>;
 
 function Table({ sections, shown, onShow, ticked, onTick }: Props) {
@@ -32,12 +34,12 @@ function Table({ sections, shown, onShow, ticked, onTick }: Props) {
         {s.title && <tr className="titled"><th colSpan={5} scope="rowgroup"><Title {...s} still={ticked !== null} /></th></tr>}
         {s.title && !s.rows.length && <tr className="titled"><td colSpan={5} className="muted">Nobody yet</td></tr>}
         {s.rows.map((r) => {
-          const face = <><Face name={r.name} className={r.state.tint ?? 'plain-face'} /><b>{r.name}</b></>;
+          const face = <><Face name={r.name} /><b>{r.name}</b></>;
           return (
             // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the name is a button
             <tr key={r.user_id} aria-current={!ticked && shown?.id === r.user_id && shown.under === s.id ? 'true' : undefined} onClick={() => (ticked ? onTick(r.user_id) : onShow(r.user_id, s.id))}>
               <td>{ticked ? <button type="button" className="who-cell" role="checkbox" aria-checked={ticked.has(r.user_id)}><Box />{face}</button> : <button type="button" className="who-cell">{face}</button>}</td>
-              <td className={r.state.needs ? '' : 'muted'}>{r.state.text}</td>
+              <td className={r.state.needs ? '' : 'muted'}><How {...r.state} /></td>
               <td><Runway {...r.state.runway} /></td>
               <td>{r.state.planned ? `${r.state.done} of ${r.state.planned}` : <span className="muted" role="img" aria-label="Nothing planned">–</span>}</td>
               <td><SevenDays felt={r.felt} /></td>
@@ -58,8 +60,8 @@ function Lines({ sections, ticked, onTick }: Props) {
       {s.rows.map((r) => {
         const inside = (
           <>
-            <Face name={r.name} className={r.state.tint ?? 'plain-face'} />
-            <span><b>{r.name}</b> <span className={`detail ${r.state.needs ? '' : 'muted'}`}>{r.state.text}</span></span>{' '}
+            <Face name={r.name} />
+            <span><b>{r.name}</b> <span className={`detail ${r.state.needs ? '' : 'muted'}`}><How {...r.state} /></span></span>{' '}
             <span className="goes">
               <span className="hide">{r.state.runway.words}, </span>
               <span aria-hidden="true"><Runway state={r.state.runway.state} words={shortReach(r.state.runway.words)} /></span>

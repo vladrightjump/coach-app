@@ -50,8 +50,7 @@ test('a client sees the whole week with their own weights and results', async ({
   await expect(page).toHaveURL(/view=week/);
   await expect(page.getByRole('heading', { name: '28 Dec to 3 Jan' })).toBeVisible();
   await expect(day(page, 'Monday').getByRole('button')).toHaveText([/Warm-up.*Done$/, /Squats.*Back Squat2 × 5 at 80 kg.*82.5, 80 kg/, /Intervals.*For time, 4 rounds.*31:20/]);
-  await expect(day(page, 'Wednesday').getByRole('button')).toHaveText([/Easy run.*40 min.*Slow enough to talk$/, /Heavy squats.*2 × 5 at 80 kg$/]);
-  await expect(page.getByText('80% of your best')).toHaveCount(0);
+  await expect(day(page, 'Wednesday').getByRole('button')).toHaveText([/Easy run.*40 min.*Slow enough to talk$/, /Heavy squats.*2 × 5 at 80 kg, 80% of your best$/]);
   await expect(day(page, 'Wednesday').getByRole('heading')).toHaveAttribute('aria-current', 'date');
   await expect(day(page, 'Thursday')).toContainText('Rest');
   await expect(day(page, 'Friday').getByRole('button')).toHaveText([/Knee care/]);
@@ -71,7 +70,7 @@ test('a client sees the whole week with their own weights and results', async ({
   await page.getByRole('button', { name: 'Day', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Wednesday' })).toBeVisible();
   await page.getByRole('button', { name: /Heavy squats/ }).click();
-  await expect(page.getByText('2 × 5, 80% of your best')).toBeVisible();
+  await expect(page.getByText('2 × 5 at 80 kg, 80% of your best')).toBeVisible();
   await expect(page.locator('.kg').filter({ hasText: '80kg' })).toBeVisible();
 });
 

@@ -121,7 +121,7 @@ test('a long list of records can be searched', async ({ page }) => {
   await expect(records(page).getByRole('listitem')).toHaveCount(1);
   await expect(records(page).getByRole('button', { name: /RowErg/ })).toBeVisible();
   await page.getByRole('searchbox').fill('swim');
-  await expect(page.getByText('No record with “swim”.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No record fits' })).toBeVisible();
 });
 
 test('a test that is corrected or removed offline gives the right best, and its record can go too', async ({ page }) => {

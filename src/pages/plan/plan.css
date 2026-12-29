@@ -34,6 +34,9 @@
 .month-day .paste { background: none } @media (hover: hover) { .month-day .paste:hover { background: var(--line) } }
 
 .send-to { max-height: min(290px, 34dvh); margin-inline: -12px; overflow: auto; overscroll-behavior: contain } .send-to .row { min-height: 56px; padding-block: 4px } .send-to .row > span:first-child { order: 3; flex: 1; min-width: 0 } .send-to .row > .face { order: 2; flex: none } .send-to .row > .check { order: 1 }
+/* The labels take their room from the list, so the day and the button stay in view. */
+.give-labels ~ .send-to { max-height: min(230px, 25dvh) }
+.give-labels { margin: 0; max-height: 96px; overflow: auto } .give-labels .chip { max-width: 100% } .give-labels .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 @media (min-width: 901px) {
   .day-head { display: grid; gap: 4px } .day-head .load-bar { min-height: 20px; padding: 0 10px } .load-bar > span { flex: 1 } .load-bar small { min-width: 3.6ch }
@@ -45,6 +48,7 @@
   .beside:has(> .side-panel) .week .part { padding-inline: 8px; font-size: 14px } .beside:has(> .side-panel) .week .part > .detail { text-wrap: balance } .beside:has(> .side-panel) .week .line > span:last-child { display: none }
 }
 @media (max-width: 900px) {
+  .give-labels { flex-wrap: wrap; margin: 0; padding-inline: 0 }
   /* The count and Done stay in reach while the days scroll by. */
   .plan-head[data-ticking='true'] { --above: max(var(--space-2), env(safe-area-inset-top)); position: sticky; top: 0; z-index: 3; margin: calc(var(--space-4) - var(--above)) calc(var(--space-4) * -1) 0; padding: var(--above) var(--space-4) var(--space-3); background: var(--ground) }
   .plan-head { flex-wrap: nowrap; gap: var(--space-2) } .plan-head > div { flex: 1 } .plan-head .tools { gap: 0 } .plan-head + .beside > div > .who { margin: 0 calc(var(--space-4) * -1) var(--space-2) } .plan-head + .beside > div > .who-groups { display: block; margin: 0 0 var(--space-2) } .who-groups > .who { margin: var(--space-2) calc(var(--space-4) * -1) 0 } .plan-head .btn { min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice); font-size: 15px }

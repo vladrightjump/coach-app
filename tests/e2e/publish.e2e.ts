@@ -92,6 +92,25 @@ test('one person gets their own rule, and later the usual one again', async ({ p
   await expect(day(page, 'Friday')).toContainText('They see it on Sunday at 18:00');
 });
 
+test('a day can show up on the day itself, at an hour', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.now = NOW;
+  await signIn(page, '/plan');
+  await open(page);
+  await sheet(page).getByRole('button', { name: /^On the day itself/ }).click();
+  await expect(sheet(page).getByRole('button', { name: 'More days ahead' })).toHaveCount(0);
+  await expect(sheet(page)).toContainText('Thursday 31 December shows up tomorrow at 06:00.');
+  await pick(page, 'Hour', '20:00');
+  await expect(sheet(page)).toContainText('Wednesday 30 December shows up today at 20:00.');
+  await noSideScroll(page);
+  await shot(page, 'when-same-day');
+  await sheet(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  expect(rules(state)).toEqual([{ user_id: null, team_id: null, mode: 'days_ahead', days_ahead: 0, weekday: null, hour: 20 }]);
+  await open(page);
+  await expect(sheet(page).getByRole('button', { name: /^On the day itself/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a rule that was not saved says so and stays open', async ({ page }) => {
   const state = await serve(page, 'coach');
   await signIn(page, '/plan');

@@ -20,7 +20,7 @@ function ForClient() {
   return (
     <span className="tools corner">
       <Link to="/messages" className="ic" aria-label={news ? 'Messages, something new' : 'Messages'}><Icon name="chat" />{news && <span className="news" />}</Link>
-      <Link to="/you" className="ic" aria-label="You"><Face name={me.name} className="plain-face" /></Link>
+      <Link to="/you" className="ic" aria-label="You"><Face name={me.name} /></Link>
     </span>
   );
 }

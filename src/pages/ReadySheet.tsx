@@ -7,7 +7,7 @@ import { aboutOf, findTemplates, goneFrom, KIND_NAMES, useTemplates } from '../l
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead } from '../ui/Sheet.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { useMember } from './Shell.tsx';
 import { FIND, LibraryRow } from './TemplatesSheet.tsx';
 
@@ -55,7 +55,7 @@ export function LibrarySheet({ onSections, onReady, onKeep, onClose }: LibraryPr
         <div className="chips" role="group" aria-label="Show">{[null, ...names].map((n) => <button key={n} type="button" className="chip" aria-pressed={only === n} onClick={() => setOnly(n)}>{n ?? 'All'}</button>)}</div>
         {(isError && !data) || (benchmarks.isError && !benchmarks.data) ? <Failed retry={() => { void refetch(); void benchmarks.refetch(); }} /> : (!data || !benchmarks.data) && <Loading />}
         {groups.map((g) => <section key={g.name} aria-label={g.name}><h3>{g.name}</h3><div className="rows">{g.rows}</div></section>)}
-        {!groups.length && data && benchmarks.data && library && <p className="muted">Nothing has that in it.</p>}
+        {!groups.length && data && benchmarks.data && library && <NoneFits what="workout" onAll={() => { setText(''); setOnly(null); }} />}
         {onKeep && <button type="button" className="btn quiet wide" onClick={onKeep}><Icon name="library" size={20} />Save this day as a template</button>}
       </div>
     </Sheet>

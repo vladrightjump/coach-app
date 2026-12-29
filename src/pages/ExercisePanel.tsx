@@ -12,14 +12,14 @@ import { useMember } from './Shell.tsx';
 
 type Props = { exercise: Exercise; coach: boolean; ws: string; onClose: () => void; onEdit: () => void };
 
-/** With nothing to watch and nothing to add, a sheet is only as tall as its words. */
-const sheet = ({ exercise, coach }: Pick<Props, 'exercise' | 'coach'>) => `card ${coach || exercise.hasVideo ? 'full' : ''} ${exercise.kind}`;
+/** As tall as what is in it, unless there is a video or the coach can change it. */
+const tall = (exercise: Exercise, coach = false) => (coach || exercise.hasVideo ? 'full ' : '');
 
 /** A sheet over the list on phones, a panel beside it on desktop. */
 export function ExercisePanel(props: Props) {
   const phone = usePhone();
   const { exercise, onClose } = props;
-  if (phone) return <Sheet label={exercise.name} className={sheet(props)} onClose={onClose}><Content {...props} /></Sheet>;
+  if (phone) return <Sheet label={exercise.name} className={`card ${tall(exercise, props.coach)}${exercise.kind}`} onClose={onClose}><Content {...props} /></Sheet>;
   return (
     <aside className={`card panel ${exercise.kind}`} aria-label={exercise.name}>
       <CloseWith value={onClose}><Content {...props} /></CloseWith>
@@ -29,7 +29,7 @@ export function ExercisePanel(props: Props) {
 
 /** The same exercise over any other page, only to look at. */
 export function ExerciseSheet({ exercise, ws, onClose }: Pick<Props, 'exercise' | 'ws' | 'onClose'>) {
-  return <Sheet label={exercise.name} className={sheet({ exercise, coach: false })} onClose={onClose}><Content exercise={exercise} ws={ws} coach={false} onClose={onClose} onEdit={() => {}} /></Sheet>;
+  return <Sheet label={exercise.name} className={`card ${tall(exercise)}${exercise.kind}`} onClose={onClose}><Content exercise={exercise} ws={ws} coach={false} onClose={onClose} onEdit={() => {}} /></Sheet>;
 }
 
 function Content({ exercise, coach, ws, onEdit }: Props) {
@@ -94,7 +94,7 @@ function Content({ exercise, coach, ws, onEdit }: Props) {
       ))}
       {!main && !coach && (
         <section className="note">
-          <p>There's no video for this one yet.</p>
+          <p>There is no video{instructions.isSuccess && !instructions.data && ' and no note'} for this exercise yet.</p>
           {me.role === 'client' && <Link to="/messages" search={{ open: 'coach' }} className="btn quiet">Ask {me.coach} how to do it</Link>}
         </section>
       )}

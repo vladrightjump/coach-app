@@ -8,7 +8,7 @@ import { newId } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 
@@ -76,12 +76,7 @@ export function TemplateList({ all, library, kinds = KINDS, by, onChange, openId
           <LibraryRow key={t.id} name={t.name} about={aboutOf(t)} kinds={t.parts.map((p) => p.kind)} tags={t.tags} gone={library && goneFrom(t, library)} open={t.id === openId} onPick={() => onPick(t)} />
         ))}
       </div>
-      {!found.length && (
-        <div className="empty">
-          <h3>No template fits</h3>
-          <button type="button" className="btn quiet" onClick={() => onChange(ANY)}>Show all templates</button>
-        </div>
-      )}
+      {!found.length && <NoneFits what="template" onAll={() => onChange(ANY)} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { usePeople, usePeopleActions, type Invite, type Person } from '../lib/data.ts';
+import { usePeople, usePeopleActions, withYou, type Invite, type Person } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -24,7 +24,7 @@ export function Coaches() {
           <ul className="rows">
             {people.data.coaches.map((c) => {
               const first = c.user_id === me.firstCoach;
-              const words = <><Face name={c.name} /><span><b>{c.name}{c.user_id === me.userId && ', you'}</b>{first && <span className="muted detail">First coach</span>}</span></>;
+              const words = <><Face name={c.name} /><span><b>{c.user_id === me.userId ? withYou(c.name) : c.name}</b>{first && <span className="muted detail">First coach</span>}</span></>;
               // The database keeps the first one, and nobody else when it doesn't know who that is.
               return <li key={c.user_id}>{first || !me.firstCoach || c.user_id === me.userId ? <div className="row">{words}</div> : <button type="button" className="row" onClick={() => setOpen({ coach: c })}>{words}<Icon name="right" size={18} /></button>}</li>;
             })}
@@ -98,7 +98,7 @@ function RemoveCoach({ coach: { name, user_id } }: { coach: Person }) {
       <SheetHead title={`Remove ${name}?`} />
       <div className="stack">
         <p>From that moment they can't open the plans, clients and messages here. The plans they wrote stay, and what they said in team chats goes away. You can invite them again later.</p>
-        <button type="button" className="btn wide tall" disabled={remove.isPending} onClick={() => remove.mutate(user_id, { onSuccess: () => { toast({ text: `${name} is removed` }); close(); }, onError: (e) => toast({ text: explain(e) }) })}>Remove {name}</button>
+        <button type="button" className="btn wide tall danger" disabled={remove.isPending} onClick={() => remove.mutate(user_id, { onSuccess: () => { toast({ text: `${name} is removed` }); close(); }, onError: (e) => toast({ text: explain(e) }) })}>Remove {name}</button>
         <button type="button" className="btn quiet wide" onClick={close}>Keep them</button>
       </div>
     </>

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { PlanSet } from '../../src/lib/workout.ts';
 import { serve, signIn, type State } from './server.ts';
 
 const phone = () => test.info().project.name === 'phone';
@@ -98,7 +99,7 @@ test('a coach saves a week as a template, gives it to someone and takes it back'
   await page.getByRole('button', { name: 'Save the template' }).click();
   await expect(page.getByText('Base week is saved in your templates')).toBeVisible();
   expect((state.templates[0]!.parts as { offset: number }[]).map((p) => p.offset)).toEqual([2, 2, 4]);
-  await more(page, 'Add a template');
+  await more(page, 'From your library');
   await shot(page, 'templates');
   await page.getByRole('button', { name: /^Base week/ }).click();
   const sheet = page.getByRole('dialog');
@@ -136,6 +137,99 @@ test('a coach ticks sections and copies them to two people, and a lost connectio
   await expect(page.getByText('Sent to you, Mihai')).toBeVisible();
   expect(live(state)).toHaveLength(7);
   await expect(bar(page)).toHaveCount(0);
+});
+
+test('a coach sends sections to everyone with a label, and nobody gets them twice', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  const ws = { workspace_id: 'ws-1' };
+  week(state);
+  const client = (user_id: string, name: string) => ({ user_id, name, role: 'client', level: 1, joined_at: '2026-01-02T00:00:00Z' });
+  state.people.push(client('user-3', 'Elena'), client('user-4', 'Dan'), ...Array.from({ length: 8 }, (_, i) => client(`more-${i}`, `Person ${i}`)));
+  state.teams.push({ id: 'team-1', ...ws, name: 'Evening', archived_at: null });
+  state.team_members.push({ ...ws, team_id: 'team-1', user_id: 'user-3' });
+  state.labels.push({ id: 'home', ...ws, name: 'At home' }, { id: 'race', ...ws, name: 'Race' }, { id: 'nobody', ...ws, name: 'Nobody' });
+  for (const [label_id, user_id] of [['home', 'user-3'], ['home', 'user-4'], ['race', 'user-4'], ['race', 'user-2']]) state.label_people.push({ ...ws, label_id, user_id });
+  await signIn(page, '/plan');
+  await tick(page, 'Squats');
+  await bar(page).getByRole('button', { name: 'Send to' }).click();
+  const sheet = page.getByRole('dialog');
+  const label = (name: string) => sheet.getByRole('group', { name: 'Labels' }).getByRole('button', { name });
+  await expect(sheet.getByRole('group', { name: 'Labels' }).getByRole('button')).toHaveText(['At home, 2', 'Race, 2']);
+  await label('At home').click();
+  await label('Race').click();
+  await expect(label('At home')).toHaveAttribute('aria-pressed', 'true');
+  // Dan has both labels.
+  await expect(sheet.getByRole('button', { name: 'Send to 3 people' })).toBeVisible();
+  await label('Race').click();
+  await expect(label('At home')).toHaveAttribute('aria-pressed', 'false');
+  await label('At home').click();
+  await sheet.getByRole('checkbox', { name: 'Evening' }).click();
+  await expect(sheet.getByText('Elena gets it once, with Evening.')).toBeVisible();
+  await shot(page, 'send-labels');
+  await noSideScroll(page);
+  await sheet.getByRole('button', { name: 'Send to 2 plans' }).click();
+  await expect(page.getByText('Sent to Evening, Dan')).toBeVisible();
+  expect(live(state).slice(3).map((p) => p.team_id ?? p.user_id).toSorted()).toEqual(['team-1', 'user-4']);
+});
+
+test('a template starts with who is open on top, and says when only its start is in the past', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.people.push(...Array.from({ length: 20 }, (_, i) => ({ user_id: `more-${i}`, name: `Person ${i}`, role: 'client', level: 1, joined_at: '2026-01-02T00:00:00Z' })));
+  state.templates.push({ id: 'w', workspace_id: 'ws-1', kind: 'week', name: 'Race week', length: 5, tags: [], archived_at: null, parts: [0, 4].map((offset) => ({ offset, kind: 'easy', name: 'Easy', note: '', minutes: 20, score: 'done', format: null, items: [] })) });
+  await signIn(page, '/plan?who=more-15');
+  await more(page, 'From your library');
+  await page.getByRole('button', { name: /^Race week/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('checkbox').first()).toHaveAccessibleName('Person 15');
+  await expect(sheet.getByRole('checkbox').first()).toBeChecked();
+  await expect(sheet.getByText('Monday 28 December to Friday 1 January, which starts in the past')).toBeVisible();
+  await shot(page, 'send-top');
+  await sheet.getByRole('button', { name: 'Week before' }).click();
+  await expect(sheet.getByText('Monday 21 December to Friday 25 December, which is in the past')).toBeVisible();
+});
+
+test('a new section without exercises is kept when something was set, and else the coach hears about it', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  await signIn(page, `/day?day=${DAY}`);
+  const adds = page.getByRole('group', { name: 'Add a section' });
+  const done = () => page.getByRole('button', { name: 'Done', exact: true }).click();
+  const close = async () => { if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape'); };
+  await adds.getByRole('button', { name: 'Cooldown' }).click();
+  await close();
+  await done();
+  await expect(page.getByText("Cooldown was empty, so it wasn't saved")).toBeVisible();
+  expect(state.workout_parts).toHaveLength(0);
+  await page.goto(`/day?day=${DAY}`);
+  await adds.getByRole('button', { name: 'Core' }).click();
+  await close();
+  await adds.getByRole('button', { name: 'Cooldown' }).click();
+  await close();
+  await page.getByRole('button', { name: 'More for Cooldown' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /more effort/i }).click();
+  await page.keyboard.press('Escape');
+  await done();
+  await expect(page.getByText(/is saved for all clients\. Core was empty, so it wasn't saved/)).toBeVisible();
+  expect(state.workout_parts.map((p) => [p.kind, p.effort])).toEqual([['cooldown', 1]]);
+});
+
+test('a coach types an amount without a unit, and no new exercise is made', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  await signIn(page, `/day?day=${DAY}`);
+  await page.getByRole('group', { name: 'Add a section' }).getByRole('button', { name: 'Strength' }).click();
+  const field = page.getByRole('combobox', { name: 'Add an exercise' });
+  if (phone()) await page.getByRole('button', { name: 'Add an exercise' }).click();
+  await field.fill('30 back squats');
+  await expect(page.getByRole('option').first()).toContainText('Back Squat');
+  await expect(page.getByRole('option').first()).toContainText('3 × 30');
+  await shot(page, 'typed-amount');
+  await field.press('Enter');
+  await expect(page.getByRole('region', { name: 'Strength' })).toContainText('Back Squat');
+  if (phone()) await page.getByRole('button', { name: 'Add an exercise' }).click();
+  await field.fill('front squat 5,3,1 @2RIR');
+  await field.press('Enter');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect.poll(() => state.workout_parts.length).toBe(1);
+  expect((state.workout_parts[0]!.items as { name: string; reps: string; plan?: PlanSet[] }[]).map((i) => [i.name, i.reps, i.plan?.map((s) => `${s.reps} ${s.by} ${s.load}`)])).toEqual([['Back Squat', '30', undefined], ['Front Squat', '5-3-1', ['5 rir 2', '3 rir 2', '1 rir 2']]]);
 });
 
 test('a coach deletes ticked sections and gets them back, and logged ones stay where they are', async ({ page }) => {
@@ -201,6 +295,21 @@ test('a coach copies two days and pastes them on another day of someone else', a
   await expect(bar(page)).toContainText('3 sections, 2 days');
   await bar(page).getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByText('3 sections copied')).toBeVisible();
+  // What is copied goes along to another tab and back, and the last thing on the page stays above the bar.
+  const words = page.locator('.action-bar.words');
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  await tabs.getByRole('link', { name: 'Library' }).click();
+  await expect(page.getByText('64 exercises')).toBeVisible();
+  await tabs.getByRole('link', { name: 'Plan' }).click();
+  await expect(words).toBeVisible();
+  if (phone()) {
+    await expect(async () => {
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      const [over, under, last] = await Promise.all([words, tabs, page.locator('.week > section').last()].map(async (l) => (await l.boundingBox())!));
+      expect(over!.y + over!.height).toBeLessThanOrEqual(under!.y);
+      expect(last!.y + last!.height).toBeLessThanOrEqual(over!.y);
+    }).toPass({ timeout: 5000 });
+  }
   await page.getByRole('button', { name: 'Mihai' }).click();
   await page.getByRole('button', { name: 'Week after' }).click();
   await expect(page.getByRole('button', { name: /^Paste on/ })).toHaveCount(7);

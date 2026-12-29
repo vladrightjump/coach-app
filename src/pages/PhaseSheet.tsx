@@ -109,7 +109,7 @@ function Form({ to, all, phase, day }: { to: Target; all: Phase[]; phase: Phase 
       {phase && <button type="button" className="btn quiet wide alert" disabled={busy} onClick={() => void drop(phase)}><Icon name="trash" size={18} />{remove.isPending ? 'Deleting' : 'Delete the phase'}</button>}
       <div className="pinned stack">
         {(problem || error) && <p className="alert detail" role="alert">{problem || explain(error)}</p>}
-        <button className="btn wide" disabled={busy || Boolean(problem)}>{save.isPending ? 'Saving' : 'Save the phase'}</button>
+        <button className="btn wide" disabled={busy || Boolean(problem)}>{save.isPending ? 'Saving' : 'Save'}</button>
       </div>
     </form>
   );

@@ -196,7 +196,7 @@ export function Plan() {
       <p className="muted">{person || team ? `Write what ${name} this week.` : 'Write what all clients do this week, or pick a team or one person above.'}</p>
       <div className="wrap">
         {onCopyLast && <button type="button" className="btn" aria-disabled={placing} onClick={onCopyLast}><Icon name="copy" size={20} />Copy last week here</button>}
-        <button type="button" className="btn quiet" onClick={onAdd}><Icon name="plus" size={20} />Add a template</button>
+        <button type="button" className="btn quiet" onClick={onAdd}><Icon name="library" size={20} />From your library</button>
       </div>
     </div>
   );

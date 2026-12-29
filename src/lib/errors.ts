@@ -6,6 +6,8 @@ export function explain(e: unknown): string {
   if (code === '23505') return 'That already exists in your library.';
   if (code === 'label_exists') return 'You already have a label with this name.';
   if (code === 'already_logged') return 'They already logged something that day, so it stays as it is for them.';
+  if (code === 'logged_moves') return 'Someone already logged a section that goes to another day, so nothing is saved. Leave it on its day, or copy it instead.';
+  if (code === '23514' && String((e as Error).message).includes('templates_parts_check')) return 'This is too much to save in one piece. Take out some sections or long notes, or split it in two.';
   if (code === 'phase_overlaps') return 'There is already a phase on some of these days. Change its days first.';
   if (code === 'already_started') return 'This program already starts on that day. Pick another one.';
   if (code === 'program_empty') return "This program has nothing in it yet, so it can't start.";

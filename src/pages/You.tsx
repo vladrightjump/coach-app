@@ -77,7 +77,7 @@ export function You() {
   const notices = (
     <>
       <h2 className="sub">Notices</h2>
-      {toggle('remind', 'Remind me on training days', 'At 8 in the morning')}
+      {toggle('remind', 'Remind me on training days', 'At 08:00')}
       {toggle('message_notes', client ? `Tell me when ${me.coach} writes` : 'Tell me when a client writes')}
       {(!client || chats || me.settings.team_notes) && toggle('team_notes', 'Tell me when someone writes in a team chat')}
       {toggle('cheer_notes', 'Tell me when someone cheers')}

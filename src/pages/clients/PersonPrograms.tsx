@@ -64,7 +64,7 @@ function End({ start, person }: { start: Start; person: Person }) {
         : asked.day ? `Day ${asked.day} and the days after it go away, except what ${own ? 'you' : name} already did. The days before stay, with their results. You can't undo this.`
         : `It hasn't started yet, so all of its days go away. You can't undo this.`}</p>
       {isError && <p className="alert detail" role="alert">{explain(error)}</p>}
-      <button type="button" className="btn wide tall" disabled={isPending} onClick={() => void act()}>{asked.given ? 'Take it back' : 'Stop the program'}</button>
+      <button type="button" className="btn wide tall danger" disabled={isPending} onClick={() => void act()}>{asked.given ? 'Take it back' : 'Stop the program'}</button>
       <button type="button" className="btn quiet wide" onClick={close}>Keep it</button>
     </div>
   );

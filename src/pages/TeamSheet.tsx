@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useTeamActions, type Person, type Team } from '../lib/data.ts';
+import { useTeamActions, withYou, type Person, type Team } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Toggle } from '../ui/Segment.tsx';
@@ -49,7 +49,7 @@ function Content({ ws, team, members, me }: Props) {
         <fieldset className="plain members"><legend>Who is in it</legend>
           {members.map((m) => (
             <label key={m.user_id} className="between toggle">
-              <span>{m.user_id === me ? `${m.name} (you)` : m.name}</span>
+              <span>{m.user_id === me ? withYou(m.name) : m.name}</span>
               <input type="checkbox" role="switch" checked={people.includes(m.user_id)} onChange={(e) => setPeople(e.target.checked ? [...people, m.user_id] : people.filter((p) => p !== m.user_id))} />
             </label>
           ))}
@@ -57,7 +57,7 @@ function Content({ ws, team, members, me }: Props) {
         {team && <button type="button" className="btn quiet wide alert" disabled={archive.isPending} onClick={remove}><Icon name="trash" size={18} />Delete the team</button>}
         {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
         <div className="pinned stack">
-          <button className="btn wide tall" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save the team'}</button>
+          <button className="btn wide tall" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save'}</button>
           {team && <Link to="/plan" search={{ who: team.id }} className="btn quiet wide">Write their week</Link>}
         </div>
       </form>

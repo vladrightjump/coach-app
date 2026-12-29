@@ -9,11 +9,11 @@ import { Face } from '../../ui/Face.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PagedSheet, usePages } from '../../ui/PagedSheet.tsx';
 import { SettingRow } from '../../ui/SettingRow.tsx';
+import { SearchField } from '../../ui/SearchField.tsx';
 import { startsHere, useClose } from '../../ui/Sheet.tsx';
-import { Failed, Loading } from '../../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../../ui/State.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { FEW } from '../plan/choices.ts';
-import { FindField, NoneFound } from '../plan/People.tsx';
 import { NEW } from '../ProgramForm.tsx';
 import '../programs.css';
 import { useMember } from '../Shell.tsx';
@@ -56,13 +56,13 @@ function Plans({ chosen, busy = false, onPick }: { chosen: string | null; busy?:
   const rows = [...(words.length ? [] : [NONE, { id: OWN, name: 'One only for them', about: "You write it now, and it waits until they join. It isn't in your library." }]), ...found.map((p) => ({ id: p.id, name: p.name, about: aboutProgram(p) }))];
   return (
     <div className="stack">
-      {saved.length > FEW && <FindField text={text} onText={setText} />}
+      {saved.length > FEW && <SearchField label="Find a program" value={text} onChange={setText} />}
       <ul className="rows invite-plans">
         {rows.map((r) => (
           <li key={r.id}><button type="button" className="row" aria-pressed={r.id === chosen} disabled={busy} onClick={() => onPick(r.id)}><span><b>{r.name}</b><span className="muted detail">{r.about}</span></span>{r.id === chosen && <Icon name="check" size={20} />}</button></li>
         ))}
       </ul>
-      {!rows.length && <NoneFound />}
+      {!rows.length && <NoneFits what="program" onAll={() => setText('')} />}
     </div>
   );
 }
@@ -210,7 +210,7 @@ function Lose({ name, more = '', button, busy, onYes, onNo }: { name: string; mo
   return (
     <div className="stack">
       <p>What you wrote only for {name} goes away. You can't undo this.{more}</p>
-      <button type="button" className="btn wide tall" disabled={busy} onClick={onYes}>{button}</button>
+      <button type="button" className="btn wide tall danger" disabled={busy} onClick={onYes}>{button}</button>
       <button type="button" className="btn quiet wide" onClick={onNo}>Keep it</button>
     </div>
   );

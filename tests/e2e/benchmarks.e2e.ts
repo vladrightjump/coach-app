@@ -32,7 +32,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   group(state, 'Mihai');
   state.teams.push({ id: 't1', workspace_id: 'ws-1', name: 'Morning', archived_at: null }, { id: 't2', workspace_id: 'ws-1', name: 'Evening', archived_at: null });
   state.team_members.push({ workspace_id: 'ws-1', team_id: 't1', user_id: 'user-1' });
-  state.workout_parts.push(part('old', { day: '2026-12-16', team_id: 't1' }), part('p1', { team_id: 't1', also_teams: ['t2'] }));
+  state.workout_parts.push(part('old', { name: 'Run and wall balls', day: '2026-12-16', team_id: 't1' }), part('p1', { name: 'Run and wall balls', team_id: 't1', also_teams: ['t2'] }));
   did(state, 'old', 'user-1', { seconds: 1004 });
   did(state, 'p1', 'user-1', { seconds: 978 });
   did(state, 'p1', 'user-2', { seconds: 952 });
@@ -45,7 +45,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   await expect(place(page, 0)).toContainText('Andrei');
   // Elena and Mihai have the same time.
   await expect(place(page, 1)).toContainText(/^2.*Elena.*16:18/);
-  await expect(place(page, 2)).toContainText(/^2.*You26 s faster.*16:18/);
+  await expect(place(page, 2)).toContainText(/^2.*\(you\)26 s faster.*16:18/);
   await expect(place(page, 3)).toContainText(/^4.*Dan/);
   await expect(place(page, 4)).toContainText(/^5.*SofiaStopped at 20:00.*3 rounds \+ 10/);
   await shot(page, 'ranking');
@@ -53,7 +53,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   await dark(page);
   await shot(page, 'ranking-dark');
   await page.getByRole('button', { name: 'Most improved' }).click();
-  await expect(place(page, 0)).toContainText('You26 s faster');
+  await expect(place(page, 0)).toContainText('(you)26 s faster');
   await page.getByRole('button', { name: /^Cheer for Andrei/ }).click();
   await expect(page.getByRole('button', { name: 'Cheer for Andrei, 2 so far' })).toHaveAttribute('aria-pressed', 'true');
 });

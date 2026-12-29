@@ -6,7 +6,7 @@ export type Mode = 'at_once' | 'days_ahead' | 'week';
 /** When a plan becomes visible: for one person, for a team, or for everyone when both are null. The database applies it. This only says it. */
 export type Rule = Target & {
   mode: Mode;
-  /** Only for `days_ahead`. */
+  /** Only for `days_ahead`. Zero is the day itself. */
   days_ahead: number | null;
   /** Only for `week`: 1 is Monday, 7 is Sunday, always before the week starts. */
   weekday: number | null;
@@ -41,7 +41,7 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 export function ruleWords(rule: Rule | null): string {
   if (!rule || rule.mode === 'at_once') return 'At once';
   const { days_ahead: n, weekday, hour } = rule;
-  return rule.mode === 'week' ? `The whole week on ${DAYS[weekday! - 1]}, ${hourOf(hour!)}` : `${n} ${n === 1 ? 'day' : 'days'} ahead, ${hourOf(hour!)}`;
+  return rule.mode === 'week' ? `The whole week on ${DAYS[weekday! - 1]}, ${hourOf(hour!)}` : `${n ? `${n} ${n === 1 ? 'day' : 'days'} ahead` : 'On the day itself'}, ${hourOf(hour!)}`;
 }
 /** "today at 18:00", "on Sunday at 18:00" or, when it is further away, "on Sunday 10 January at 18:00". */
 export function whenWords(moment: string | Date, now = new Date(), timeZone?: string): string {

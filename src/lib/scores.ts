@@ -140,6 +140,14 @@ export function loggedText(l: Logged, unit: Unit): string {
   const main = mainOf(l);
   return main ? scoreText(main.kind, main.value, unit) : '';
 }
+/** True when they logged a result for the whole section, not only that it is done. */
+export const hasAnswer = (l: Logged) => mainOf(l) !== null || Object.keys(l.more ?? {}).length > 0;
+/** "Stopped at 35:00", for someone the time limit stopped. Nothing for everyone else. */
+export function stoppedText(p: Pick<Part, 'format' | 'score'>, l: Logged): string {
+  if (!wasStopped(l)) return '';
+  const cap = formatOf(p)?.cap;
+  return cap ? `Stopped at ${clock(cap * 60)}` : 'Stopped by the limit';
+}
 /** The other results: "Calories 212 cal", "Heart rate 168 bpm". */
 export const moreText = (l: Logged, unit: Unit): string[] => ALL.flatMap((k) => (l.more?.[k] === undefined ? [] : [k === 'words' ? String(l.more[k]) : `${SCORES[k].name} ${scoreText(k, l.more[k], unit)}`]));
 
@@ -156,7 +164,7 @@ export function compare(kind: Kind, better: Better | null | undefined, a: Logged
 /** The best of several results of one kind, and the first of those that are equal. */
 export const bestLogged = <T extends Logged>(kind: Kind, better: Better | null | undefined, all: T[]): T | undefined => all.toSorted((a, b) => compare(kind, better, a, b))[0];
 
-/** How a result changed since the last time: "26 s faster", "2.5 kg more" or "1 round less". */
+/** How a result changed since the last time: "26 s faster", "2.5 kg up" or "1 round down". */
 export function sinceText(kind: Kind, now: Logged, before: Logged | null, unit: Unit): string {
   if (!before) return 'First time';
   if (kind === 'time' && wasStopped(now) !== wasStopped(before)) return wasStopped(now) ? 'Finished last time' : 'Finished for the first time';
@@ -164,13 +172,13 @@ export function sinceText(kind: Kind, now: Logged, before: Logged | null, unit: 
   if (a === undefined || b === undefined || typeof a === 'string' || typeof b === 'string') return '';
   if (typeof a === 'object' && typeof b === 'object') {
     const by = a.rounds - b.rounds || a.reps - b.reps;
-    return by ? `${many(Math.abs(by), a.rounds === b.rounds ? 'rep' : 'round')} ${by > 0 ? 'more' : 'less'}` : 'Same as last time';
+    return by ? `${many(Math.abs(by), a.rounds === b.rounds ? 'rep' : 'round')} ${by > 0 ? 'up' : 'down'}` : 'Same as last time';
   }
   const shown = (v: Value) => (kind === 'weight' ? toUnit(v as number, unit) : (v as number));
   const by = Math.round((shown(a) - shown(b)) * 100) / 100;
   if (!by) return 'Same as last time';
   if (kind === 'time') return `${gapText(Math.abs(by))} ${by < 0 ? 'faster' : 'slower'}`;
-  return `${kind === 'weight' ? `${Math.abs(by)} ${unit}` : scoreText(kind, Math.abs(by), unit)} ${by > 0 ? 'more' : 'less'}`;
+  return `${kind === 'weight' ? `${Math.abs(by)} ${unit}` : scoreText(kind, Math.abs(by), unit)} ${by > 0 ? 'up' : 'down'}`;
 }
 /** How much better than last time, for the order "most improved". Null when there is nothing to compare with. */
 export function improvedBy(kind: Kind, better: Better | null | undefined, now: Logged, before: Logged | null): number | null {

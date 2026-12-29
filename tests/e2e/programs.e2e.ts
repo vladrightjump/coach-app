@@ -54,7 +54,9 @@ test('programs are listed with who is on them, and archived ones behind a chip',
   await page.getByRole('searchbox', { name: 'Find a program' }).fill('hyrox');
   await expect(row).toHaveCount(1);
   await page.getByRole('searchbox').fill('zzz');
-  await expect(page.getByText('No program has that in its name.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No program fits' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show all programs' }).click();
+  await expect(row).not.toHaveCount(0);
 });
 
 test('a coach writes a program by its day numbers', async ({ page }) => {
@@ -137,7 +139,7 @@ test('a template goes on a day of a program, and a week that is too long makes i
   fill(state);
   state.templates.push({ id: 'w', ...ws, kind: 'week', name: 'Race week', length: 7, tags: [], archived_at: null, parts: [section(0, 'Easy'), section(6, 'Race')] });
   await signIn(page, '/programs/base?day=22');
-  await more(page, 'Add a template');
+  await more(page, 'From your library');
   await page.getByRole('button', { name: /Race week/ }).click();
   const add = page.getByRole('dialog', { name: 'Add Race week' });
   await expect(add.getByRole('button', { name: 'Day 22' })).toHaveAttribute('aria-pressed', 'true');
@@ -252,10 +254,13 @@ test('a client starts a program they were given, and sees two at once', async ({
   await expect(given).toContainText('4 weeks, 2 days a week, 60 min. For: Can run 3 km.');
   await shot(page, 'program-ready');
   await noSideScroll(page);
+  // The same first day as on the welcome screen.
+  await expect(given.getByRole('button', { name: 'Start on Monday' })).toBeVisible();
   // Another day is in a sheet, and a day that is over can't be picked.
   await given.getByRole('button', { name: 'Another day' }).click();
   const sheet = page.getByRole('dialog', { name: 'Your first day' });
-  await sheet.getByRole('button', { name: 'Monday 28 December' }).click();
+  await sheet.getByRole('button', { name: 'Week before' }).click();
+  await expect(sheet.getByRole('button', { name: 'Monday 28 December' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.getByRole('button', { name: 'Choose this day' })).toBeDisabled();
   await sheet.getByRole('button', { name: 'Saturday 2 January' }).click();
   await sheet.getByRole('button', { name: 'Choose this day' }).click();

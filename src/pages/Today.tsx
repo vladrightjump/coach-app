@@ -13,7 +13,7 @@ import { usePhases } from '../lib/phaseHooks.ts';
 import { phaseOn } from '../lib/phases.ts';
 import { showsUp, useNextPlan } from '../lib/publish.ts';
 import { askFor, missingRecord } from '../lib/records.ts';
-import { resultOf, asDone } from '../lib/result.ts';
+import { asDone, asLogged, resultOf } from '../lib/result.ts';
 import { asksOf, canRank, loggedText, yourScore } from '../lib/scores.ts';
 import { useBody } from '../lib/social.ts';
 import { goalOf, isTest, keyOf, lastResult, valueText } from '../lib/test.ts';
@@ -22,7 +22,7 @@ import type { Exercise } from '../lib/types.ts';
 import { toUnit, weight } from '../lib/units.ts';
 import { hasVersions, inVersion, logged as versionIn, startedIn, versionFor, versionName, versionsOf } from '../lib/versions.ts';
 import { whenWords } from '../lib/when.ts';
-import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescription, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
+import { ENERGY, FEEL, isFor, isLogged, letterOf, needsBest, needsBody, prescribed, setTarget, target, timeAndEffort, titleOf, type Item, type Part, type PartLog, type Result, type SetLog } from '../lib/workout.ts';
 import { Corner } from '../ui/Corner.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -42,6 +42,7 @@ import { ExerciseSheet } from './ExercisePanel.tsx';
 import { FeedbackSheet } from './FeedbackSheet.tsx';
 import { OtherPrograms, PlanReady, ProgramCard, programLine } from './ProgramCard.tsx';
 import { OwnPhase } from './plan/PhaseLine.tsx';
+import { NotDone } from './NotDone.tsx';
 import { Session } from './Session.tsx';
 import { useMember } from './Shell.tsx';
 import './today.css';
@@ -125,7 +126,7 @@ export function Today() {
   // A coach also sees plans of other people. This page is only their own.
   const written = (week.data ?? []).filter((p) => isFor(p, me.userId, teams.data, own.data));
   const { tell, records } = useTold(me.userId, me.workspaceId, me.userId, written, unit);
-  const mine = written.map(tell);
+  const mine = written.map((p) => asLogged(tell(p), sets ?? []));
   /** Nothing is asked before the answers are here. */
   const missing = (i: Item) => records && missingRecord(i, records);
   const parts = mine.filter((p) => p.day === day);
@@ -143,7 +144,8 @@ export function Today() {
   const isDone = (d: string) => mine.some((p) => p.day === d) && mine.every((p) => p.day !== d || logOf(p));
   const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
   const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
-  const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map(titleOf);
+  const dayAfter = addDays(day, 1);
+  const upNext = mine.filter((p) => p.day === dayAfter).map(titleOf);
   const go = (d: string, as: 'day' | 'week' = weekly ? 'week' : 'day') => { setPicked(null); void navigate({ to: '/today', search: { ...(d === now ? {} : { day: d }), ...(as === 'week' ? { view: as } : {}) }, replace: true }); };
   const pick = (d: string) => go(d);
   const said = feedback.data?.find((f) => f.day === day);
@@ -278,7 +280,7 @@ export function Today() {
                           <div key={i.id} className="todo">
                             <div>
                               {exercise ? <button type="button" className="see" onClick={() => setWatch(exercise)}>{mark}{i.name}{exercise.hasVideo && <Icon name="play" size={18} />}</button> : <b>{mark}{i.name}</b>}
-                              <span className="muted detail">{[i.plan ? prescription(i, best.get(i.exercise_id), unit, body) : kg !== null && !i.test ? prescription({ ...i, pct: null, kg: null }) : prescription(i, undefined, unit), i.pct !== null && kg !== null ? `${i.pct}% of your best` : '', shareText(i), last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
+                              <span className="muted detail">{[prescribed(i, best.get(i.exercise_id), unit, body), last ? `last time ${weight(last.kg!, unit)}` : '', before !== null ? `last time ${valueText(i.test!, before, unit)}` : ''].filter(Boolean).join(', ')}</span>
                               {needsBody(i) && body === null && <button type="button" className="see small" onClick={() => setWeighing(true)}>Add your body weight to see the weight</button>}
                               {needsBest(i) && !best.has(i.exercise_id) && <button type="button" className="see small" onClick={() => setLift(i)}>Set your best to see the weight</button>}
                               {missing(i) && <button type="button" className="see small" onClick={() => setAskingFor(i)}>{askFor(i.from!, unit)}</button>}
@@ -291,10 +293,11 @@ export function Today() {
                       <div className="inline">
                         {logs || more
                           ? <button type="button" className={`btn ${done ? 'quiet' : ''}`} onClick={() => setSession(p.id)}>{done ? (logs ? 'Change what you logged' : 'Look at it again') : started ? 'Continue' : more ? 'Start' : testing ? 'Save your results' : logged.length ? 'Log sets' : `Save your ${yourScore(p.score)}`}</button>
-                          : done ? <button type="button" className="btn quiet" onClick={() => undo(p, done)}>Not done yet</button> : <button type="button" className="btn" onClick={() => finish(planned)}>Mark as done</button>}
+                          : done ? <NotDone part={p} log={done} unit={unit} sets={started} className="btn quiet" onUndo={() => undo(p, done)} /> : <button type="button" className="btn" onClick={() => finish(planned)}>Mark as done</button>}
                         {!logs && !more && !done && hasVersions(planned) && <button type="button" className="btn quiet" onClick={() => setSession(p.id)}>Another version</button>}
                         {done && p.user_id === null && canRank(p.score) && loggedText(done, unit) && <Link to="/group" search={{ part: p.id }} className="btn">See the group</Link>}
                       </div>
+                      {done && (logs || more) && <NotDone part={p} log={done} unit={unit} sets={started} onUndo={() => undo(p, done)} />}
                     </div>
                   </div>
                 </div>
@@ -306,7 +309,7 @@ export function Today() {
             <b>{said && me.role === 'client' ? `${me.coach} has your note` : toDo.length ? 'How did it go?' : 'All done. How did it go?'}</b>
             <span className="detail">{said ? `${FEEL[said.feel - 1]}, energy ${ENERGY[said.energy - 1]!.toLowerCase()}` : me.role === 'coach' ? 'For you' : `For ${me.coach}`}</span>
           </button>}
-          {!toDo.length && (tomorrow.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{tomorrow.length ? `Tomorrow: ${tomorrow.join(', ')}` : later}</p>}
+          {!toDo.length && (upNext.length > 0 || (later && ahead)) && <p className="muted detail tomorrow">{upNext.length ? `${day === now ? 'Tomorrow' : weekday(dayAfter)}: ${upNext.join(', ')}` : later}</p>}
         </div>
       )}
       {!loading && <OtherPrograms starts={starts} parts={weekly ? mine : parts} day={weekly ? now : day} />}
@@ -323,12 +326,6 @@ export function Today() {
       {lift && <BestSheet ws={me.workspaceId} userId={me.userId} me={me.userId} exercise={{ id: lift.exercise_id, name: lift.name }} start={best.get(lift.exercise_id)} onClose={() => setLift(null)} />}
     </div>
   );
-}
-
-/** "85% of your best 2000 m row", when every set is the same part of it. */
-function shareText({ plan }: Item): string {
-  const all = new Set(plan?.map((s) => (s.told?.load.includes('%') ? '' : (s.told?.share ?? ''))));
-  return all.size === 1 ? [...all][0]! : '';
 }
 
 /** Says when a hidden plan shows up, instead of a rest day that may not be one. */

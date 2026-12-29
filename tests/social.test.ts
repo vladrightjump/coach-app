@@ -51,8 +51,8 @@ beforeAll(async () => {
   );
   const [team] = await as(COACH, `insert into teams (id, workspace_id, name) values (gen_random_uuid(), $1, 'Morning') returning id`, [ws]);
   for (const p of [DAN, EVA]) await as(COACH, 'insert into team_members (workspace_id, team_id, user_id) values ($1, $2, $3)', [ws, team!.id, p]);
-  part.before = await plan({ team_id: team!.id, day: '2026-12-21', name: 'engine ' });
-  part.team = await plan({ team_id: team!.id });
+  part.before = await plan({ team_id: team!.id, day: '2026-12-21', name: 'row ' });
+  part.team = await plan({ team_id: team!.id, name: 'Row' });
   part.dan = await plan({ user_id: DAN });
   await time(DAN, part.before!, 1000, '2026-12-21');
   await time(DAN, part.team!, 960);

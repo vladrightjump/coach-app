@@ -87,17 +87,20 @@ test('a coach sets the usual score, and new sections start with it', async ({ pa
 
 test('a client saves everything in one form, corrects it, and sees the last time', async ({ page }) => {
   const state = await serve(page, 'client');
-  state.workout_parts.push(part({ id: 'p0', day: '2026-12-02' }), part({ also: ['calories', 'heart_rate', 'feel', 'words'] }));
+  state.workout_parts.push(part({ id: 'p0', day: '2026-12-02', name: 'long ROW' }), part({ name: 'Long row', also: ['calories', 'heart_rate', 'feel', 'words'] }));
   state.part_logs.push(log({ part_id: 'p0', day: '2026-12-02', seconds: 1004 }));
   await signIn(page);
   await page.getByRole('button', { name: 'Save your time' }).click();
   await expect(sheet(page)).toContainText('Last time 16:44');
-  await expect(sheet(page).getByRole('textbox', { name: 'minutes' })).toHaveValue('16');
+  // Shown, and never typed in for them.
+  await expect(sheet(page).getByRole('textbox', { name: 'minutes' })).toHaveValue('');
+  await expect(sheet(page).getByRole('button', { name: 'Save your time' })).toBeDisabled();
+  await sheet(page).getByRole('textbox', { name: 'minutes' }).fill('16');
   // Running out of time changes the time, so it is right under it. Saving is in reach before the end of the form.
   const top = async (name: string) => (await sheet(page).getByRole(name === 'Calories' ? 'textbox' : 'checkbox', { name }).boundingBox())!.y;
   expect(await top('I ran out of time')).toBeLessThan(await top('Calories'));
   await sheet(page).evaluate((d) => { d.scrollTop = 0; });
-  await expect(sheet(page).getByRole('button', { name: 'Save 16:44' })).toBeInViewport({ ratio: 1 });
+  await expect(sheet(page).getByRole('button', { name: 'Save 16:00' })).toBeInViewport({ ratio: 1 });
   await sheet(page).getByRole('textbox', { name: 'seconds' }).fill('18');
   await sheet(page).getByRole('textbox', { name: 'Calories' }).fill('212');
   await sheet(page).getByRole('textbox', { name: 'Heart rate' }).fill('5');
@@ -111,7 +114,7 @@ test('a client saves everything in one form, corrects it, and sees the last time
   await sheet(page).getByRole('button', { name: 'Save 16:18' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect.poll(() => saved(state)).toMatchObject({ seconds: 978, capped: false, more: { calories: 212, heart_rate: 168, feel: 4, words: 'Good pace' } });
-  await page.getByRole('button', { name: /Engine.*16:18/ }).click();
+  await page.getByRole('button', { name: /Long row.*16:18/ }).click();
   await page.getByRole('button', { name: 'Change what you logged' }).click();
   await expect(sheet(page).getByRole('textbox', { name: 'Calories' })).toHaveValue('212');
   await sheet(page).getByRole('textbox', { name: 'Calories' }).fill('');
@@ -124,7 +127,7 @@ test('a client saves everything in one form, corrects it, and sees the last time
   await sheet(page).getByRole('button', { name: 'Save 3 rounds + 10' }).click();
   await expect.poll(() => saved(state)).toMatchObject({ seconds: null, rounds: 3, reps: 10, capped: true, more: { heart_rate: 168, feel: 4, words: 'Good pace' } });
   expect(saved(state)!.more).not.toHaveProperty('calories');
-  await page.getByRole('button', { name: /Engine.*3 rounds \+ 10/ }).click();
+  await page.getByRole('button', { name: /Long row.*3 rounds \+ 10/ }).click();
   await page.getByRole('button', { name: 'Change what you logged' }).click();
   await expect(sheet(page).getByRole('checkbox', { name: 'I ran out of time' })).toBeChecked();
   await expect(sheet(page).getByRole('textbox', { name: 'full rounds' })).toHaveValue('3');
@@ -140,6 +143,18 @@ const KINDS = [
   ['cadence', 'strokes or turns per minute', '28', 'Save 28 per min', { score: 'cadence', value: 28 }],
   ['heart_rate', 'heart rate', '168', 'Save 168 bpm', { score: 'heart_rate', value: 168 }],
 ] as const;
+test('two workouts that are only called after their kind are never compared', async ({ page }) => {
+  const state = await serve(page, 'client');
+  state.workout_parts.push(part({ id: 'p0', day: '2026-12-02' }), part({ note: 'Another workout' }));
+  state.part_logs.push(log({ part_id: 'p0', day: '2026-12-02', seconds: 1004 }));
+  await signIn(page);
+  await page.getByRole('button', { name: 'Save your time' }).click();
+  await expect(sheet(page)).toContainText('Minutes and seconds');
+  await page.waitForTimeout(500);
+  await expect(sheet(page)).not.toContainText('Last time');
+  await expect(sheet(page).getByRole('textbox', { name: 'minutes' })).toHaveValue('');
+});
+
 test('every other kind saves and shows on the card', async ({ page }) => {
   const state = await serve(page, 'client');
   KINDS.forEach(([score], i) => state.workout_parts.push(part({ id: score, position: i, name: `Work ${score}`, score, format: null })));

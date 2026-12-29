@@ -348,7 +348,7 @@ describe('versions of a section', () => {
     expect(await as(EVA, 'select version, version_name from benchmark_results($1)', [ws])).toEqual([]);
   });
   it('are compared with the last time of the same version', async () => {
-    const [before, now] = [await plan({ versions: JSON.stringify(versions) }), await plan({ day: '2031-01-13', versions: JSON.stringify(versions) })];
+    const [before, now] = [await plan({ name: 'Ladder', versions: JSON.stringify(versions) }), await plan({ name: 'Ladder', day: '2031-01-13', versions: JSON.stringify(versions) })];
     await log(DAN, before, { seconds: 600, version: 'v1', version_name: 'Easier' });
     await log(EVA, before, { seconds: 650, version: 'v1', version_name: 'Easier' });
     await log(DAN, now, { seconds: 580, day: '2031-01-13' });
@@ -398,9 +398,9 @@ describe('one section for several teams', () => {
     await expect(log(OUT, part, { seconds: 1 })).rejects.toThrow(/row-level security/);
   });
   it('finds the last time also when it was for one of the teams', async () => {
-    const before = await plan({ team_id: MORNING, day: '2030-12-30' });
+    const before = await plan({ team_id: MORNING, name: 'Ladder', day: '2030-12-30' });
     await log(DAN, before, { seconds: 700, day: '2030-12-30' });
-    const part = await both();
+    const part = await plan({ team_id: EVENING, also_teams: [MORNING], name: 'Ladder' });
     await log(DAN, part, { seconds: 600 });
     expect((await as(DAN, 'select before from ranking($1)', [part]))[0]!.before).toMatchObject({ seconds: 700 });
   });

@@ -54,7 +54,7 @@ function Choose({ people, onMoved }: Omit<Props, 'onClose'>) {
           <li key={t.id}>
             <button type="button" className="row" role="checkbox" aria-checked={t.on ?? 'mixed'} onClick={() => setTapped({ ...tapped, [t.id]: !t.on })}>
               <span className="check"><Icon name={t.on === null ? 'minus' : 'check'} size={16} /></span>
-              <span><b>{t.name}</b><span className="muted detail">{t.on === null ? `${t.have.length} of these ${ids.length} are in it` : t.people.length ? `Team, ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}` : 'Team, nobody yet'}</span></span>
+              <span><b>{t.name}</b><span className="muted detail">{t.on === null ? `${t.have.length} of these ${ids.length} ${t.have.length === 1 ? 'is' : 'are'} in it` : t.people.length ? `Team, ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}` : 'Team, nobody yet'}</span></span>
             </button>
           </li>
         ))}

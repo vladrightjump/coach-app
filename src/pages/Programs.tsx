@@ -1,11 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { usePeople } from '../lib/data.ts';
+import { usePeople, withYou } from '../lib/data.ts';
 import { usePrograms, useStarts } from '../lib/programHooks.ts';
 import { aboutProgram, whoLine } from '../lib/programs.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { LibraryHead } from './Library.tsx';
 import { NEW, ProgramForm } from './ProgramForm.tsx';
 import './programs.css';
@@ -29,7 +29,7 @@ export function Programs() {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const listed = all.filter((p) => Boolean(p.archived_at) === showOld);
   const found = listed.filter((p) => { const said = `${p.name} ${p.level}`.toLowerCase(); return words.every((w) => said.includes(w)); });
-  const names = new Map(people.data?.members.map((m) => [m.user_id, m.user_id === me.userId ? 'Me' : m.name]));
+  const names = new Map(people.data?.members.map((m) => [m.user_id, m.user_id === me.userId ? withYou(m.name) : m.name]));
   return (
     <>
       <LibraryHead action={<button type="button" className="btn" onClick={() => setMaking(true)}><Icon name="plus" />New program</button>}>
@@ -60,7 +60,8 @@ export function Programs() {
               </li>
             ))}
           </ul>
-          {!found.length && <p className="muted" role="status">{listed.length ? 'No program has that in its name.' : 'All your programs are archived.'}</p>}
+          {!found.length && listed.length > 0 && <NoneFits what="program" onAll={() => setText('')} />}
+          {!listed.length && <p className="muted" role="status">All your programs are archived.</p>}
         </>
       )}
       {making && <ProgramForm title="New program" button="Next" start={NEW} parts={[]} onSaved={(id) => void navigate({ to: '/programs/$id', params: { id } })} onClose={() => setMaking(false)} />}

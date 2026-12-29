@@ -9,11 +9,8 @@
 .program-head ~ .load-line { margin-bottom: var(--space-3) }
 .between .effort { display: block }
 
-/* Giving it to people. */
-.give-labels { margin: 0; max-height: 96px; overflow: auto } .give-labels .chip { max-width: 100% } .give-labels .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-
 @media (max-width: 900px) {
-  .program-chips, .give-labels { padding-inline: 0 } .give-labels { flex-wrap: wrap; margin: 0 } .program-chips { margin-inline: 0 }
+  .program-chips { margin-inline: 0; padding-inline: 0 }
   .programs .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-3); padding-block: 12px } .programs .row > span { grid-column: 1; font-size: 15px; line-height: 1.4 } .programs .row > span:empty { display: none } .programs .row b { font-size: 17px } .programs .row svg { grid-column: 2; grid-row: 1 / span 3 }
   .program-head + .program-week { display: flex; justify-content: space-between; margin-bottom: var(--space-2) } .program-head.plan-head .tools { gap: var(--space-2) }
   .program-note { flex-wrap: wrap; padding-block: 6px }

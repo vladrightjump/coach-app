@@ -28,6 +28,11 @@ describe('copies', () => {
     const made = spread(week, [{ user_id: 'a', team_id: null }, { user_id: null, team_id: null }], '2027-01-04', { next: () => 4, own: (person, day) => person === 'a' && day === '2027-01-07' });
     expect(made.map(({ draft: d }) => [d.position, d.own_day])).toEqual([[4, false], [5, false], [4, true], [4, false], [5, false], [4, false]]);
   });
+  it('come once for someone who shares them already, except on days that are different for them', () => {
+    const room = { next: () => 4, own: (person: string, day: string) => person === 'a' && day === '2027-01-07', shares: (person: string) => person === 'a' };
+    const made = spread(week, [{ user_id: null, team_id: 't1' }, { user_id: 'a', team_id: null }, { user_id: 'b', team_id: null }], '2027-01-04', room);
+    expect(made.map(({ draft: d }) => [d.user_id ?? d.team_id, d.name, d.position])).toEqual([['t1', 'First', 4], ['t1', 'Second', 5], ['t1', 'Thursday', 4], ['a', 'Thursday', 4], ['b', 'First', 4], ['b', 'Second', 5], ['b', 'Thursday', 4]]);
+  });
   it('know what they are together', () => {
     expect([kindOf(week), lengthOf('week', week)]).toEqual(['week', 7]);
     expect(kindOf(week.slice(0, 2))).toBe('day');
