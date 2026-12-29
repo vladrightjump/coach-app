@@ -84,7 +84,7 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) }
 .row > span:nth-child(2) { flex: 1; min-width: 0 }
 .row b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere }
 .pic { flex: none; width: 76px; height: 48px; border-radius: var(--radius-thumb); display: grid; place-items: center; overflow: hidden; color: var(--on-card) }
-.pic img { width: 100%; height: 100%; object-fit: cover; display: block }
+.pic[data-drawn='true'] > svg { color: var(--on-card); opacity: 0.5 } .pic img { width: 100%; height: 100%; object-fit: cover; display: block }
 .warm_up { background: var(--card-warm-up) } .strength { background: var(--card-strength) } .engine { background: var(--card-engine) } .easy { background: var(--card-easy) } .cooldown { background: var(--card-cooldown) } .test { background: var(--card-test) }
 
 .card { color: var(--on-card); border-radius: var(--radius-panel); padding: var(--space-5) }

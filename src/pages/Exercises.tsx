@@ -5,8 +5,8 @@ import { recheckVideos, useLibrary } from '../lib/data.ts';
 import { isPhone } from '../lib/device.ts';
 import { buildIndex, search } from '../lib/search.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
-import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { Pic } from '../ui/Pic.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { ExerciseForm } from './ExerciseForm.tsx';
 import { ExercisePanel } from './ExercisePanel.tsx';
@@ -121,12 +121,11 @@ export function Exercises() {
             <p className="muted detail" role="status" style={{ margin: '4px 0 8px' }}>{found.length === 1 ? '1 exercise' : `${found.length} exercises`}</p>
             <div className="rows" ref={list}>
               {found.slice(0, shown).map((e) => {
-                const video = e.videos.find((v) => !v.unavailable);
                 return (
                   <button key={e.id} type="button" className="row" aria-current={e.id === openId} onClick={() => show(e.id)}>
-                    <span className={`pic ${e.kind}`} aria-hidden="true">{video && <img src={thumbnail(video.youtube_id)} alt="" loading="lazy" />}</span>
+                    <Pic exercise={e} />
                     <span><b>{e.name}</b><span className="muted detail">{capital([e.equipment, ...e.muscles.slice(0, 2)].filter(Boolean).join(', ') || 'Bodyweight')}</span></span>
-                    {coach && e.videos.length > 0 && !video && <span className="alert detail">Video gone</span>}
+                    {coach && e.videos.length > 0 && !e.hasVideo && <span className="alert detail">Video gone</span>}
                   </button>
                 );
               })}
