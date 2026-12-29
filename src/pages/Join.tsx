@@ -112,6 +112,7 @@ export function Join() {
             {error && <p className="alert detail" role="alert">{error}</p>}
             <button className="btn wide" disabled={busy}>{busy ? 'Joining' : 'Join'}</button>
             {!known && <button type="button" className="btn quiet wide" onClick={() => { setKnown(true); setError(''); }}>I already have an account</button>}
+            {known && <button type="button" className="btn quiet wide" onClick={() => { setKnown(false); setError(''); }}>I'm new here</button>}
           </form>
         </>
       )}

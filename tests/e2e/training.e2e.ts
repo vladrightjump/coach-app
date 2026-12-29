@@ -527,7 +527,7 @@ test('a coach changes a day for one person and goes back', async ({ page }) => {
   await section(page, 'Strength').getByRole('textbox', { name: /^Weight/ }).fill('60');
   if (phone()) await page.getByRole('button', { name: 'What they see' }).click();
   const seen = page.getByRole(phone() ? 'dialog' : 'complementary', { name: 'What they see' });
-  await expect(seen.getByText('42.5')).toBeVisible();
+  await expect(seen.getByText('3 × 5 at 42.5 kg')).toBeVisible();
   await shot(page, 'day-preview');
   if (phone()) await seen.getByRole('button', { name: 'Close' }).click();
   // Leaving asks first.

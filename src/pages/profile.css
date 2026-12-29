@@ -9,6 +9,6 @@
 .see.add-note { min-height: var(--size-tap); justify-self: start; font-size: 15px }
 
 .answers { display: grid; gap: var(--space-1) } .answers fieldset { margin-block: var(--space-2) } .answers > .chip { justify-self: start; margin-top: var(--space-2) }
-.answers legend { font-weight: 600 } .slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px } .slots > div { display: grid; gap: 3px; text-align: center } .slots small { font-size: 15px; font-weight: 600; line-height: 1.6 }
-.slots button { min-height: var(--size-tap); border-radius: var(--radius-thumb); background: var(--surface); font-size: 15px; font-weight: 600; transition: background 0.2s, color 0.2s } .slots button[aria-pressed='true'] { background: var(--action); color: var(--on-action) }
+.answers legend { font-weight: 600 } .slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px } .slots > p { grid-column: 1 / -1 } .slots + .slots { margin-top: var(--space-2) }
+.slots button { text-align: center; min-height: var(--size-tap); border-radius: var(--radius-thumb); background: var(--surface); font-size: 15px; font-weight: 600; transition: background 0.2s, color 0.2s } .slots button[aria-pressed='true'] { background: var(--action); color: var(--on-action) }
 textarea.in.short { min-height: 88px }

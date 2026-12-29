@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Op } from '../src/lib/outbox.ts';
 import { aimFrom, aimOf, aimText, askFor, bestFrom, bestValue, groupOf, isNew, liftChange, linesOf, missingRecord, ONE_REP, paceOf, paceText, percentTable, platesFor, recordKey, recordTitle, sinceLast, toldTo, withTests, type Rec } from '../src/lib/records.ts';
+import { toKg, toUnit } from '../src/lib/units.ts';
 import { prescription, withPlan, type Item, type SetLog } from '../src/lib/workout.ts';
 
 const ROW = 'time|2000 m||';
@@ -120,6 +121,8 @@ describe('a part of a record', () => {
     expect(table.map((r) => r.pct)).toEqual([100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50]);
     expect(table.slice(0, 6).map((r) => r.value)).toEqual([492, 518, 547, 579, 615, 656]);
     expect(paceText(table[4]!.pace!, 500)).toBe('2:34 per 500 m');
+    // The record itself, also when no plates make it: 176.5 lb.
+    expect(percentTable(ONE_REP, toKg(176.5, 'lb'), 'lb').slice(0, 2).map((r) => toUnit(r.value, 'lb'))).toEqual([176.5, 170]);
     expect(percentTable(ONE_REP, 100, 'kg').slice(0, 4)).toEqual([100, 95, 90, 85].map((v) => ({ pct: v, value: v, pace: null })));
     expect(paceOf('reps|||', 20, 500)).toBeNull();
   });

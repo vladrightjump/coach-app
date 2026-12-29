@@ -5,18 +5,32 @@ import { goalOf, isTest, valueText } from './test.ts';
 import type { Exercise } from './types.ts';
 import { toUnit, weight, type Unit } from './units.ts';
 import { inVersion, isGone, versionFor } from './versions.ts';
-import { amountOfSet, loadText, prescription, setsOf, type Item, type Part, type PartLog, type PlanSet, type SetLog } from './workout.ts';
+import { amountOfSet, loadText, prescription, setsOf, shareOfSet, type Item, type Part, type PartLog, type PlanSet, type SetLog } from './workout.ts';
 
 type Rows = { logs: PartLog[]; sets: SetLog[] };
 /** Every weight, or only one when they are all the same: "82.5, 82.5, 80 kg". */
 const weights = (kgs: number[], unit: Unit) => { const all = kgs.map((kg) => toUnit(kg, unit)); return `${new Set(all).size === 1 ? all[0] : all.join(', ')} ${unit}`; };
 const ownSets = (part: Pick<Part, 'id'>, userId: string, sets: SetLog[]) => sets.filter((s) => s.part_id === part.id && s.user_id === userId).toSorted((a, b) => a.set_no - b.set_no);
 
+/** The section with the weights that were planned when its sets were logged, so a new best or body weight changes only what comes after. `own` are the sets of one person. */
+export function asLogged(part: Part, own: SetLog[]): Part {
+  const saved = own.filter((s) => s.part_id === part.id && s.planned_kg).toSorted((a, b) => a.set_no - b.set_no);
+  if (!saved.length) return part;
+  const change = (item: Item): Item => {
+    const sets = new Map(saved.filter((s) => s.item_id === item.id).map((s) => [s.set_no, s.planned_kg!]));
+    if (!sets.size) return item;
+    // Sets that are all the same have one weight, also for the ones that weren't lifted.
+    if (!item.plan) return { ...item, kg: [...sets.values()].at(-1)! };
+    return { ...item, plan: item.plan.map((s, i) => (sets.has(i + 1) ? { ...s, by: 'kg', load: sets.get(i + 1)!, told: { load: '', share: shareOfSet(s) } } : s)) };
+  };
+  return { ...part, items: part.items.map(change), ...(part.versions && { versions: part.versions.map((v) => (v.items ? { ...v, items: v.items.map(change) } : v)) }) };
+}
+
 /** The section with the exercises this person did, started or has as written. When the coach took their version away, the exercises are the ones they logged. */
 export function asDone(part: Part, userId: string, { logs, sets }: Rows, exercises: Map<string, Exercise>): Part {
   const log = logs.find((l) => l.part_id === part.id && l.user_id === userId);
   const own = ownSets(part, userId, sets);
-  if (!isGone(part, log)) return inVersion(part, versionFor(part, { log, sets: own }));
+  if (!isGone(part, log)) return asLogged(inVersion(part, versionFor(part, { log, sets: own })), own);
   const items = [...new Map(own.map((s) => [s.item_id, s])).values()].map((s): Item => ({ id: s.item_id, exercise_id: s.exercise_id, name: exercises.get(s.exercise_id)?.name ?? 'An exercise', sets: null, reps: '', pct: null, kg: null, rest: null, ...(s.test ? { test: goalOf(s.test) } : { plan: [] }) }));
   return { ...part, items };
 }

@@ -98,7 +98,7 @@ describe('comparing', () => {
   it('says how it changed', () => {
     const rounds = (n: number, reps: number): Logged => ({ seconds: null, rounds: n, reps });
     expect([sinceText('time', time(978), time(1004), 'kg'), sinceText('time', time(978), time(900), 'kg'), sinceText('weight', counted('weight', 102.5), counted('weight', 100), 'kg'), sinceText('rounds', rounds(7, 0), rounds(6, 12), 'kg'), sinceText('rounds', rounds(7, 0), rounds(7, 3), 'kg'), sinceText('calories', counted('calories', 5), counted('calories', 5), 'kg'), sinceText('time', time(5), null, 'kg'), sinceText('time', time(700), stopped(3, 0), 'kg')])
-      .toEqual(['26 s faster', '1:18 slower', '2.5 kg more', '1 round more', '3 reps less', 'Same as last time', 'First time', 'Finished for the first time']);
+      .toEqual(['26 s faster', '1:18 slower', '2.5 kg up', '1 round up', '3 reps down', 'Same as last time', 'First time', 'Finished for the first time']);
     expect([improvedBy('time', null, time(90), time(100)), improvedBy('time', null, time(100), time(90)), improvedBy('rounds', null, rounds(7, 0), rounds(7, 0)), improvedBy('time', null, time(9), null), improvedBy('time', null, time(9), stopped(1, 0))]).toEqual([10, -10, 0, null, null]);
   });
 });

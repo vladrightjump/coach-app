@@ -23,18 +23,18 @@ export function ProgramCard({ start, onStarted }: Props) {
       {me.role === 'client' && <p className="muted detail">From {me.coach}</p>}
       <h2>{start.name}</h2>
       <p>{aboutStart(start)}</p>
-      <FirstDay start={start} onStarted={onStarted} at={firstDays()[1]!} />
+      <FirstDay start={start} onStarted={onStarted} />
     </section>
   );
 }
 
-/** Asks for the day that becomes Day 1. `at` is chosen before a tap. */
-export function FirstDay({ start, onStarted, at }: Props & { at: string }) {
+/** Asks for the day that becomes Day 1. A new plan starts on a Monday, unless they pick another day. */
+export function FirstDay({ start, onStarted }: Props) {
   const { workspaceId } = useMember();
   const toast = useToast();
   const { start: begin } = useStartActions(workspaceId);
   const days = firstDays();
-  const [picked, setPicked] = useState(at);
+  const [picked, setPicked] = useState(addDays(monday(today()), 7));
   const [finding, setFinding] = useState(false);
   const other = !days.includes(picked);
   // This is gone from the page as soon as it started, so it doesn't wait for its own callbacks.
@@ -69,7 +69,7 @@ function Other({ start, onPick }: { start: string; onPick: (day: string) => void
   );
 }
 
-/** The first screen of someone who joined and has a plan waiting. A new plan starts on a Monday, unless they pick another day. */
+/** The first screen of someone who joined and has a plan waiting. */
 export function PlanReady({ start, onStarted }: Props) {
   const me = useMember();
   return (
@@ -78,8 +78,8 @@ export function PlanReady({ start, onStarted }: Props) {
       <section>
         <p className="muted">Welcome, {me.name}</p>
         <h1>Your plan is ready</h1>
-        <p>{start.name}. {aboutProgram(start)}.</p>
-        <FirstDay start={start} onStarted={onStarted} at={addDays(monday(today()), 7)} />
+        <p>{start.name}. {aboutStart(start)}</p>
+        <FirstDay start={start} onStarted={onStarted} />
       </section>
     </div>
   );

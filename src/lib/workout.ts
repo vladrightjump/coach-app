@@ -168,6 +168,10 @@ export function effortHint({ by, load }: PlanSet): string {
 export const needsBest = (item: Item) => item.pct !== null || Boolean(item.plan?.some((s) => s.by === 'pct' && s.load !== null));
 export const needsBody = (item: Item) => Boolean(item.plan?.some((s) => s.by === 'body' && s.load !== null));
 
+/** What a set is a part of, for the person who does it: "80% of your best". Nothing when it isn't a part of anything. */
+export const shareOfSet = ({ by, load, told }: PlanSet): string =>
+  told ? told.share : load === null ? '' : by === 'pct' ? `${load}% of your best` : by === 'body' ? `${load}% of your body weight` : '';
+
 /** What someone should lift in kilograms, or null when it depends on a best they haven't set or changes from set to set. */
 export function target(item: Item, best: number | undefined, unit: Unit = 'kg'): number | null {
   if (item.plan) return null;
@@ -228,6 +232,12 @@ export function prescription(item: Item, best?: number, unit: Unit = 'kg', body?
   const kg = target(item, best, unit);
   const load = kg !== null ? weight(kg, unit) : item.pct !== null ? `${item.pct}%` : '';
   return [scheme(item), load].filter(Boolean).join(scheme(item) ? ' at ' : '');
+}
+/** The line for the person who does it, with the percent after the weight: "4 × 5 at 80 kg, 80% of your best". */
+export function prescribed(item: Item, best: number | undefined, unit: Unit, body?: number | null): string {
+  const shares = new Set(item.plan?.map((s) => (s.told && !s.told.load.includes('%') ? s.told.share : '')));
+  const share = item.plan ? (shares.size === 1 ? [...shares][0]! : '') : item.pct !== null && target(item, best, unit) !== null ? `${item.pct}% of your best` : '';
+  return [prescription(item, best, unit, body), share].filter(Boolean).join(', ');
 }
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;

@@ -133,9 +133,9 @@ export function partOf(key: string, value: number, pct: number, unit: Unit): num
 }
 export type PercentRow = { pct: number; value: number; /** Seconds for `over` meters. Null when it isn't about a distance. */ pace: number | null };
 export const PERCENTS = Array.from({ length: 11 }, (_, i) => 100 - i * 5);
-/** From 100% down to 50%. */
+/** From 100%, which is the record itself, down to 50%. */
 export const percentTable = (key: string, value: number, unit: Unit, over = 500): PercentRow[] =>
-  PERCENTS.map((pct) => { const pace = paceOf(key, value, over); return { pct, value: partOf(key, value, pct, unit), pace: pace && (pace * 100) / pct }; });
+  PERCENTS.map((pct) => { const pace = paceOf(key, value, over); return { pct, value: pct === 100 ? value : partOf(key, value, pct, unit), pace: pace && (pace * 100) / pct }; });
 
 /** Bars and plates of a usual gym, in the unit written on them. */
 export const BARS: Record<Unit, number[]> = { kg: [20, 15], lb: [45, 35] };

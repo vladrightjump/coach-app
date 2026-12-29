@@ -21,7 +21,7 @@ import { changeVersion, freshVersions, hasVersions, inVersion, MAIN, versionName
 import { useSort } from '../lib/sort.ts';
 import { SECTIONS, type SectionKind } from '../lib/types.ts';
 import { toUnit, type Unit } from '../lib/units.ts';
-import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, scheme, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
+import { amountOfSet, finished, inOrder, inPlanOf, isEmpty, isFor, letterOf, loadText, newId, ownDay, ownName, prescription, sameOf, target, timeAndEffort, titleOf, type Part, type PartDraft } from '../lib/workout.ts';
 import { Extras } from '../ui/Extras.tsx';
 import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -443,7 +443,7 @@ function Seen({ letter, name, part, best, body, unit }: { letter: string; name: 
           );
           return (
             <div key={i.id} className="todo">
-              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{kg !== null ? scheme(i) : prescription(i, best.get(i.exercise_id), unit, body)}</span></div>
+              <div><b><Mark>{markOf(part, letter, n)}</Mark>{i.name}</b><span className="muted detail">{prescription(i, best.get(i.exercise_id), unit, body)}</span></div>
               {kg !== null ? <p className="kg">{toUnit(kg, unit)}<small>{unit}</small></p> : i.pct !== null && <p className="kg">{i.pct}<small>%</small></p>}
             </div>
           );

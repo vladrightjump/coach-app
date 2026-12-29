@@ -70,7 +70,7 @@ form { display: grid; gap: var(--space-4) }
 .finder > svg { position: absolute; left: 20px; top: 29px; pointer-events: none }
 .finder .in { flex: 1; min-width: 0; min-height: var(--size-tall); padding-left: 54px; border-radius: var(--radius-large); font-size: 18px }
 .kit { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-tall); padding: 0 20px; border-radius: var(--radius-large); background: var(--surface); font-size: 15px; font-weight: 600; transition: background 0.25s, color 0.25s }
-.kit select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer }
+.kit select { appearance: none; overflow: hidden; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer }
 .kit:focus-within { outline: 2px solid var(--text); outline-offset: 2px }
 .kit[data-on='true'] { background: var(--action); color: var(--on-action) }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 }

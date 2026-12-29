@@ -1,5 +1,6 @@
 import { usePhone } from '../../lib/device.ts';
 import type { Team } from '../../lib/data.ts';
+import { weekOf } from '../../lib/days.ts';
 import { usePhases } from '../../lib/phaseHooks.ts';
 import { focusWords, goalIn, phaseLine, phaseOn, runsOf, runWords, weekWords, type PhaseOf } from '../../lib/phases.ts';
 import { useIntake } from '../../lib/social.ts';
@@ -51,11 +52,11 @@ export function DayFocus({ day, to, teams }: { day: string; to: Target; teams: T
   return words ? <span className="day-focus">{words}</span> : null;
 }
 
-/** For someone who trains: the name, the week, and what the day is for. In the view of a week also how long until their goal. */
+/** For someone who trains: the name, the week, and what the day is for. And how long until their goal, in the same words on a day as in its week. */
 export function OwnPhase({ day, days, phaseOf, goal }: { day: string; /** Given when the whole week shows. */ days?: string[] | false; phaseOf: PhaseOf; goal: Goal }) {
   if (!days) {
     const phase = phaseOf(day);
-    return phase && <p className="detail own-phase"><b>{phaseLine(phase, day)}</b> <span className="muted">{focusWords(phase, day)}</span></p>;
+    return phase && <p className="detail own-phase"><b>{phaseLine(phase, day)}</b> <span className="muted">{focusWords(phase, day)}</span>{' '}<ToGo {...goal} days={weekOf(day)} /></p>;
   }
   const runs = runsOf(days, phaseOf);
   if (!runs.length) return null;

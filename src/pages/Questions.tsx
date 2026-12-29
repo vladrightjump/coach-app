@@ -133,7 +133,8 @@ function AddPlace() {
   return <button type="button" className="chip" data-page="place" onClick={() => open('place')}><Icon name="plus" size={20} />Another place</button>;
 }
 
-/** Each day with its morning and afternoon. A tap is saved at once. */
+const HALVES = [{ half: 'am', name: 'Morning', not: 'pm' }, { half: 'pm', name: 'Afternoon', not: 'am' }] as const;
+/** The days of the mornings, and those of the afternoons. A tap is saved at once. */
 function Days({ slots }: { slots: string[] }) {
   const answer = useAnswer(useMember());
   /** What was tapped, until all of it is saved or refused. */
@@ -151,18 +152,15 @@ function Days({ slots }: { slots: string[] }) {
   return (
     <fieldset className="plain">
       <legend>Days you can train</legend>
-      <div className="slots">
-        {weekOf(today()).map((d, i) => {
-          const time = timeOn(now, i + 1);
-          return (
-            <div key={d}>
-              <small aria-hidden="true">{shortWeekday(d)}</small>
-              <button type="button" aria-label={`${weekday(d)} morning`} aria-pressed={time !== null && time !== 'pm'} onClick={() => toggle(i + 1, 'am')}>AM</button>
-              <button type="button" aria-label={`${weekday(d)} afternoon`} aria-pressed={time !== null && time !== 'am'} onClick={() => toggle(i + 1, 'pm')}>PM</button>
-            </div>
-          );
-        })}
-      </div>
+      {HALVES.map(({ half, name, not }) => (
+        <div key={half} className="slots" role="group" aria-label={name}>
+          <p className="muted detail" aria-hidden="true">{name}</p>
+          {weekOf(today()).map((d, i) => {
+            const time = timeOn(now, i + 1);
+            return <button key={d} type="button" aria-label={`${weekday(d)} ${name.toLowerCase()}`} aria-pressed={time !== null && time !== not} onClick={() => toggle(i + 1, half)}>{shortWeekday(d)}</button>;
+          })}
+        </div>
+      ))}
       {answer.isError && <NotSaved error={answer.error} />}
     </fieldset>
   );
