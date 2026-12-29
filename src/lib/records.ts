@@ -1,4 +1,4 @@
-import { dayMonth, monday, today } from './days.ts';
+import { dayMonth, iso, monday, today } from './days.ts';
 import type { Op, Row } from './outbox.ts';
 import { changeText, GOALS, goalOf, keyOf, valueText, type Goal } from './test.ts';
 import type { Exercise } from './types.ts';
@@ -33,18 +33,18 @@ export const isBetter = (key: string, a: number, b: number) => (lessIsBetter(key
 /** "14 December", with the year when it isn't this one. */
 export const dayText = (day: string, now = today()) => `${dayMonth(day)}${day.slice(0, 4) === now.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`}`;
 const inTime = (a: Rec, b: Rec) => a.day.localeCompare(b.day) || Date.parse(a.created_at) - Date.parse(b.created_at);
-/** The 1 rep max a history gives: what someone said last, or anything higher since. The database counts the same way. */
+/** The 1 rep max a history gives: what someone said last, or anything higher since. A result from a day before that doesn't count, also when it is told later. The database counts the same way. */
 export function bestFrom(all: Rec[]): number | null {
   const lifts = all.filter((r) => r.key === ONE_REP && r.value >= 1 && r.value <= 1000);
-  const since = Math.max(...lifts.filter((r) => r.set_best).map((r) => Date.parse(r.created_at)));
-  const counted = lifts.filter((r) => Date.parse(r.created_at) >= since);
+  const said = lifts.filter((r) => r.set_best).toSorted((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)).at(-1);
+  const counted = said ? lifts.filter((r) => Date.parse(r.created_at) >= Date.parse(said.created_at) && r.day >= said.day) : lifts;
   return counted.length ? Math.max(...counted.map((r) => r.value)) : null;
 }
 /** The bests that were said on this phone and wait to be sent. The database puts each in the history. */
 export const saidBests = (waiting: Op[]): Rec[] =>
   waiting.filter((o) => o.table === 'best_lifts' && o.kind === 'save').map(({ row }) => {
     const { workspace_id, user_id, exercise_id, kg, updated_at } = row as Best;
-    return { id: '', workspace_id, user_id, exercise_id, key: ONE_REP, value: kg, day: updated_at.slice(0, 10), part_id: null, item_id: null, set_no: null, set_best: true, created_at: updated_at };
+    return { id: '', workspace_id, user_id, exercise_id, key: ONE_REP, value: kg, day: iso(new Date(updated_at)), part_id: null, item_id: null, set_no: null, set_best: true, created_at: updated_at };
   });
 /** The best of one kind of result. It is what a percentage counts from. */
 export function bestValue(all: Rec[], exerciseId: string, key: string): number | null {

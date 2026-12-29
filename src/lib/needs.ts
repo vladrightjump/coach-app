@@ -81,11 +81,13 @@ export type State = {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 export const inWords = (n: number) => WORDS[n] ?? String(n);
 const OFF_PLAN = 5;
+/** What counts as asking or answering in a talk. The same words to several people answer nobody. */
+export const isPersonal = (m: Message) => !m.to_many || m.sender_id === m.client_id;
 const latest = <T,>(rows: T[], by: (row: T) => string) => rows.reduce<T | undefined>((a, b) => (!a || by(b) > by(a) ? b : a), undefined);
 
 /**
  * Says how someone's week goes, and if they wait for the coach. Pain comes first.
- * Writing to them after it happened counts as an answer.
+ * Writing to them after it happened counts as an answer, unless the same words went to several people.
  */
 export function stateOf(w: Week, now = today()): State {
   const joined = iso(new Date(w.joined));
@@ -95,7 +97,7 @@ export function stateOf(w: Week, now = today()): State {
   const ahead = w.reach.last !== null && w.reach.last > now;
   if (!days.size && !ahead && Date.parse(`${now}T23:59:59`) - Date.parse(w.joined) < 7 * 86_400_000) return w.given ? { ...base, text: 'Just joined. Has a plan to start', tint: null, needs: false, why: null } : { ...base, text: 'Just joined. Write the first week', tint: 'easy', needs: true, why: 'new' };
 
-  const talk = w.messages.filter((m) => m.client_id === w.userId);
+  const talk = w.messages.filter((m) => m.client_id === w.userId && isPersonal(m));
   const answered = Date.parse(latest(talk.filter((m) => m.sender_id !== w.userId), (m) => m.created_at)?.created_at ?? '1970-01-01T00:00:00Z');
   const found: { why: NonNullable<State['why']>; text: string; tint: Kind; at: string }[] = [];
   const hurt = latest(w.feedback.filter((f) => f.pain), (f) => f.day);

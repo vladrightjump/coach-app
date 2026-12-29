@@ -21,7 +21,8 @@ export type Row = Record<string, unknown>;
 export type Op = { table: Table; kind: 'save' | 'remove'; row: Row };
 
 const keyOf = (table: Table, row: Row) => KEYS[table].map((k) => String(row[k])).join('|');
-const same = (a: Op, b: Op) => a.table === b.table && keyOf(a.table, a.row) === keyOf(b.table, b.row);
+export const isSameRow = (table: Table, a: Row, b: Row) => keyOf(table, a) === keyOf(table, b);
+const same = (a: Op, b: Op) => a.table === b.table && isSameRow(a.table, a.row, b.row);
 
 /** Rows as they will be once the ops have reached the server. */
 export function apply<T extends Row>(table: Table, rows: T[], ops: Op[], fits: (row: Row) => boolean = () => true): T[] {
@@ -163,7 +164,7 @@ export function outboxFor(userId: string): Outbox {
 
 /** What else the database changes, or counts, from what is in a table. */
 const FOLLOWS: Partial<Record<Table, string[]>> = {
-  part_logs: ['rows benchmarks', 'group', 'last-time', 'last-versions', 'last-version'],
+  part_logs: ['rows benchmarks', 'group', 'last-time', 'last-versions'],
   records: ['rows best_lifts'],
   best_lifts: ['rows records'],
 };

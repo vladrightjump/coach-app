@@ -172,6 +172,7 @@ test('a coach sees what is new in a chat, who left, and deletes any message', as
 test('a coach writes to several people, each in their own talk', async ({ page }) => {
   const state = await serve(page, 'coach');
   state.people.push(person('user-3', 'Elena'), person('user-4', 'Dan'));
+  state.messages.push({ id: 'q1', workspace_id: 'ws-1', client_id: 'user-2', sender_id: 'user-2', body: 'My knee hurts. Squats today?', part_id: null, created_at: '2026-12-30T07:00:00Z' });
   await signIn(page, '/clients');
   if (phone()) await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole(phone() ? 'menuitem' : 'button', { name: 'Select' }).click();
@@ -188,7 +189,10 @@ test('a coach writes to several people, each in their own talk', async ({ page }
   await sheet.getByRole('button', { name: 'Send to 2 people' }).click();
   await expect(page.getByText('Sent to 2 people')).toBeVisible();
   await expect(bar).toHaveCount(0);
-  await expect.poll(() => state.messages.map((m) => [m.client_id, m.body]).sort()).toEqual([['user-2', 'The gym is closed on Friday'], ['user-4', 'The gym is closed on Friday']]);
+  await expect.poll(() => state.messages.filter((m) => m.to_many).map((m) => [m.client_id, m.body]).sort()).toEqual([['user-2', 'The gym is closed on Friday'], ['user-4', 'The gym is closed on Friday']]);
+  // The question of Mihai still waits for its own answer.
+  await page.goto('/inbox');
+  await expect(page.getByRole('heading', { name: 'One to answer' })).toBeVisible();
 });
 
 test('notices for team chats have their own switch, off at first', async ({ page }) => {

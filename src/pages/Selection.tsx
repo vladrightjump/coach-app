@@ -69,13 +69,15 @@ export function countOf(chosen: Part[], month: boolean) {
 const isOf = (p: Part, to: Target) => p.user_id === to.user_id && p.team_id === to.team_id;
 /** A section that can go to another day, unless someone logged it. A day that is different for one person keeps its own. */
 export const canMove = (p: Part, to: Target) => isOf(p, to) && !p.own_day;
+/** Why these sections stay on their day. */
+export const loggedWords = (stuck: Part[]) => `Someone already logged ${stuck.map((p) => `${titleOf(p)} on ${weekday(p.day)}`).join(' and ')}, so nothing moved.`;
 /** The new places of sections that move by some days. Fails with the reason when one of them can't. */
 export async function placesAfter(ws: string, chosen: Part[], by: number): Promise<{ part: Part; day: string; position: number }[]> {
   const fixed = chosen.filter((p) => p.own_day);
   if (fixed.length) throw new Said(`${fixed.map(titleOf).join(', ')} can't move, because that day is different for one person.`);
   const logged = await loggedOf(chosen.map((p) => p.id));
   const stuck = chosen.filter((p) => logged.has(p.id));
-  if (stuck.length) throw new Said(`Someone already logged ${stuck.map((p) => `${titleOf(p)} on ${weekday(p.day)}`).join(' and ')}, so nothing moved. ${chosen.length > 1 ? 'Untick it, or copy' : 'Copy it'} instead.`);
+  if (stuck.length) throw new Said(`${loggedWords(stuck)} ${chosen.length > 1 ? 'Untick it, or copy' : 'Copy it'} instead.`);
   const days = chosen.map((p) => addDays(p.day, by)).toSorted();
   const next = await nextPlaces(ws, days[0]!, days.at(-1)!);
   const used = new Map<string, number>();

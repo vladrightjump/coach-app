@@ -52,6 +52,63 @@ test('only what Move would move can be dragged, and dragging can be undone', asy
   await expect.poll(() => dayOf('Own')).toBe(DAY);
 });
 
+test('a section that someone logged stays on its day in the day editor, and nothing else is lost', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  state.workout_parts.push(part('Logged', { note: 'x' }), part('Other', { position: 2, note: 'x' }));
+  state.part_logs.push({ ...ws, part_id: 'Logged', user_id: 'user-2', day: DAY, seconds: null, rounds: null, reps: null });
+  await signIn(page, `/day?day=${DAY}`);
+  const move = async (name: string) => {
+    await page.getByRole('button', { name: `More for ${name}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Thursday', exact: true }).click();
+  };
+  const done = () => page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByLabel('Note for Logged').fill('Changed');
+  await move('Logged');
+  await expect(page.getByText('Logged moves to Thursday')).toBeVisible();
+  await done();
+  await expect(page.getByText('Someone already logged Logged on Wednesday, so nothing moved. Copy it instead.')).toBeVisible();
+  // Back here with its words, and Done saves them.
+  await expect(page.getByText('Logged moves to Thursday')).toHaveCount(0);
+  await expect(page.getByLabel('Note for Logged')).toHaveValue('Changed');
+  await done();
+  await expect(page.getByText('Wednesday is saved')).toBeVisible();
+  expect(state.workout_parts[0]).toMatchObject({ day: DAY, note: 'Changed' });
+  // A result that arrives after the app asked is caught by the database.
+  await page.goto(`/day?day=${DAY}`);
+  await move('Other');
+  await page.route('**/rpc/save_day', (route) => { state.part_logs.push({ ...ws, part_id: 'Other', user_id: 'user-2', day: DAY, seconds: null, rounds: null, reps: null }); return route.fallback(); }, { times: 1 });
+  await done();
+  await expect(page.getByText('Someone already logged a section that goes to another day, so nothing is saved.')).toBeVisible();
+  expect(state.workout_parts[1]).toMatchObject({ day: DAY });
+});
+
+test('a result that waited on one phone doesn\'t replace a newer one, and a slow clock can still correct', async ({ page }) => {
+  const state = await serve(page, 'client');
+  state.workout_parts.push(part('Run', { kind: 'engine', score: 'time' }));
+  const theirs = { ...ws, part_id: 'Run', user_id: 'user-1', day: DAY, seconds: 1440, rounds: null, reps: null, done_at: new Date(NOW.getTime() + 60 * 60_000).toISOString() };
+  const save = async (button: string, minutes: string) => {
+    const top = page.getByRole('button', { name: /^. Run/ });
+    if ((await top.getAttribute('aria-expanded')) !== 'true') await top.click();
+    await page.getByRole('button', { name: button }).click();
+    await page.getByRole('textbox', { name: 'minutes' }).fill(minutes);
+    await page.getByRole('textbox', { name: 'seconds' }).fill('0');
+    await page.getByRole('button', { name: /^Save \d/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await signIn(page);
+  await expect(page.getByRole('button', { name: 'Save your time' })).toBeVisible();
+  state.offline = true;
+  await save('Save your time', '30');
+  state.part_logs.push({ ...theirs });
+  state.offline = false;
+  await page.clock.runFor(16_000);
+  await expect(page.getByRole('button', { name: /Run.*24:00/ })).toBeVisible();
+  expect(state.part_logs[0]!.seconds).toBe(1440);
+  // This phone is an hour behind, and it sees what it changes.
+  await save('Change what you logged', '23');
+  await expect.poll(() => state.part_logs[0]!.seconds).toBe(1380);
+});
+
 test('a day of a program that another coach changed meanwhile is not saved over it, and nothing typed is lost', async ({ page }) => {
   const state = await serve(page, 'coach');
   state.templates.push(program());

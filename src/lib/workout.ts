@@ -77,11 +77,16 @@ export type Named = Pick<Part, 'kind' | 'name' | 'items' | 'score'>;
 export function ownName({ kind, name, items, score }: Named): string {
   const given = name.trim();
   const old = kind === 'strength' && score === 'done' && given === items[0]?.name;
-  return old || given === kindName(kind) ? '' : given;
+  return old || given.toLowerCase() === kindName(kind).toLowerCase() ? '' : given;
 }
 const kindName = (kind: SectionKind) => SECTIONS.find((k) => k.id === kind)!.name;
 /** What a section is called: its own name, or its kind. */
 export const titleOf = (p: Named) => ownName(p) || kindName(p.kind);
+type Work = Named & Pick<Part, 'benchmark'>;
+/** The name a workout is found again by, or nothing: two sections that are only called "Engine" are different workouts. The database says the same in `private.own_name`. */
+export const workName = (p: Named) => ownName(p).toLowerCase();
+/** True for two sections with the same workout: the same benchmark, or the same own name when one of them has no benchmark. */
+export const sameWork = (a: Work, b: Work) => (a.benchmark && b.benchmark ? a.benchmark === b.benchmark : workName(a) !== '' && workName(a) === workName(b));
 /** "20 min, effort 8", or what there is of it. */
 export const timeAndEffort = ({ minutes, effort }: Pick<Part, 'minutes' | 'effort'>) => [minutes && `${minutes} min`, effort && `${minutes ? 'effort' : 'Effort'} ${effort}`].filter(Boolean).join(', ');
 /** The letter of a section in its day. It follows the order, so it isn't stored. */

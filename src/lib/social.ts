@@ -5,7 +5,7 @@ import { apply, notify, outboxFor, type Row } from './outbox.ts';
 import { supabase } from './supabase.ts';
 import type { Me, Settings } from './types.ts';
 
-export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string; /** The section it is about, when it is a comment on a result. Null for the rest, and once that section is gone for good. */ part_id: string | null };
+export type Message = { id: string; workspace_id: string; client_id: string; sender_id: string; body: string; created_at: string; /** The section it is about, when it is a comment on a result. Null for the rest, and once that section is gone for good. */ part_id: string | null; /** The same words went to several people. Only coaches read this. */ to_many?: boolean };
 export type Read = { client_id: string; read_at: string };
 
 /** How many of the latest messages are read for all talks together. */
@@ -82,13 +82,13 @@ export function useUnsent(me: Me, table: 'messages' | 'team_messages'): Set<stri
   const box = outboxFor(me.userId);
   return new Set(useSyncExternalStore(box.watch, box.waiting).filter((o) => o.table === table).map((o) => String(o.row.id)));
 }
-const MESSAGE = 'id, workspace_id, client_id, sender_id, body, created_at, part_id';
+const messageOf = (me: Pick<Me, 'role'>) => `id, workspace_id, client_id, sender_id, body, created_at, part_id${me.role === 'coach' ? ', to_many' : ''}`;
 /** The latest messages this person may read: their own talk, or every talk for a coach. */
-export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', MESSAGE, often);
+export const useMessages = (me: Me, often = false) => useTalk<Message>(me, 'messages', messageOf(me), often);
 /** The talk of one client, or with a section only what was said about their result in it. */
 export function useMessagesOf(me: Me, clientId: string, { partId, often = false, enabled }: { partId?: string; often?: boolean; enabled?: boolean } = {}) {
   const latest = useMessages(me, often);
-  return { latest, ...useOneTalk(me, 'messages', MESSAGE, latest, { client_id: clientId, ...(partId ? { part_id: partId } : {}) }, often, enabled) };
+  return { latest, ...useOneTalk(me, 'messages', messageOf(me), latest, { client_id: clientId, ...(partId ? { part_id: partId } : {}) }, often, enabled) };
 }
 
 const newMessage = (me: Me, clientId: string, body: string, partId: string | null): Message => ({ id: crypto.randomUUID(), workspace_id: me.workspaceId, client_id: clientId, sender_id: me.userId, body: body.trim(), created_at: new Date().toISOString(), part_id: partId });
@@ -104,7 +104,10 @@ function useShowAndSend(me: Me) {
 /** Sends the same words to several people, each in their own talk. Nobody sees who else got them, and what they wrote before stays unread. */
 export function useSendToMany(me: Me) {
   const send = useShowAndSend(me);
-  return (people: string[], body: string) => send([...new Set(people)].map((p) => newMessage(me, p, body, null)));
+  return (people: string[], body: string) => {
+    const to = [...new Set(people)];
+    send(to.map((p) => ({ ...newMessage(me, p, body, null), ...(to.length > 1 ? { to_many: true } : {}) })));
+  };
 }
 
 /** Sends a message, or a comment on a result when it gets a section, and returns its id. Without a signal it waits, and it can't arrive twice. */

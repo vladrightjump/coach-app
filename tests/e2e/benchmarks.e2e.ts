@@ -32,7 +32,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   group(state, 'Mihai');
   state.teams.push({ id: 't1', workspace_id: 'ws-1', name: 'Morning', archived_at: null }, { id: 't2', workspace_id: 'ws-1', name: 'Evening', archived_at: null });
   state.team_members.push({ workspace_id: 'ws-1', team_id: 't1', user_id: 'user-1' });
-  state.workout_parts.push(part('old', { day: '2026-12-16', team_id: 't1' }), part('p1', { team_id: 't1', also_teams: ['t2'] }));
+  state.workout_parts.push(part('old', { name: 'Run and wall balls', day: '2026-12-16', team_id: 't1' }), part('p1', { name: 'Run and wall balls', team_id: 't1', also_teams: ['t2'] }));
   did(state, 'old', 'user-1', { seconds: 1004 });
   did(state, 'p1', 'user-1', { seconds: 978 });
   did(state, 'p1', 'user-2', { seconds: 952 });

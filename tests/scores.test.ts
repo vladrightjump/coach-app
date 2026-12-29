@@ -125,6 +125,10 @@ describe('benchmarks', () => {
     expect(lines.map((l) => [l.version, l.people.map((p) => [p.userId, p.all.map((r) => r.seconds)])])).toEqual([['Light', [['dan', [1500, 1450, 1440]]]], ['As written', [['eva', [1900]], ['dan', [1700]]]]]);
     expect(new Set(lines.map((l) => l.id)).size).toBe(2);
   });
+  it('never compare two tests that are only called "Test"', () => {
+    const test = (day: string, name: string) => result('eva', day, 600, { benchmark: null, name });
+    expect(benchmarkLines([test('2026-10-01', 'Test'), test('2026-11-01', 'Test'), test('2026-10-02', '2 km run'), test('2026-11-02', '2 KM run ')]).map((l) => [l.name, l.people[0]!.all.length])).toEqual([['2 KM run', 2], ['Test', 1], ['Test', 1]]);
+  });
   it('are ready-made when they have a result to compare', () => {
     const all = readyBenchmarks([{ id: 'x', name: 'Thruster', synonyms: [] }]);
     expect(all.map((b) => b.name)).toEqual(['HYROX race', 'Half HYROX', 'HYROX stations', 'Fran', 'Cindy', 'Helen', 'Grace', 'Karen', 'Annie', 'Murph', 'HYROX fitness test']);

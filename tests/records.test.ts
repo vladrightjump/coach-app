@@ -25,6 +25,11 @@ describe('the history', () => {
     expect(bestFrom([rec(ONE_REP, 110, '2026-10-01'), said(100, '2026-11-01'), rec(ONE_REP, 95, '2026-11-02'), rec(ONE_REP, 102.5, '2026-11-03')])).toBe(102.5);
     expect(bestFrom([said(100, '2026-11-01'), said(200, '2026-11-02')].slice(0, 1))).toBe(100);
   });
+  it('leaves out a 1 rep max from before the day someone said theirs, also when it is told later', () => {
+    const said = rec(ONE_REP, 100, '2026-11-01', { set_best: true, created_at: '2026-11-01T10:00:00Z' });
+    const later = (value: number, day: string) => rec(ONE_REP, value, day, { created_at: '2026-12-01T10:00:00Z' });
+    expect([bestFrom([said, later(140, '2020-05-01')]), bestFrom([said, later(140, '2026-11-01')]), bestFrom([later(140, '2020-05-01')])]).toEqual([100, 140, 140]);
+  });
   it('marks a record of this week only when it beats all before it', () => {
     const line = (...all: Rec[]) => linesOf(all)[0]!;
     expect(isNew(line(rec(ROW, 492, '2026-12-01'), rec(ROW, 484, '2026-12-28')), '2026-12-30')).toBe(true);

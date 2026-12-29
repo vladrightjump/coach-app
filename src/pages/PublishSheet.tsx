@@ -14,9 +14,12 @@ import { useToast } from '../ui/Toast.tsx';
 import { useMember } from './Shell.tsx';
 import './publish.css';
 
-const MODES: { mode: Mode; name: string; about: string }[] = [
+/** The day itself is saved as no days ahead. */
+type Way = Mode | 'same_day';
+const MODES: { mode: Way; name: string; about: string }[] = [
   { mode: 'at_once', name: 'At once', about: 'As soon as you save a day' },
   { mode: 'days_ahead', name: 'Some days ahead', about: 'Each day shows up before it comes' },
+  { mode: 'same_day', name: 'On the day itself', about: 'Each day shows up that day, at an hour you choose' },
   { mode: 'week', name: 'A week at a time', about: 'The whole week shows up together' },
 ];
 const WEEK = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [String(i + 1), weekday(addDays(monday(today()), i))]));
@@ -27,8 +30,9 @@ const isOf = (r: Rule, t: Target) => r.user_id === t.user_id && r.team_id === t.
 /** The rule that counts for someone: their own, or the one of their team or of everyone. */
 export const ruleNow = (rules: Rule[], to: Target, teams: Team[] = []) => ruleFor(rules, to, nextMonday(), teams);
 
+const wayOf = (rule: Rule | null | undefined): Way => (rule?.mode === 'days_ahead' && rule.days_ahead === 0 ? 'same_day' : (rule?.mode ?? 'at_once'));
 /** The short name of what the usual rule does. Without a rule, people see a day at once. */
-export const modeName = (rule: Rule | null) => MODES.find((m) => m.mode === (rule?.mode ?? 'at_once'))!.name;
+export const modeName = (rule: Rule | null) => MODES.find((m) => m.mode === wayOf(rule))!.name;
 
 type Props = { to: Target; /** The name of the team or person. Nothing for everyone. */ name?: string; onClose: () => void };
 /** Asks when people see what the coach wrote: everyone, a team or one person. */
@@ -53,11 +57,13 @@ function Form({ to, name, rules, teams }: Props & { rules: Rule[]; teams: Team[]
   const own = rules.find((r) => isOf(r, to));
   const usual = ruleNow(rules.filter((r) => !isOf(r, to)), to, teams);
   const [start] = useState(own ?? usual);
-  const [mode, setMode] = useState<Mode>(start?.mode ?? 'at_once');
-  const [days, setDays] = useState(start?.days_ahead ?? 2);
+  const [mode, setMode] = useState<Way>(wayOf(start));
+  const [days, setDays] = useState(start?.days_ahead || 2);
   const [on, setOn] = useState(start?.weekday ?? 7);
-  const [hour, setHour] = useState(start?.hour ?? 18);
-  const rule: Rule = { user_id: to.user_id, team_id: to.team_id, mode, days_ahead: mode === 'days_ahead' ? days : null, weekday: mode === 'week' ? on : null, hour: mode === 'at_once' ? null : hour };
+  const [picked, setHour] = useState(start?.hour ?? null);
+  // The evening before, or the morning of the day.
+  const hour = picked ?? (mode === 'same_day' ? 6 : 18);
+  const rule: Rule = { user_id: to.user_id, team_id: to.team_id, mode: mode === 'same_day' ? 'days_ahead' : mode, days_ahead: mode === 'days_ahead' ? days : mode === 'same_day' ? 0 : null, weekday: mode === 'week' ? on : null, hour: mode === 'at_once' ? null : hour };
   const busy = save.isPending || remove.isPending;
   const error = save.error ?? remove.error;
   const done = (text: string) => ({ onSuccess: () => { toast({ text }); close(); } });

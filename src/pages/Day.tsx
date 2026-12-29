@@ -9,7 +9,7 @@ import { formatLine, markOf, withFormat, type Format } from '../lib/format.ts';
 import { explain } from '../lib/errors.ts';
 import { kept } from '../lib/groups.ts';
 import { fill, TESTS, type Ready } from '../lib/ready.ts';
-import { bestOf, draftOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
+import { bestOf, draftOf, loggedOf, useOwnDays, usePartActions, useParts, useRows, type DaySave } from '../lib/training.ts';
 import { loosen, spread, type Loose } from '../lib/spread.ts';
 import { useShowParts } from '../lib/publish.ts';
 import { isHidden } from '../lib/when.ts';
@@ -40,6 +40,7 @@ import './plan/plan.css';
 import { LibrarySheet, ReadySheet } from './ReadySheet.tsx';
 import { SaveTemplate } from './TemplatesSheet.tsx';
 import { MOST_ITEMS, Section } from './Section.tsx';
+import { loggedWords } from './Selection.tsx';
 import { MINUTES, SectionSheet, type Change } from './section/Settings.tsx';
 import { SaveBenchmark } from './Benchmarks.tsx';
 import { useMember } from './Shell.tsx';
@@ -131,6 +132,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   /** The section that becomes a benchmark. */
   const [comparing, setComparing] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  /** It asks if someone logged what goes to another day. */
+  const [checking, setChecking] = useState(false);
   const library = useLibrary(me.workspaceId);
   const left = useRef(false);
   /** Gets the focus when the button that had it goes away. */
@@ -262,9 +265,28 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       },
     });
   }
-  function save() {
+  /** True when nothing that goes to another day was logged. Otherwise what was logged comes back to this day, and everything else stays as it is typed. */
+  async function canGo() {
+    const moved = edited.flatMap((c) => (c.part && c.part.day !== c.draft.day ? [c.part] : []));
+    if (!moved.length) return true;
+    setChecking(true);
+    try {
+      const logged = await loggedOf(moved.map((p) => p.id));
+      const stuck = moved.filter((p) => logged.has(p.id));
+      if (!stuck.length) return true;
+      setCards((old) => old.map((c) => (c.part && stuck.includes(c.part) ? { ...c, draft: { ...c.draft, day: c.part.day, position: c.part.position } } : c)).sort(byPosition));
+      toast({ text: `${loggedWords(stuck)} Copy ${stuck.length > 1 ? 'them' : 'it'} instead.` });
+    } catch (e) {
+      failed(e);
+    } finally {
+      setChecking(false);
+    }
+    return false;
+  }
+  async function save() {
     if (!dirty) return toWeek();
     if (seen) return saveProgram(seen);
+    if (!(await canGo())) return;
     // The shared day is copied only when something in it changes for this person.
     const split = [...edited, ...gone].some(isShared);
     const joins = (c: Card) => split && (isShared(c) || (!c.part && isHere(c)));
@@ -290,8 +312,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const shown = kept.filter(isHere).map((c): Part => ({ ...inVersion(finished(c.draft), versionOf(c)), id: c.key, workspace_id: me.workspaceId }));
   const names = new Map(kept.filter((c) => hasVersions(c.draft)).map((c) => [c.key, versionName(c.draft, { version: versionOf(c) })]));
   const preview = <Preview names={names} titled={!phone} later={later} day={day} shown={shown} all={all} person={person} team={team} members={members} teams={teams} ownDays={ownDays} />;
-  const saving = saveDay.isPending || changeProgram.isPending;
-  const done = <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'Saving' : 'Done'}</button>;
+  const saving = checking || saveDay.isPending || changeProgram.isPending;
+  const done = <button type="button" className="btn" disabled={saving} onClick={() => void save()}>{saving ? 'Saving' : 'Done'}</button>;
   const more = cards.find((c) => c.key === settings);
   const compared = cards.find((c) => c.key === comparing);
   /** What a template of this day has in it. */

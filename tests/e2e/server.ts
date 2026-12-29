@@ -6,7 +6,7 @@ import { canRank, inPlaces, mainOf, wasStopped, type Before, type Logged } from 
 import { spread, type Loose } from '../../src/lib/spread.ts';
 import { MAIN } from '../../src/lib/versions.ts';
 import { isHidden, ruleFor, showsAt, type Rule } from '../../src/lib/when.ts';
-import { isFor, ownDay, type Part, type SetLog } from '../../src/lib/workout.ts';
+import { isFor, ownDay, sameWork as isSameWork, type Part, type SetLog } from '../../src/lib/workout.ts';
 
 /** Stands in for Supabase and YouTube, so the tests need no network or accounts. */
 const KINDS = ['warm_up', 'strength', 'engine', 'easy', 'cooldown'];
@@ -116,7 +116,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   };
   const countedOf = (l: Row) => (wasStopped(l as Logged) ? 'time' : mainOf(l as Logged)?.kind);
   const resultOf = (l: Row): Before => ({ seconds: null, rounds: null, reps: null, value: null, ...Object.fromEntries(['seconds', 'rounds', 'reps', 'value'].filter((k) => l[k] !== undefined).map((k) => [k, l[k]])), capped: wasStopped(l as Logged) });
-  const sameWork = (a: Row, b: Row) => (a.benchmark && b.benchmark ? a.benchmark === b.benchmark : String(a.name).trim().toLowerCase() === String(b.name).trim().toLowerCase());
+  const sameWork = (a: Row, b: Row) => isSameWork({ ...a, items: [] } as unknown as Part, { ...b, items: [] } as unknown as Part);
   const versionOf = (l: Row) => ({ version: String(l.version ?? MAIN), version_name: (l.version_name ?? null) as string | null });
   const sameVersion = (a: Row, b: Row) => versionOf(a).version === versionOf(b).version || (a.version_name && String(a.version_name).toLowerCase() === String(b.version_name).toLowerCase());
   const teamsOf = (p: Row) => [p.team_id ?? null, ...((p.also_teams ?? []) as string[])];
@@ -289,6 +289,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     }
     if (path === '/rest/v1/rpc/save_day') {
       const hidden = (p: Row, on: boolean) => (p.archived_at = on ? now : null);
+      const goes = (body.parts as Row[]).filter((p) => state.workout_parts.some((x) => x.id === p.id && x.day !== p.day));
+      if ([...state.part_logs, ...state.set_logs].some((l) => goes.some((p) => p.id === l.part_id))) return json(route, { code: 'P0001', message: 'already_logged', details: 'moved' }, 400);
       if (body.own === 'on') state.own_days.push({ workspace_id: 'ws-1', user_id: body.person, day: body.on_day });
       if (body.own === 'off') {
         state.own_days = state.own_days.filter((o) => o.user_id !== body.person || o.day !== body.on_day);
@@ -416,6 +418,9 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const made: Row[] = sent.map((b, i) => ({ id: `${name}-${rows.length + i}`, archived_at: null, ...(name === 'messages' ? { created_at: state.stamp?.() ?? '2026-12-30T10:00:00Z', part_id: null } : {}), ...(name === 'titled_notes' ? { created_at: now } : {}), ...(name === 'team_messages' ? { created_at: (state.now ?? new Date()).toISOString(), sender_name: role === 'coach' ? 'Ana' : 'Mihai' } : {}), ...(name === 'media' ? { message_id: null, url: null, type: null, size: null, seconds: null, arrived: false, created_at: new Date().toISOString(), path: b.kind === 'link' ? null : `${String(b.workspace_id)}/${String(b.id)}` } : {}), ...(name === 'templates' ? { level: '', days_a_week: null, minutes: null, personal: false, tags: [] } : {}), ...b }));
         for (const [i, m] of (made as Row[]).entries()) {
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
+          // What was logged later stays.
+          const at = ({ part_logs: 'done_at', set_logs: 'done_at', feedback: 'sent_at', best_lifts: 'updated_at' } as Record<string, string>)[name];
+          if (old >= 0 && at && String(rows[old]![at] ?? '') > String(m[at] ?? '9')) continue;
           if (old >= 0) Object.assign(rows[old]!, sent[i]);
           else {
             if (name === 'workout_parts') place(m);
@@ -435,7 +440,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
       if (name === 'part_logs' && url.searchParams.get('select')?.includes('workout_parts')) {
         const asks = (k: string) => url.searchParams.get(k) ?? '';
         const of = (r: Row) => state.workout_parts.find((p) => p.id === r.part_id);
-        const same = (r: Row) => ['name', 'kind', 'benchmark'].every((k) => !asks(`workout_parts.${k}`) || asks(`workout_parts.${k}`) === `eq.${String(of(r)?.[k])}`);
+        const same = (r: Row) => ['name', 'kind', 'benchmark'].every((k) => !asks(`workout_parts.${k}`) || asks(`workout_parts.${k}`) === `eq.${String(of(r)?.[k])}` || asks(`workout_parts.${k}`).toLowerCase() === `ilike.${String(of(r)?.[k]).toLowerCase()}`);
         const before = asks('day').replace('lt.', '') || '9999';
         const found = rows.filter((r) => of(r) && same(r) && asks('user_id') === `eq.${String(r.user_id)}` && String(r.day) < before && (!asks('seconds') || r.seconds));
         return give(found.map((r) => ({ ...r, workout_parts: of(r) })).sort((a: Row, b: Row) => String(b.day).localeCompare(String(a.day))));

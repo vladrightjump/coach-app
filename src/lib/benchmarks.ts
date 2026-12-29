@@ -8,7 +8,7 @@ import { plain } from './rich.ts';
 import { supabase } from './supabase.ts';
 import type { Exercise } from './types.ts';
 import { insideOf, MAIN, type DoneVersion } from './versions.ts';
-import type { PartDraft } from './workout.ts';
+import { workName, type PartDraft } from './workout.ts';
 
 /** A scored section people do again to compare. `id` is what its sections carry: the id of a template, or the name of a ready-made one. */
 export type Benchmark = { id: string; name: string; tags: string[]; own: boolean; part: Loose };
@@ -67,7 +67,9 @@ export type BenchmarkLine = { id: string; benchmark: string | null; /** What it 
 export function benchmarkLines(results: BenchmarkResult[]): BenchmarkLine[] {
   const all = results.toSorted((a, b) => a.day.localeCompare(b.day));
   const latest = <T extends { now: BenchmarkResult }>(a: T, b: T) => b.now.day.localeCompare(a.now.day);
-  const lines = [...groupBy(all, (r) => r.benchmark ?? `name:${r.name.trim().toLowerCase()}`)].flatMap(([id, every]) => {
+  // Only a test comes without a benchmark. Two that are only called "Test" are different ones.
+  const nameOf = ({ name, part_id, score }: BenchmarkResult) => workName({ kind: 'test', name, score, items: [] }) || part_id;
+  const lines = [...groupBy(all, (r) => r.benchmark ?? `name:${nameOf(r)}`)].flatMap(([id, every]) => {
     const now = every.at(-1)!;
     return byVersion(every.filter((r) => r.score === now.score)).map((same, _, versions) => {
       const last = same.at(-1)!;

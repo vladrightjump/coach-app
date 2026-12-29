@@ -13,7 +13,7 @@ import './score.css';
 type Typed = Partial<Record<Kind, string[]>>;
 type Props = { part: Part; /** What they saved before. */ result: PartLog | null; me: string; unit: Unit; /** The id of the version they do. */ version?: string; onSaved: () => void };
 
-/** Everything a section asks for, the main score first. It starts from the last time, so most people only change a digit or two. */
+/** Everything a section asks for, the main score first. The last time is only shown beside it, so nobody saves an old result by accident. */
 export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: Props) {
   const saveScore = useSaveScore(me);
   const last = useLastScore(me, part, version).data ?? null;
@@ -24,9 +24,8 @@ export function ScoreForm({ part, result, me, unit, version = MAIN, onSaved }: P
   const main = out ? 'rounds' : part.score === 'done' ? null : part.score;
   const saved = answersOf(part, result);
   const old = result && mainOf(result);
-  const before = last && mainOf(last);
-  /** What was typed, or else what was saved, or for the main score the last time. */
-  const texts = (k: Kind) => typed[k] ?? textsOf(k, saved[k] ?? (k === main && !old && before?.kind === k ? before.value : undefined), unit);
+  /** What was typed, or else what was saved. */
+  const texts = (k: Kind) => typed[k] ?? textsOf(k, saved[k], unit);
   const type = (k: Kind) => (next: string[]) => setTyped((t) => ({ ...t, [k]: next }));
   const others = asksOf(part).filter((k) => k !== part.score && k !== main);
   const answers = new Map([...(main ? [main] : []), ...others].map((k) => [k, fromTexts(k, texts(k), unit)]));

@@ -198,6 +198,7 @@ export function RemovePerson({ ws, person, onRemoved }: { ws: string; person: Pe
       <SheetHead title={`Remove ${person.name}?`} />
       <div className="stack">
         <p>They can't open the app's workouts or exercises any more. Their results are kept, and you can invite them again later.</p>
+        <p>Deleted for good: your notes about them, their answers from when they joined, your messages with each other and the files in them, and their labels, phases and rules. The plan written only for them ends today.</p>
         <button type="button" className="btn wide tall" disabled={remove.isPending}
           onClick={() => remove.mutate(person.user_id, {
             onSuccess: () => { toast({ text: `${person.name} is removed` }); onRemoved(); },
