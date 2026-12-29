@@ -16,7 +16,7 @@ Then see the flows in `design/flows/`. Each one shows the screens in order, with
 - `newScreensDark.elyx`: ten of the new screens in the dark
 - `motion.elyx`: the three main moves frame by frame, and the times to build with
 
-A screen marked "Not built yet" is designed but not in the app.
+All screens are in the app since 29 December 2026.
 
 The rest of the project:
 

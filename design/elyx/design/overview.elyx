@@ -780,7 +780,7 @@ export overview = frame {
         second = text {
           width: 808px,
           fill: colors.theme.text,
-          contents: "Designed on 28 December 2026, being built. See the flows that say “Not built yet”.",
+          contents: "Live since 29 December 2026.",
           font-size: typography.fontSize.body,
           font-family: "Onest",
           line-height: typography.lineHeight.body
@@ -807,7 +807,7 @@ export overview = frame {
         second = text {
           width: 808px,
           fill: colors.theme.text,
-          contents: "Designed on 28 December 2026, being built. See the flows that say “Not built yet”.",
+          contents: "Live since 29 December 2026.",
           font-size: typography.fontSize.body,
           font-family: "Onest",
           line-height: typography.lineHeight.body
@@ -834,7 +834,7 @@ export overview = frame {
         second = text {
           width: 808px,
           fill: colors.theme.text,
-          contents: "Designed on 28 December 2026, being built. See the flows that say “Not built yet”.",
+          contents: "Live since 29 December 2026.",
           font-size: typography.fontSize.body,
           font-family: "Onest",
           line-height: typography.lineHeight.body

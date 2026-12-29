@@ -47,7 +47,7 @@ export step = frame {
   }
 }
 
-// The same for a screen the app does not have yet.
+// The same for the training features, which are live since 29 December 2026.
 export later = frame {
   left: 0px,
   top: 170px,
@@ -58,7 +58,7 @@ export later = frame {
   heading = frame {
     height: 28px,
     layout: {stack: {align-items: .center, item-gap: spacing.spacing.space-2}},
-    children: [title, tag],
+    children: title,
 
     title = text {
       fill: colors.theme.text,
@@ -67,22 +67,6 @@ export later = frame {
       font-family: "Onest",
       font-style: "SemiBold",
       letter-spacing: typography.tracking.title-card
-    }
-
-    tag = frame {
-      height: 26px,
-      layout: {stack: {align-items: .center}},
-      fill: colors.theme.surface,
-      corner-radius: 9px,
-      padding: [0px, 10px],
-      children: label,
-
-      label = text {
-        fill: colors.theme.text-muted,
-        contents: "Not built yet",
-        font-size: typography.fontSize.small,
-        font-family: "Onest"
-      }
     }
   }
 
