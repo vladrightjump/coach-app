@@ -11,7 +11,7 @@ import { toUnit } from '../lib/units.ts';
 import { ENERGY, FEEL, isFor } from '../lib/workout.ts';
 import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { Sheet, SheetHead, useClose, startsHere } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { useLifts } from './Results.tsx';
@@ -197,7 +197,7 @@ function NewInvite({ ws, workspace }: { ws: string; workspace: string }) {
     <>
       <SheetHead title="Invite someone" />
       <form onSubmit={submit}>
-        <label className="field">Their name<input className="in" name="name" required maxLength={80} pattern=".*\S.*" autoFocus autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
+        <label className="field">Their name<input ref={startsHere} className="in" name="name" required maxLength={80} pattern=".*\S.*" autoComplete="off" autoCapitalize="words" enterKeyHint="go" /></label>
         {invite.isError && <p className="alert detail" role="alert">{explain(invite.error)}</p>}
         <button className="btn wide tall" disabled={invite.isPending}>Make a link</button>
       </form>

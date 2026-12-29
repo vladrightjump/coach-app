@@ -103,6 +103,9 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
   );
 }
 
+/** The field a sheet starts in, as a ref. React's own `autoFocus` comes before the sheet is open, and then the close button gets the keys. */
+export const startsHere = (el: HTMLElement | null) => el?.setAttribute('autofocus', '');
+
 export function SheetHead({ title, children }: { title: string; children?: ReactNode }) {
   const close = useClose();
   return (

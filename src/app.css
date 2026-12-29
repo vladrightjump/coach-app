@@ -58,7 +58,7 @@ form { display: grid; gap: var(--space-4) }
 .seg svg { display: none }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control); margin: var(--space-6) 0 var(--space-5) }
 .head h1 { overflow-wrap: anywhere; min-width: 0 }
-.stack { display: grid; gap: var(--space-3) }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 440px)); gap: var(--space-4); align-items: start }
 .note { display: grid; gap: var(--space-3); justify-items: start }
 .note ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px }
@@ -278,7 +278,7 @@ a.person, a.row, a.ic { text-decoration: none; color: inherit }
 /* Tabs that aren't one of the pages in the bar have no thumb. */
 .seg[data-none='true']::before { opacity: 0 }
 .seg a > span { display: inline-flex; align-items: center; gap: 6px } .number { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--alert); color: var(--ground); font-size: 13px; line-height: 1 }
-.title { align-items: center; flex: 0 1 auto !important; min-width: 0; gap: var(--space-2); flex-wrap: wrap } .title h1 { min-width: 0; overflow-wrap: anywhere } .back { margin-left: -10px }
+.title { align-items: center; flex: 0 1 auto !important; min-width: 0; gap: var(--space-2) } .title h1 { min-width: 0; overflow-wrap: anywhere } .back { margin-left: -10px }
 h1.small { font-size: 26px }
 .sum { margin-right: var(--space-2); white-space: nowrap }
 .under { margin: calc(var(--space-3) * -1) 0 var(--space-3); min-height: var(--size-tap) }
@@ -332,7 +332,7 @@ tbody tr { cursor: pointer } @media (hover: hover) { tbody tr:hover td { backgro
 .day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: var(--space-6); align-items: start } .sees { position: sticky; top: var(--space-4); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; padding: var(--space-5); border-radius: var(--radius-panel); background: var(--surface) } .sees .chips { margin: 0 0 var(--space-4) } .sees .chip { background: var(--surface-raised) } .sees .chip[aria-pressed='true'] { background: var(--action) }
 .still { animation: none } .adds { display: grid; gap: var(--space-3); margin-top: var(--space-3) } .adds .chip { gap: 6px; color: var(--on-card) }
 .card :is(.boxes input, .pick > button, .by) { background-color: #f3f3f4 } .card .boxes input { color-scheme: light; color: var(--on-card) } .card .boxes small { color: var(--on-card-muted) } .card .picker li[aria-selected='true'] { background: rgba(255, 255, 255, 0.55) }
-.sections { display: grid; gap: var(--space-2) } .sections > .card { padding: 6px 8px 8px; border-radius: var(--radius-card); scroll-margin: 96px } .day-about { margin-bottom: var(--space-4) }
+.sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) } .sections > .card { padding: 6px 8px 8px; border-radius: var(--radius-card); scroll-margin: 96px } .day-about { margin-bottom: var(--space-4) }
 .section-top { display: flex; align-items: center; gap: 4px; min-height: 48px; padding-left: 12px } .section-top h2 { flex: 1; min-width: 0; font-size: 20px; overflow-wrap: anywhere } .section-top > span:last-child { padding-right: 12px } .sections .line { margin: 0; padding: 6px 12px } .sections .steps { padding: 6px 12px 10px }
 .moves { display: grid; gap: 6px } .moves > li { padding: 4px 8px 10px; border-radius: 18px; background: var(--card-paper) } .move-top { display: flex; align-items: center; min-height: 48px; padding-left: 6px } .move-top b { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere }
 .boxes { display: grid; align-items: end; grid-template-columns: 0.7fr 1.5fr 0.7fr 2.1fr; gap: var(--space-2) } .boxes small { display: block; white-space: nowrap; padding: 0 0 4px 6px; font-size: 13px } .boxes input { width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-thumb); font-size: 17px; font-weight: 600 }
@@ -341,7 +341,7 @@ tbody tr { cursor: pointer } @media (hover: hover) { tbody tr:hover td { backgro
 .amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; border-radius: var(--radius-thumb) } .amount input { border-radius: var(--radius-thumb) 0 0 var(--radius-thumb) }
 .amount :is(input, .pick > button):focus-visible { outline: 0 } .amount:has(:is(input, .pick > button):focus-visible), .amount:has(.pick ul) { --ring: var(--on-card) } .amount { position: relative } .amount::after { content: ''; position: absolute; inset: auto 0 0; height: 48px; border-radius: var(--radius-thumb); box-shadow: 0 0 0 2px var(--ring, transparent); pointer-events: none }
 .pick { position: relative } .pick > button { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 10px 0 8px; border-radius: 0 var(--radius-thumb) var(--radius-thumb) 0; font-size: 16px; font-weight: 600; color: var(--on-card) } .pick > button svg { color: var(--on-card-muted) } .pick > button[aria-expanded='true'] svg { transform: rotate(180deg) }
-.pick ul { position: absolute; z-index: 4; right: 0; top: calc(100% + 6px); min-width: 168px; margin: 0; padding: 6px; list-style: none; border-radius: var(--radius-control); background: var(--card-paper); color: var(--on-card); box-shadow: 0 0 0 1px rgba(12, 12, 13, 0.08), var(--shadow-held); transform-origin: top right; animation: pick 0.15s var(--ease) } .pick ul[data-to='up'] { top: auto; bottom: calc(100% + 6px); transform-origin: bottom right }
+.pick ul { max-height: var(--room); overflow: auto; overscroll-behavior: contain; position: absolute; z-index: 4; right: 0; top: calc(100% + 6px); min-width: 168px; margin: 0; padding: 6px; list-style: none; border-radius: var(--radius-control); background: var(--card-paper); color: var(--on-card); box-shadow: 0 0 0 1px rgba(12, 12, 13, 0.08), var(--shadow-held); transform-origin: top right; animation: pick 0.15s var(--ease) } .pick ul[data-to='up'] { top: auto; bottom: calc(100% + 6px); transform-origin: bottom right }
 .pick li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-tap); padding: 0 12px; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none } .pick li:focus { outline: 0; background: #f3f3f4 } .pick li:active { background: #e4e4e7 } @media (hover: hover) and (pointer: fine) { .pick li:hover { background: #f3f3f4 } }
 @keyframes pick { from { opacity: 0; transform: scale(0.96) } }
 .sections .btn.wide { min-height: 52px; margin-top: 6px; border-radius: 18px } .turn svg { transform: rotate(180deg) }
@@ -389,3 +389,5 @@ a.part { text-decoration: none }
 @media (max-width: 900px) { .boxes[data-test='reps'], .boxes[data-test='time'], .boxes[data-test='hold'] { grid-template-columns: 1.5fr 1fr } .boxes[data-test='time'] :is(.goal, .amount:not(:has(+ .weight .by))), .boxes[data-test='hold'] .goal { grid-column: 1 / -1 } }
 /* Above the buttons that log the next one. */
 html:has(dialog.session[open]) .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto } .session .chip[aria-pressed='true'] .mark { color: inherit }
+/* Before the first set there is nothing to skip from. A sheet in the middle of a laptop would grow when it comes, so its place is kept there. */
+.skip[data-off='true'] { display: none } @media (min-width: 901px) { .skip[data-off='true'] { display: flex; visibility: hidden } }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { calm } from '../lib/device.ts';
 import { markOf } from '../lib/format.ts';
 import { isTest } from '../lib/test.ts';
 import { useLastTime, useLog } from '../lib/training.ts';
@@ -31,6 +32,7 @@ type Props = {
 
 export function Session(props: Props) {
   useAwake();
+  useNoBounce();
   return (
     <Sheet label={titleOf(props.part)} className={`card full session ${props.part.kind}`} from={props.from} onClose={props.onClose}>
       <Steps {...props} />
@@ -63,6 +65,31 @@ function useAwake() {
   }, []);
 }
 
+/** A finger that taps twice within this time and place means one tap. */
+const BOUNCE = { ms: 400, px: 24 };
+/** The second tap of a finger would save what the next step starts with, because its button stands in the same place. A key, or a tap after a change, is always meant. */
+function useNoBounce() {
+  useEffect(() => {
+    let last: { button: Element | null; sheet: Element | null; x: number; y: number; at: number } | null = null;
+    const click = (e: MouseEvent) => {
+      const target = e.target as Element;
+      // Kept from the moment of the tap, because the first button is gone by the second one.
+      const now = { button: target.closest('button'), sheet: target.closest('dialog'), x: e.clientX, y: e.clientY, at: performance.now() };
+      const bounced = e.detail > 0 && last && now.button !== last.button && now.sheet === last.sheet && now.at - last.at < BOUNCE.ms && Math.hypot(now.x - last.x, now.y - last.y) < BOUNCE.px;
+      if (!bounced) return void (last = e.detail > 0 ? now : null);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const changed = () => { last = null; };
+    document.addEventListener('click', click, true);
+    document.addEventListener('input', changed, true);
+    return () => {
+      document.removeEventListener('click', click, true);
+      document.removeEventListener('input', changed, true);
+    };
+  }, []);
+}
+
 function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish }: Props) {
   const testing = isTest(part);
   const items = testing ? part.items : part.items.filter((i) => isLogged(i, byId.get(i.exercise_id)));
@@ -76,6 +103,15 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
     const next = items.findIndex((i) => !isDone(i));
     return next >= 0 ? next : whole ? items.length : 0;
   });
+  const chips = useRef<HTMLDivElement>(null);
+  const shown = useRef(false);
+  /** The one they are at is always in sight, also when there are more than fit. */
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+    if (row && chip) row.scrollBy({ left: chip.left + chip.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2, behavior: shown.current && !calm() ? 'smooth' : 'auto' });
+    shown.current = true;
+  }, [at]);
   const close = useClose();
   const before = { seconds: result?.seconds ?? null, rounds: result?.rounds ?? null, reps: result?.reps ?? null };
   const next = () => {
@@ -92,7 +128,7 @@ function Steps({ letter, part, byId, best, sets, result, userId, unit, onFinish 
     <>
       <SheetHead title={item?.name ?? titleOf(part)} />
       {count > 1 && (
-        <div className="chips steps-nav" role="group" aria-label="Exercise">
+        <div ref={chips} className="chips steps-nav" role="group" aria-label="Exercise">
           {items.map((i, n) => <button key={i.id} type="button" className="chip" aria-pressed={n === at} onClick={() => setAt(n)}><Mark>{markOf(part, letter, part.items.indexOf(i))}</Mark>{i.name}{isDone(i) && <Icon name="check" size={16} />}</button>)}
           {whole && <button type="button" className="chip" aria-pressed={at === items.length} onClick={() => setAt(items.length)}>{part.score === 'rounds' ? 'Your rounds' : 'Your time'}</button>}
         </div>
@@ -189,7 +225,7 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
           const now = n === current;
           const value = now ? (lifts ? load : reps) : s ? (lifts ? toUnit(s.kg ?? 0, unit) : s.reps) : null;
           return (
-            <button key={n} type="button" className="tile" data-state={now ? 'now' : s ? 'done' : 'next'} disabled={!s} aria-label={`Set ${n}${s ? `, ${lifts ? `${weight(s.kg ?? 0, unit)}, ` : ''}${s.reps} reps, change it` : ''}`}
+            <button key={n} type="button" className="tile" data-state={now ? 'now' : s ? 'done' : 'next'} disabled={!s} aria-label={`Set ${n}${s ? `, ${lifts ? `${weight(s.kg ?? 0, unit)}, ` : ''}${s.reps} ${s.reps === 1 ? 'rep' : 'reps'}, change it` : ''}`}
               style={{ height: `${value === null ? 34 : 34 + 66 * Math.max(0, 1 - ((top - value) / top) * 2.5)}%` }} onClick={() => open(n)}>
               <b>{value}</b>
               <small>{s && lifts && !now ? `× ${s.reps}` : n}</small>
@@ -201,14 +237,15 @@ function Sets({ part, item, exercise, unit, goal, all, done, userId, isLast, onN
         {current !== null && (
           <>
             {lifts && <Stepper big label={UNIT_NAMES[unit]} unit={unit} value={load} onChange={setLoad} step={STEP[unit]} min={0} max={MOST[unit]} />}
-            <Stepper big={!lifts} label="reps" unit="reps" value={reps} onChange={(v) => setReps(Math.round(v))} step={1} min={0} max={1000} />
+            <Stepper big={!lifts} label="reps" unit={reps === 1 ? 'rep' : 'reps'} value={reps} onChange={(v) => setReps(Math.round(v))} step={1} min={0} max={1000} />
           </>
         )}
+        {/* Above the main button, which then stays in its place when this one comes. */}
+        {current !== null && <button type="button" className="btn quiet wide skip" data-off={!done.length} onClick={onNext}>{isLast ? 'Finish here' : 'Skip to the next exercise'}</button>}
         <button type="button" className="btn wide tall log" onClick={save}>
           <span className="rest" aria-hidden="true" style={{ transform: `scaleX(${rest.left && again === null ? rest.left / rest.of : 0})` }} />
           <span>{text}</span>
         </button>
-        {current !== null && done.length > 0 && <button type="button" className="btn quiet wide" onClick={onNext}>{isLast ? 'Finish here' : 'Skip to the next exercise'}</button>}
       </div>
     </>
   );

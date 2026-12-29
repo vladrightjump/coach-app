@@ -10,7 +10,8 @@ import { unread, useMessages, useReads, zone } from '../lib/social.ts';
 import { supabase } from '../lib/supabase.ts';
 import type { Me } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed } from '../ui/State.tsx';
+import { Waiting } from '../ui/Waiting.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { Questions } from './Questions.tsx';
 import { SignIn } from './SignIn.tsx';
@@ -54,7 +55,7 @@ export function Shell() {
   }, [wants, place, userId, ws]);
 
   if (session === null) return <SignIn />;
-  if (session === undefined || me.isPending) return <main className="gate"><Loading /></main>;
+  if (session === undefined || me.isPending) return <main className="gate"><Waiting of={[me]} /></main>;
   if (me.isError && !me.data) return <main className="gate"><Failed retry={() => void me.refetch()} /></main>;
   if (!me.data) {
     return (

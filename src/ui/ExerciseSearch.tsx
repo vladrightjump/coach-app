@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { buildIndex, search, type Index } from '../lib/search.ts';
@@ -49,6 +49,10 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
   const known = found.some((e) => e.name.toLowerCase() === line.query.toLowerCase());
   const canCreate = Boolean(create && line.query.length > 1 && !known);
   const count = found.length + (canCreate ? 1 : 0);
+  const list = useRef<HTMLUListElement>(null);
+  // Under a field at the bottom of the page they would open below the screen. A sheet to browse is long and has its field on top.
+  useEffect(() => { if (line.query && count && !browse) list.current?.scrollIntoView({ block: 'nearest' }); }, [line.query, count, browse]);
+  useEffect(() => { if (at) list.current?.children[at]?.scrollIntoView({ block: 'nearest' }); }, [at]);
 
   function pick(exercise: Pick<Exercise, 'id' | 'name' | 'measure'>) {
     onPick(exercise, line);
@@ -83,7 +87,7 @@ export function ExerciseSearch({ library, label, hint, onPick, unit = 'kg', crea
         value={text} placeholder={compact && !here ? label : 'Back squat 5x5 80%'} autoFocus={autoFocus} onFocus={() => setHere(true)} onBlur={() => setHere(false)} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done" maxLength={160}
         onChange={(e) => { setText(e.target.value); setAt(0); save.reset(); }} onKeyDown={keys} />
       {hint && !count && <small className="muted">{hint}</small>}
-      <ul id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>
+      <ul ref={list} id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden={!count}>
         {found.map((e, i) => {
           const video = e.videos.find((v) => !v.unavailable);
           return (

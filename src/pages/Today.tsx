@@ -14,7 +14,8 @@ import { FormatLine } from '../ui/FormatLine.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { InstallCard } from '../ui/InstallCard.tsx';
 import { Mark } from '../ui/Mark.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed } from '../ui/State.tsx';
+import { Waiting as Offline } from '../ui/Waiting.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { BestSheet } from './Best.tsx';
 import { ExerciseSheet } from './ExercisePanel.tsx';
@@ -111,7 +112,7 @@ export function Today() {
           <button type="button" className="btn" onClick={() => void outboxFor(me.userId).flush()}>Try again</button>
         </div>
       )}
-      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Loading /> : !parts.length ? (
+      {failed.length ? <Failed retry={() => failed.forEach((q) => void q.refetch())} /> : loading ? <Offline of={[week, partLogs, sets, teams, own, planned]} /> : !parts.length ? (
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
           <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : 'A walk counts, sleep counts more.'}</p>

@@ -82,6 +82,15 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const edited = kept.filter((c) => !c.part || !same(c.draft, draftOf(c.part)));
   const dirty = gone.length > 0 || edited.length > 0;
   const blocker = useBlocker({ shouldBlockFn: () => dirty && !left.current, enableBeforeUnload: () => dirty && !left.current, withResolver: true });
+  const blocked = blocker.status === 'blocked';
+  // After Back the browser scrolls to where the week was, while this day is still open behind the question.
+  useEffect(() => {
+    if (!blocked) return;
+    const y = window.scrollY;
+    const stay = () => window.scrollTo(0, y);
+    window.addEventListener('scroll', stay);
+    return () => window.removeEventListener('scroll', stay);
+  }, [blocked]);
 
   const isHere = (c: Card) => c.draft.day === day;
   const isShared = (c: Card) => who !== null && c.part !== null && c.part.user_id === null;
@@ -125,16 +134,21 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const { held, handle } = useSort(list, place);
   /** Its place in another day is last. Back here it gets its old place. */
   function edit(c: Card): Change {
-    return (by) => change(c.key, (old) => {
-      const next = by(old);
-      return next.day === old.day ? next : { ...next, position: next.day === day ? (c.part?.position ?? nextPosition(day)) : nextPosition(next.day) };
-    });
+    return (by) => {
+      change(c.key, (old) => {
+        const next = by(old);
+        return next.day === old.day ? next : { ...next, position: next.day === day ? (c.part?.position ?? nextPosition(day)) : nextPosition(next.day) };
+      });
+      const to = by(c.draft).day;
+      if (to !== c.draft.day && to !== day) toast({ text: `${titleOf(c.draft)} moved to ${weekday(to)}`, undo: () => change(c.key, (old) => ({ ...old, day: c.draft.day, position: c.draft.position })) });
+    };
   }
   const nextDay = addDays(day, 1);
   function copy(c: Card) {
     const key = newId();
     const forOne = who !== null;
     setCards((old) => [...old, { key, copy: key, part: null, twin: true, draft: { ...c.draft, ...(forOne ? { user_id: who, team_id: null } : {}), day: nextDay, position: nextPosition(nextDay), own_day: forOne && ownDays.has(ownDay(who, nextDay)), items: c.draft.items.map((i) => ({ ...i, id: newId() })) } }]);
+    toast({ text: `${titleOf(c.draft)} copied to ${weekday(nextDay)}`, undo: () => setCards((old) => old.filter((x) => x.key !== key)) });
   }
   function remove(c: Card) {
     setSettings(null);
@@ -248,7 +262,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
       {choosing === 'new' && <ReadySheet title="Ready-made workouts" groups={READY} onPick={addReady} onClose={() => setChoosing(null)} />}
       {filling && <ReadySheet title="Fitness tests" groups={[{ name: 'Fitness tests', all: TESTS.filter((t) => !t.format || !filling.draft.items.length) }]} onPick={(t) => addTest(filling.key, t)} onClose={() => setChoosing(null)} />}
       {showing && <Sheet label="What they see" onClose={() => setShowing(false)}><SheetHead title="What they see" />{preview}</Sheet>}
-      {blocker.status === 'blocked' && (
+      {blocked && (
         <Sheet label={saving ? 'Still saving' : 'Leave without saving?'} onClose={blocker.reset}>
           <SheetHead title={saving ? 'Still saving' : 'Leave without saving?'} />
           <div className="stack">
