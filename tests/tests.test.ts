@@ -46,7 +46,8 @@ describe('comparing results', () => {
   it('finds the one before in the same test', () => {
     const sets = [log('2026-12-01', 'time|2000 m||', 484), log('2026-10-01', 'time|2000 m||', 492), log('2026-12-02', 'time|500 m||', 100), log('2026-12-03', null, null, { kg: 80, reps: 5 })];
     expect(lastResult(sets, 'e', 'time|2000 m||', '2026-12-01')).toBe(492);
-    expect(history(sets, 'e').map((t) => t.kg)).toEqual([80]);
+    const max = log('2026-11-16', 'weight|1||', 100, { kg: 100, reps: 1 });
+    expect(history([max, ...sets], 'e').map((t) => t.kg)).toEqual([80]);
   });
 });
 

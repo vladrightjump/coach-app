@@ -42,7 +42,7 @@ export function Lifts({ userId, plan = false }: { userId: string; plan?: boolean
   if (isPaused) return <p className="muted">These show up when you're online again.</p>;
   if (isPending) return <Loading />;
   const openId = open ?? lifts[0]?.id;
-  if (!lifts.length) return <p className="muted">{userId === me.userId ? 'Log your sets and your lifts will show up here.' : 'Nothing logged yet.'}</p>;
+  if (!lifts.length) return <p className="muted">{userId === me.userId ? 'Log your sets and your lifts will show up here.' : 'No lifts logged yet.'}</p>;
   return (
     <div className="pile">
       {lifts.map((l) => <Lift key={l.id} name={l.exercise!.name} kind={l.exercise!.kind} days={l.days} plan={plan} unit={me.settings.unit} open={l.id === openId} onOpen={() => setOpen(l.id === openId ? 'none' : l.id)} />)}

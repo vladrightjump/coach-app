@@ -389,12 +389,11 @@ export const inPlanOf = (part: Pick<Part, 'user_id' | 'team_id' | 'also_teams'>,
 export const inOrder = (parts: Part[]) => parts.slice().sort((a, b) => a.day.localeCompare(b.day) || a.position - b.position || a.id.localeCompare(b.id));
 
 export type Top = { day: string; kg: number; reps: number; planned: number | null };
-/** The best set of each day for one exercise, oldest first, with what the plan asked for. */
+/** The best set of each day for one exercise, oldest first, with what the plan asked for. A test is a record and stands with those, because one heavy single makes the training after it look like a step back. */
 export function history(sets: SetLog[], exerciseId: string): Top[] {
   const days = new Map<string, Top>();
   for (const s of sets) {
-    // A test over a distance or a time has neither.
-    if (s.exercise_id !== exerciseId || (s.kg === null && s.reps === null)) continue;
+    if (s.exercise_id !== exerciseId || s.test || (s.kg === null && s.reps === null)) continue;
     const now = { day: s.day, kg: s.kg ?? 0, reps: s.reps ?? 0, planned: s.planned_kg ?? null };
     const top = days.get(s.day);
     if (!top || now.kg > top.kg || (now.kg === top.kg && now.reps > top.reps)) days.set(s.day, now);
