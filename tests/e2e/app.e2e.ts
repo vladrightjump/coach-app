@@ -55,7 +55,7 @@ test('a coach creates, edits, deletes and restores an exercise', async ({ page }
   await serve(page, 'coach');
   await signIn(page, '/exercises');
   await page.getByLabel('Find an exercise').fill('Zercher carry');
-  await page.getByRole('button', { name: 'Create it' }).click();
+  await page.getByRole('button', { name: 'Create “Zercher carry”' }).click();
   const dialog = page.getByRole('dialog', { name: /(New|Edit) exercise/ });
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Zercher carry');
   await dialog.getByText('Engine').click();
@@ -78,6 +78,15 @@ test('filters and arrow keys work together', async ({ page }) => {
   await page.getByRole('button', { name: 'Strength' }).click();
   await page.getByLabel('Equipment').selectOption('barbell');
   await expect(page.getByText('2 exercises')).toBeVisible();
+  const all = page.getByRole('button', { name: 'All', exact: true });
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await page.getByLabel('Find an exercise').fill('zzz');
+  await expect(page.getByRole('heading', { name: 'No exercise fits' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show all exercises' }).click();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Find an exercise')).toHaveValue('');
+  await page.getByRole('button', { name: 'Strength' }).click();
+  await page.getByLabel('Equipment').selectOption('barbell');
   await page.getByLabel('Find an exercise').focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');

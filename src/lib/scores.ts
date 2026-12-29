@@ -142,6 +142,12 @@ export function loggedText(l: Logged, unit: Unit): string {
 }
 /** True when they logged a result for the whole section, not only that it is done. */
 export const hasAnswer = (l: Logged) => mainOf(l) !== null || Object.keys(l.more ?? {}).length > 0;
+/** "Stopped at 35:00", for someone the time limit stopped. Nothing for everyone else. */
+export function stoppedText(p: Pick<Part, 'format' | 'score'>, l: Logged): string {
+  if (!wasStopped(l)) return '';
+  const cap = formatOf(p)?.cap;
+  return cap ? `Stopped at ${clock(cap * 60)}` : 'Stopped by the limit';
+}
 /** The other results: "Calories 212 cal", "Heart rate 168 bpm". */
 export const moreText = (l: Logged, unit: Unit): string[] => ALL.flatMap((k) => (l.more?.[k] === undefined ? [] : [k === 'words' ? String(l.more[k]) : `${SCORES[k].name} ${scoreText(k, l.more[k], unit)}`]));
 

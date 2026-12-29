@@ -10,7 +10,7 @@ import { MediaWords } from '../ui/MediaTiles.tsx';
 import { ONLY_HTTPS } from '../ui/NoteBox.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { Thumb } from '../ui/Thumb.tsx';
 import { useMember } from './Shell.tsx';
 import './media.css';
@@ -115,7 +115,7 @@ export function MediaGrid({ by, onChange, tile, onDrop, none }: GridProps) {
         {uploads.map((u) => <li key={u.id}><UploadCard upload={u} running={all.some((x) => x.state === 'sending')} onDrop={() => onDrop?.(u.id)} /></li>)}
         {found.map((m) => <li key={m.id}>{tile(m, addresses?.get(m.id))}</li>)}
       </ul>
-      {!found.length && there.length > 0 && <div className="empty"><h3>Nothing fits</h3><button type="button" className="btn quiet" onClick={() => onChange(ANY)}>Show everything</button></div>}
+      {!found.length && there.length > 0 && <NoneFits what="picture or video" all="pictures and videos" onAll={() => onChange(ANY)} />}
     </>
   );
 }

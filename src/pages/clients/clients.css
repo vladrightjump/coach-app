@@ -3,6 +3,7 @@
 .clients .search-field { margin-bottom: var(--space-3) }
 .client-filters { margin: 0 0 var(--space-4) } .client-filters .chip { max-width: 260px } .client-filters .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .client-table th { white-space: nowrap } .client-table td { height: 68px } .client-table .runway { overflow-wrap: anywhere } .client-table .who-cell { text-align: left } .client-table td:nth-child(4) { white-space: nowrap; font-variant-numeric: tabular-nums }
+.why { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px } .why.warm_up { background: var(--mark-warm-up) } .why.strength { background: var(--mark-strength) } .why.engine { background: var(--mark-engine) }
 .who-cell[role='checkbox'] { padding-right: var(--space-2) }
 .seven { display: flex; align-items: flex-end; gap: 4px; width: 80px; height: 28px } .seven i { flex: 1; min-height: 3px; border-radius: 3px; background: var(--action) } .seven i[style*='height: 0%'] { background: var(--line) } tr[aria-current='true'] .seven i[style*='height: 0%'] { background: var(--text-muted) }
 
@@ -13,7 +14,9 @@
 
 .label-rows li { display: flex; align-items: center } .label-rows .row { flex: 1; min-width: 0; min-height: 56px } .label-rows [aria-checked='mixed'] > .check { background: var(--action); color: var(--on-action); box-shadow: none }
 
-.client-about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--size-tap); margin: calc(var(--space-3) * -1) 0 var(--space-5) 44px } .client-about .runway { margin-right: var(--space-2) } .client-about .tag { max-width: 100%; background: var(--surface); color: var(--text); font-weight: 400; overflow-wrap: anywhere }
+.client-about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--size-tap); margin: calc(var(--space-3) * -1) 0 var(--space-5) 44px } .client-about .runway { margin-right: var(--space-2) } .client-about .chip { max-width: 100%; padding-block: 6px; text-align: left; line-height: 1.35 } .client-about .chip > svg { flex: none } .client-about .chip > span:not(.hide) { min-width: 0; overflow-wrap: anywhere }
+.client-head .title .tag { flex: none }
+.client-about .tag { max-width: 100%; background: var(--surface); color: var(--text); font-weight: 400; overflow-wrap: anywhere }
 
 .felt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 344px } .felt-days small { font-size: 13px; text-align: center; color: var(--text-muted) }
 .felt-days :is(button, i) { position: relative; height: 36px; border-radius: 10px } .felt-days i { box-shadow: inset 0 0 0 1px var(--line) } .felt-days i[data-ahead='true'] { box-shadow: none }
@@ -29,6 +32,8 @@
   .client-filters { margin: 0 calc(var(--space-4) * -1) var(--space-2) }
   .client-lines .goes { flex: 0 1 auto; max-width: 46%; display: grid; justify-items: end; text-align: right } .client-lines .check { margin-left: var(--space-2) }
   .client-about { margin: 0 0 var(--space-4) }
+  /* The state goes under the name, so neither has to be narrow. */
+  .client-head .title { flex-wrap: wrap; width: 100%; row-gap: 4px } .client-head .title h1 { flex: 1 1 0; min-width: calc(100% - 48px) } .client-head .title .tag { margin-left: 42px }
 }
 
 .many { max-height: 96px; overflow: auto; overflow-wrap: anywhere }

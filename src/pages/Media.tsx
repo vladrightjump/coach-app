@@ -25,7 +25,7 @@ export function MediaLibrary() {
   const open = data?.find((m) => m.id === openId);
   return (
     <>
-      <LibraryHead action={<button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" size={20} />Add</button>}><MediaFinder by={by} onChange={setBy} /></LibraryHead>
+      <LibraryHead action={<button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" />New picture or video</button>}><MediaFinder by={by} onChange={setBy} /></LibraryHead>
       <MediaGrid by={by} onChange={setBy}
         tile={(m, address) => <button type="button" className="media-tile" aria-haspopup="dialog" onClick={() => show(m.id)}><Thumb item={m} address={address} /><MediaWords item={m} /></button>}
         none={(
@@ -108,9 +108,9 @@ function Ask({ item, uses }: { item: Media; uses: Use[] }) {
       {uses.length > 0 && <><p>It is used in {many(uses.length, 'place')}, and disappears there too:</p><Uses uses={uses} /></>}
       <p>You can't undo this.</p>
       {remove.isError && <p className="alert detail" role="alert">{explain(remove.error)}</p>}
-      <button type="button" className="btn wide tall" onClick={close}>Keep it</button>
       {/* The item leaves the library, and its sheet closes with it. */}
-      <button type="button" className="btn quiet wide alert" disabled={remove.isPending} onClick={() => remove.mutateAsync(item.id).then(() => toast({ text: `${nameOfMedia(item)} deleted` }), () => undefined)}>{remove.isPending ? 'Deleting' : uses.length ? 'Delete it everywhere' : 'Delete'}</button>
+      <button type="button" className="btn wide tall danger" disabled={remove.isPending} onClick={() => remove.mutateAsync(item.id).then(() => toast({ text: `${nameOfMedia(item)} deleted` }), () => undefined)}>{remove.isPending ? 'Deleting' : uses.length ? 'Delete it everywhere' : 'Delete'}</button>
+      <button type="button" className="btn quiet wide" onClick={close}>Keep it</button>
     </div>
   );
 }

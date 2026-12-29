@@ -8,7 +8,7 @@ import { loggedText, sinceText } from '../lib/scores.ts';
 import type { Exercise } from '../lib/types.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
-import { Failed } from '../ui/State.tsx';
+import { Failed, NoneFits } from '../ui/State.tsx';
 import { Waiting } from '../ui/Waiting.tsx';
 import { BenchmarkSheet } from './BenchmarkSheet.tsx';
 import { AddRecord, RecordSheet } from './RecordSheet.tsx';
@@ -56,7 +56,7 @@ export function Records({ userId, head }: { userId: string; head: (add: ReactNod
         ) : (
           <>
             {rows.length > SEARCH_PAST && <SearchField label="Search records" value={typed} onChange={setTyped} />}
-            {!found.length && <p className="muted" role="status">No record with “{typed.trim()}”.</p>}
+            {!found.length && <NoneFits what="record" onAll={() => setTyped('')} />}
             {GROUPS.map(({ id, name }) => {
               const all = found.filter((r) => r.group === id);
               return all.length > 0 && (

@@ -81,8 +81,8 @@ function Change({ label }: { label: Label }) {
     <form className="stack" onSubmit={(e) => { e.preventDefault(); save.mutate({ id: label.id, name }, { onSuccess: back }); }}>
       <label className="field">Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} required maxLength={LONGEST} pattern=".*\S.*" autoComplete="off" /></label>
       {save.isError && <p className="alert detail" role="alert">{explain(save.error)}</p>}
-      <button className="btn wide tall" disabled={busy}>Save the name</button>
-      <button type="button" className="btn quiet wide" disabled={busy} onClick={drop}>Delete the label</button>
+      <button className="btn wide tall" disabled={busy}>Save</button>
+      <button type="button" className="btn quiet wide alert" disabled={busy} onClick={drop}><Icon name="trash" size={18} />Delete the label</button>
       <p className="muted detail">{people.length ? `${people.length} ${people.length === 1 ? 'person has' : 'people have'} it. Deleting takes it off them, and their plans stay the same.` : 'Nobody has it now.'}</p>
     </form>
   );

@@ -179,8 +179,8 @@ function AskChange({ words, keep, onKeep, onChange }: { words: string; keep: str
   return (
     <div className="stack">
       <p>{words}</p>
-      <button type="button" className="btn wide tall" onClick={() => { onKeep(); close(); }}>{keep}</button>
-      <button type="button" className="btn quiet wide" onClick={() => { onChange(); close(); }}>Change</button>
+      <button type="button" className="btn wide tall danger" onClick={() => { onChange(); close(); }}>Change</button>
+      <button type="button" className="btn quiet wide" onClick={() => { onKeep(); close(); }}>{keep}</button>
     </div>
   );
 }

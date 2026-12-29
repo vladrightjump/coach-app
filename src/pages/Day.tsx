@@ -411,8 +411,8 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
           <SheetHead title={saving ? 'Still saving' : 'Leave without saving?'} />
           <div className="stack">
             <p>{saving ? `${name(day)} is being saved. If you leave now, you can't undo it from here.` : `Your changes to ${name(day)} aren't saved yet.`}</p>
-            <button type="button" className="btn wide tall" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
-            <button type="button" className="btn quiet wide" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
+            <button type="button" className="btn wide tall danger" onClick={blocker.proceed}>{saving ? 'Leave' : 'Leave without saving'}</button>
+            <button type="button" className="btn quiet wide" onClick={blocker.reset}>{saving ? 'Stay' : 'Keep writing'}</button>
           </div>
         </Sheet>
       )}

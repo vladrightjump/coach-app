@@ -7,7 +7,7 @@ export function Went({ did, text }: { did: Did; text: string }) {
   return (
     <span className="went" data-did={did}>
       {did === 'done' ? <Icon name="check" size={16} /> : did === 'started' && <Icon name="more" size={16} />}
-      <b>{did === 'done' && text !== 'Done' && <span className="hide">Done, </span>}{text}</b>
+      <b>{did === 'done' && !text.startsWith('Done') && <span className="hide">Done, </span>}{text}</b>
     </span>
   );
 }

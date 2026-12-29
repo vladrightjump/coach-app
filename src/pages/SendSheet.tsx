@@ -6,13 +6,12 @@ import { useLabels } from '../lib/labels.ts';
 import { inWords } from '../lib/shared.ts';
 import type { Loose, Target } from '../lib/spread.ts';
 import { placeFor, usePartActions, type DaySave } from '../lib/training.ts';
-import { Face } from '../ui/Face.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
-import { Loading } from '../ui/State.tsx';
+import { Loading, NoneFits } from '../ui/State.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { FEW, findChoices, keyOf, type Choice } from './plan/choices.ts';
-import { ChoiceName, FindField, LabelChips, NoneFound } from './plan/People.tsx';
+import { ChoiceFace, ChoiceName, FindField, LabelChips } from './plan/People.tsx';
 import { useMember } from './Shell.tsx';
 
 type Props = {
@@ -95,10 +94,10 @@ function Form({ verb, sections, first: start, to, choices, move, onSent }: Props
           <div className="rows send-to" role="group" aria-label="For">
             {found.map((c) => (
               <button key={keyOf(c.target)} type="button" className="row" role="checkbox" aria-checked={on(c.target)} aria-label={c.name} onClick={() => setTargets((old) => (on(c.target) ? old.filter((t) => keyOf(t) !== keyOf(c.target)) : [...old, c.target]))}>
-                <ChoiceName {...c} /><Face name={c.name} className="plain-face" /><span className="check"><Icon name="check" size={16} /></span>
+                <ChoiceName {...c} /><ChoiceFace {...c} /><span className="check"><Icon name="check" size={16} /></span>
               </button>
             ))}
-            {!found.length && <NoneFound />}
+            {!found.length && <NoneFits what="plan" onAll={() => setText('')} />}
           </div>
           {once.length > 0 && <p className="muted detail" role="status">{capital(once.length > 3 ? `${once.length} people` : inWords(once))} {once.length > 1 || once[0] === 'you' ? 'get' : 'gets'} it once, with {everyone ? 'all clients' : together.length > 1 ? 'the team' : together[0]!.name}.</p>}
         </>

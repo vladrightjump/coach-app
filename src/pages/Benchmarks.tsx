@@ -12,7 +12,7 @@ import { newId, titleOf, type PartDraft } from '../lib/workout.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
 import { CloseWith, Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
 import { choicesOf } from './plan/choices.ts';
@@ -82,7 +82,7 @@ export function Benchmarks() {
                 );
               })}
             </div>
-            {!found.length && <div className="empty"><h3>No benchmark fits</h3><button type="button" className="btn quiet" onClick={() => { setText(''); setOnly(null); }}>Show all benchmarks</button></div>}
+            {!found.length && <NoneFits what="benchmark" onAll={() => { setText(''); setOnly(null); }} />}
           </div>
           {open
             ? <Opened key={open.id} benchmark={open} lines={linesFor(open, lines)} names={new Map(members.map((m) => [m.user_id, m.name]))} gone={open.own ? goneFrom({ parts: [open.part] }, library.data!) : []} deleting={archive.isPending} onSend={() => setDoing('send')} onEdit={() => setDoing('edit')} onDelete={() => remove(open)} onClose={hide} />

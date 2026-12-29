@@ -54,7 +54,9 @@ test('programs are listed with who is on them, and archived ones behind a chip',
   await page.getByRole('searchbox', { name: 'Find a program' }).fill('hyrox');
   await expect(row).toHaveCount(1);
   await page.getByRole('searchbox').fill('zzz');
-  await expect(page.getByText('No program has that in its name.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No program fits' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show all programs' }).click();
+  await expect(row).not.toHaveCount(0);
 });
 
 test('a coach writes a program by its day numbers', async ({ page }) => {

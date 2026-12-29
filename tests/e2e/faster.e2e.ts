@@ -295,6 +295,21 @@ test('a coach copies two days and pastes them on another day of someone else', a
   await expect(bar(page)).toContainText('3 sections, 2 days');
   await bar(page).getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByText('3 sections copied')).toBeVisible();
+  // What is copied goes along to another tab and back, and the last thing on the page stays above the bar.
+  const words = page.locator('.action-bar.words');
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  await tabs.getByRole('link', { name: 'Library' }).click();
+  await expect(page.getByText('64 exercises')).toBeVisible();
+  await tabs.getByRole('link', { name: 'Plan' }).click();
+  await expect(words).toBeVisible();
+  if (phone()) {
+    await expect(async () => {
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      const [over, under, last] = await Promise.all([words, tabs, page.locator('.week > section').last()].map(async (l) => (await l.boundingBox())!));
+      expect(over!.y + over!.height).toBeLessThanOrEqual(under!.y);
+      expect(last!.y + last!.height).toBeLessThanOrEqual(over!.y);
+    }).toPass({ timeout: 5000 });
+  }
   await page.getByRole('button', { name: 'Mihai' }).click();
   await page.getByRole('button', { name: 'Week after' }).click();
   await expect(page.getByRole('button', { name: /^Paste on/ })).toHaveCount(7);

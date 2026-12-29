@@ -7,7 +7,8 @@ import { buildIndex, search } from '../lib/search.ts';
 import { KINDS, type Exercise, type Kind } from '../lib/types.ts';
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { SearchField } from '../ui/SearchField.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { ExerciseForm } from './ExerciseForm.tsx';
 import { ExercisePanel } from './ExercisePanel.tsx';
 import { LibraryHead, useOpened } from './Library.tsx';
@@ -15,6 +16,8 @@ import { useMember } from './Shell.tsx';
 
 const PAGE = 40;
 const NONE: Exercise[] = [];
+/** The search field. Only this page has one with this name around it. */
+const FIELD = '.exercise-finder input';
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function Exercises() {
@@ -63,7 +66,7 @@ export function Exercises() {
     const slash = (e: globalThis.KeyboardEvent) => {
       if (e.key !== '/' || document.querySelector('dialog[open]') || (e.target as Element).closest('input, textarea, select')) return;
       e.preventDefault();
-      document.getElementById('find')?.focus();
+      document.querySelector<HTMLElement>(FIELD)?.focus();
     };
     addEventListener('keydown', slash);
     return () => removeEventListener('keydown', slash);
@@ -72,8 +75,9 @@ export function Exercises() {
   /** A new search starts again at the top of the list. */
   const reset = () => {
     setShown(PAGE);
-    if (scrollY > 80) scrollTo({ top: 80 });
+    if (scrollY) scrollTo({ top: 0 });
   };
+  const showAll = () => { setKind(null); setEquipment(''); setOnlyVideo(false); reset(); };
   const rows = () => [...(list.current?.querySelectorAll<HTMLButtonElement>('.row') ?? [])];
   function keys(e: KeyboardEvent) {
     if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
@@ -85,38 +89,36 @@ export function Exercises() {
     const all = rows();
     const at = all.indexOf(document.activeElement as HTMLButtonElement) + (e.key === 'ArrowDown' ? 1 : -1);
     e.preventDefault();
-    if (at < 0) document.getElementById('find')?.focus();
+    if (at < 0) document.querySelector<HTMLElement>(FIELD)?.focus();
     else all[at]?.focus();
   }
 
+  const finder = (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the field and the rows
+    <div className="exercise-finder" onKeyDown={keys}><SearchField label="Find an exercise" hint="Back squat, wall balls, RDL" value={text} onChange={(t) => { setText(t); reset(); }} /></div>
+  );
   return (
     <>
       {coach
-        ? <LibraryHead action={<button type="button" className="btn float" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" /><span>New exercise</span></button>} />
-        : <div className="head"><span className="tools title"><Link to="/you" className="ic back" aria-label="Back to you"><Icon name="left" size={26} /></Link><h1>Exercises</h1></span></div>}
+        ? <LibraryHead action={<button type="button" className="btn" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" />New exercise</button>}>{finder}</LibraryHead>
+        : <><div className="head"><span className="tools title"><Link to="/you" className="ic back" aria-label="Back to you"><Icon name="left" size={26} /></Link><h1>Exercises</h1></span></div>{finder}</>}
       {library.isPending ? <Loading /> : library.isError ? <Failed retry={() => void library.refetch()} /> : (
         <div className="library">
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the field and the rows inside */}
           <div onKeyDown={keys}>
-            <div className="finder">
-              <Icon name="search" />
-              <input id="find" className="in" type="search" value={text} placeholder="Back squat, wall balls, RDL" aria-label="Find an exercise" autoComplete="off" spellCheck={false} enterKeyHint="search"
-                onChange={(e) => { setText(e.target.value); reset(); }} />
-              <label className="kit" data-on={Boolean(equipment)}>
-                <Icon name="filter" />
-                <span>{equipment ? capital(equipment) : 'All equipment'}</span>
+            <div className="chips" role="group" aria-label="Show">
+              <button type="button" className="chip" aria-pressed={!kind && !equipment && !onlyVideo} onClick={showAll}>All</button>
+              {KINDS.map((k) => (
+                <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(kind === k.id ? null : k.id); reset(); }}><i className={k.id} />{k.name}</button>
+              ))}
+              <button type="button" className="chip" aria-pressed={onlyVideo} onClick={() => { setOnlyVideo(!onlyVideo); reset(); }}>With video</button>
+              <label className="chip kit" data-on={Boolean(equipment)}>
+                <Icon name="filter" size={18} />{equipment ? capital(equipment) : 'Equipment'}
                 <select aria-label="Equipment" value={equipment} onChange={(e) => { setEquipment(e.target.value); reset(); }}>
                   <option value="">All equipment</option>
                   {kit.map((k) => <option key={k} value={k}>{capital(k)}</option>)}
                 </select>
               </label>
-            </div>
-            <div className="chips">
-              {equipment && <button type="button" className="chip only-phone" aria-pressed onClick={() => { setEquipment(''); reset(); }}>{capital(equipment)}<Icon name="x" size={16} /></button>}
-              {KINDS.map((k) => (
-                <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(kind === k.id ? null : k.id); reset(); }}><i className={k.id} />{k.name}</button>
-              ))}
-              <button type="button" className="chip" aria-pressed={onlyVideo} onClick={() => { setOnlyVideo(!onlyVideo); reset(); }}>With video</button>
             </div>
             <p className="muted detail" role="status" style={{ margin: '4px 0 8px' }}>{found.length === 1 ? '1 exercise' : `${found.length} exercises`}</p>
             <div className="rows" ref={list}>
@@ -132,17 +134,15 @@ export function Exercises() {
               })}
             </div>
             {found.length > shown && <button type="button" ref={more} className="btn quiet wide" style={{ marginTop: 12 }} onClick={() => setShown(shown + PAGE)}>Show more</button>}
-            {!found.length && (
-              <div className="empty">
-                <h3>{text.trim() ? `Nothing called “${text.trim()}”` : 'Nothing here yet'}</h3>
-                {(kind || equipment || onlyVideo) && <button type="button" className="btn quiet" onClick={() => { setKind(null); setEquipment(''); setOnlyVideo(false); }}>Clear the filters</button>}
-                {coach && text.trim() && <button type="button" className="btn" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" size={20} />Create it</button>}
-              </div>
+            {library.isSuccess && !all.length ? <div className="empty"><h3>Nothing here yet</h3></div> : !found.length && (
+              <NoneFits what="exercise" onAll={() => { setText(''); showAll(); }}>
+                {coach && text.trim() && <button type="button" className="btn" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" size={20} />Create “{text.trim()}”</button>}
+              </NoneFits>
             )}
           </div>
           {open
             ? <ExercisePanel key={open.id} exercise={open} coach={coach} ws={me.workspaceId} onClose={hide} onEdit={() => setForm({ exercise: open, name: open.name })} />
-            : <aside className="card strength panel idle"><h2>Pick an exercise</h2><p className="muted" style={{ marginTop: 8 }}>{coach ? 'Its videos and notes open here, and you can add your own.' : 'Its videos and notes open here.'}</p><p className="muted detail" style={{ marginTop: 20 }}>Press / to search, the arrows to move and Enter to open.</p></aside>}
+            : <aside className="panel idle template-panel"><h2>Pick an exercise</h2><p className="muted">{coach ? 'Its videos and notes open here, and you can add your own.' : 'Its videos and notes open here.'}</p><p className="muted detail">Press / to search, the arrows to move and Enter to open.</p></aside>}
         </div>
       )}
       {form && (

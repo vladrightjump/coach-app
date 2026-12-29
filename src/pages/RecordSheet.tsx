@@ -175,7 +175,7 @@ function Result({ recordKey: key, start, last, missing, onSave }: { recordKey: s
 export function AddRecord(props: Saves & { lines: RecordLine[] }) {
   const [picked, setPicked] = useState<{ exercise: Exercise; item: Item } | null>(null);
   return (
-    <Sheet label="Add a record" className={picked ? `card record ${picked.exercise.kind}` : 'record'} onClose={props.onClose}>
+    <Sheet label="Add a record" className={picked ? `card record ${picked.exercise.kind}` : 'record'} guard={picked ? true : 'typed'} onClose={props.onClose}>
       <SheetHead title={picked?.exercise.name ?? 'Add a record'} />
       {picked ? <Asked {...props} {...picked} /> : <Search {...props} onPick={setPicked} />}
     </Sheet>

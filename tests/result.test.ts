@@ -15,13 +15,32 @@ const say = (p: Part, logs: PartLog[], sets: SetLog[] = [], unit: 'kg' | 'lb' = 
 
 describe('what a section says when it is done', () => {
   it('says one weight when all sets had it, and each weight when they differ', () => {
-    expect(say(part(), done(), lifts('squat', 82.5, 82.5, 82.5))).toBe('82.5 kg');
-    expect(say(part(), done(), lifts('squat', 82.5, 82.5, 80))).toBe('82.5, 82.5, 80 kg');
-    expect(say(part(), done(), lifts('squat', 82.5, 82.5, 80).toReversed())).toBe('82.5, 82.5, 80 kg');
-    expect(say(part(), done(), lifts('squat', 100), 'lb')).toBe('220.5 lb');
+    const of = (sets: number) => part({ items: [item('squat', { sets })] });
+    expect(say(of(3), done(), lifts('squat', 82.5, 82.5, 82.5))).toBe('82.5 kg');
+    expect(say(of(3), done(), lifts('squat', 82.5, 82.5, 80))).toBe('82.5, 82.5, 80 kg');
+    expect(say(of(3), done(), lifts('squat', 82.5, 82.5, 80).toReversed())).toBe('82.5, 82.5, 80 kg');
+    expect(say(of(1), done(), lifts('squat', 100), 'lb')).toBe('220.5 lb');
+    expect(say(of(1), done(), lifts('squat', 100, 100))).toBe('100 kg');
+  });
+  it('says how many sets there were when fewer were logged than planned', () => {
+    const four = part({ items: [item('squat', { sets: 4 })] });
+    expect(say(four, done(), lifts('squat', 75))).toBe('75 kg, 1 of 4 sets');
+    expect(say(four, done(), lifts('squat', 75, 80))).toBe('75, 80 kg, 2 of 4 sets');
+    // Nobody says that they logged nothing. They only ticked it.
+    expect(say(four, done())).toBe('Done');
+    const two = part({ items: [item('squat', { sets: 4 }), item('row', { sets: 4 })] });
+    const went = wentOf(two, 'a', { logs: done(), sets: [...lifts('squat', 75), ...lifts('row', 60)] }, exercises, 'kg');
+    expect(went.text).toBe('75 kg, 60 kg, 2 of 8 sets');
+    expect(onlyOnce(went, ['Squat: lifted 75 kg', 'Row: lifted 60 kg'], '').text).toBe('Done, 2 of 8 sets');
+  });
+  it('says when the time limit stopped them, with how far they got', () => {
+    const run = part({ score: 'time', format: { type: 'for_time', cap: 35 } });
+    expect(say(run, done({ rounds: 0, reps: 144, capped: true }))).toBe('144 reps. Stopped at 35:00');
+    expect(say(run, done({ seconds: 978, capped: true }))).toBe('16:18');
+    expect(say(part({ score: 'time' }), done({ rounds: 0, reps: 144, capped: true }))).toBe('144 reps. Stopped by the limit');
   });
   it('says the heaviest of each lift when there are several, in the order of the plan', () => {
-    expect(say(part({ items: [item('squat'), item('row')] }), done(), [...lifts('row', 60, 62.5), ...lifts('squat', 80, 82.5)])).toBe('82.5 kg, 62.5 kg');
+    expect(say(part({ items: [item('squat', { sets: 2 }), item('row', { sets: 2 })] }), done(), [...lifts('row', 60, 62.5), ...lifts('squat', 80, 82.5)])).toBe('82.5 kg, 62.5 kg');
   });
   it('says the score of a workout, also when sets were logged in it', () => {
     expect(say(part({ score: 'time' }), done({ seconds: 978 }), lifts('squat', 60))).toBe('16:18');
@@ -31,7 +50,6 @@ describe('what a section says when it is done', () => {
     expect(say(part({ score: 'weight' }), done({ score: 'weight', value: 100 }), [], 'lb')).toBe('220.5 lb');
     expect(say(part({ score: 'time' }), done({ score: 'calories', value: 212 }))).toBe('212 cal');
     expect(say(part({ score: 'feel' }), done({ score: 'feel', value: 4 }))).toBe('Hard');
-    expect(say(part({ score: 'time' }), done({ rounds: 0, reps: 144, capped: true }))).toBe('144 reps');
     expect(say(part({ score: 'done', items: [] }), done({ more: { calories: 212 } }))).toBe('Done');
   });
   it('keeps long words short', () => {
@@ -39,7 +57,8 @@ describe('what a section says when it is done', () => {
     expect(say(part({ score: 'words' }), done({ score: 'words', words: 'a'.repeat(200) }))).toBe(`${'a'.repeat(59)}…`);
   });
   it('counts sets without a weight, and says Done when nothing was counted', () => {
-    expect(say(part(), done(), lifts('squat', null, null))).toBe('2 sets');
+    expect(say(part({ items: [item('squat', { sets: 2 })] }), done(), lifts('squat', null, null))).toBe('2 sets');
+    expect(say(part(), done(), lifts('squat', null, null))).toBe('2 of 5 sets');
     expect(say(part({ items: [] }), done())).toBe('Done');
   });
   it('says the result of a test, or how many there are', () => {
@@ -74,7 +93,6 @@ describe('planned against lifted', () => {
   it('says every score in the same words as the form does', () => {
     expect(say(part({ score: 'calories' }), done({ score: 'calories', value: 188 } as Partial<Result>))).toBe('188 cal');
     expect(say(part({ score: 'weight' }), done({ score: 'weight', value: 100 } as Partial<Result>), [], 'lb')).toBe('220.5 lb');
-    expect(say(part({ score: 'time' }), done({ rounds: 0, reps: 144, capped: true } as Partial<Result>))).toBe('144 reps');
   });
   it('says nothing about a day to come, and quietly that a day is over', () => {
     const went = (day: string) => wentOf(part({ day }), 'a', { logs: [], sets: [] }, exercises, 'kg', DAY);
