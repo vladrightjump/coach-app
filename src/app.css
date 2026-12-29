@@ -162,7 +162,7 @@ dialog > header h2 { min-width: 0; overflow-wrap: anywhere }
 .strip small { font-size: 13px } .strip b { font-size: 17px; font-weight: 600; line-height: 1.2 }
 .strip [aria-pressed='true'] { color: var(--on-action) }
 .strip [aria-current='date'] b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px }
-.dots { display: flex; gap: 3px; height: 6px } .dots i { width: 5px; height: 5px; border-radius: 3px }
+.dots { display: flex; align-items: center; gap: 3px; height: 6px } .dots i { width: 5px; height: 5px; border-radius: 3px }
 .dots .warm_up { background: var(--mark-warm-up) } .dots .strength { background: var(--mark-strength) } .dots .engine { background: var(--mark-engine) } .dots .easy { background: var(--mark-easy) } .dots .cooldown { background: var(--mark-cooldown) } .dots .test { background: var(--mark-test) }
 .strip [aria-pressed='true'] .warm_up { background: var(--mark-on-warm-up) } .strip [aria-pressed='true'] .strength { background: var(--mark-on-strength) } .strip [aria-pressed='true'] .engine { background: var(--mark-on-engine) } .strip [aria-pressed='true'] .easy { background: var(--mark-on-easy) } .strip [aria-pressed='true'] .cooldown { background: var(--mark-on-cooldown) } .strip [aria-pressed='true'] .test { background: var(--mark-on-test) }
 

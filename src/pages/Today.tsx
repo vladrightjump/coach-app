@@ -140,6 +140,7 @@ export function Today() {
   const minutes = (all: Part[]) => all.reduce((n, p) => n + (p.minutes ?? 0), 0);
   const toDo = parts.filter((p) => !logOf(p));
   const nextDay = days.find((d) => d > day && mine.some((p) => p.day === d));
+  const isDone = (d: string) => mine.some((p) => p.day === d) && mine.every((p) => p.day !== d || logOf(p));
   const nextMain = mine.find((p) => p.day === nextDay && p.kind !== 'warm_up');
   const tomorrow = mine.filter((p) => p.day === addDays(day, 1)).map(titleOf);
   const go = (d: string, as: 'day' | 'week' = weekly ? 'week' : 'day') => { setPicked(null); void navigate({ to: '/today', search: { ...(d === now ? {} : { day: d }), ...(as === 'week' ? { view: as } : {}) }, replace: true }); };
@@ -200,7 +201,7 @@ export function Today() {
       {!weekly && (
         <>
           <div className="week-bar">
-            <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} onPick={pick} />
+            <WeekStrip day={day} kinds={(d) => mine.filter((p) => p.day === d).map((p) => p.kind)} isDone={isDone} onPick={pick} />
             {!phone && <><p className="muted detail">{weekName(day)}</p><WeekArrows day={day} onPick={pick} /></>}
           </div>
           {/* Seven days leave no room beside them on a phone, so the arrows share the one line under them. */}
