@@ -33,8 +33,8 @@ function Ask({ busy, onYes }: { busy: boolean; onYes: () => void }) {
       <SheetHead title="Not everything is sent yet" />
       <div className="stack">
         <p>Some of your results, messages or videos are only on this device. If you stay, they go once there is a connection. If you sign out now, they are deleted.</p>
-        <button type="button" className="btn wide tall" onClick={close}>Stay</button>
-        <button type="button" className="btn quiet wide alert" disabled={busy} onClick={onYes}>{busy ? 'Signing out' : 'Sign out and delete it'}</button>
+        <button type="button" className="btn wide tall danger" disabled={busy} onClick={onYes}>{busy ? 'Signing out' : 'Sign out and delete it'}</button>
+        <button type="button" className="btn quiet wide" onClick={close}>Stay</button>
       </div>
     </>
   );

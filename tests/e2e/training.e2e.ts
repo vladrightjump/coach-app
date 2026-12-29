@@ -193,7 +193,7 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await page.getByRole('button', { name: 'New team' }).click();
   await page.getByLabel('Name').fill('Morning group');
   await page.getByRole('switch', { name: 'Mihai' }).check();
-  await page.getByRole('button', { name: 'Save the team' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Change Morning group' })).toBeVisible();
   expect(state.team_members).toEqual([expect.objectContaining({ user_id: 'user-2' })]);
   await shot(page, 'teams');
@@ -666,7 +666,7 @@ test('a client sees the group, cheers and hides', async ({ page }) => {
   await shot(page, 'group');
   await noSideScroll(page);
   await page.getByRole('button', { name: 'Most improved' }).click();
-  await expect(page.locator('.places li').first()).toContainText('You');
+  await expect(page.locator('.places li').first()).toContainText('(you)');
   await expect(page.getByText('47 s faster')).toBeVisible();
   await page.getByRole('button', { name: /Cheer for Andrei/ }).click();
   await expect(page.getByRole('button', { name: 'Cheer for Andrei, 3 so far' })).toHaveAttribute('aria-pressed', 'true');

@@ -79,7 +79,7 @@ export function SectionSheet(props: SettingsProps) {
   const { data: teams = [] } = useTeams(useMember().workspaceId);
   const title = titleOf(value);
   const pages = Object.fromEntries(LINES.map(({ name, page }) => [name, { title: name, content: page({ value, fresh, onChange, version, onVersion, teams }) }]));
-  return <PagedSheet title={title} label={`${title} settings`} pages={pages} onClose={onClose}><Settings {...props} teams={teams} /></PagedSheet>;
+  return <PagedSheet title={title} label={`${title} settings`} pages={pages} guard={false} onClose={onClose}><Settings {...props} teams={teams} /></PagedSheet>;
 }
 
 function Settings({ value, days, first, last, next, onChange, onMove, onCopy, onKeep, onBenchmark, onDelete, teams }: SettingsProps & { teams: Team[] }) {

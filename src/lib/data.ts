@@ -58,6 +58,8 @@ export function useMe(userId: string | undefined) {
 }
 
 /** A coach by their id. One who was removed has no name any more. */
+/** Yourself in a list of people. In a choice of whose plan it is "Me". */
+export const withYou = (name: string) => `${name} (you)`;
 export const coachName = (me: Pick<Me, 'coaches'>, id: string) => me.coaches.find((c) => c.id === id)?.name ?? 'Another coach';
 
 /** The server sends at most 1,000 rows at a time, so longer lists are read in pages. */

@@ -57,7 +57,7 @@ function Fields({ ws, exercise, name, instructions, onSaved }: Props & { instruc
       </div>
       <label className="field">How to do it<textarea className="in" name="instructions" defaultValue={instructions} maxLength={8000} /></label>
       <p id={errorId} className="alert detail" role="alert">{save.isError ? (Object(save.error).code === '23505' ? 'You already have an exercise with this name.' : explain(save.error)) : ''}</p>
-      <button className="btn wide tall pinned" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save exercise'}</button>
+      <button className="btn wide tall pinned" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save'}</button>
     </form>
   );
 }

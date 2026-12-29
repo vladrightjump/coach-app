@@ -154,7 +154,7 @@ test('a coach who is removed is told so at the first save that is refused', asyn
   await page.getByLabel('Name', { exact: true }).fill('Evening');
   await page.route('**/rest/v1/teams*', (route) => (route.request().method() === 'POST' ? route.fulfill(no) : route.fallback()));
   state.member = false;
-  await page.getByRole('button', { name: 'Save the team' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { name: "You're not in a group yet" })).toBeVisible();
 });
 

@@ -178,7 +178,7 @@ test('a set reads again only this week, and a score the group', async ({ page })
   await page.getByRole('button', { name: 'Save 16:00' }).click();
   await page.getByRole('button', { name: /^. Run/ }).click();
   await page.getByRole('link', { name: 'See the group' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: '16:00' })).toContainText('You');
+  await expect(page.getByRole('listitem').filter({ hasText: '16:00' })).toContainText('(you)');
 });
 
 test('a plan shows up on a phone whose clock is fast', async ({ page }) => {

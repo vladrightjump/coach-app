@@ -45,7 +45,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   await expect(place(page, 0)).toContainText('Andrei');
   // Elena and Mihai have the same time.
   await expect(place(page, 1)).toContainText(/^2.*Elena.*16:18/);
-  await expect(place(page, 2)).toContainText(/^2.*You26 s faster.*16:18/);
+  await expect(place(page, 2)).toContainText(/^2.*\(you\)26 s faster.*16:18/);
   await expect(place(page, 3)).toContainText(/^4.*Dan/);
   await expect(place(page, 4)).toContainText(/^5.*SofiaStopped at 20:00.*3 rounds \+ 10/);
   await shot(page, 'ranking');
@@ -53,7 +53,7 @@ test('a ranking says what counts, shares places for ties, and puts the stopped o
   await dark(page);
   await shot(page, 'ranking-dark');
   await page.getByRole('button', { name: 'Most improved' }).click();
-  await expect(place(page, 0)).toContainText('You26 s faster');
+  await expect(place(page, 0)).toContainText('(you)26 s faster');
   await page.getByRole('button', { name: /^Cheer for Andrei/ }).click();
   await expect(page.getByRole('button', { name: 'Cheer for Andrei, 2 so far' })).toHaveAttribute('aria-pressed', 'true');
 });

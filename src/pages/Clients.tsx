@@ -14,7 +14,7 @@ import { Menu } from '../ui/Menu.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
 import { Segment } from '../ui/Segment.tsx';
 import { SheetHead, useClose } from '../ui/Sheet.tsx';
-import { Failed, Loading } from '../ui/State.tsx';
+import { Failed, Loading, NoneFits } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { InviteList, NewInvite, SendLink, Waiting } from './clients/Invites.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
@@ -107,9 +107,9 @@ export function Clients() {
                 <div className="chips client-filters" role="group" aria-label="Show">
                   {filters.map(([f, name]) => <button key={f} type="button" className="chip" aria-pressed={f === filter} onClick={() => setAsked(f)}><span>{name}</span></button>)}
                 </div>
-                {sections.some((s) => s.rows.length || s.title)
+                {found && !visible.length && inIt.length > 0 ? <NoneFits what="client" onAll={() => setText('')} /> : sections.some((s) => s.rows.length || s.title)
                   ? <List sections={sections} shown={picked} onShow={(id, under) => setPicked({ id, under })} ticked={ticked} onTick={flip} />
-                  : <p className="muted" role="status">{inIt.length ? 'Nobody here has that name.' : filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : filter === 'all' ? (group === 'one' ? 'Everyone is in a team.' : 'Nobody is in a team yet.') : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
+                  : <p className="muted" role="status">{filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : filter === 'all' ? (group === 'one' ? 'Everyone is in a team.' : 'Nobody is in a team yet.') : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
                 {team && <TeamMonth key={team.id} team={team} clients={rows} />}
               </div>
               {!phone && shown && <Panel key={shown.user_id} row={shown} hidden={ticked !== null} trains={all.length ? inWordsOf(all.filter((t) => t.people.includes(shown.user_id)).map((t) => t.name)) || '1:1' : undefined} onMove={() => setOpen({ at: 'move', people: [shown.user_id] })} />}

@@ -57,19 +57,16 @@ form { display: grid; gap: var(--space-4) }
 .seg a[aria-current='page'] { color: var(--on-action) }
 .seg svg { display: none }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control); margin: var(--space-6) 0 var(--space-5) }
-.head h1 { overflow-wrap: anywhere; min-width: 0 }
+.head h1 { overflow-wrap: anywhere; min-width: 0 } .head:has(+ .library-bar) h1 { flex: none }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 440px)); gap: var(--space-4); align-items: start }
 .notes.you { gap: var(--space-7) } .own { display: grid; gap: var(--space-6) }
 .note { display: grid; gap: var(--space-3); justify-items: start }
 .note ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px }
-.only-phone { display: none }
 
 .library { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(360px, 1fr); gap: var(--space-7); align-items: start }
-.finder { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--space-2); padding: var(--space-2) 0; margin-top: calc(var(--space-2) * -1); background: var(--ground) }
-.finder > svg { position: absolute; left: 20px; top: 29px; pointer-events: none }
-.finder .in { flex: 1; min-width: 0; min-height: var(--size-tall); padding-left: 54px; border-radius: var(--radius-large); font-size: 18px }
-.kit { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-tall); padding: 0 20px; border-radius: var(--radius-large); background: var(--surface); font-size: 15px; font-weight: 600; transition: background 0.25s, color 0.25s }
+.exercise-finder { flex: 0 1 300px } @media (max-width: 900px) { .exercise-finder { flex: 1 1 100% } }
+.kit { position: relative; cursor: pointer }
 .kit select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer }
 .kit:focus-within { outline: 2px solid var(--text); outline-offset: 2px }
 .kit[data-on='true'] { background: var(--action); color: var(--on-action) }
@@ -238,7 +235,6 @@ a.person, a.row, a.ic { text-decoration: none; color: inherit }
   .head { margin: var(--space-4) 0 var(--space-3) }
   .library { display: block }
   .panel.idle { display: none }
-  .only-phone { display: inline-flex }
 
   .seg { position: fixed; z-index: 3; inset: auto var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); width: auto; height: 68px; padding: 6px; border-radius: var(--radius-card); box-shadow: var(--shadow-held) }
   .seg::before { inset: 6px auto 6px 6px; width: calc((100% - 12px) / var(--n)); border-radius: 18px }
@@ -246,10 +242,6 @@ a.person, a.row, a.ic { text-decoration: none; color: inherit }
   .seg svg { display: block }
   .strip { margin-inline: -4px }
 
-  .finder { margin-inline: calc(var(--space-4) * -1); padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-4) var(--space-2) }
-  .finder > svg { left: 34px; top: auto; bottom: 29px }
-  .kit { width: var(--size-tall); padding: 0; justify-content: center }
-  .kit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--space-4) * -1) var(--space-2); padding: 4px var(--space-4); scrollbar-width: none }
   .chip { flex: none;}
   .rows { margin-inline: -12px }
@@ -295,7 +287,7 @@ h1.small { font-size: 26px }
 .narrow > .segment { min-height: 52px } .narrow > .segment + .segment { margin-top: var(--space-2) }
 .order { gap: var(--space-5); margin: var(--space-3) 6px } .order button { min-height: var(--size-tap); font-size: 15px; font-weight: 600; color: var(--text-muted); transition: color 0.2s } .order [aria-pressed='true'] { color: var(--text) }
 .places { list-style: none; margin: 0 -8px var(--space-4); padding: 0; display: grid; gap: 4px }
-.places li { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: 0 4px 0 14px; border-radius: 18px; font-variant-numeric: tabular-nums } .places li.engine { color: var(--on-card) } .places li.engine .muted { color: var(--on-card-muted) }
+.places li { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: 0 4px 0 14px; border-radius: 18px; font-variant-numeric: tabular-nums } .places li.engine { color: var(--on-card) } .places li.engine .muted { color: var(--on-card-muted) } .places li.engine .face { box-shadow: 0 0 0 2px var(--card-paper) }
 .places li > .muted { flex: none; min-width: 1.2em } .places b { font-weight: 600; overflow-wrap: anywhere } .places .who { flex: 1; min-width: 0; display: grid; padding: 8px 0 } .places li > b { flex: none; max-width: 45%; text-align: right }
 @media (max-width: 900px) { .places li { gap: var(--space-2) } .places li > b { max-width: 45% } .places .cheer { min-width: var(--size-tap); padding: 0 6px } }
 .cheer { display: flex; align-items: center; gap: 6px; min-width: 58px; min-height: var(--size-tap); padding: 0 8px; border-radius: var(--radius-thumb); color: var(--text-muted); font-size: 15px; transition: transform 0.2s } .cheer:active:not(:disabled) { transform: scale(0.9) } .cheer:disabled { cursor: default; color: inherit } .cheer[aria-pressed='true'] { color: var(--text) } .cheer[aria-pressed='true'] svg { fill: currentColor }
@@ -348,7 +340,7 @@ tbody tr { cursor: pointer } @media (hover: hover) { tbody tr:hover td { backgro
 a.part { text-decoration: none }
 .day-foot { position: fixed; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--ground) }
 .shell:has(.day-foot) > .seg, .shell:has(.page-talk) > .seg { display: none }
-.danger { background: var(--alert); color: var(--ground) } .btn.quiet.alert { color: var(--alert) } .card .btn.quiet.alert { color: #b42a12 } @media (hover: hover) { .btn.danger:hover { background: var(--alert) } }
+.danger { background: var(--alert); color: var(--ground) } .btn.quiet.alert { color: var(--alert) } .card .btn.quiet.alert { color: #b42a12 } @media (hover: hover) { .btn.danger:hover { background: var(--alert) } } .card .btn.danger { background: #b42a12; color: #fff }
 .session .tile { position: relative; overflow: hidden } .tile > * { position: relative } .tile::before { content: ''; position: absolute; inset: 0; background: var(--on-card); transform: scaleY(0); transform-origin: bottom; transition: transform 0.5s var(--ease) } .tile[data-state='done']::before { transform: none }
 
 @media (max-width: 900px) {

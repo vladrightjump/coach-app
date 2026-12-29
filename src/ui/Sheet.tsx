@@ -17,22 +17,33 @@ type Props = {
   label: string;
   onClose: () => void;
   className?: string;
-  /** Holds typed text, so only the close button closes it, not a stray swipe or tap. */
-  guard?: boolean;
+  /** Only the close button closes it, not a stray swipe or tap. Without a word it is so once text was typed, and `false` is for sheets that keep every letter. */
+  guard?: boolean | 'typed';
   /** The card it grows out of, and goes back into. */
   from?: () => DOMRect | undefined;
   children: ReactNode;
 };
 
+/** A box for words. A search can be typed again, and a number that was logged stays in its box. */
+const WORDS = 'textarea, input:is(:not([type]), [type="text"], [type="url"]):not([inputmode="numeric"], [inputmode="decimal"])';
+
+/** What was tapped last. Safari gives a button no focus for a tap, so a sheet has to know where it came from. */
+let tapped: HTMLElement | null = null;
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { tapped = (e.target as Element).closest<HTMLElement>('button, a'); }, { capture: true });
+
 /** Slides up from the bottom on phones, where a swipe down closes it. A centered dialog on desktop. */
-export function Sheet({ label, onClose, className = '', guard = false, from, children }: Props) {
+export function Sheet({ label, onClose, className = '', guard = 'typed', from, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ y: number; at: number; moved: number } | null>(null);
   const leaving = useRef(false);
+  const typed = useRef(new Set<HTMLInputElement | HTMLTextAreaElement>());
+  const holds = () => (guard === 'typed' ? [...typed.current].some((box) => box.isConnected && box.value.trim() !== '') : guard);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || el.open) return;
+    // The browser gives the focus back to what has it now.
+    if (document.activeElement === document.body || document.activeElement instanceof HTMLDialogElement) tapped?.focus({ preventScroll: true });
     el.showModal();
     const card = isPhone() && !calm() ? from?.() : undefined;
     if (!card) return;
@@ -58,7 +69,7 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
 
   function down(e: PointerEvent<HTMLDialogElement>) {
     const target = e.target as Element;
-    if (guard || !isPhone() || !target.closest('.grip, header') || target.closest('button, a') || target.closest('dialog') !== e.currentTarget) return;
+    if (guard === true || !isPhone() || !target.closest('.grip, header') || target.closest('button, a') || target.closest('dialog') !== e.currentTarget) return;
     drag.current = { y: e.clientY, at: e.timeStamp, moved: 0 };
     ref.current?.setPointerCapture(e.pointerId);
   }
@@ -73,12 +84,12 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
     const { moved, at } = drag.current;
     drag.current = null;
     el.style.transform = '';
-    if (e.type === 'pointerup' && (moved > 120 || (moved > 30 && moved / (e.timeStamp - at) > 0.5))) return close(moved);
+    if (e.type === 'pointerup' && !holds() && (moved > 120 || (moved > 30 && moved / (e.timeStamp - at) > 0.5))) return close(moved);
     if (moved && !calm()) el.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: 350, easing: EASE });
   }
   function outside(e: MouseEvent) {
     const el = ref.current;
-    if (guard || !el || e.target !== el) return;
+    if (!el || e.target !== el || holds()) return;
     const box = el.getBoundingClientRect();
     if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) close();
   }
@@ -93,12 +104,13 @@ export function Sheet({ label, onClose, className = '', guard = false, from, chi
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); close(); }}
       onClick={outside}
+      onInput={(e) => { const box = e.target as Element; if (box.matches(WORDS)) typed.current.add(box as HTMLInputElement); }}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
     >
-      {!guard && <span className="grip" aria-hidden="true" />}
+      {guard !== true && <span className="grip" aria-hidden="true" />}
       <CloseContext value={() => close()}>{children}</CloseContext>
     </dialog>
   );
