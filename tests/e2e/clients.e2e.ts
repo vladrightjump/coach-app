@@ -48,7 +48,7 @@ test('a coach sees whose plan runs out and how the last days felt', async ({ pag
   await filter(page, 'Runs out').click();
   await expect(row(page, 'Elena')).toBeVisible();
   await expect(row(page, 'Mihai')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Show' }).getByRole('button')).toHaveText(['All', 'Needs you', 'Runs out']);
+  await expect(page.getByRole('group', { name: 'Show' }).getByRole('button')).toHaveText(['Everyone', 'Needs you', 'Runs out']);
   if (!phone()) {
     // From here the coach writes on the first empty day.
     await page.getByRole('link', { name: 'Write what comes next' }).click();
@@ -181,6 +181,7 @@ test('a client page shows four weeks of feeling, and a team shows its average', 
   state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null });
   for (const user_id of ['user-2', 'user-3', 'user-4']) state.team_members.push({ ...ws, team_id: 'team-1', user_id });
   await signIn(page, '/clients');
+  // Nobody trains alone, so the teams come first.
   await filter(page, 'Morning').click();
   await expect(page.getByRole('button', { name: 'Monday 28 December: About right on average, energy low, 2 of 3 answered. Pain: knee' })).toBeVisible();
   await openPage(page, 'Mihai');
@@ -220,4 +221,59 @@ test('thirty clients can be searched, and an empty filter says so', async ({ pag
   await expect(page.getByText('Their link has ended, so make a new one')).toBeVisible();
   await page.getByRole('button', { name: 'Make a new link' }).click();
   await expect(page.getByTestId('invite-link')).toBeVisible();
+});
+
+test('people in a team are listed under it, and not with the 1:1 clients', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  group(state);
+  state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null }, { id: 'team-2', ...ws, name: 'Evening', archived_at: null });
+  for (const user_id of ['user-2', 'user-3']) state.team_members.push({ ...ws, team_id: 'team-1', user_id });
+  await signIn(page, '/clients');
+  const which = page.getByRole('group', { name: 'Which clients' });
+  // Elena needs the coach. The heading and the number say so while Dan is the only one here.
+  await expect(row(page, 'Dan')).toBeVisible();
+  await expect(row(page, 'Elena')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'One person needs you' })).toBeVisible();
+  await which.getByRole('button', { name: /^Teams.*1 needs you$/ }).click();
+  await expect(row(page, 'Mihai')).toBeVisible();
+  await expect(row(page, 'Dan')).toHaveCount(0);
+  await expect(page.getByText('Nobody yet')).toHaveCount(1);
+  await noSideScroll(page);
+  await shot(page, 'clients-teams');
+  await page.getByRole('button', { name: 'Add people to Evening' }).click();
+  await page.getByRole('dialog').getByRole('switch', { name: 'Dan' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save the team' }).click();
+  await expect(row(page, 'Dan')).toBeVisible();
+  await which.getByRole('button', { name: '1:1' }).click();
+  await expect(page.getByText('Everyone is in a team.')).toBeVisible();
+  await which.getByRole('button', { name: 'All' }).click();
+  for (const name of ['Mihai', 'Elena', 'Dan']) await expect(row(page, name).first()).toBeVisible();
+  // It stays that way after looking at someone.
+  await openPage(page, 'Mihai');
+  await page.getByRole('link', { name: 'Back to clients' }).click();
+  await expect(which.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the plan lists 1:1 clients and teams apart, with the people of a team under it', async ({ page }) => {
+  const state = await serve(page, 'coach');
+  group(state);
+  state.teams.push({ id: 'team-1', ...ws, name: 'Morning', archived_at: null });
+  for (const user_id of ['user-2', 'user-3']) state.team_members.push({ ...ws, team_id: 'team-1', user_id });
+  await signIn(page, '/plan');
+  const which = page.getByRole('group', { name: 'Which plans' });
+  const who = page.getByRole('group', { name: 'Show the plan for' }).getByRole('button');
+  await expect(who).toHaveText(['Everyone', 'Morning']);
+  await who.filter({ hasText: 'Morning' }).click();
+  await expect(who).toHaveText(['Everyone', 'Morning', 'Mihai', 'Elena']);
+  await who.filter({ hasText: 'Elena' }).click();
+  await expect(page).toHaveURL(/who=user-3/);
+  await expect(who).toHaveText(['Everyone', 'Morning', 'Mihai', 'Elena']);
+  // The plan on the screen is always of someone in the row.
+  await which.getByRole('button', { name: '1:1' }).click();
+  await expect(page).toHaveURL(/who=user-4/);
+  await expect(who).toHaveText(['Me', 'Dan']);
+  await which.getByRole('button', { name: 'All' }).click();
+  await expect(page).toHaveURL(/who=user-4/);
+  await expect(who).toHaveText(['Everyone', 'Morning', 'Me', 'Mihai', 'Elena', 'Dan']);
+  await noSideScroll(page);
 });

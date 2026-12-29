@@ -32,3 +32,8 @@
 }
 
 .many { max-height: 96px; overflow: auto; overflow-wrap: anywhere }
+
+.clients .segment { width: fit-content; min-width: 260px; margin-bottom: var(--space-3) }
+.list-title { min-height: var(--size-tap); font-size: 17px } .list-title b { min-width: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere } .list-title .see { flex: none }
+.client-table .titled :is(th, td) { height: auto; padding-top: var(--space-3) } .new-team { margin-top: var(--space-4) }
+@media (max-width: 900px) { .clients .segment { width: 100% } .client-lines + .list-title { margin-top: var(--space-4) } }

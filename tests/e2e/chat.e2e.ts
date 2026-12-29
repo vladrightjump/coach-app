@@ -27,7 +27,7 @@ const say = async (page: Page, words: string) => {
   await page.getByRole('textbox', { name: 'Write to Morning' }).fill(words);
   await page.getByRole('button', { name: 'Send' }).click();
 };
-const team = (page: Page) => page.getByRole('button', { name: 'Morning Mihai' });
+const team = (page: Page) => page.getByRole('button', { name: 'Change Morning' });
 
 test.beforeEach(({ page }) => page.clock.install({ time: NOW }));
 

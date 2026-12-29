@@ -35,7 +35,7 @@ import { fit, Print } from './plan/Print.tsx';
 import { choicesOf, keyOf } from './plan/choices.ts';
 import { setCopied, useCopied } from './plan/copied.ts';
 import type { CardView } from './plan/PartCard.tsx';
-import { People } from './plan/People.tsx';
+import { GroupedPeople } from './plan/People.tsx';
 import './plan/plan.css';
 import { PhaseLine } from './plan/PhaseLine.tsx';
 import { PlanHead, type Go } from './plan/PlanHead.tsx';
@@ -209,7 +209,7 @@ export function Plan() {
         load={loadLine} see={see} />
       <div className="beside">
         <div>
-          <People all={choices} chosen={keyOf(target)} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
+          <GroupedPeople all={choices} who={who} team={teamId} me={me.userId} teams={teams.data ?? []} onPick={(c) => go({ who: c.target.user_id ?? c.target.team_id ?? undefined })} />
           {phone && (parts.length > 0 || members.some((m) => m.role === 'client')) && <div className="about-week"><div>{phaseLine}{loadLine}</div>{see}</div>}
           {results && went.isError && <p className="muted detail" role="alert">The results didn't load. <button type="button" className="see small" onClick={went.refetch}>Try again</button></p>}
           {!month && different.length > 0 && <p className="muted detail" style={{ marginBottom: 16 }}>{different.map(weekday).join(' and ')} {different.length > 1 ? 'are' : 'is'} different from the shared plan.</p>}

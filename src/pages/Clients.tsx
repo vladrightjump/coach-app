@@ -3,6 +3,7 @@ import { usePeopleActions, type Person, type Team } from '../lib/data.ts';
 import { today } from '../lib/days.ts';
 import { usePhone } from '../lib/device.ts';
 import { explain } from '../lib/errors.ts';
+import { GROUPS, inTeam, lastGroup, type Group } from '../lib/groups.ts';
 import { inFilter, inWords } from '../lib/needs.ts';
 import { useRows } from '../lib/training.ts';
 import { ActionBar } from '../ui/ActionBar.tsx';
@@ -10,12 +11,13 @@ import { FeedbackMonth, monthStart } from '../ui/FeedbackMonth.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Menu } from '../ui/Menu.tsx';
 import { SearchField } from '../ui/SearchField.tsx';
+import { Segment } from '../ui/Segment.tsx';
 import { SheetHead, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { InviteList, NewInvite, SendLink, Waiting } from './clients/Invites.tsx';
 import { LabelSheet } from './clients/LabelSheet.tsx';
-import { List } from './clients/List.tsx';
+import { List, type Section } from './clients/List.tsx';
 import { Panel } from './clients/Panel.tsx';
 import { useStates } from './clients/states.ts';
 import './clients/clients.css';
@@ -35,19 +37,34 @@ export function Clients() {
   const { rows, ready, people, teams, labels, isError, refetch } = useStates();
   const [open, setOpen] = useState<Open | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [wanted, setWanted] = useState(lastGroup.clients);
   const [asked, setAsked] = useState('all');
   const [text, setText] = useState('');
   const [ticked, setTicked] = useState<Set<string> | null>(null);
   const shut = () => setOpen(null);
+  const look = (g: Group) => { lastGroup.clients = g; setWanted(g); };
+  /** The first team splits the list, and then its people are what the coach wants to see. */
+  const newTeam = () => { if (!teams.data?.length) look('teams'); setOpen({ at: 'team', team: null }); };
   const need = rows.filter((r) => r.state.needs).length;
-  const filters = [['all', 'All'], ['needs', 'Needs you'], ['out', 'Runs out'], ...(teams.data ?? []).map((t) => [`team:${t.id}`, t.name]), ...(labels.data ?? []).map((l) => [`label:${l.id}`, l.name])] as [string, string][];
+  const all = teams.data ?? [];
+  const alone = rows.filter((r) => !inTeam(all, r.user_id));
+  const teamed = rows.filter((r) => inTeam(all, r.user_id));
+  // Without a team there is nothing to split. When everyone is in one, their teams come first.
+  const group: Group = !all.length ? 'all' : wanted ?? (alone.length ? 'one' : 'teams');
+  const needing = (some: typeof rows) => some.filter((r) => r.state.needs).length;
+  const filters = [['all', 'Everyone'], ['needs', 'Needs you'], ['out', 'Runs out'], ...(group === 'teams' ? all : []).map((t) => [`team:${t.id}`, t.name]), ...(labels.data ?? []).map((l) => [`label:${l.id}`, l.name])] as [string, string][];
   // A team or a label can go away while it is chosen.
   const filter = filters.some(([f]) => f === asked) ? asked : 'all';
-  const team = teams.data?.find((t) => filter === `team:${t.id}`);
+  const team = all.find((t) => filter === `team:${t.id}`);
   const searching = rows.length > MANY;
-  const inIt = rows.filter((r) => inFilter(r, filter, teams.data ?? [], labels.data ?? []));
+  const inIt = { one: alone, teams: teamed, all: rows }[group].filter((r) => inFilter(r, filter, all, labels.data ?? []));
   const found = searching ? new Set(findChoices(inIt.map((r) => ({ target: { user_id: r.user_id, team_id: null }, name: r.name })), text).map((c) => c.target.user_id)) : null;
   const visible = found ? inIt.filter((r) => found.has(r.user_id)) : inIt;
+  const sections: Section[] = group !== 'teams' ? [{ id: 'all', rows: visible }] : all
+    .filter((t) => !team || t.id === team.id)
+    .map((t) => ({ id: t.id, title: t.name, onOpen: () => setOpen({ at: 'team', team: t }), rows: visible.filter((r) => t.people.includes(r.user_id)) }))
+    // An empty team is only worth a line when nothing is being looked for.
+    .filter((s) => s.rows.length > 0 || (!(searching && text) && (filter === 'all' || team)));
   // Stays on the same person when an answer changes the order.
   if (visible[0] && !visible.some((r) => r.user_id === picked)) setPicked(visible[0].user_id);
   const shown = visible.find((r) => r.user_id === picked);
@@ -81,12 +98,13 @@ export function Clients() {
             <div className="clients">
               <div>
                 {searching && <SearchField label="Find a client" hint="Name" value={text} onChange={setText} />}
+                {all.length > 0 && <Segment label="Which clients" options={GROUPS.map((g) => ({ ...g, number: g.value === 'all' ? 0 : needing(g.value === 'one' ? alone : teamed) }))} value={group} onChange={look} />}
                 <div className="chips client-filters" role="group" aria-label="Show">
                   {filters.map(([f, name]) => <button key={f} type="button" className="chip" aria-pressed={f === filter} onClick={() => setAsked(f)}><span>{name}</span></button>)}
                 </div>
-                {visible.length > 0
-                  ? <List rows={visible} shown={shown?.user_id} onShow={setPicked} ticked={ticked} onTick={flip} />
-                  : <p className="muted" role="status">{inIt.length ? 'Nobody here has that name.' : filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
+                {sections.some((s) => s.rows.length || s.title)
+                  ? <List sections={sections} shown={shown?.user_id} onShow={setPicked} ticked={ticked} onTick={flip} />
+                  : <p className="muted" role="status">{inIt.length ? 'Nobody here has that name.' : filter === 'needs' ? 'Nobody needs you now.' : filter === 'out' ? 'Every plan goes past tomorrow.' : filter === 'all' ? (group === 'one' ? 'Everyone is in a team.' : 'Nobody is in a team yet.') : `No clients in ${filters.find(([f]) => f === filter)![1]} yet.`}</p>}
                 {team && <TeamMonth key={team.id} team={team} clients={rows} />}
               </div>
               {!phone && shown && <Panel key={shown.user_id} row={shown} hidden={ticked !== null} />}
@@ -102,11 +120,12 @@ export function Clients() {
               <InviteList invites={invites} onOpen={(i) => setOpen({ at: 'invite', id: i.id })} />
             </section>
           )}
-          {rows.length > 0 && (
+          {rows.length > 0 && group === 'teams' && <button type="button" className="btn quiet new-team" onClick={newTeam}><Icon name="plus" size={20} />New team</button>}
+          {rows.length > 0 && group === 'all' && (
             <section className="below">
               <div className="between">
                 <h2 className="sub">Teams</h2>
-                <button type="button" className="btn quiet" onClick={() => setOpen({ at: 'team', team: null })}><Icon name="plus" size={20} />New team</button>
+                <button type="button" className="btn quiet" onClick={newTeam}><Icon name="plus" size={20} />New team</button>
               </div>
               <ul className="rows">
                 {teams.data?.map((t) => (

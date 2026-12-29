@@ -406,3 +406,7 @@ After each stage: reviewers for correctness, access rules, tests, simplicity, an
 - Every screen S1 to S23 has a drawing in Elyx, or a line here saying that it is unchanged.
 - Every unit from U1 to U27 is built, reviewed and tried by Vlad.
 - The overview in Elyx says what works and what doesn't, as it is on that day.
+
+## Added after the plan
+
+- **1:1, Teams and All (Vlad, 29 December 2026).** The Clients page and the row of people in Plan split into 1:1 clients, Teams and All. Someone in a team is listed under that team and not with the 1:1 clients. Someone in two teams is under both. Without a team nothing is split. The numbers on Clients say how many need the coach in each group, so nobody is missed. Choosing a group in Plan opens a plan from that group. Another coach is never among the 1:1 clients.

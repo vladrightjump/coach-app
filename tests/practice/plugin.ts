@@ -281,6 +281,9 @@ function team(state: State, monday: string) {
   const ws = { workspace_id: 'ws-1' };
   const all = state.workout_parts as unknown as Part[];
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  // Trains alone, so the coach finds her with the 1:1 clients.
+  state.people.push({ user_id: 'user-5', name: 'Irina', role: 'client', level: 1, joined_at: '2026-10-01T00:00:00Z' });
+  all.push({ ...all.find((p) => p.id === 'dan-core')!, id: 'irina-core', user_id: 'user-5', day: today(), name: 'Core for Irina' });
   state.people.push({ user_id: 'user-9', name: 'Leo', role: 'coach', level: 1, joined_at: '2026-03-01T00:00:00Z' });
   state.invites.push({ id: 'i-coach', name: 'Sofia', role: 'coach', expires_at: `${addDays(today(), 10)}T10:00:00Z`, program_id: null });
 

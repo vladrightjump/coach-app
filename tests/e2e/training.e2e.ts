@@ -194,10 +194,10 @@ test('a coach makes a team and writes for it', async ({ page }) => {
   await page.getByLabel('Name').fill('Morning group');
   await page.getByRole('switch', { name: 'Mihai' }).check();
   await page.getByRole('button', { name: 'Save the team' }).click();
-  await expect(page.getByRole('button', { name: /Morning group.*Mihai/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change Morning group' })).toBeVisible();
   expect(state.team_members).toEqual([expect.objectContaining({ user_id: 'user-2' })]);
   await shot(page, 'teams');
-  await page.getByRole('button', { name: /Morning group.*Mihai/ }).click();
+  await page.getByRole('button', { name: 'Change Morning group' }).click();
   await shot(page, 'team');
   await page.getByRole('link', { name: 'Write their week' }).click();
   await expect(page.getByRole('button', { name: 'Morning group' })).toHaveAttribute('aria-pressed', 'true');
