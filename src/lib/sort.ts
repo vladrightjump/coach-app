@@ -6,7 +6,7 @@ const SETTLE = 200;
 /** How close to the edge of the screen the page starts to scroll. */
 const EDGE = 96;
 
-type Drag = { key: string; el: HTMLElement; all: HTMLElement[]; tops: number[]; from: number; to: number; y: number; grab: number; frame: number };
+type Drag = { key: string; el: HTMLElement; all: HTMLElement[]; tops: number[]; from: number; to: number; y: number; grab: number; /** The furthest the page scrolls, because the held one makes it longer near its end. */ end: number; frame: number };
 
 /**
  * Moves the children of a list that have a `data-key` up and down by a handle.
@@ -27,9 +27,16 @@ export function useSort(list: RefObject<HTMLElement | null>, place: (key: string
     const all = movable();
     const from = all.findIndex((el) => el.dataset.key === key);
     // Folding the others moved it away from the finger.
-    window.scrollBy(0, all[from]!.getBoundingClientRect().top - (y - grab));
+    const off = () => all[from]!.getBoundingClientRect().top - (y - grab);
+    const longest = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollBy(0, off());
+    // The folded day can be too short to scroll that far, so the list gets room above or below until it is let go.
+    const missing = off();
+    if (missing > 1) list.current!.style.paddingBottom = `${missing + window.innerHeight}px`;
+    if (missing < -1) list.current!.style.paddingTop = `${-missing}px`;
+    window.scrollBy(0, off());
     const top = topOf();
-    drag.current = { key, el: all[from]!, all, tops: all.map((el) => el.getBoundingClientRect().top - top), from, to: from, y, grab, frame: 0 };
+    drag.current = { key, el: all[from]!, all, tops: all.map((el) => el.getBoundingClientRect().top - top), from, to: from, y, grab, end: Math.max(longest, window.scrollY), frame: 0 };
     follow();
   }
   /** Runs for every frame while it is held, because the page can scroll under a finger that rests. */
@@ -37,7 +44,7 @@ export function useSort(list: RefObject<HTMLElement | null>, place: (key: string
     const d = drag.current;
     if (!d) return;
     const room = Math.min(d.y - EDGE, 0) + Math.max(d.y - (window.innerHeight - EDGE), 0);
-    if (room) window.scrollBy(0, Math.max(-14, Math.min(14, room / 5)));
+    if (room) window.scrollBy(0, Math.max(-14, Math.min(14, room / 5, Math.max(0, d.end - window.scrollY))));
     const at = d.y - d.grab - topOf();
     d.el.style.transform = `translateY(${at - d.tops[d.from]!}px)`;
     const to = d.tops.reduce((near, top, i) => (Math.abs(top - at) < Math.abs(d.tops[near]! - at) ? i : near), 0);
@@ -67,6 +74,7 @@ export function useSort(list: RefObject<HTMLElement | null>, place: (key: string
         if (to !== d.from) place(d.key, to);
       });
       for (const el of d.all) el.style.transform = el.style.transition = '';
+      if (list.current) list.current.style.padding = '';
       // The others open again, and it stays where it was dropped.
       window.scrollBy(0, d.el.getBoundingClientRect().top - before);
     };

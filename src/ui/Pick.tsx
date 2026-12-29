@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Icon } from './Icon.tsx';
 
 type Props<T extends string> = {
@@ -18,14 +18,14 @@ const STEPS: Record<string, (at: number, last: number) => number> = { ArrowDown:
 /** A short menu under its field. The browser's own one lands in odd places and sizes on some screens. */
 export function Pick<T extends string>({ label, value, options, names, shown, hints, onPick }: Props<T>) {
   const id = useId();
-  const [open, setOpen] = useState<'down' | 'up' | null>(null);
+  const [open, setOpen] = useState<{ to: 'down' | 'up'; /** How tall it can be. A longer list scrolls. */ room: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const chosen = open && list.current?.querySelector<HTMLElement>("[aria-selected='true']");
     if (!chosen) return;
     chosen.focus({ preventScroll: true });
-    list.current!.scrollTop = chosen.offsetTop - list.current!.clientHeight / 2; // Only a long list scrolls, such as the hours.
+    list.current!.scrollTop = chosen.offsetTop - list.current!.clientHeight / 2;
   }, [open]);
 
   function toggle() {
@@ -33,7 +33,8 @@ export function Pick<T extends string>({ label, value, options, names, shown, hi
     // Room for the menu, above the bar at the bottom of a phone.
     const at = button.current!.getBoundingClientRect();
     const below = window.innerHeight - at.bottom - 96;
-    setOpen(below < options.length * (hints ? 58 : 44) + 20 && at.top > below ? 'up' : 'down');
+    const up = below < options.length * (hints ? 58 : 44) + 20 && at.top > below;
+    setOpen({ to: up ? 'up' : 'down', room: (up ? at.top : below + 88) - 14 });
   }
   function close() {
     setOpen(null);
@@ -62,7 +63,7 @@ export function Pick<T extends string>({ label, value, options, names, shown, hi
         {shown ?? value}<Icon name="down" size={16} />
       </button>
       {open && (
-        <ul ref={list} id={id} role="listbox" aria-label={label} data-to={open} onKeyDown={onKeyDown}>
+        <ul ref={list} id={id} role="listbox" aria-label={label} data-to={open.to} style={{ '--room': `${open.room}px` } as CSSProperties} onKeyDown={onKeyDown}>
           {options.map((o) => <li key={o} role="option" tabIndex={-1} aria-selected={o === value} onClick={() => choose(o)}><span>{names[o]}{hints && <small>{hints[o]}</small>}</span>{o === value && <Icon name="check" size={18} />}</li>)}
         </ul>
       )}

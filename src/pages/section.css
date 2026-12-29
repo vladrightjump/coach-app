@@ -12,7 +12,7 @@
 .each-set ol > li { display: grid; align-items: end; grid-template-columns: var(--size-tap) minmax(0, 1fr) minmax(0, 1.9fr) var(--size-tap); gap: 6px } .each-set label small, .each-set .amount > small { display: block; padding: 0 0 4px 6px; font-size: 13px; color: var(--on-card-muted) } .each-set :is(label, .amount) > small:empty { display: none }
 .each-set input { width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-thumb); font-size: 17px; color-scheme: light; color: var(--on-card); background: #f3f3f4 } .each-set .load-box input { border-radius: var(--radius-thumb) 0 0 var(--radius-thumb) }
 .nth { width: var(--size-tap); height: 48px; border-radius: var(--radius-thumb); font-weight: 600; text-align: center; color: var(--on-card-muted); background: #f3f3f4; transition: background 0.25s, color 0.25s } .nth[aria-pressed='true'] { background: var(--card-warm-up); color: var(--on-card) }
-.each-foot { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3) } .each-foot label { width: 72px } .card .each-foot .btn { padding: 0 14px; background: #f3f3f4; color: var(--on-card) } .sections .each-foot .see { margin-left: auto; min-height: 48px; padding: 0 4px }
+.each-foot { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3) } .each-foot label { width: 72px } .card .each-foot .btn { min-height: 48px; padding: 0 14px; background: #f3f3f4; color: var(--on-card) } .sections .each-foot .see { margin-left: auto; min-height: 48px; padding: 0 4px }
 .ready .chip { display: inline-flex; width: auto; min-height: var(--size-tap); padding: 0 var(--space-4); border-radius: var(--radius-choice) } .ready .chip + .chip { margin-top: 0 } .ready .chip[aria-pressed='true'] { background: var(--action) }
 @media (min-width: 901px) { .each-set ol > li { grid-template-columns: var(--size-tap) 110px minmax(0, 260px) var(--size-tap) } .sections .each-foot .see { margin-left: 0 } }
 @media (max-width: 900px) {
@@ -21,3 +21,6 @@
 }
 .counts-from { margin: 0; padding: 0 6px; color: var(--on-card-muted) }
 .record-picker .picker { margin: 0 }
+/* So that the way back fits beside them on the smallest phones. */
+@media (max-width: 380px) { .each-foot { column-gap: var(--space-2) } .each-foot label { width: 58px } .card .each-foot .btn { padding: 0 12px } .each-foot input { padding: 0 8px } }
+.pick ul { max-height: var(--room); overflow: auto; overscroll-behavior: contain }

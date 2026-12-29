@@ -19,6 +19,9 @@ type CardProps = { item: Item; mark: string; way: Way; exercise: Exercise | unde
 export function ExerciseCard({ item, mark, way, exercise, section, first, added, onChange, onUp, onDelete }: CardProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (added) ref.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, [added]);
+  // The first one has no button to move it up, so its name gets the focus that the button had.
+  const raised = useRef(false);
+  useEffect(() => { if (first && raised.current) ref.current?.querySelector<HTMLElement>('.move-top b')?.focus({ preventScroll: true }); raised.current = false; }, [first]);
   const loads = loadsOf(item, exercise);
   const same = sameOf(item);
   /** Rows stay open while the coach changes them, also when the sets happen to be the same for a moment. */
@@ -53,8 +56,8 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
   return (
     <li ref={ref}>
       <div className="move-top">
-        <b><Mark>{mark}</Mark>{item.name}</b>
-        {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={onUp}><Icon name="up" size={20} /></button>}
+        <b tabIndex={-1}><Mark>{mark}</Mark>{item.name}</b>
+        {!first && <button type="button" className="ic" aria-label={`Move ${item.name} up`} onClick={() => { raised.current = true; onUp(); }}><Icon name="up" size={20} /></button>}
         <button type="button" className="ic" aria-label={`Delete ${item.name}`} onClick={onDelete}><Icon name="trash" size={20} /></button>
       </div>
       {each ? <EachSet item={item} loads={loads} onChange={(p) => replace({ ...item, ...p })} onRecord={setAsking} onClose={() => { setOpened(false); replace(allSame(item)); }} /> : item.test ? <Trial item={item} test={item.test} exercise={exercise} loads={loads} onChange={onChange} /> : (way !== 'tabata' || loads.length > 0) && <div className="boxes" data-few={!had.sets && !had.rest}>
