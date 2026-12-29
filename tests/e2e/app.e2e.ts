@@ -60,11 +60,11 @@ test('a coach creates, edits, deletes and restores an exercise', async ({ page }
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Zercher carry');
   await dialog.getByText('Engine').click();
   await shot(page, 'form');
-  await dialog.getByRole('button', { name: 'Save exercise' }).click();
+  await dialog.getByRole('button', { name: 'Save the exercise' }).click();
   const panel = detail(page, 'Zercher carry');
   await panel.getByRole('button', { name: 'Edit' }).click();
   await dialog.getByLabel('How to do it').fill('Hold the bar in the elbows.');
-  await dialog.getByRole('button', { name: 'Save exercise' }).click();
+  await dialog.getByRole('button', { name: 'Save the exercise' }).click();
   await expect(panel).toContainText('Hold the bar in the elbows.');
   await panel.getByRole('button', { name: 'Delete' }).click();
   await expect(page.locator('.row')).toHaveCount(0);

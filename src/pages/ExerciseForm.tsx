@@ -3,7 +3,7 @@ import { useInstructions, useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
 import { MEASURES, type Exercise, type ExerciseDraft, type Kind, type Measure } from '../lib/types.ts';
 import { KindPicker } from '../ui/KindPicker.tsx';
-import { Sheet, SheetHead, useClose } from '../ui/Sheet.tsx';
+import { Sheet, SheetHead, startsHere, useClose } from '../ui/Sheet.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 
 type Props = { ws: string; exercise: Exercise | null; name: string; onClose: () => void; onSaved: (id: string) => void };
@@ -47,7 +47,7 @@ function Fields({ ws, exercise, name, instructions, onSaved }: Props & { instruc
   }
   return (
     <form onSubmit={submit} aria-describedby={errorId}>
-      <label className="field">Name<input className="in" name="name" defaultValue={name} required maxLength={120} pattern=".*\S.*" autoComplete="off" /></label>
+      <label className="field">Name<input ref={exercise ? undefined : startsHere} className="in" name="name" defaultValue={name} required maxLength={120} pattern=".*\S.*" autoComplete="off" /></label>
       <label className="field">Also found as<input className="in" name="synonyms" autoCapitalize="none" defaultValue={exercise?.synonyms.join(', ')} autoComplete="off" /><small>Short names or other languages, with commas between them</small></label>
       <KindPicker start={exercise?.kind ?? 'strength'} />
       <label className="field">Clients log<select className="in" name="measure" defaultValue={exercise?.measure ?? 'weight_reps'}>{MEASURES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
@@ -57,7 +57,7 @@ function Fields({ ws, exercise, name, instructions, onSaved }: Props & { instruc
       </div>
       <label className="field">How to do it<textarea className="in" name="instructions" defaultValue={instructions} maxLength={8000} /></label>
       <p id={errorId} className="alert detail" role="alert">{save.isError ? (Object(save.error).code === '23505' ? 'You already have an exercise with this name.' : explain(save.error)) : ''}</p>
-      <button className="btn wide tall pinned" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save exercise'}</button>
+      <button className="btn wide tall pinned" disabled={save.isPending}>{save.isPending ? 'Saving' : 'Save the exercise'}</button>
     </form>
   );
 }

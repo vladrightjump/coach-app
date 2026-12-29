@@ -143,7 +143,11 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
 
   /** Saved with something in it, and nothing is left. It goes away, like a deleted one. */
   const emptied = (c: Card) => c.part !== null && isEmpty(c.draft) && !isEmpty(draftOf(c.part));
-  const kept = cards.filter((c) => (c.part ? !emptied(c) : !isEmpty(c.draft)));
+  /** New, and nothing was written or set in it. */
+  const untouched = ({ part: old, draft: d }: Card) => old === null && isEmpty(d) && !d.effort && !d.format && d.minutes === MINUTES[d.kind];
+  const kept = cards.filter((c) => !emptied(c) && !untouched(c));
+  const unsaved = cards.filter(untouched).map((c) => titleOf(c.draft));
+  const lost = unsaved.length > 0 && `${inWords(unsaved)} ${unsaved.length > 1 ? "were empty, so they weren't" : "was empty, so it wasn't"} saved`;
   const gone = start.filter((c) => !kept.some((x) => x.key === c.key));
   const edited = kept.filter((c) => !c.part || !same(c.draft, draftOf(c.part)));
   const dirty = gone.length > 0 || edited.length > 0;
@@ -246,7 +250,7 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
   const toWeek = () => void (program ? navigate({ to: '/programs/$id', params: { id: program.id }, search: { day: numberOf(day) } }) : navigate({ to: '/plan', search: { day, who: who ?? teamId ?? undefined } }));
   function leave(text: string, back: () => void) {
     left.current = true;
-    toast({ text, undo: back });
+    toast({ text: lost ? `${text}. ${lost}` : text, undo: back });
     toWeek();
   }
 
@@ -284,7 +288,10 @@ function Editor({ day, days, person, team, all, members, teams, ownDays, nextPos
     return false;
   }
   async function save() {
-    if (!dirty) return toWeek();
+    if (!dirty) {
+      if (lost) toast({ text: lost });
+      return toWeek();
+    }
     if (seen) return saveProgram(seen);
     if (!(await canGo())) return;
     // The shared day is copied only when something in it changes for this person.

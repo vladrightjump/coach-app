@@ -137,7 +137,7 @@ test('a template goes on a day of a program, and a week that is too long makes i
   fill(state);
   state.templates.push({ id: 'w', ...ws, kind: 'week', name: 'Race week', length: 7, tags: [], archived_at: null, parts: [section(0, 'Easy'), section(6, 'Race')] });
   await signIn(page, '/programs/base?day=22');
-  await more(page, 'Add a template');
+  await more(page, 'From your library');
   await page.getByRole('button', { name: /Race week/ }).click();
   const add = page.getByRole('dialog', { name: 'Add Race week' });
   await expect(add.getByRole('button', { name: 'Day 22' })).toHaveAttribute('aria-pressed', 'true');

@@ -1,3 +1,5 @@
+import { parseLine, type Line } from './workout.ts';
+
 export type Searchable = { name: string; synonyms: string[]; hasVideo?: boolean };
 type Phrase = { words: string[]; joined: string; isName: boolean };
 export type Index<T> = { item: T; phrases: Phrase[] }[];
@@ -66,8 +68,8 @@ function phraseScore(typed: string[], joined: string, p: Phrase): number {
   return score + starts - Math.min(p.words.length, 10) * 0.02;
 }
 
-/** Best matches first. An empty search returns everything in its own order. */
-export function search<T extends Searchable>(index: Index<T>, text: string): T[] {
+/** Best matches first. When two match equally, `first` says which goes up, then the one with more other names, because people talk about it more, then the shorter name. An empty search returns everything in its own order. */
+export function search<T extends Searchable>(index: Index<T>, text: string, first: (item: T) => number = () => 0): T[] {
   const typed = wordsOf(text);
   if (!typed.length) return index.map((e) => e.item);
   const joined = typed.join('');
@@ -77,5 +79,37 @@ export function search<T extends Searchable>(index: Index<T>, text: string): T[]
     for (const p of phrases) score = Math.max(score, phraseScore(typed, joined, p) - (p.isName ? 0 : 0.03));
     if (score > 0) found.push({ item, score: score + (item.hasVideo ? 0.05 : 0) });
   }
-  return found.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name)).map((f) => f.item);
+  return found.sort((a, b) => b.score - a.score || first(b.item) - first(a.item) || b.item.synonyms.length - a.item.synonyms.length || a.item.name.length - b.item.name.length || a.item.name.localeCompare(b.item.name)).map((f) => f.item);
+}
+
+const NUMBER = '\\d{1,4}(?:\\s*-\\s*\\d{1,4})?';
+/** Amounts that only make sense once no name has them: "30 burpees", "burpees x30", "max pull-ups" and "squat 3 sets". */
+const LOOSE: [RegExp, (n: string) => Partial<Line>][] = [
+  [/^max(?:\s+reps)?(?:\s+of)?\s+|\s+max(?:\s+reps)?$/i, () => ({ reps: 'max' })],
+  [/(?:^|\s+)(\d{1,2})\s*sets?(?:\s+of)?(?:\s+|$)/i, (n) => ({ sets: Number(n) || null })],
+  [new RegExp(`^(?:[x×*]\\s*)?(${NUMBER})(?:\\s*[x×*]|\\s*reps?)?(?:\\s+of)?\\s+`, 'i'), (n) => ({ reps: n.replace(/\s/g, '') })],
+  [new RegExp(`\\s+(?:[x×*]\\s*)?(${NUMBER})(?:\\s*[x×*]|\\s*reps?)?$`, 'i'), (n) => ({ reps: n.replace(/\s/g, '') })],
+];
+/** What is left of a line without anything that says how much. */
+const withoutAmounts = (query: string) => query.split(/\s+/).filter((w) => !/\d/.test(w) && !/^(?:[x×*@]|reps?|sets?|of|at|max)$/i.test(w)).join(' ');
+/** Reads a typed line with the library beside it, because a number can be an amount or a part of a name. */
+export function readLine<T extends Searchable>(index: Index<T>, text: string): Line {
+  const whole = wordsOf(text).join('');
+  const line = parseLine(text);
+  if (!whole || !line.query) return line;
+  // "Row 500 m" can be the name of one.
+  if (index.some((e) => e.phrases.some((p) => p.joined === whole))) return { ...parseLine(''), query: text.trim() };
+  const fits = (query: string) => /\p{L}/u.test(query) && search(index, query).length > 0;
+  if (fits(line.query)) return line;
+  let now = line;
+  for (const [pattern, read] of LOOSE) {
+    const m = pattern.exec(now.query);
+    const said = m && read(m[1] ?? '');
+    if (!said || (said.reps && now.reps) || (said.sets && now.sets)) continue;
+    now = { ...now, ...said, query: `${now.query.slice(0, m.index)} ${now.query.slice(m.index + m[0].length)}`.trim() };
+    if (fits(now.query)) return now;
+  }
+  // Something in it can't be read. The exercise is still the one to add, not a new one with numbers in its name.
+  const query = withoutAmounts(line.query);
+  return fits(query) ? { ...now, query } : line;
 }

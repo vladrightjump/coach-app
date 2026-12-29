@@ -78,7 +78,7 @@ test('a coach ticks people and gives them a label', async ({ page }) => {
   const sheet = page.getByRole('dialog', { name: 'Labels for 2 people' });
   const race = sheet.getByRole('checkbox', { name: /Race/ });
   await expect(race).toHaveAttribute('aria-checked', 'mixed');
-  await expect(race).toContainText('1 of these 2 have it');
+  await expect(race).toContainText('1 of these 2 has it');
   await race.click();
   await expect(race).toBeChecked();
   await expect.poll(() => state.label_people.map((l) => l.user_id)).toEqual(['user-3', 'user-4']);
