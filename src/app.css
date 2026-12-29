@@ -373,7 +373,7 @@ a.part { text-decoration: none }
 .ready { display: grid; gap: var(--space-5) } .ready h3 { margin: 0 0 6px; font-size: 17px } .ready button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 64px; padding: 10px 14px; border-radius: 18px; text-align: left; background: var(--surface) } .ready button + button { margin-top: 6px } .ready button > span { display: grid; min-width: 0 } .ready b { font-weight: 600 } .ready button:active { opacity: 0.7 }
 /* A minute or a round is a line of its own. */
 .mark[data-above='true'] { display: block; font-size: 14px; line-height: 1.35 } .see:has(.mark[data-above='true']) { flex-wrap: wrap; row-gap: 0 } .see .mark[data-above='true'] { flex-basis: 100% }
-.mark { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--on-card-muted) }
+.mark[data-above='false'] { white-space: nowrap } .mark { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--on-card-muted) }
 /* While a section is dragged the others fold to one line, so a long day fits on the screen. */
 .handle { cursor: grab; touch-action: none; color: var(--on-card-muted) } .section-top:has(> .handle) { padding-left: 0 }
 .sections[data-sorting='true'] { cursor: grabbing } .sections[data-sorting='true'] .handle { cursor: grabbing } .sections[data-sorting='true'] > section { padding-bottom: 6px } .sections[data-sorting='true'] > section > :not(.section-top) { display: none } .sections[data-sorting='true'] h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .sections[data-sorting='true'] > section:not([data-held='true']) { transition: transform 0.2s var(--ease) }
