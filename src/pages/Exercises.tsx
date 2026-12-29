@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { recheckVideos, useLibrary } from '../lib/data.ts';
 import { isPhone } from '../lib/device.ts';
@@ -92,7 +93,7 @@ export function Exercises() {
     <>
       {coach
         ? <LibraryHead action={<button type="button" className="btn float" onClick={() => setForm({ exercise: null, name: text.trim() })}><Icon name="plus" /><span>New exercise</span></button>} />
-        : <div className="head"><h1>Exercises</h1></div>}
+        : <div className="head"><span className="tools title"><Link to="/you" className="ic back" aria-label="Back to You"><Icon name="left" size={26} /></Link><h1>Exercises</h1></span></div>}
       {library.isPending ? <Loading /> : library.isError ? <Failed retry={() => void library.refetch()} /> : (
         <div className="library">
           {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the field and the rows inside */}

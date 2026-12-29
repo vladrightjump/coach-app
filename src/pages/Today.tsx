@@ -233,6 +233,7 @@ export function Today() {
         <section className="card easy note rest-day" key={day}>
           <h2>Rest day</h2>
           <p>Nothing planned. {nextDay ? `${weekday(nextDay)} has ${nextMain ? titleOf(nextMain) : 'a workout'}, so sleep well.` : later && ahead ? `${later}.` : 'A walk counts, sleep counts more.'}</p>
+          {nextDay && <button type="button" className="btn quiet" onClick={() => { pick(nextDay); document.getElementById(`strip-${nextDay}`)?.focus(); }}>See {weekday(nextDay)}</button>}
         </section>
       ) : (
         <div className="pile" key={day}>
