@@ -96,10 +96,10 @@ export async function nextPlaces(ws: string, from: string, to: string): Promise<
   return (d) => (top.get(d) ?? 0) + 1;
 }
 /** What has to be saved to give sections to people. The same answer can be sent twice without a second copy. */
-export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string): Promise<DaySave> {
+export async function placeFor(ws: string, sections: Loose[], targets: Target[], first: string, shares?: (person: string) => boolean): Promise<DaySave> {
   const last = addDays(first, Math.max(...sections.map((s) => s.offset)));
   const [next, own] = await Promise.all([nextPlaces(ws, first, last), readOwnDays(ws, first, last)]);
-  return { parts: spread(sections, targets, first, { next, own: (person, d) => own.has(ownDay(person, d)) }) };
+  return { parts: spread(sections, targets, first, { next, own: (person, d) => own.has(ownDay(person, d)), shares }) };
 }
 /** Which of these sections someone already logged something in. */
 export async function loggedOf(ids: string[]): Promise<Set<string>> {
@@ -206,6 +206,16 @@ export function useWaiting(me: string) {
 }
 
 export const bestOf = (bests: Best[] | undefined, user: string) => new Map((bests ?? []).filter((b) => b.user_id === user).map((b) => [b.exercise_id, b.kg]));
+
+/** The exercises with a best, or in the days of the plan that are loaded. */
+export function useUsed(me: string, ws: string): Set<string> {
+  const client = useQueryClient();
+  const bests = useRows('best_lifts', me, ws, { user: null }).data;
+  return useMemo(() => {
+    const days = client.getQueriesData<Part[]>({ queryKey: ['parts', ws], predicate: (q) => Array.isArray(q.state.data) }).flatMap(([, parts]) => parts ?? []);
+    return new Set([...(bests ?? []).map((b) => b.exercise_id), ...days.flatMap((p) => p.items.map((i) => i.exercise_id))]);
+  }, [client, bests, ws]);
+}
 
 /** False while nothing was ever planned for this person, or for anyone when it is null. */
 export function useHasPlan(ws: string, person: string | null, enabled: boolean) {

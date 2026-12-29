@@ -4,7 +4,7 @@ import type { Way } from '../../lib/format.ts';
 import { recordTitle } from '../../lib/records.ts';
 import { goalOf } from '../../lib/test.ts';
 import type { Exercise, SectionKind } from '../../lib/types.ts';
-import { allSame, loadsOf, MOST_SETS, sameOf, setsOf, typedSets, unitsOf, usualUnit, withPlan, withSame, type AmountUnit, type From, type Item, type PlanSet, type Same } from '../../lib/workout.ts';
+import { allSame, countsFrom, loadsOf, MOST_SETS, sameOf, setsOf, typedSets, unitsOf, usualUnit, withPlan, withSame, type AmountUnit, type From, type Item, type PlanSet, type Same } from '../../lib/workout.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Mark } from '../../ui/Mark.tsx';
 import { Amount, Weight } from './Amount.tsx';
@@ -24,6 +24,7 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
   useEffect(() => { if (first && raised.current) ref.current?.querySelector<HTMLElement>('.move-top b')?.focus({ preventScroll: true }); raised.current = false; }, [first]);
   const loads = loadsOf(item, exercise);
   const same = sameOf(item);
+  const from = countsFrom(item);
   /** Rows stay open while the coach changes them, also when the sets happen to be the same for a moment. */
   const [opened, setOpened] = useState(!same);
   const each = Boolean(item.plan) && (opened || !same);
@@ -31,7 +32,7 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
   // The button that was tapped is gone, so the one in its place gets the focus.
   useEffect(() => { if (was.current !== each) ref.current?.querySelector<HTMLElement>('.each-toggle')?.focus({ preventScroll: true }); was.current = each; }, [each]);
   /** A whole new version of the exercise, also without a plan or a record it had before. */
-  const replace = (next: Item) => onChange({ plan: undefined, ...next, from: next.plan?.some((s) => s.by === 'record') ? next.from : undefined });
+  const replace = (next: Item) => onChange({ plan: undefined, ...next, from: countsFrom(next) });
   const { unit } = useMember().settings;
   /** What waits for a record: one set by its place, or all of them. */
   const [asking, setAsking] = useState<number | 'all' | null>(null);
@@ -66,7 +67,7 @@ export function ExerciseCard({ item, mark, way, exercise, section, first, added,
         {had.rest && <Box label="Rest, s" value={item.rest} read={whole(1800)} onValue={(rest) => onChange({ rest })} />}
         {(loads.length > 0 || (paced && few)) && <Weight item={item} loads={loads} sets={few} onRecord={() => setAsking('all')} onChange={(by, load) => all({ by, load })} />}
       </div>}
-      {item.from && <p className="detail counts-from">Counts from {recordTitle(item.from.name, item.from.key, unit)}</p>}
+      {from && <p className="detail counts-from">Counts from {recordTitle(from.name, from.key, unit)}</p>}
       {few && !item.test && !each && <button type="button" className="see small each each-toggle" onClick={() => { setOpened(true); onChange(withPlan(item, setsOf(item))); }}>Set each one</button>}
       {asking !== null && <RecordPicker item={item} exercise={exercise} onPick={count} onClose={() => setAsking(null)} />}
     </li>

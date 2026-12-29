@@ -7,6 +7,8 @@ import { alsoFor } from '../lib/shared.ts';
 import { testFrom } from '../lib/test.ts';
 import { changeVersion, hasVersions, inEach, inVersion, versionsOf } from '../lib/versions.ts';
 import { itemFrom, timeAndEffort, titleOf, type Item, type Line, type PartDraft } from '../lib/workout.ts';
+import type { Exercise } from '../lib/types.ts';
+import { useUsed } from '../lib/training.ts';
 import { ExerciseSearch } from '../ui/ExerciseSearch.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Mark } from '../ui/Mark.tsx';
@@ -59,6 +61,7 @@ export function Section({ letter, value: section, version, onVersion, team, fres
   const toast = useToast();
   const { data: library = [] } = useLibrary(me.workspaceId);
   const byId = new Map(library.map((e) => [e.id, e]));
+  const used = useUsed(me.userId, me.workspaceId);
   const [noting, setNoting] = useState(false);
   const [finding, setFinding] = useState(false);
   /** The exercise added last, to bring its card into view. */
@@ -88,14 +91,19 @@ export function Section({ letter, value: section, version, onVersion, team, fres
     items((all) => all.filter((x) => x.id !== item.id));
     toast({ text: `${item.name} deleted`, undo: () => items((all) => all.toSpliced(at, 0, item)) });
   }
+  function make(e: Pick<Exercise, 'id' | 'name' | 'measure'>, line: Line): Item {
+    if (single) return testFrom(e, line);
+    const item = itemFrom(e, line);
+    if (!format) return item;
+    // Rounds take the place of sets, unless the coach typed them. "21-15-9" is then what each round has.
+    const one = oneAmount(item);
+    const ladder = item.plan && !line.plan && line.reps;
+    return { ...one, sets: line.plan ? null : line.sets, reps: way === 'tabata' ? '' : ladder || one.reps };
+  }
   const search = (
-    <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" make={single ? testFrom : undefined} create={{ ws: me.workspaceId, kind: value.kind === 'test' ? 'strength' : value.kind }}
+    <ExerciseSearch compact autoFocus={fresh || phone} browse={phone} unit={me.settings.unit} library={library} label="Add an exercise" make={make} used={used} create={{ ws: me.workspaceId, kind: value.kind === 'test' ? 'strength' : value.kind }}
       onPick={(e, line) => {
-        let item = single ? testFrom(e, line) : itemFrom(e, line);
-        // Rounds take the place of sets, unless the coach typed them.
-        if (format && line.plan) item = { ...oneAmount(item), sets: null };
-        else if (format && !line.sets) item.sets = null;
-        if (way === 'tabata') item.reps = '';
+        const item = make(e, line);
         items((all) => [...all, item]);
         setAdded(item.id);
         setFinding(false);

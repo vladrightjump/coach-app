@@ -44,7 +44,7 @@ function Choose({ labels, people }: { labels: Label[]; people: string[] }) {
               <li key={l.id}>
                 <button type="button" className="row" role="checkbox" aria-checked={all || (have ? 'mixed' : false)} onClick={() => give.mutate({ label: l, people, on: !all }, { onError: (e) => toast({ text: explain(e) }) })}>
                   <span className="check"><Icon name={have && !all ? 'minus' : 'check'} size={16} /></span>
-                  <span><b>{l.name}</b>{have > 0 && !all && <span className="muted detail">{have} of these {people.length} have it</span>}</span>
+                  <span><b>{l.name}</b>{have > 0 && !all && <span className="muted detail">{have} of these {people.length} {have === 1 ? 'has' : 'have'} it</span>}</span>
                 </button>
                 <button type="button" className="ic" aria-label={`Change ${l.name}`} data-page={l.id} onClick={() => open(l.id)}><Icon name="edit" /></button>
               </li>

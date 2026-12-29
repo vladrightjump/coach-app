@@ -57,22 +57,22 @@ export const withFormat = (p: PartDraft, format: Format | null): PartDraft => ({
   minutes: (format && minutesOf(format)) ?? p.minutes,
 });
 
-export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps' | 'test' | 'plan' | 'pct' | 'kg'>>>;
+export type Kept = Map<string, Partial<Pick<Item, 'sets' | 'rest' | 'reps' | 'test' | 'plan' | 'pct' | 'kg' | 'from'>>>;
 /** Remembers what the next way to run it may take away. */
 export function keep(p: PartDraft, kept: Kept) {
   const type = formatOf(p)?.type;
-  for (const { id, sets, rest, reps, test, plan, pct, kg } of p.items) {
+  for (const { id, sets, rest, reps, test, plan, pct, kg, from } of p.items) {
     // What a test asks for isn't what a round has.
     if (test) kept.set(id, { sets, rest, reps, test });
     else if (kept.get(id)?.test) continue;
     // Sets that differ come back as they were, with their weights.
-    else if (!type) kept.set(id, { sets, rest, reps, ...(plan ? { plan, pct, kg } : {}) });
+    else if (!type) kept.set(id, { sets, rest, reps, ...(plan ? { plan, pct, kg } : {}), ...(from ? { from } : {}) });
     else if (type !== 'tabata' && !kept.get(id)?.plan) kept.set(id, { ...kept.get(id), reps });
   }
 }
 /** A round has one amount and one weight, not a list of sets. */
 export function oneAmount(item: Item): Item {
-  const { plan, ...same } = allSame(item);
+  const { plan, from: _, ...same } = allSame(item);
   return plan ? { ...same, reps: plan[0]!.reps } : same;
 }
 /** Another way to run it. Only sets have sets and rest, and in a Tabata the clock says how much, so what was kept comes back later. */

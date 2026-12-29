@@ -10,7 +10,7 @@ import { changedTo, useProgram, useProgramActions, useStarts } from '../lib/prog
 import { addTo, dateOf, fitLength, lengthText, moveBy, numberOf, stateOf, takeOut, toParts, type FullProgram, type Start } from '../lib/programs.ts';
 import { loosen, type Loose } from '../lib/spread.ts';
 import type { Template } from '../lib/templates.ts';
-import { many } from '../lib/workout.ts';
+import { many, titleOf } from '../lib/workout.ts';
 import { WordsBar } from '../ui/ActionBar.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { LoadLine } from '../ui/LoadBars.tsx';
@@ -20,6 +20,7 @@ import { useToast } from '../ui/Toast.tsx';
 import { GiveSheet } from './GiveSheet.tsx';
 import { choicesOf } from './plan/choices.ts';
 import { setCopied, useCopied } from './plan/copied.ts';
+import { dayName } from './plan/days.ts';
 import { DaySheet, ProgramWeek, weekAround } from './plan/DaySheet.tsx';
 import type { CardView } from './plan/PartCard.tsx';
 import './plan/plan.css';
@@ -104,7 +105,7 @@ function Days({ program }: { program: FullProgram }) {
   const add = (more: Loose[], to: number, said: string) => save(addTo(sections, more, to), said);
   const drop = (part: string, to: string) => {
     const from = parts.find((p) => p.id === part);
-    if (from && from.day !== to) void save(moveBy(sections, new Set([part]), numberOf(to) - numberOf(from.day)), '1 section moved').catch(failed);
+    if (from && from.day !== to) void save(moveBy(sections, new Set([part]), numberOf(to) - numberOf(from.day)), `${titleOf(from)} moved to ${dayName({ program: id }, to)}`).catch(failed);
   };
   const onArchive = () => archive.mutate({ id, archived: !program.archived_at }, {
     onError: failed,
@@ -114,7 +115,7 @@ function Days({ program }: { program: FullProgram }) {
   const view: CardView = { phone, mixed: false, who: undefined, program: id, isTarget: () => true, canMove: () => true, theirs: (p) => p, team: null, teams: undefined, best: NO_BESTS, body: null, unit: me.settings.unit, tell: told, ticks, exercises: layers.shows('exercises'), load: layers.shows('load'), forCoach: true };
   const items: (MenuItem | false)[] = [
     shown.length > 0 && !ticks.on && { name: 'Select', icon: 'check', onPick: () => { ticks.start(); if (phone) focusSoon('.plan-head .btn'); } },
-    { name: 'Add a template', icon: 'plus', onPick: () => setOpen('templates') },
+    { name: 'From your library', icon: 'plus', onPick: () => setOpen('templates') },
     shown.length > 0 && { name: 'Save this week as a template', icon: 'library', onPick: () => setOpen('keep') },
     { name: 'Name and length', icon: 'edit', detail: lengthText(length), onPick: () => setOpen('about') },
     { name: 'Save as a new one', icon: 'copy', onPick: () => setOpen('again') },
@@ -148,7 +149,7 @@ function Days({ program }: { program: FullProgram }) {
         empty={(
           <div className="empty">
             <p className="muted">{sections.length ? 'Nothing in this week yet. Write a day, or paste sections from another week.' : 'Write the first day, or start from a week you saved. You can also copy sections in the plan and paste them here.'}</p>
-            <button type="button" className="btn quiet" onClick={() => setOpen('templates')}><Icon name="plus" size={20} />Add a template</button>
+            <button type="button" className="btn quiet" onClick={() => setOpen('templates')}><Icon name="library" size={20} />From your library</button>
           </div>
         )} />
       {ticks.on && (

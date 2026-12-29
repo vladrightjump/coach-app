@@ -18,13 +18,16 @@ type Room = {
   next: (day: string) => number;
   /** True on days that are different for this person, where shared sections don't show. */
   own: (person: string, day: string) => boolean;
+  /** True for someone who gets the same sections with everyone or with a team. */
+  shares?: (person: string) => boolean;
 };
-/** Puts sections into the plan of everyone chosen, from a first day on. Each copy and each exercise in it is new, so results never mix. The other teams stay only in a copy for the team it was written for, or two of them would bring it twice. */
-export function spread(sections: Loose[], targets: Target[], first: string, { next, own }: Room): { id: string; draft: PartDraft }[] {
+/** Puts sections into the plan of everyone chosen, from a first day on. Each copy and each exercise in it is new, so results never mix. Someone who shares them already gets a copy only where shared sections don't show. The other teams stay only in a copy for the team it was written for, or two of them would bring it twice. */
+export function spread(sections: Loose[], targets: Target[], first: string, { next, own, shares }: Room): { id: string; draft: PartDraft }[] {
   return targets.flatMap(({ user_id, team_id }) => {
     const used = new Map<string, number>();
-    return sections.map(({ offset, items, versions, shared, ...rest }) => {
+    return sections.flatMap(({ offset, items, versions, shared, ...rest }) => {
       const day = addDays(first, offset);
+      if (user_id && shares?.(user_id) && !own(user_id, day)) return [];
       const position = used.get(day) ?? next(day);
       used.set(day, position + 1);
       return { id: newId(), draft: { ...rest, user_id, team_id, ...(shared && shared.team_id === team_id ? { also_teams: shared.also_teams } : {}), day, position, own_day: user_id !== null && own(user_id, day), items: items.map((i) => ({ ...i, id: newId() })), versions: freshVersions(versions) } };

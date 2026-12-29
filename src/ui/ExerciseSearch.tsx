@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSaveExercise } from '../lib/data.ts';
 import { explain } from '../lib/errors.ts';
-import { buildIndex, search, type Index } from '../lib/search.ts';
+import { buildIndex, readLine, search, type Index } from '../lib/search.ts';
 import type { Exercise, Kind, Measure } from '../lib/types.ts';
 import type { Unit } from '../lib/units.ts';
-import { itemFrom, parseLine, prescription, type Item, type Line } from '../lib/workout.ts';
+import { itemFrom, prescription, type Item, type Line } from '../lib/workout.ts';
 import { thumbnail } from '../lib/youtube.ts';
 import { Icon } from './Icon.tsx';
 
@@ -25,6 +25,8 @@ type Props = {
   autoFocus?: boolean;
   /** What picking one makes, to say it next to its name. */
   make?: (exercise: Exercise, line: Line) => Item;
+  /** Exercises this coach works with. They go first when others match as well. */
+  used?: Set<string>;
   /** Lists exercises of the same kind before anything is typed. */
   browse?: boolean;
 };
@@ -38,18 +40,19 @@ function indexOf(library: Exercise[]) {
 }
 
 /** Suggests exercises while someone types, and reads sets, reps and load from the same line. */
-export function ExerciseSearch({ library, label, hint, example = 'Back squat 5x5 80%', onPick, unit = 'kg', create, make = itemFrom, compact = false, autoFocus = false, browse = false }: Props) {
+export function ExerciseSearch({ library, label, hint, example = 'Back squat 5x5 80%', onPick, unit = 'kg', create, make = itemFrom, compact = false, autoFocus = false, used, browse = false }: Props) {
   const id = useId();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
   const [here, setHere] = useState(false);
   const index = indexOf(library);
   const save = useSaveExercise(create?.ws ?? '');
-  const line = useMemo(() => parseLine(text), [text]);
+  const line = useMemo(() => readLine(index, text), [index, text]);
+  const loaded = line.pct !== null || line.kg !== null || Boolean(line.plan);
   const kind = create?.kind;
-  const found = useMemo(() => (line.query ? search(index, line.query).slice(0, browse ? 20 : 6) : browse ? library.filter((e) => e.kind === kind || (kind === 'cooldown' && e.kind === 'warm_up' && e.measure === 'time')).toSorted((a, b) => Number(b.hasVideo) - Number(a.hasVideo)).slice(0, 20) : []), [index, line.query, library, browse, kind]);
+  const found = useMemo(() => (line.query ? search(index, line.query, (e) => (used?.has(e.id) ? 2 : 0) + (loaded && e.measure === 'weight_reps' ? 1 : 0)).slice(0, browse ? 20 : 6) : browse ? library.filter((e) => e.kind === kind || (kind === 'cooldown' && e.kind === 'warm_up' && e.measure === 'time')).toSorted((a, b) => Number(b.hasVideo) - Number(a.hasVideo)).slice(0, 20) : []), [index, line.query, library, browse, kind, used, loaded]);
   const known = found.some((e) => e.name.toLowerCase() === line.query.toLowerCase());
-  const canCreate = Boolean(create && line.query.length > 1 && !known);
+  const canCreate = Boolean(create && /\p{L}{2}/u.test(line.query) && !known);
   const count = found.length + (canCreate ? 1 : 0);
   const list = useRef<HTMLUListElement>(null);
   // Under a field at the bottom of the page they would open below the screen. A sheet to browse is long and has its field on top.
@@ -66,7 +69,7 @@ export function ExerciseSearch({ library, label, hint, example = 'Back squat 5x5
     if (exercise) return pick(exercise);
     if (!create || !canCreate || save.isPending) return;
     const name = line.query.charAt(0).toUpperCase() + line.query.slice(1);
-    const measure = line.pct !== null || line.kg !== null || line.plan ? 'weight_reps' : MEASURE[create.kind];
+    const measure = loaded ? 'weight_reps' : MEASURE[create.kind];
     save.mutate({ id: null, draft: { name, kind: create.kind, measure, synonyms: [], equipment: '', muscles: [], instructions: '' } }, { onSuccess: (newId) => pick({ id: newId, name, measure }) });
   }
   function keys(e: KeyboardEvent) {

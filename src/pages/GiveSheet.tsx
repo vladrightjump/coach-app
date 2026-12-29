@@ -15,7 +15,7 @@ import { Failed, Loading } from '../ui/State.tsx';
 import { useToast } from '../ui/Toast.tsx';
 import { WeekArrows, WeekStrip } from '../ui/Week.tsx';
 import { FEW, findChoices, keyOf } from './plan/choices.ts';
-import { FindField, NoneFound } from './plan/People.tsx';
+import { FindField, LabelChips, NoneFound } from './plan/People.tsx';
 import { useMember } from './Shell.tsx';
 
 type Props = { program: Pick<Program, 'id' | 'name' | 'length'>; onClose: () => void };
@@ -45,7 +45,6 @@ function Form({ program }: Omit<Props, 'onClose'>) {
 
   const all = people.data.members.filter((m) => m.role === 'client' || m.user_id === me.userId).map((m) => ({ target: { user_id: m.user_id, team_id: null }, name: m.user_id === me.userId ? 'Me' : m.name }));
   const found = findChoices(all, text);
-  const groups = labels.data.map((l) => ({ ...l, people: l.people.filter((p) => all.some((c) => c.target.user_id === p)) })).filter((l) => l.people.length);
   const flip = (ids: string[]) => setTicked((old) => { const next = new Set(old); const off = ids.every((id) => next.has(id)); for (const id of ids) if (off) next.delete(id); else next.add(id); return next; });
   /** What they have of this program, or else how far their plan goes. */
   function aboutOf(id: string): string {
@@ -60,11 +59,7 @@ function Form({ program }: Omit<Props, 'onClose'>) {
   return (
     <div className="stack">
       <p className="muted detail">{program.name}, {lengthText(program.length)}</p>
-      {groups.length > 0 && (
-        <div className="chips give-labels" role="group" aria-label="Labels">
-          {groups.map((l) => <button key={l.id} type="button" className="chip" aria-pressed={l.people.every((p) => ticked.has(p))} onClick={() => flip(l.people)}><span>{l.name}, {l.people.length}</span></button>)}
-        </div>
-      )}
+      <LabelChips labels={labels.data} all={all} on={(p) => ticked.has(p)} onFlip={flip} />
       {all.length > FEW && <FindField text={text} onText={setText} />}
       <div className="rows send-to" role="group" aria-label="People">
         {found.map((c) => {
