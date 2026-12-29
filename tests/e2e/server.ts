@@ -420,7 +420,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
           const old = keys ? rows.findIndex((r) => keys.every((k) => r[k] === m[k])) : -1;
           // What was logged later stays.
           const at = ({ part_logs: 'done_at', set_logs: 'done_at', feedback: 'sent_at', best_lifts: 'updated_at' } as Record<string, string>)[name];
-          if (old >= 0 && at && String(rows[old]![at] ?? '') > String(m[at] ?? '9')) continue;
+          if (old >= 0 && at && Date.parse(String(rows[old]![at])) > Date.parse(String(m[at]))) continue;
           if (old >= 0) Object.assign(rows[old]!, sent[i]);
           else {
             if (name === 'workout_parts') place(m);
