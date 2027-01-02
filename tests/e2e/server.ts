@@ -18,7 +18,7 @@ const drawing = (name: string) => Buffer.from(`<svg xmlns="http://www.w3.org/200
 const USER = { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'ana@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 
 type Row = Record<string, unknown>;
-export type State = { exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null; /** When a message is sent, for a stand-in that runs on real time. */ stamp?: () => string; /** What was uploaded, by its path. Bytes are null when the browser hid them from the test. */ files: Map<string, { type: string; size: number; got: number; bytes: Buffer | null }> } & Record<Results, Row[]>;
+export type State = { /** What the group is called and looks like. The icon is the folder of its pictures, without the group. */ group: { name: string; color: string | null; icon: string | null };  exercises: Row[]; videos: Row[]; invites: Row[]; people: Row[]; member: boolean; joined: Row[]; resets: Row[]; password: string; offline: boolean; google: boolean; sent: URL[]; asked: boolean; /** Saves a day, and then the answer gets lost. */ lost: boolean; /** The clock for hidden plans, for tests that stop the one of the page. */ now: Date | null; /** When a message is sent, for a stand-in that runs on real time. */ stamp?: () => string; /** What was uploaded, by its path. Bytes are null when the browser hid them from the test. */ files: Map<string, { type: string; size: number; got: number; bytes: Buffer | null }> } & Record<Results, Row[]>;
 const RESULTS = ['workout_parts', 'part_logs', 'set_logs', 'feedback', 'best_lifts', 'teams', 'team_members', 'messages', 'message_reads', 'settings', 'intake', 'coach_notes', 'own_days', 'templates', 'publish_rules', 'labels', 'label_people', 'titled_notes', 'records', 'cheers', 'program_starts', 'phases', 'media', 'team_messages', 'team_reads'] as const;
 type Results = (typeof RESULTS)[number];
 
@@ -28,6 +28,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     id, name, kind, equipment, synonyms, measure: 'weight_reps', muscles: ['quadriceps', 'glutes'], instructions: `Stand tall.\nMove with control.`, archived_at: null,
   });
   const state: State = {
+    group: { name: "Ana's coaching", color: null, icon: null },
     member,
     offline: false,
     google: false,
@@ -180,6 +181,18 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     const req = route.request();
     const headers = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'location, upload-offset, content-range' };
     const asked = req.headers();
+    // The look of the group. Only its coach sends the files, and everyone can open them.
+    if (path.startsWith('/storage/v1/object/public/phone/')) {
+      const file = state.files.get(path.replace('/storage/v1/object/public/', ''));
+      return file?.bytes ? route.fulfill({ status: 200, contentType: file.type, headers, body: file.bytes }) : route.fulfill({ status: 400, headers, body: 'not found' });
+    }
+    if (path.startsWith('/storage/v1/object/phone/')) {
+      const name = path.replace('/storage/v1/object/', '');
+      if (role !== 'coach' || (state.files.has(name) && asked['x-upsert'] !== 'true')) return json(route, { message: 'refused' }, 400);
+      const bytes = req.postDataBuffer()!;
+      state.files.set(name, { type: asked['content-type']!, size: bytes.length, got: bytes.length, bytes });
+      return json(route, { Id: name, Key: name });
+    }
     if (path === '/storage/v1/upload/resumable') {
       const about = Object.fromEntries(asked['upload-metadata']!.split(',').map((m) => m.split(' ')).map(([k, v]) => [k, Buffer.from(v!, 'base64').toString()]));
       const row = state.media.find((m) => m.path === about.objectName && !m.arrived);
@@ -218,6 +231,8 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
   page.on('console', (m) => { if (m.type() === 'error' && /TypeError|ReferenceError|React/.test(m.text())) throw new Error(m.text()); });
   await page.route('https://i.ytimg.com/**', (r) => r.fulfill({ body: PIXEL, contentType: 'image/gif' }));
   await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ body: '<body>player</body>', contentType: 'text/html' }));
+  // vercel.json sends these to the storage.
+  await page.route(/^http:\/\/localhost:\d+\/phone\//, (route) => storage(route, `/storage/v1/object/public${new URL(route.request().url()).pathname}`));
   await page.route('https://*.supabase.co/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -254,11 +269,16 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
     if (path === '/functions/v1/video-info') {
       return json(route, { videos: (body.ids as string[]).map((v) => (v === 'ggggggggggg' ? { id: v, status: 'unavailable', title: '' } : { id: v, status: 'ok', title: `Video ${v}` })) });
     }
-    if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Mihai', role: 'client' }] : body.token === 'c'.repeat(64) ? [{ workspace_name: "Ana's coaching", person: 'Leo', role: 'coach' }] : []);
+    if (path === '/rest/v1/rpc/invite_preview') return json(route, body.token === 'f'.repeat(64) ? [{ workspace_name: state.group.name, icon: state.group.icon && `ws-1/${state.group.icon}`, person: 'Mihai', role: 'client' }] : body.token === 'c'.repeat(64) ? [{ workspace_name: state.group.name, icon: state.group.icon && `ws-1/${state.group.icon}`, person: 'Leo', role: 'coach' }] : []);
     if (path === '/functions/v1/reset-password') {
       state.resets.push(body);
       state.password = String(body.password);
       return json(route, { ok: true });
+    }
+    if (path === '/rest/v1/rpc/save_look') {
+      if (role !== 'coach') return json(route, { code: '42501', message: 'not_allowed' }, 403);
+      Object.assign(state.group, { name: body.called, color: body.tint, icon: body.picture });
+      return json(route, null);
     }
     if (path === '/rest/v1/rpc/create_password_reset') return json(route, 'b'.repeat(64));
     if (path === '/rest/v1/rpc/password_reset_preview') return json(route, body.token === 'b'.repeat(64) ? [{ person: 'Mihai', email: 'mihai@example.com' }] : []);
@@ -381,7 +401,7 @@ export async function serve(page: Page, role: 'coach' | 'client', member = true)
         const at = state.people.findIndex((p) => p.user_id === url.searchParams.get('user_id')?.replace('eq.', '') && p.user_id !== 'user-1');
         return give(at < 0 ? [] : state.people.splice(at, 1));
       }
-      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: state.people.find((p) => p.user_id === 'user-1' && p.role === role)?.name ?? 'Mihai', workspaces: { name: "Ana's coaching", first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: '2026-01-01T00:00:00Z' }, ...state.people.filter((p) => p.user_id !== 'user-1' && p.role === 'coach')] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
+      if (url.searchParams.get('select')?.includes('workspaces')) return json(route, state.member ? [{ workspace_id: 'ws-1', role, name: state.people.find((p) => p.user_id === 'user-1' && p.role === role)?.name ?? 'Mihai', workspaces: { ...state.group, first_coach: role === 'coach' ? 'user-1' : 'coach', members: [{ user_id: role === 'coach' ? 'user-1' : 'coach', name: 'Ana', role: 'coach', joined_at: '2026-01-01T00:00:00Z' }, ...state.people.filter((p) => p.user_id !== 'user-1' && p.role === 'coach')] }, settings: state.settings[0] ?? null, intake: state.asked || state.intake.length ? { sent_at: now } : null }] : []);
       return json(route, state.people);
     }
     if (path === '/rest/v1/invites') {

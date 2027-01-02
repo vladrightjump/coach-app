@@ -1,12 +1,16 @@
 import { useInstall } from '../lib/device.ts';
+import { pictureOf } from '../lib/look.ts';
+import { useMember } from '../pages/Shell.tsx';
 
 /** Offers to put the app on the home screen. Shows nothing where that isn't possible. */
 export function InstallCard() {
   const install = useInstall();
+  const { look, workspace } = useMember();
   if (!install) return null;
   return (
     <section className="card strength note">
-      <h2>Keep it on your home screen</h2>
+      {look && <img className="app-icon" src={pictureOf(look.icon)} alt="" />}
+      <h2>Keep {look ? workspace : 'it'} on your home screen</h2>
       {install.how === 'button' ? (
         <>
           <p>It opens like any other app, without the browser around it.</p>

@@ -17,6 +17,7 @@ export function Privacy() {
         <p>When a workout for the group has a ranking, others who do the same workout see your name, the score it is ranked by, such as your time, rounds or weight, how it changed since last time, and cheers. You can hide this in You. They never see your other sets and scores, body weight, notes, pain or the messages between you and your coach.</p>
         <p>Your coach can turn on a chat for your team. Everyone in the team and the coaches then see your name and what you write there. Someone new sees only what is written after they join.</p>
         <p>When your coach sends one message to several people, each of you gets it alone. Nobody sees who else got it.</p>
+        <p>Anyone who has the address can open the name and the icon of the group, because phones need them for the home screen.</p>
         <p>Nothing is sold, and there are no ads.</p>
         <p>The data is stored in the European Union by Supabase, and the website runs on Vercel. Exercise videos come from YouTube, so Google receives a request from your device when pictures or videos load.</p>
       </section>

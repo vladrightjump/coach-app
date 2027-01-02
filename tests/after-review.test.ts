@@ -81,8 +81,10 @@ beforeAll(async () => {
   await insert(COACH, 'publish_rules', { workspace_id: ws, team_id: team, mode: 'days_ahead', days_ahead: 3, hour: 6 }, '');
   const look = async () => ({ counts: await counts(), functions: await functions(), best: [await best(DAN), await best(EVA)], logs: await all('select * from part_logs order by part_id, user_id') });
   const before = await look();
-  await run(at < 0 ? [] : files.slice(at));
+  await run(at < 0 ? [] : files.slice(at, at + 1));
   kept.push({ before, after: await look() });
+  // Later changes have tests of their own, and what follows here has to stay true with them.
+  await run(at < 0 ? [] : files.slice(at + 1));
 });
 
 describe('the change itself', () => {

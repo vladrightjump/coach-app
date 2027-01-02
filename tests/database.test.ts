@@ -85,7 +85,7 @@ describe('invites', () => {
   it('gives the person a client role, once', async () => {
     const token = await invite();
     expect(token).toMatch(/^[0-9a-f]{64}$/);
-    expect(await as(null, 'select * from invite_preview($1)', [token])).toEqual([{ workspace_name: 'One', person: 'Elena', role: 'client' }]);
+    expect(await as(null, 'select * from invite_preview($1)', [token])).toEqual([{ workspace_name: 'One', person: 'Elena', role: 'client', icon: null }]);
     await as(NEWCOMER, 'select accept_invite($1)', [token]);
     expect(await as(NEWCOMER, `select role, name from members where role = 'client'`)).toEqual([{ role: 'client', name: 'Elena' }]);
     await expect(as(OTHER_COACH, 'select accept_invite($1)', [token])).rejects.toThrow(/invite_invalid/);
@@ -202,7 +202,7 @@ it('opens nothing of what Supabase opens by itself', async () => {
   // Every new table and function in public starts open there, so each migration has to close its own.
   const open = async (role: string) => (await db.query<Row>(`select p.proname f from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege($1, p.oid, 'execute') order by 1`, [role])).rows.map((r) => r.f);
   expect(await open('anon')).toEqual(['invite_preview', 'password_reset_preview']);
-  expect(await open('authenticated')).toEqual(['accept_invite', 'benchmark_results', 'cheer', 'create_invite', 'create_password_reset', 'finish_media', 'give_program', 'group_results', 'invite_preview', 'media_uses', 'next_plan', 'own_phases', 'password_reset_preview', 'plan_reach', 'programs_of', 'ranking', 'renew_invite', 'save_day', 'save_device', 'show_parts', 'start_program', 'stop_program', 'team_sizes']);
+  expect(await open('authenticated')).toEqual(['accept_invite', 'benchmark_results', 'cheer', 'create_invite', 'create_password_reset', 'finish_media', 'give_program', 'group_results', 'invite_preview', 'media_uses', 'next_plan', 'own_phases', 'password_reset_preview', 'plan_reach', 'programs_of', 'ranking', 'renew_invite', 'save_day', 'save_device', 'save_look', 'show_parts', 'start_program', 'stop_program', 'team_sizes']);
   const tables = async (what: string, role: string) => (await db.query<Row>(`select c.relname t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and (${what}) order by 1`, role ? [role] : [])).rows.map((r) => r.t);
   expect(await tables(`has_any_column_privilege($1, c.oid, 'select, insert, update') or has_table_privilege($1, c.oid, 'delete, truncate')`, 'anon')).toEqual([]);
   expect(await tables(`has_table_privilege($1, c.oid, 'truncate, references, trigger')`, 'authenticated')).toEqual([]);

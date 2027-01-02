@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase.ts';
-import type { Exercise, ExerciseDraft, Me, Role, Settings, Video } from './types.ts';
+import type { Color, Exercise, ExerciseDraft, Me, Role, Settings, Video } from './types.ts';
 import type { VideoLink } from './youtube.ts';
 
 type Failure = { message: string; code?: string } | null;
@@ -17,7 +17,7 @@ type MeRow = {
   workspace_id: string;
   role: Role;
   name: string;
-  workspaces: { name: string; first_coach: string | null; members: { user_id: string; name: string; role: Role; joined_at: string }[] };
+  workspaces: { name: string; color: Color | null; icon: string | null; first_coach: string | null; members: { user_id: string; name: string; role: Role; joined_at: string }[] };
   settings: Settings | null;
   intake: { sent_at: string } | null;
 };
@@ -33,7 +33,7 @@ export function useMe(userId: string | undefined) {
       const rows = must(
         await supabase
           .from('members')
-          .select('workspace_id, role, name, workspaces(name, first_coach, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, team_notes, time_zone, usual_team, usual_person), intake(sent_at)')
+          .select('workspace_id, role, name, workspaces(name, color, icon, first_coach, members(user_id, name, role, joined_at)), settings(unit, hidden, remind, cheer_notes, message_notes, team_notes, time_zone, usual_team, usual_person), intake(sent_at)')
           .eq('user_id', userId!)
           .order('joined_at')
           .limit(1),
@@ -50,6 +50,7 @@ export function useMe(userId: string | undefined) {
         coach: row.role === 'coach' ? row.name : (coaches[0]?.name ?? 'your coach'),
         coaches: coaches.map((c) => ({ id: c.user_id, name: c.name })),
         firstCoach: row.workspaces.first_coach,
+        look: row.workspaces.color && row.workspaces.icon ? { color: row.workspaces.color, icon: `${row.workspace_id}/${row.workspaces.icon}` } : null,
         settings: { ...SETTINGS, ...row.settings },
         asked: row.role === 'coach' || row.intake !== null,
       };

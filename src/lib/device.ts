@@ -24,8 +24,8 @@ addEventListener('beforeinstallprompt', (e) => {
 });
 addEventListener('appinstalled', () => setOffer(null));
 
-const installed = matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true);
-const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const installed = matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true);
+export const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** How this device can put the app on its home screen, or null when it can't or already did. */
 export function useInstall(): { how: 'button'; install: () => Promise<void> } | { how: 'share' } | null {

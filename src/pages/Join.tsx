@@ -3,6 +3,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useState, type FormEvent } from 'react';
 import { explain } from '../lib/errors.ts';
+import { pictureOf, useLook } from '../lib/look.ts';
 import { useSession } from '../lib/session.ts';
 import { supabase } from '../lib/supabase.ts';
 import { Google } from '../ui/Google.tsx';
@@ -10,7 +11,7 @@ import { Password } from '../ui/Password.tsx';
 import { Failed, Loading } from '../ui/State.tsx';
 import { SignOut } from './SignOut.tsx';
 
-type Preview = { workspace_name: string; person: string; role: 'coach' | 'client' };
+type Preview = { workspace_name: string; person: string; role: 'coach' | 'client'; /** Null while the group has the icon of the app. */ icon: string | null };
 const MESSAGES: Record<string, string> = {
   email_exists: 'This email already has an account. Sign in with it below, then join.',
   email_invalid: 'Check the email address.',
@@ -35,6 +36,10 @@ export function Join() {
       return (data as Preview[])[0] ?? null;
     },
   });
+
+  // Before they join, so the name and the icon are there when they add the app. A link that ended says nothing about the group.
+  const invited = preview.data ?? undefined;
+  useLook(invited && (invited.icon ? { name: invited.workspace_name, icon: invited.icon } : null));
 
   async function accept() {
     const { error: failure } = await supabase.rpc('accept_invite', { token });
@@ -89,10 +94,11 @@ export function Join() {
       </main>
     );
   }
-  const { workspace_name, person, role } = preview.data;
+  const { workspace_name, person, role, icon } = preview.data;
   return (
     <main className="gate">
       <div>
+        {icon && <img className="app-icon" src={pictureOf(icon)} alt="" />}
         <h1>Hi {person}</h1>
         <p className="muted" style={{ marginTop: 12 }}>You're joining {workspace_name}{role === 'coach' ? ' as a coach' : ''}.{role === 'coach' && " You'll see every client with their results, messages and notes, and you can write their plans. If you already train here, join with another email."}{role === 'client' && ' Your coach will see your workouts, results and notes. The group sees your scores, such as times and rounds, unless you hide them.'}</p>
       </div>

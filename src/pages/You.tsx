@@ -19,6 +19,7 @@ import { ChangePassword } from './ChangePassword.tsx';
 import { weight } from '../lib/units.ts';
 import { BodySheet } from './Best.tsx';
 import { Coaches } from './Coaches.tsx';
+import { GroupLook } from './GroupLook.tsx';
 import { BestLifts } from './Results.tsx';
 import { AnswersSheet } from './Questions.tsx';
 import { modeName, PublishSheet, ruleNow } from './PublishSheet.tsx';
@@ -109,7 +110,7 @@ export function You() {
       </div>
       {/* A coach comes here for the plans and the people first. On a laptop those stand on the left. */}
       <div className="notes you">
-        {!client && <section><UsualRule /><Coaches /></section>}
+        {!client && <section><UsualRule /><Coaches /><GroupLook /></section>}
         {client ? <><section>{lifts}</section><section className="members">{notices}</section><section className="stack">{account}</section></> : <div className="own"><section>{lifts}</section><section className="members">{notices}</section><section className="stack">{account}</section></div>}
       </div>
       {open === 'password' && email && <Sheet label="Change your password" onClose={() => setOpen(null)}><ChangePassword email={email} /></Sheet>}
