@@ -39,7 +39,7 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 
 ## Good to know
 
-- Apply new files in `supabase/migrations` before pushing to `main`, because every push to `main` goes live.
+- Every push to `main` goes live. `.github/workflows/database.yml` first runs the new files in `supabase/migrations`, and Vercel waits for it. That needs, once, the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_ID` in the GitHub environment `database`, and the check `migrate` under Deployment Checks in Vercel. Until both are set up, apply new files by hand before pushing to `main`. Write migrations that the older app can live with, because it stays online until the new one is ready.
 - Someone can be in several teams, and sees the parts for everyone, for their teams and for them. Everyone who does the same timed part sees each other's times, unless they hide them. Nothing else is shared.
 - A day can be changed for one person. The shared parts of that day are then hidden from them, until the coach goes back to the shared day.
 - `join`, `reset-password` and `notify` are deployed without JWT checks (see `supabase/config.toml`), because they check callers by themselves.
