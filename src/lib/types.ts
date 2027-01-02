@@ -3,6 +3,9 @@ import type { Score } from './workout.ts';
 
 export type Role = 'coach' | 'client';
 export type Settings = { unit: Unit; hidden: boolean; remind: boolean; cheer_notes: boolean; message_notes: boolean; /** A team chat has something new. */ team_notes: boolean; time_zone: string; /** The score a coach starts new sections with. Null for the one of how it runs. */ usual_team: Score | null; usual_person: Score | null };
+/** The colors a coach can give the icon of the group. */
+export type Color = 'yellow' | 'blue' | 'peach' | 'green' | 'purple' | 'pink';
+
 export type Me = {
   userId: string;
   workspaceId: string;
@@ -15,6 +18,8 @@ export type Me = {
   coaches: { id: string; name: string }[];
   /** The first coach of the group, whom nobody can remove. */
   firstCoach: string | null;
+  /** The group's own icon on the phones of its people, or null while it has the one of the app. */
+  look: { color: Color; icon: string } | null;
   settings: Settings;
   /** False until a client answered or skipped the questions after joining. */
   asked: boolean;

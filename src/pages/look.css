@@ -1,0 +1,9 @@
+/* As on a home screen: the phone rounds the icon and cuts a long name. */
+.home-screen { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); border-radius: var(--radius-card); background: var(--surface); font-size: 13px; font-weight: 500 }
+.home-screen .app-icon { width: 76px; height: 76px }
+.home-screen span { max-width: 92px; min-height: 1.4em; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.colors { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0 } .colors legend { padding: 0; margin-bottom: var(--space-2); font-size: 15px; font-weight: 600 }
+.colors label { position: relative; width: var(--size-tap); height: var(--size-tap); border-radius: var(--radius-choice); cursor: pointer }
+.colors label:has(:checked) { box-shadow: 0 0 0 3px var(--surface-raised), 0 0 0 5px var(--text) }
+.colors label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 7px }
+.colors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }

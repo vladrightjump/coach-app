@@ -37,7 +37,7 @@ type Handler = (route: Route) => Promise<unknown>;
 /** The stand-in server of the browser tests, without a browser. */
 async function standIn(role: 'coach' | 'client'): Promise<{ state: State; answer: Handler }> {
   let answer: Handler | undefined;
-  const page = { on: () => page, route: async (where: string, handler: Handler) => { if (where.includes('supabase')) answer = handler; } };
+  const page = { on: () => page, route: async (where: string | RegExp, handler: Handler) => { if (String(where).includes('supabase')) answer = handler; } };
   const state = await serve(page as unknown as Page, role);
   state.stamp = () => new Date().toISOString();
   return { state, answer: answer! };
@@ -51,6 +51,7 @@ export async function shared(): Promise<{ state: State; answer: (who: string, ro
   state.videos = [];
   fill(state);
   client.state.files = state.files;
+  client.state.group = state.group;
   // One question at a time, because a client's answer is made from a copy.
   let last: Promise<unknown> = Promise.resolve();
   const ask = async (who: string, route: Route) => {
@@ -457,6 +458,8 @@ export function practice(): Plugin {
         server.httpServer?.on('close', () => own.close());
       }
       server.middlewares.use('/who', (_req, res) => void res.writeHead(200, { 'content-type': 'text/html' }).end(whoPage(port)));
+      // The files of the group's look, which vercel.json sends to the storage.
+      server.middlewares.use((req, _res, next) => { if (req.url?.startsWith('/phone/')) req.url = `${HERE}/storage/v1/object/public${req.url}`; next(); });
       server.middlewares.use(HERE, async (req: IncomingMessage, res: ServerResponse) => {
         const body = await read(req);
         const request = { url: () => HOST + req.url, method: () => req.method, headers: () => req.headers, postData: () => body.toString() || null, postDataBuffer: () => body, postDataJSON: () => JSON.parse(body.toString()) as unknown };

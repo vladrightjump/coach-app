@@ -45,6 +45,7 @@ Set `CHROMIUM_PATH` to use a browser that is already installed for the last one.
 - `join`, `reset-password` and `notify` are deployed without JWT checks (see `supabase/config.toml`), because they check callers by themselves.
 - Notices need the `notify` function. It makes its own keys on first use. Reminders run every hour through `pg_cron` and reach people at 8 in the morning where they are.
 - Workouts and teams that are deleted are only hidden, so the results in them are kept.
+- A coach can give the group a name and an icon for the home screen. The files are in the public storage bucket `phone`, and `vercel.json` serves them from the app's own address, because a phone takes them only from there. For another Supabase project, change the address in `vercel.json`. `npm run dev` doesn't show them, `npm run practice` does.
 - Invite links work once, for 14 days. Only a hash of the link is stored.
 - YouTube asks apps to refresh titles within 30 days, so the app checks older ones when a coach opens the library.
 - The starter exercises come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.

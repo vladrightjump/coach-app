@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { createContext, use, useEffect, type ReactNode } from 'react';
 import { useMe } from '../lib/data.ts';
+import { useLook } from '../lib/look.ts';
 import { allowNotices, noticesAllowed } from '../lib/push.ts';
 import { keepSending, outboxFor } from '../lib/outbox.ts';
 import { useSession } from '../lib/session.ts';
@@ -35,6 +36,8 @@ export function Shell() {
   // A tab starts at its top. Opening an exercise keeps the place in the list.
   // In braces, because newer browsers give back a promise, which isn't a cleanup.
   useEffect(() => { scrollTo(0, 0); }, [path]);
+
+  useLook(me.data && (me.data.look && { name: me.data.workspace, icon: me.data.look.icon }));
 
   const userId = me.data?.userId;
   const ws = me.data?.workspaceId;

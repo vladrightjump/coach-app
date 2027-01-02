@@ -113,7 +113,7 @@ describe('the library', () => {
     expect(await link('https://youtu.be/aaaaaaaaaaa')).toEqual([{ path: null }]);
     for (const bad of ['javascript:alert(1)', 'http://example.com', 'https://a b']) await expect(link(bad)).rejects.toThrow(/check/);
     for (const bad of [{ type: 'image/svg+xml' }, { type: 'video/mp4' }, { size: 52428801 }, { size: null }, { type: null }, { name: ' ' }, { url: 'https://a.b' }]) await expect(insert(COACH, 'media', picture(COACH, bad))).rejects.toThrow(/check/);
-    expect(await all('select public, file_size_limit::int, allowed_mime_types from storage.buckets')).toEqual([{ public: false, file_size_limit: 52428800, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'] }]);
+    expect(await all('select public, file_size_limit::int, allowed_mime_types from storage.buckets where id = $1', ['media'])).toEqual([{ public: false, file_size_limit: 52428800, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'] }]);
   });
   it('says where something is used, to coaches', async () => {
     const depth = await add(COACH, picture(COACH));

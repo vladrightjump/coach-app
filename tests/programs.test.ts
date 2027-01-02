@@ -262,7 +262,7 @@ describe('a plan before someone joins', () => {
     const own = await program({ name: 'For Radu', personal: true });
     const token = await invite(own);
     const preview = await run('anon', '', 'select * from invite_preview($1)', [token]);
-    expect(preview).toEqual([{ workspace_name: 'One', person: 'Radu', role: 'client' }]);
+    expect(preview).toEqual([{ workspace_name: 'One', icon: null, person: 'Radu', role: 'client' }]);
     await as(NEW, 'select accept_invite($1)', [token]);
     expect(await listed(NEW)).toMatchObject([{ name: 'For Radu', first_day: null }]);
     expect(await as(NEW, 'select id from workout_parts where user_id = $1', [NEW])).toEqual([]);
